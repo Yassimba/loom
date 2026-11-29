@@ -176,6 +176,9 @@ Some work does not start with an idea. These skills lead into the same flow:
 When a session runs out in the middle of the flow, `/handoff` writes a
 document that the next session picks up.
 
+When the agent writes something you don't like, `/never-again` turns your
+correction into a check that fails the build from then on.
+
 ## Install only part of it
 
 `loom` installs every skill. If that is too much, install roles instead. A
