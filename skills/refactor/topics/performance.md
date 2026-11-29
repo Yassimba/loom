@@ -42,7 +42,7 @@ For each of the five, list the candidate approaches, the current code included. 
 
 Drop every dominated candidate. Propose the **Pareto optimal** ones: no other candidate is better on compute, memory, I/O or cognitive load without being worse on another. Where several remain, name the trade each one makes and recommend one for the stated constraints. Current code that is Pareto optimal is kept with that as its reason.
 
-The **Check** of a performance finding is a benchmark or measurement at a realistic input size, beside the test that guards its behaviour line.
+The **Check** of a performance finding is a benchmark at a realistic input size, beside the test that guards its behaviour line. Use the project's benchmark tool. Without one, take pytest-benchmark for Python code and hyperfine for a command. Measure before and after on the same machine, and give both numbers.
 
 ## Completion
 

@@ -43,6 +43,7 @@ Done when every part holds or the user declined it.
 - **Complexity:** [complexipy](https://github.com/rohaquinlop/complexipy) with a limit.
 - **Unused code:** [deptry](https://github.com/fpgmaas/deptry) for dependencies, [vulture](https://github.com/jendrikseipp/vulture) for dead code.
 - **Layers:** [tach](https://github.com/tach-org/tach) fails an import that breaks the layers of the code. Ask the user for the layers.
+- **Speed:** [pytest-benchmark](https://github.com/ionelmc/pytest-benchmark) on `pre-push` compares each benchmark with a saved baseline and fails past an allowed slowdown. Ask the user for the code to benchmark and the slowdown. A baseline holds for one machine, so it stays out of git.
 - **Lockfile:** `uv lock --check`.
 - **Audit:** `uv audit --locked`.
 - **Cooldown:** `exclude-newer = "2 days"` under `[tool.uv]`.
