@@ -30,6 +30,7 @@ Done when every part holds or the user declined it.
 - **Leaks:** [gitleaks](https://github.com/gitleaks/gitleaks).
 - **Commit check:** a `commit-msg` hook refuses a subject that is not a conventional commit. https://github.com/espressif/conventional-precommit-linter
 - **Security scan:** [Semgrep](https://github.com/semgrep/semgrep).
+- **Own rules:** Semgrep also runs the repo's own rules from `.semgrep/`, each with a test file beside it. `/never-again` adds one each time the user corrects the agent.
 - **Tests:** the test suite, with a coverage floor that fails the run. Ask the user for the floor.
 - **Pipeline scan:** only when the repo has `.github/workflows/`: [zizmor](https://github.com/zizmorcore/zizmor).
 - **Verify:** one command runs every check of this file. The `pre-push` hook and the pipeline both run it.
