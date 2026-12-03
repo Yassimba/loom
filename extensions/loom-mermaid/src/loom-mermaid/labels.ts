@@ -19,6 +19,8 @@ export interface Limits {
 /** The default limits, and the tighter ones `render` falls back through
  * when a diagram is wider than the space it was given. */
 export const LIMITS: Limits[] = [
+  // First with room for whole sentences: cut text costs the reader more than width.
+  { wrap: 24, lines: 8, label: 48 },
   { wrap: 24, lines: 4, label: 28 },
   { wrap: 16, lines: 3, label: 16 },
   { wrap: 12, lines: 2, label: 10 },
