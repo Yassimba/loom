@@ -1,0 +1,21 @@
+docs/guides/set-up-a-repo.md
+  s_1c915b6a238e47::t_650319c70b0375 47
+skills/setup-loom/SKILL.md
+  s_1c915b6a238e47::t_cc695c7e6e66f4 24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "90e064c636f1a3d50aee2fdad3ae8dcab45e2015",
+  "prompts": {},
+  "sessions": {
+    "s_1c915b6a238e47": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7efa8bc2-2a84-4741-9f79-fb2a467d4553",
+        "model": "unknown"
+      },
+      "human_author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
