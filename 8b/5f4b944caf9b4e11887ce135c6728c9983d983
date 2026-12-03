@@ -1,0 +1,33 @@
+.changeset/new-skills.md
+  s_1c915b6a238e47::t_fc358c1b777d5e 5
+skills/irrefutable-formal-proof/create.md
+  s_1c915b6a238e47::t_0fdcc3a5c6ec03 12-13
+skills/irrefutable-formal-proof/references/tla.md
+  s_1c915b6a238e47::t_b4e09fce650094 16-26
+skills/irrefutable-formal-proof/references/verifiers.md
+  s_50196d368155c9::t_07e407f3bdc3f6 1-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8b5f4b944caf9b4e11887ce135c6728c9983d983",
+  "prompts": {},
+  "sessions": {
+    "s_1c915b6a238e47": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7efa8bc2-2a84-4741-9f79-fb2a467d4553",
+        "model": "unknown"
+      },
+      "human_author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    },
+    "s_50196d368155c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c328e8cf-0638-4725-a6c3-4fce07e98551",
+        "model": "unknown"
+      },
+      "human_author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
