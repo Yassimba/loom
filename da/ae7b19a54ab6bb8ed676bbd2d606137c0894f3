@@ -1,0 +1,31 @@
+extensions/loom-mermaid/package.json
+  s_1c915b6a238e47::t_5bf03925551aa3 7-9
+extensions/loom-mermaid/src/loom-mermaid/diagrams/flowchart.ts
+  s_1c915b6a238e47::t_30d2a2c072dc0d 304-307
+extensions/loom-mermaid/src/loom-mermaid/diagrams/quadrant.ts
+  s_1c915b6a238e47::t_339d621ee517eb 16,36,50-51
+extensions/loom-mermaid/src/loom-mermaid/graph-render.ts
+  s_1c915b6a238e47::t_64d8660469234f 366-367,401-479,495-507
+extensions/loom-mermaid/src/loom-mermaid/labels.ts
+  s_1c915b6a238e47::t_d2ee7fa6922c2b 22-23
+extensions/loom-mermaid/src/loom-mermaid/layout-seq.ts
+  s_1c915b6a238e47::t_ae8c8759bad437 51-52,240-245,247
+extensions/loom-mermaid/src/loom-mermaid/layout.ts
+  s_1c915b6a238e47::t_2133a0275c6ad4 1335-1351,1353-1356,1368,1438-1464,1555-1557,1566-1590,2144,2146,2345-2350,2352-2353,2356
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "daae7b19a54ab6bb8ed676bbd2d606137c0894f3",
+  "prompts": {},
+  "sessions": {
+    "s_1c915b6a238e47": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7efa8bc2-2a84-4741-9f79-fb2a467d4553",
+        "model": "unknown"
+      },
+      "human_author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
