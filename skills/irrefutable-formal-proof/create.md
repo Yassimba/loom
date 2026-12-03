@@ -9,7 +9,8 @@ A good target is a promise the code makes, where a break harms users and tests r
 The question chooses the tool:
 
 - **Can events happen in a bad order?** A model checker over a small model of the design. TLA+ is the default, in any language.
-- **Does the code behave for every input?** A verifier that runs on the code itself. If no verifier runs on this language, say so, and test the real code with generated inputs rather than a hand model of the function.
+- **Can stored data take a bad shape?** The same model checker, over a model of the records and the writes that change them. [`references/tla.md`](references/tla.md) shows how to model a data shape.
+- **Does the code behave for every input?** A verifier that runs on the code itself. Choose it with [`references/verifiers.md`](references/verifiers.md). If no verifier runs on this language, say so, and test the real code with generated inputs rather than a hand model of the function.
 - **Must it hold at every size, where a bound is not enough?** A proof.
 
 Prefer a tool that the repo's developers can install and run, and tell the user why you chose it.
