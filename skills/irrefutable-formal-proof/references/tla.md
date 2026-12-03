@@ -13,6 +13,17 @@ To run a check outside the chart command, or to check a recorded run of the code
 - Write a type invariant first, such as `TypeOK`. It catches mistakes in the model before they pass as findings.
 - Write "never bad" as an INVARIANT. Write "eventually good" as a PROPERTY, and give `Spec` fairness on the actions that must keep happening, or the property fails on a behaviour that just stops.
 
+## Model a data shape
+
+Some promises are about how records relate, not about order: each account has one owner, no folder contains itself. Model the records and check the rule as an INVARIANT.
+
+- Give each kind of record a small constant set, such as 2 accounts and 3 users, and each relation one variable, such as `owner \in [Accounts -> SUBSET Users]`.
+- **Model the writes.** Start from the empty store, and make each function that writes the relation one action. The check then gives the shortest run of writes that stores the bad shape, the chart draws it, and trace conformance applies.
+- **Model the store alone** when writers outside the code reach it, such as an import, a migration, or a second service. Let `Init` allow every arrangement that the store's own constraints admit, and let `Next` leave the variables unchanged. A bug is then a start state with no path, so retell it as the records it holds.
+- The arrangements multiply with every record you add. Keep the sets at the smallest size that can show the bug.
+
+When the smallest useful sizes are too many to enumerate, use Alloy, which hands the same question to a solver. It costs what `everystate` saved: Alloy needs Java, it has no chart, and it has no trace conformance, so the match between model and code rests on review. Say so in the report, and pin the Alloy version in the verify skill.
+
 ## Write the spec
 
 - Write each rule that the operator agrees to as an INVARIANT. A rule can be about a screen, a result, a stored value, or a message. If the model has no variable for a rule, add the variable. Never weaken a rule to make it hold.
