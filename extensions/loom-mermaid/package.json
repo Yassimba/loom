@@ -4,6 +4,9 @@
   "description": "Draw Mermaid diagrams in Pi as colored character art",
   "license": "MIT",
   "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
   "keywords": [
     "pi-package",
     "pi",

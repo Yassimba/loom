@@ -65,8 +65,8 @@ export function paint(graph: Graph, extras: NodeExtra[], lay: Layout): Canvas {
     for (const { text, row, x, alts } of route.labels) canvas.labels.push({ label: text, row, x, edge: i, alts })
   })
   canvas.curEdge = -1
-  flushLabels(canvas)
-  placeLaneLabels(canvas, routes.flatMap((r) => (r?.laneLabel === undefined ? [] : [r.laneLabel])))
+  const inline = flushLabels(canvas)
+  placeLaneLabels(canvas, [...routes.flatMap((r) => (r?.laneLabel === undefined ? [] : [r.laneLabel])), ...inline])
 
   canvas.finalizeMask()
   return canvas
@@ -336,7 +336,8 @@ function placeLaneLabels(canvas: Canvas, labels: LaneLabel[]): void {
  * or other text.
  */
 /** Queue a label to be written after every line, so it interrupts them. */
-function flushLabels(canvas: Canvas): void {
+function flushLabels(canvas: Canvas): LaneLabel[] {
+  const inline: LaneLabel[] = []
   const seen = new Set<string>()
   for (const { label, row, x, edge, alts } of canvas.labels.splice(0)) {
     // Edges reading alike onto one head: one label names them all.
@@ -372,6 +373,17 @@ function flushLabels(canvas: Canvas): void {
         Array.from({ length: width }, (_, k) => x + k).some((c) => inside(y, c) && canvas.owners.get(canvas.idx(c, y))?.has(edge)),
       )
     const [at, x0] = alt !== undefined ? [alt.row, alt.x] : [clear.find(byOwn) ?? clear[0] ?? free[0] ?? row, x]
+    // No two labels stack: one over the other, the reader cannot tell
+    // which line each names. The later one moves onto a stretch of line
+    // that only its edge uses, written across it as a lane label is.
+    const stacked = [at - 1, at + 1].some((r) =>
+      Array.from({ length: width }, (_, k) => x0 + k).some((c) => inside(r, c) && canvas.role[canvas.idx(c, r)] === 'edgeLabel'),
+    )
+    const own = stacked ? ownRun(canvas, edge, width + 6) : null
+    if (own !== null) {
+      inline.push({ text: ` ${label} `, ...own })
+      continue
+    }
     // With no free row it still touches another label: it starts a cell
     // late, or ends a cell early on an ellipsis, so the two do not read as
     // one word.
@@ -393,6 +405,26 @@ function flushLabels(canvas: Canvas): void {
       cx += cw
     }
   }
+  return inline
+}
+
+/** The longest level stretch of at least `least` cells that `edge` alone runs on, as a lane label's span. */
+function ownRun(canvas: Canvas, edge: number, least: number): { y: number; lo: number; hi: number } | null {
+  const level = (i: number): boolean => {
+    const owners = canvas.owners.get(i)
+    return owners?.size === 1 && owners.has(edge) && (canvas.mask[i] & (L | R)) !== 0 && (canvas.mask[i] & (U | D)) === 0 && canvas.ch[i] === ' '
+  }
+  let best: { y: number; lo: number; hi: number } | null = null
+  for (let y = 0; y < canvas.h; y++) {
+    for (let x = 0, start = -1; x <= canvas.w; x++) {
+      const on = x < canvas.w && level(canvas.idx(x, y))
+      if (on && start === -1) start = x
+      if (on || start === -1) continue
+      if (x - start >= least && (best === null || x - start > best.hi - best.lo - 1)) best = { y, lo: start - 1, hi: x }
+      start = -1
+    }
+  }
+  return best
 }
 
 /** How many of `glyphs` fit from `(x, row)` before a non-blank cell. */

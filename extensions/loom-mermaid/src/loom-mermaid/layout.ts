@@ -1332,7 +1332,28 @@ function placeLr(
   // Offsets are measured from the aligned run, so a node's carries its
   // sources' along: rank by rank, a chain of frames stays level end to end.
   const align = new Map<number, number>()
+  // The mean row of the frame ports a node's edges enter, off the frame's
+  // centre. A node with one edge out takes its target's, so a chain that
+  // ends in a fan into a frame sits level with the fan, not with the frame.
+  const lead = new Map<number, number>()
+  const adjacentOut = (v: number): number[] => graph.edges.flatMap((e, i) => (e.from === v && e.to !== v && ranks[e.to] === ranks[v] + 1 ? [i] : []))
+  for (const v of graph.nodes.map((_, v) => v).sort((a, b) => ranks[b] - ranks[a])) {
+    const outs = adjacentOut(v)
+    const ported = outs.filter((i) => ends[i][1] !== null)
+    const mean = Math.round(ported.reduce((s, i) => s + delta(i, 1) - delta(i, 0), 0) / ported.length)
+    const next = outs.length === 1 ? graph.edges[outs[0]].to : -1
+    if (ported.length > 0 && ported.length === outs.length && mean !== 0) lead.set(v, mean)
+    else if (next >= 0 && lead.has(next) && graph.edges.filter((e) => e.to === next).length === 1) lead.set(v, lead.get(next) as number)
+  }
+  const chained = (v: number): boolean => {
+    const into = graph.edges.filter((e) => e.to === v)
+    return into.length === 1 && lead.get(into[0].from) === lead.get(v) && graph.edges.filter((e) => e.from === v || e.to === v).every((e) => Math.abs(ranks[e.to] - ranks[e.from]) === 1)
+  }
   for (const v of graph.nodes.map((_, v) => v).sort((a, b) => ranks[a] - ranks[b])) {
+    if (lead.has(v) && chained(v)) {
+      align.set(v, lead.get(v) as number)
+      continue
+    }
     const wants = graph.edges.flatMap((e, i) =>
       e.to === v && e.from !== v && ranks[e.from] + 1 === ranks[v] ? [delta(i, 0) - delta(i, 1) + (align.get(e.from) ?? 0)] : [],
     )
@@ -1344,6 +1365,7 @@ function placeLr(
     )
     const mean = Math.round(outs.reduce((s, w) => s + w, 0) / outs.length)
     if (outs.length > 0 && mean !== 0) align.set(v, mean)
+    else if (lead.has(v)) align.set(v, lead.get(v) as number)
   }
   // A self-loop's stub hangs two rows below its box; room on both sides
   // keeps the box centred on its row.
@@ -1372,13 +1394,6 @@ function placeLr(
   // so the centre row is the only usable port on a side.)
   const isSkip = (e: Edge): boolean => e.from !== e.to && ranks[e.to] - ranks[e.from] > 1
   const boxTop = (i: number): number => sat(centers[i], mid(sizes.boxH[i]))
-  // A back-edge target's top-entry `▼` stub sits one row above its box;
-  // a straight run through that cell would appear to carry the arrival.
-  const stubRows = new Set<number>()
-  for (const e of graph.edges) {
-    if (e.from === e.to || ranks[e.to] >= ranks[e.from]) continue
-    stubRows.add(boxTop(e.to) - 1)
-  }
   // A tall box (a two-line label) has a row per text line on its left
   // side; arrivals that read differently (a dotted beside a solid, or
   // differently labelled) each take one, so neither lands on the other's
@@ -1419,6 +1434,33 @@ function placeLr(
   const entryRow = (i: number): number => {
     const p = ends[i][1]
     return p === null ? centers[graph.edges[i].to] + (entryOffset.get(i) ?? 0) : boxTop(graph.edges[i].to) + p.box.cy
+  }
+  // A labelled edge whose departure and arrival rows both carry other edges
+  // has only its leg between them to hold the label, and the label needs
+  // three rows of leg. A source that sits just under its target's row moves
+  // down to make them.
+  // shortcut: only moves a source down, and only in a rank no skip passes; a source just above its target keeps a short leg.
+  byRank.forEach((row, r) => {
+    if (layered.layers[r].length !== row.length) return
+    const adjacent = (e: Edge): boolean => e.from !== e.to && ranks[e.to] === ranks[e.from] + 1
+    const crowded = (i: number): boolean =>
+      graph.edges.some((o, k) => adjacent(o) && o.from === graph.edges[i].from && exitRow(k) === exitRow(i) && entryRow(k) !== entryRow(i)) &&
+      graph.edges.some((o, k) => adjacent(o) && o.from !== graph.edges[i].from && o.to === graph.edges[i].to && entryRow(k) === entryRow(i))
+    let push = 0
+    for (const v of [...row].sort((a, b) => centers[a] - centers[b])) {
+      centers[v] += push
+      const legs = graph.edges.flatMap((e, i) => (e.from === v && e.label !== null && adjacent(e) && crowded(i) ? [exitRow(i) - entryRow(i)] : []))
+      const short = Math.min(3, ...legs.filter((d) => d > 0))
+      centers[v] += 3 - short
+      push += 3 - short
+    }
+  })
+  // A back-edge target's top-entry `▼` stub sits one row above its box;
+  // a straight run through that cell would appear to carry the arrival.
+  const stubRows = new Set<number>()
+  for (const e of graph.edges) {
+    if (e.from === e.to || ranks[e.to] >= ranks[e.from]) continue
+    stubRows.add(boxTop(e.to) - 1)
   }
   // A skip whose target row crosses no box on any intermediate rank runs
   // straight through the diagram into the target's left side; failing
@@ -1510,7 +1552,9 @@ function placeLr(
         banded(k) &&
         (!named || o.label !== null) &&
         o[end] === graph.edges[i][end] &&
-        (o.from !== graph.edges[i].from || o.to !== graph.edges[i].to),
+        // Into a frame, the end is the port: two inner boxes are two ends.
+        (end === 'from' ? exitRow(k) === exitRow(i) : entryRow(k) === entryRow(i)) &&
+        (o.from !== graph.edges[i].from || o.to !== graph.edges[i].to || exitRow(k) !== exitRow(i) || entryRow(k) !== entryRow(i)),
     )
   const labelAtArrival = (i: number): boolean =>
     graph.edges[i].label !== null &&
@@ -1519,6 +1563,31 @@ function placeLr(
   // it is long enough to have a row clear of both.
   const labelOnLeg = (i: number): boolean =>
     sharesEnd(i, 'from', false) && sharesEnd(i, 'to', false) && bundleOf(i) === undefined && Math.abs(exitRow(i) - entryRow(i)) >= 2
+  // A leg label sits right of its own bus. A bus further out that runs past
+  // the label's row moves out by the label's width, so the label lands
+  // between the two and they never read as one double line.
+  for (let r = 0; r < maxRank; r++) {
+    const inBand = graph.edges.flatMap((e, i) => (e.from !== e.to && ranks[e.from] === r && ranks[e.to] === r + 1 && exitRow(i) !== entryRow(i) ? [i] : []))
+    const room = (i: number): number => {
+      const e = graph.edges[i]
+      if (e.label === null || !labelOnLeg(i)) return 0
+      const row = exitRow(i) + (entryRow(i) < exitRow(i) ? -2 : 2)
+      const walled = inBand.some((k) => edgeBus[k] > edgeBus[i] && Math.min(exitRow(k), entryRow(k)) <= row && row <= Math.max(exitRow(k), entryRow(k)))
+      return walled ? Math.ceil((labelCols(e.label, sizes.maxLabel) + 1) / 2) : 0
+    }
+    const extra = new Map<number, number>()
+    for (const i of inBand) extra.set(edgeBus[i], Math.max(extra.get(edgeBus[i]) ?? 0, room(i)))
+    let shift = 0
+    const moved = new Map<number, number>()
+    for (const slot of [...extra.keys()].sort((a, b) => a - b)) {
+      moved.set(slot, slot + shift)
+      shift += extra.get(slot) as number
+    }
+    if (shift === 0) continue
+    for (const i of inBand) edgeBus[i] = moved.get(edgeBus[i]) as number
+    for (const j of jogs) if (j.band === r) jogTrack.set(j, moved.get(jogTrack.get(j) as number) ?? (jogTrack.get(j) as number) + shift)
+    busTracks[r] += 2 * shift
+  }
   graph.edges.forEach((e, i) => {
     if (e.from === e.to) return
     if (ranks[e.to] !== ranks[e.from] + 1 && !edgeStraight[i]) return
@@ -2072,9 +2141,9 @@ function selfRoute(p: Placed, edge: Edge, max: number, hook: Hook): Route {
   const label = fitLabel(text, max)
   const at =
     hook === 'right'
-      ? { row: p.cy, x: p.x + p.w + 4 }
+      ? { row: p.cy, x: p.x + p.w + 3 }
       : hook === 'left'
-        ? { row: p.cy, x: p.x - 4 - stringWidth(label) }
+        ? { row: p.cy, x: p.x - 3 - stringWidth(label) }
         : { row: p.y + p.h, x: p.x + p.w }
   return { points: [], labels: [{ text: label, ...at }], hook }
 }
@@ -2273,11 +2342,18 @@ function forwardRouteLr(
     // beside the edge's leg instead, in the free row next to an end box.
     const w = labelCols(edge.label, max)
     const down = ly > ry
-    const [byTarget, bySource] = [down ? to.y - 1 : to.y + to.h, down ? from.y + from.h : from.y - 1]
+    // A frame port's box is the whole frame, so the row next to it is not
+    // on the leg: two rows off the port's own row is.
+    const onLegRow = (row: number, near: number): number => ((row - ry) * (row - ly) < 0 ? row : near)
+    const [byTarget, bySource] = down
+      ? [onLegRow(to.y - 1, ly - 2), onLegRow(from.y + from.h, ry + 2)]
+      : [onLegRow(to.y + to.h, ly + 2), onLegRow(from.y - 1, ry - 2)]
     const beside = ry !== ly && !bundled && (onLeg || (!atArrival && !fits))
+    // By the source first: further along, the leg may carry another
+    // source's edge to the same target.
     const alts = [
-      { row: byTarget, x: bus + 2 },
       { row: bySource, x: bus + 2 },
+      { row: byTarget, x: bus + 2 },
       { row: bySource, x: bus - 1 - w },
       { row: byTarget, x: bus - 1 - w },
     ].filter((a) => (a.row - ry) * (a.row - ly) < 0)

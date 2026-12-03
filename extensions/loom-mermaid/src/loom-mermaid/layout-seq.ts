@@ -48,7 +48,8 @@ export function layoutSequence(seq: Sequence, limits: Limits): CanvasResult {
     if (item.kind === 'message') {
       const tw = itemTextW(item.text)
       if (item.from !== item.to) {
-        reqs.push([Math.min(item.from, item.to), Math.max(item.from, item.to), Math.max(tw + 2, 4)])
+        // A blank cell each side keeps the text off both lifelines.
+        reqs.push([Math.min(item.from, item.to), Math.max(item.from, item.to), Math.max(tw + 3, 4)])
       } else if (item.from + 1 < n) {
         reqs.push([item.from, item.from + 1, 5 + tw + 2])
       }
@@ -236,9 +237,14 @@ function drawMessage(
   canvas.set(rightward ? x1 - 1 : x1 + 1, arrowRow, headCh, 'edge')
 
   if (item.text !== null) {
-    const span = hi - lo - 1
+    // A message past other lifelines is named in the gap beside its sender
+    // when the text fits there, so no lifeline runs through or against it.
+    const near = xs[item.from + (rightward ? 1 : -1)]
+    const fitsNear = stringWidth(item.text) + 2 <= Math.abs(near - x0) - 1
+    const [a, b] = fitsNear ? [Math.min(x0, near), Math.max(x0, near)] : [lo, hi]
+    const span = b - a - 1
     const t = fitLabel(item.text, Math.max(1, span))
-    drawTextOverEdges(canvas, t, lo + 1 + half(sat(span, stringWidth(t))), r, 'text')
+    drawTextOverEdges(canvas, t, a + 1 + half(sat(span, stringWidth(t))), r, 'text')
   }
 }
 

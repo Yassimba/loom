@@ -13,7 +13,7 @@ import { stringWidth } from '../width.ts'
 import { afterKeyword } from './rows.ts'
 
 /** Inner cells of one quadrant. */
-const QW = 24
+const QW_MIN = 24
 const QH = 6
 
 export const quadrant: Diagram = {
@@ -33,7 +33,7 @@ export const quadrant: Diagram = {
       const corner = /^quadrant-([1-4])$/.exec(first)
       if (first === 'title') title = nonEmpty(afterKeyword(st))
       else if (first in axis) {
-        const [low, high] = afterKeyword(st).split('-->').map((part) => cleanLabel(part.trim()))
+        const [low, high] = afterKeyword(st).split('-->').map((part) => cleanLabel(part.trim().replace(/^"|"$/g, '')))
         axis[first] = [low ?? '', high ?? '']
       } else if (corner !== null) names[Number(corner[1]) - 1] = cleanLabel(afterKeyword(st))
       else {
@@ -47,6 +47,8 @@ export const quadrant: Diagram = {
     }
     if (points.length === 0 && names.every((n) => n === '')) return null
 
+    // A cell is as wide as its longest name, so no name is cut.
+    const QW = Math.max(QW_MIN, ...names.map((name) => stringWidth(name) + 2))
     const gridW = 2 * QW + 3
     const gridH = 2 * QH + 3
     const top = (title === null ? 0 : 1) + (axis['y-axis'][1] === '' ? 0 : 1)
