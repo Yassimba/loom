@@ -44,6 +44,7 @@ The agent offers the parts below in groups. It skips a group that does not fit t
 | Permissions    | The agent cannot read secrets, force a push, or skip a hook                       |
 | Guardrail rule | A check is only weakened with the reason written next to it                       |
 | SonarQube      | The agent can read SonarQube findings. Only offered in a repo that uses SonarQube |
+| Archi          | The agent can read and change the ArchiMate model that is open in Archi. Only offered in a repo that has a `.archimate` model |
 
 **Checks before each commit and push**
 

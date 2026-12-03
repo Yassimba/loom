@@ -21,6 +21,7 @@ Done when every part holds or the user declined it.
 - **Permissions:** the agent settings deny reading `.env` and secrets files, `git push --force`, `git reset --hard`, `git clean`, and each way around the hooks: `--no-verify`, `git commit -n`, `SKIP=`, `PREK_SKIP=` and `core.hooksPath`.
 - **Guardrail rule:** `AGENTS.md` says a guardrail goes off or gets weaker only with its reason in a comment beside it: a rule, a limit, a layer, an inline ignore.
 - **SonarQube:** only when the repo has a `sonar-project.properties`: the agent has the SonarQube MCP. https://github.com/SonarSource/sonarqube-mcp-server
+- **Archi:** only when the repo has a `.archimate` model: Archi has the MCP Server plug-in, and the agent has its MCP at `http://127.0.0.1:18090/mcp`. https://github.com/fanievh/archi-mcp-server
 
 ## Hooks
 
