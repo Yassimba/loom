@@ -1,0 +1,18 @@
+.changeset/technical-writing-ascii-art.md
+  h_f4f8b47c8af6c2 1-5
+skills/technical-writing/SKILL.md
+  h_f4f8b47c8af6c2 25
+skills/technical-writing/references/docstrings.md
+  h_f4f8b47c8af6c2 18,21-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "bac5d903665541d588bf9c896717ae2a7f96786f",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
