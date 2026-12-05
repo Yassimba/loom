@@ -22,7 +22,7 @@ Before you write a section, find each **shape** in it: a flow, a sequence betwee
 
 - Replace the prose with the diagram. Keep only the why beside it.
 - Draw one idea per diagram. Use short labels. Split a diagram past ten nodes.
-- Draw Mermaid where it can render it. Draw ASCII where it doesn't.
+- Draw Mermaid where it renders. Everywhere else, draw **ASCII art**: boxes of `+`, `-` and `|`, joined by `-->`, `v` and `^`.
 
 Done when every shape is a diagram. If the document has no diagram, search it for shapes once more.
 
