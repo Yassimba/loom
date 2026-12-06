@@ -1,6 +1,0 @@
-{
-  "name": "loom-banner",
-  "description": "Show the Loom logo at startup and say when Loom has an update.",
-  "author": { "name": "Yassimba" },
-  "repository": "https://github.com/Yassimba/loom"
-}
