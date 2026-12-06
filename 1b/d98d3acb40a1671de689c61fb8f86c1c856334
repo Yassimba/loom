@@ -1,0 +1,20 @@
+.changeset/claude-ai-sync.md
+  h_f4f8b47c8af6c2 5
+.claude-plugin/marketplace.json
+  h_f4f8b47c8af6c2 6,9,16,23,31-35,40-43
+AGENTS.md
+  h_f4f8b47c8af6c2 59,126-129
+scripts/check.mjs
+  h_f4f8b47c8af6c2 20-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1bd98d3acb40a1671de689c61fb8f86c1c856334",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
