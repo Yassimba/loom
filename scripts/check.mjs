@@ -17,4 +17,5 @@ for (const role of marketplace.plugins) for (const skill of role.skills ?? []) a
 for (const path of [...pkg.pi.extensions, ...pkg.pi.skills])
   assert(path.includes("*") || existsSync(path), `package.json pi lists ${path}, which does not exist`);
 
-assert(!existsSync(".claude-plugin/plugin.json"), ".claude-plugin/plugin.json at the repo root stops roles from loading");
+for (const dir of [".", ...readdirSync("extensions").map((name) => `extensions/${name}`)])
+  assert(!existsSync(`${dir}/.claude-plugin/plugin.json`), `${dir}/.claude-plugin/plugin.json: put the manifest in marketplace.json instead`);

@@ -56,7 +56,7 @@ interface. It lives in `extensions/<name>/`.
 | `pi.ts`                                | Pi          | nothing                           |
 | `extension.mjs`                        | Copilot     | nothing                           |
 | `opencode.ts`                          | OpenCode    | an import in `hosts/opencode.ts`  |
-| `hooks/`, `.claude-plugin/plugin.json` | Claude Code | `.claude-plugin/marketplace.json` |
+| `hooks/`                               | Claude Code | `.claude-plugin/marketplace.json` |
 
 Put the logic in `src/` with no host or npm imports, as plain `.mjs`, or as
 `.ts` when the extension only targets hosts that load TypeScript (Pi, Claude
@@ -123,8 +123,10 @@ lists skills from `skills/`:
   skill that two roles list appears once for each.
 - `loom-general` holds the skills that fit any kind of work. No other role
   repeats them; people add `loom-general` next to the roles they pick.
-- Never add `.claude-plugin/plugin.json` at the repo root. Roles stop loading
-  in Claude Code when it exists.
+- Never add a `.claude-plugin/plugin.json`. At the repo root, roles stop
+  loading in Claude Code. Anywhere else, the claude.ai sync skips every plugin
+  at the repo root. Each plugin's manifest is its entry in
+  `.claude-plugin/marketplace.json`, with `"strict": false`.
 
 ## Someone else's skill
 

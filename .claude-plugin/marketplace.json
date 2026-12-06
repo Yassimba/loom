@@ -3,24 +3,24 @@
   "owner": { "name": "Yassimba" },
   "description": "Skills, subagents, MCP servers and hooks for Claude Code, Copilot, Codex, Pi and OpenCode",
   "plugins": [
-    { "name": "loom", "source": { "source": "github", "repo": "Yassimba/loom" }, "description": "Everything in Loom" },
+    { "name": "loom", "source": "./", "description": "Everything in Loom" },
     {
       "name": "loom-general",
-      "source": { "source": "github", "repo": "Yassimba/loom" },
+      "source": "./",
       "strict": false,
       "description": "The Loom skills that fit any kind of work",
       "skills": ["./skills/technical-writing", "./skills/unslop", "./skills/write-simply"]
     },
     {
       "name": "loom-dev",
-      "source": { "source": "github", "repo": "Yassimba/loom" },
+      "source": "./",
       "strict": false,
       "description": "Loom for developers",
       "skills": ["./skills/cleanup", "./skills/codebase-design", "./skills/no-comments"]
     },
     {
       "name": "loom-frontend",
-      "source": { "source": "github", "repo": "Yassimba/loom" },
+      "source": "./",
       "strict": false,
       "description": "Loom for frontend work",
       "skills": ["./skills/impeccable"]
@@ -28,12 +28,19 @@
     {
       "name": "loom-mermaid",
       "source": "./extensions/loom-mermaid",
-      "description": "Draw Mermaid diagrams in replies as colored character art"
+      "strict": false,
+      "description": "Draw Mermaid diagrams in replies as colored character art",
+      "author": { "name": "Yassimba" },
+      "repository": "https://github.com/Yassimba/loom",
+      "types": "./types/index.d.ts"
     },
     {
       "name": "loom-banner",
       "source": "./extensions/loom-banner",
-      "description": "Show the Loom logo at startup and say when Loom has an update"
+      "strict": false,
+      "description": "Show the Loom logo at startup and say when Loom has an update",
+      "author": { "name": "Yassimba" },
+      "repository": "https://github.com/Yassimba/loom"
     }
   ]
 }
