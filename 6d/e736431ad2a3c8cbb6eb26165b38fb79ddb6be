@@ -1,0 +1,14 @@
+.claude-plugin/marketplace.json
+  h_f4f8b47c8af6c2 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6de736431ad2a3c8cbb6eb26165b38fb79ddb6be",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
