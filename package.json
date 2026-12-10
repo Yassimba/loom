@@ -13,7 +13,7 @@
     "lint": "biome check",
     "format": "biome check --write",
     "scan": "ls -d skills/* | xargs -P 4 -I {} uvx --from git+https://github.com/NVIDIA/skillspector.git@v2.13.9 skillspector scan {} --no-llm --baseline .github/skillspector-baseline.yaml",
-    "docs": "node scripts/docs-reference.mjs && uvx zensical@0.1.5 build --clean",
+    "docs": "node scripts/docs-reference.mjs && uvx zensical@0.1.6 build --clean",
     "update-skills": "node scripts/update-skills.mjs"
   },
   "keywords": [
