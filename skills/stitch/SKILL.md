@@ -1,6 +1,6 @@
 ---
 name: stitch
-description: Fuzz a library through its API with STITCH++. Use when asked to fuzz a library, write or fix a STITCH++ harness, or triage its crashes.
+description: Fuzz the API of a C, C++, Objective-C, Python, JavaScript, Java, Go, Rust, Ruby or Swift library with STITCH++. Covers the Dockerfile that builds the library, harness stubs, fuzzing campaigns, the health report, crash triage, coverage and reproducers. Use when asked to fuzz a library, write or fix a STITCH++ harness, or triage STITCH++ crashes.
 ---
 
 # STITCH++

@@ -113,19 +113,6 @@ Tool preference:
 
 ## Phase 5: Fix + regression test
 
-### Fix the root cause
-
-Fix the fault, not the place where it surfaced. The **root cause** is the first place the system did something it should not do, or failed to handle a state it should handle. Ask "why" until the answer is a wrong decision in the code.
-
-Ask whether the state that triggered the symptom is legitimate:
-
-- **Legitimate**: handle it where the code broke.
-- **Should never exist**: a check there hides the bug, so find what produced it. Guards, retries, swallowed errors, clamped values, and discarded state are the usual ways to hide a bug.
-
-Fix the pattern, not the instance: find every place with the same fault.
-
-### Regression test
-
 Write the regression test **before the fix**, but only if there is a **correct seam** for it.
 
 A correct seam is one where the test exercises the **real bug pattern** as it occurs at the call site. If the only available seam is too shallow (single-caller test when the bug needs multiple callers, unit test that can't replicate the chain that triggered the bug), a regression test there gives false confidence.
@@ -149,4 +136,3 @@ Required before declaring done:
 - [ ] All `[DEBUG-...]` instrumentation removed (`grep` the prefix)
 - [ ] Throwaway prototypes deleted (or moved to a clearly-marked debug location)
 - [ ] The hypothesis that turned out correct is stated in the commit / PR message, so the next debugger learns
-- [ ] If the deciding fact took a deep dig, the cheap, always-on signal that would have shown it at first look is proposed
