@@ -46,7 +46,7 @@
     }
   },
   "dependencies": {
-    "@ff-labs/pi-fff": "0.12.0",
+    "@ff-labs/pi-fff": "0.12.1",
     "@gotgenes/pi-anthropic-auth": "3.9.0",
     "@tintinweb/pi-subagents": "0.27.0",
     "pi-autoresearch": "2.4.0",
