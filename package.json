@@ -51,7 +51,7 @@
     "@tintinweb/pi-subagents": "0.27.0",
     "pi-autoresearch": "2.4.0",
     "pi-rewind-hook": "1.8.9",
-    "pi-web-access": "0.48.0"
+    "pi-web-access": "0.49.0"
   },
   "importedAgents": {
     "impeccable": [
