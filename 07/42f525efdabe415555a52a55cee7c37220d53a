@@ -1,0 +1,31 @@
+.changeset/pi-roam.md
+  s_02549f10b6396d::t_9a5dcd4c90d990 1-5
+README.md
+  s_02549f10b6396d::t_7e8c0d8713d748 6,49-66
+hosts/pi-roam.mjs
+  s_02549f10b6396d::t_9da4e57cee5b9a 1-39
+plugin.json
+  s_02549f10b6396d::t_8052fa737eaf48 1-7
+plugin.ts
+  s_02549f10b6396d::t_d4a236b1092bee 1-3
+scripts/pi-roam.test.mjs
+  s_02549f10b6396d::t_1c621340412046 1-31
+server.ts
+  s_02549f10b6396d::t_744600cfbecf70 1-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0742f525efdabe415555a52a55cee7c37220d53a",
+  "prompts": {},
+  "sessions": {
+    "s_02549f10b6396d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29c86-e1cd-73f0-87c3-13e76b8509dd",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
