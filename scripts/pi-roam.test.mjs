@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import test from "node:test";
+import { linkLoom } from "../hosts/pi-roam.mjs";
+
+test("Roam links shared sources and preserves unrelated files", (t) => {
+  const home = mkdtempSync(join(tmpdir(), "loom-"));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const root = resolve(import.meta.dirname, "..");
+  const config = join(home, ".config/pi");
+  const prompts = join(config, "prompts");
+  mkdirSync(prompts, { recursive: true });
+  const conflict = join(prompts, "loom-comment-sicko.md");
+  writeFileSync(conflict, "mine");
+  assert.throws(() => linkLoom(root, home), /Refusing to overwrite/);
+  assert.deepEqual(readdirSync(join(config, "skills")), []);
+  rmSync(conflict);
+  const release = linkLoom(root, home);
+  assert.equal(realpathSync(join(config, "skills/loom")), realpathSync(join(root, "skills")));
+  for (const name of readdirSync(join(root, "agents")).filter((n) => n.endsWith(".md")))
+    assert.equal(realpathSync(join(prompts, `loom-${name}`)), realpathSync(join(root, "agents", name)));
+  rmSync(conflict);
+  writeFileSync(conflict, "mine");
+  release();
+  release();
+  assert.equal(readFileSync(conflict, "utf8"), "mine");
+  assert.deepEqual(readdirSync(prompts), ["loom-comment-sicko.md"]);
+  assert.deepEqual(readdirSync(join(config, "skills")), []);
+});

@@ -9,7 +9,7 @@
   ],
   "scripts": {
     "check": "turbo run lint test docs",
-    "test": "node scripts/check.mjs && claude plugin validate . && bun hosts/opencode.ts",
+    "test": "node scripts/check.mjs && node --test scripts/pi-roam.test.mjs && claude plugin validate . && bun hosts/opencode.ts",
     "lint": "biome check",
     "format": "biome check --write",
     "scan": "ls -d skills/* | xargs -P 4 -I {} uvx --from git+https://github.com/NVIDIA/skillspector.git@v2.14.0 skillspector scan {} --no-llm --baseline .github/skillspector-baseline.yaml",
@@ -67,13 +67,22 @@
     "@biomejs/biome": "2.6.11",
     "@changesets/cli": "3.2.0",
     "bun": "1.5.0",
-    "turbo": "2.11.17"
+    "turbo": "2.11.17",
+    "@earendil-works/pi-roam": "1.11.0"
   },
   "devEngines": {
     "packageManager": {
       "name": "npm",
       "version": "^12.0.0",
       "onFail": "warn"
+    }
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-roam": "^1.10.0"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-roam": {
+      "optional": true
     }
   }
 }
