@@ -17,7 +17,11 @@ test("Roam links shared sources and preserves unrelated files", (t) => {
   assert.throws(() => linkLoom(root, home), /Refusing to overwrite/);
   assert.deepEqual(readdirSync(join(config, "skills")), []);
   rmSync(conflict);
+  const existing = join(prompts, "dirs.md");
+  writeFileSync(existing, "personal command");
   const release = linkLoom(root, home);
+  assert.equal(readFileSync(existing, "utf8"), "personal command");
+  for (const name of ["add-dir", "rm-dir"]) assert.match(readFileSync(join(prompts, `${name}.md`), "utf8"), /\$ARGUMENTS/);
   assert.equal(realpathSync(join(config, "skills/loom")), realpathSync(join(root, "skills")));
   for (const name of readdirSync(join(root, "agents")).filter((n) => n.endsWith(".md")))
     assert.equal(realpathSync(join(prompts, `loom-${name}`)), realpathSync(join(root, "agents", name)));
@@ -26,6 +30,6 @@ test("Roam links shared sources and preserves unrelated files", (t) => {
   release();
   release();
   assert.equal(readFileSync(conflict, "utf8"), "mine");
-  assert.deepEqual(readdirSync(prompts), ["loom-comment-sicko.md"]);
+  assert.deepEqual(readdirSync(prompts).sort(), ["dirs.md", "loom-comment-sicko.md"]);
   assert.deepEqual(readdirSync(join(config, "skills")), []);
 });

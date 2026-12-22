@@ -1,0 +1,1 @@
+List the absolute paths of folders added to this conversation with /add-dir, excluding those removed with /rm-dir. Use the conversation history, not a filesystem scan. If the history is incomplete, say so.

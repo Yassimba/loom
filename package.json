@@ -9,7 +9,7 @@
   ],
   "scripts": {
     "check": "turbo run lint test docs",
-    "test": "node scripts/check.mjs && node --test scripts/pi-roam.test.mjs && claude plugin validate . && bun hosts/opencode.ts",
+    "test": "node scripts/check.mjs && node --test scripts/pi-roam.test.mjs scripts/add-dir.test.mjs && claude plugin validate . && bun hosts/opencode.ts",
     "lint": "biome check",
     "format": "biome check --write",
     "scan": "ls -d skills/* | xargs -P 4 -I {} uvx --from git+https://github.com/NVIDIA/skillspector.git@v2.14.0 skillspector scan {} --no-llm --baseline .github/skillspector-baseline.yaml",
