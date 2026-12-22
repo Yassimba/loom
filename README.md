@@ -72,6 +72,23 @@ opencode plugin add github:Yassimba/loom
 
 On OpenCode 1, leave out `add`.
 
+## Use another folder in Pi or Pi Roam
+
+```text
+/add-dir ../backend
+/dirs
+/rm-dir backend
+```
+
+This keeps your working directory and permissions unchanged. It does not
+copy the folder into the prompt. Removing a folder never deletes files.
+
+In Pi CLI, type a path for directory suggestions. Pi saves the list on the
+session branch and includes it in each new turn. In Pi Roam, use a path or
+an `@` folder mention. These commands send prompts to the agent, which tracks
+folders in the conversation. After a history reset you may need to add them
+again. Existing prompt templates with these names take precedence.
+
 ## Build a feature with it
 
 The skills chain into one flow, from an idea to a merged pull request. Type
