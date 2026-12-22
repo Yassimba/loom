@@ -3,7 +3,7 @@
 My favorite add-ons for AI coding agents, in one repo. Install it once and
 your agent gets all of them.
 
-Loom works with Claude Code, GitHub Copilot CLI, Codex, Pi and OpenCode.
+Loom works with Claude Code, GitHub Copilot CLI, Codex, Pi, Pi Roam and OpenCode.
 
 ## What you get
 
@@ -45,6 +45,24 @@ codex plugin add loom@loom
 ```bash
 pi install git:github.com/Yassimba/loom
 ```
+
+**Pi Roam**
+
+In **Plugins**, select **Install** and paste `git:github.com/Yassimba/loom`.
+Or use the Pi Roam CLI:
+
+```bash
+pi-roam plugin install git:github.com/Yassimba/loom
+```
+
+Type `@` to pick a skill or `/loom-` to insert an agent prompt into the
+current chat. Enable home folder skills and prompt templates in Roam.
+This does not start a subagent or install CLI extensions, hooks or MCP servers.
+
+While enabled, Loom links its skills and prompts into `~/.config/pi/skills/loom`
+and `~/.config/pi/prompts/loom-*.md` on the server machine. Other sessions
+and apps that read those folders can see them too. Disable or remove Loom
+in Plugins to remove the links. Remote machines do not get these files.
 
 **OpenCode**
 
