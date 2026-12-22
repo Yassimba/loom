@@ -1,0 +1,34 @@
+.changeset/restore-add-dir.md
+  h_f4f8b47c8af6c2 1-5
+README.md
+  h_f4f8b47c8af6c2 75-91
+extensions/pi-add-dir/pi.ts
+  h_f4f8b47c8af6c2 1-61
+extensions/pi-add-dir/prompts/add-dir.md
+  h_f4f8b47c8af6c2 1-5
+extensions/pi-add-dir/prompts/dirs.md
+  h_f4f8b47c8af6c2 1
+extensions/pi-add-dir/prompts/rm-dir.md
+  h_f4f8b47c8af6c2 1-5
+extensions/pi-add-dir/src/paths.ts
+  h_f4f8b47c8af6c2 1-71
+hosts/pi-roam.mjs
+  h_f4f8b47c8af6c2 20-25
+package.json
+  h_f4f8b47c8af6c2 12
+scripts/add-dir.test.mjs
+  h_f4f8b47c8af6c2 1-43
+scripts/pi-roam.test.mjs
+  h_f4f8b47c8af6c2 20-21,23-24,33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9f7e476ad4dd438f24ce2c20146c4d8f2b318541",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
