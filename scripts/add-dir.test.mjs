@@ -27,8 +27,8 @@ test("add-dir follows the CLI branch and never removes files", async (t) => {
     return Object.values(sections).join("");
   };
   events.session_start({}, ctx);
-  assert.ok(commands["add-dir"].getArgumentCompletions("oth")[0].value.startsWith("other project"));
-  for (const path of ["missing", "other project/AGENTS.md", '"other project"', dir]) await commands["add-dir"].handler(path, ctx);
+  assert.ok((await commands["add-dir"].getArgumentCompletions("oth"))[0].value.startsWith("other project"));
+  for (const path of ["./missing", "other project/AGENTS.md", '"other project"', dir]) await commands["add-dir"].handler(path, ctx);
   assert.equal(branch.length, 1);
   assert.match(prompt(), /AGENTS.md/);
   assert.doesNotMatch(prompt(), /private instructions/);
@@ -40,4 +40,16 @@ test("add-dir follows the CLI branch and never removes files", async (t) => {
   events.session_start({}, ctx);
   assert.ok(prompt().includes(dir));
   assert.equal(realpathSync(dir), dir);
+});
+
+import { matches, projects } from "../extensions/pi-add-dir/src/search.ts";
+
+test("project search finds a sibling by name outside cwd", async (t) => {
+  const home = mkdtempSync(join(tmpdir(), "loom-find-"));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const expected = join(home, "Projects/personal/rekenhart");
+  mkdirSync(expected, { recursive: true });
+  const paths = await projects(home);
+  assert.deepEqual(matches("Rknhrt", paths), [expected]);
+  assert.equal(matches("rekenhart", ["/tmp/rekenhart-old", ...paths])[0], expected);
 });

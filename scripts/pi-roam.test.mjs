@@ -21,7 +21,7 @@ test("Roam links shared sources and preserves unrelated files", (t) => {
   writeFileSync(existing, "personal command");
   const release = linkLoom(root, home);
   assert.equal(readFileSync(existing, "utf8"), "personal command");
-  for (const name of ["add-dir", "rm-dir"]) assert.match(readFileSync(join(prompts, `${name}.md`), "utf8"), /\$ARGUMENTS/);
+  for (const name of ["add-dir", "rm-dir"]) assert.ok(!readdirSync(prompts).includes(`${name}.md`));
   assert.equal(realpathSync(join(config, "skills/loom")), realpathSync(join(root, "skills")));
   for (const name of readdirSync(join(root, "agents")).filter((n) => n.endsWith(".md")))
     assert.equal(realpathSync(join(prompts, `loom-${name}`)), realpathSync(join(root, "agents", name)));

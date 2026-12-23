@@ -17,12 +17,6 @@ export function linkLoom(root, home) {
   for (const name of readdirSync(join(root, "agents"))) {
     if (name.endsWith(".md")) links.push([join(pi, "prompts", `loom-${name}`), join(root, "agents", name)]);
   }
-  for (const cmd of ["add-dir", "dirs", "rm-dir"]) {
-    const path = join(pi, "prompts", `${cmd}.md`);
-    const source = join(root, "extensions/pi-add-dir/prompts", `${cmd}.md`);
-    const existing = target(path);
-    if (existing === undefined || existing === source) links.push([path, source]);
-  }
   const owned = [];
   const release = () => {
     for (const [path, source] of owned.splice(0)) if (target(path) === source) unlinkSync(path);
