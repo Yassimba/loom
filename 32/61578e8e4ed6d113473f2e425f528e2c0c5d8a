@@ -1,0 +1,28 @@
+.changeset/folder-picker.md
+  h_f4f8b47c8af6c2 1-5
+README.md
+  h_f4f8b47c8af6c2 77-85,88,93-96
+biome.json
+  h_f4f8b47c8af6c2 10
+extensions/pi-add-dir/pi.ts
+  h_f4f8b47c8af6c2 1-2,5,24-38,41-45,49-58
+extensions/pi-add-dir/src/search.ts
+  h_f4f8b47c8af6c2 1-41
+scripts/add-dir.test.mjs
+  h_f4f8b47c8af6c2 30-31,44-55
+scripts/pi-roam.test.mjs
+  h_f4f8b47c8af6c2 24
+web.tsx
+  h_f4f8b47c8af6c2 1-167
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3261578e8e4ed6d113473f2e425f528e2c0c5d8a",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
