@@ -1,5 +1,8 @@
+import { homedir } from "node:os";
+import { basename } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { absoluteDirectory, completeAddedDirectories, completeDirectories, directoryContext, footerStatus, matchAddedDirectory } from "./src/paths.ts";
+import { matches, projects } from "./src/search.ts";
 
 const key = "loom.add-dir";
 export default function addDir(pi: ExtensionAPI) {
@@ -18,13 +21,41 @@ export default function addDir(pi: ExtensionAPI) {
     pi.appendEntry(key, dirs);
     ctx.ui.setStatus(key, footerStatus(dirs));
   }
+  let cached: Promise<string[]> | undefined;
+  let expires = 0;
+  async function find(query: string) {
+    if (!cached || Date.now() > expires) {
+      expires = Date.now() + 30000;
+      const frequent = pi.exec
+        ? pi
+            .exec("zoxide", ["query", "-l"], { timeout: 1000 })
+            .then((result) => result.stdout.split(/\r?\n/).filter(Boolean).slice(0, 500))
+            .catch(() => [])
+        : Promise.resolve([]);
+      cached = Promise.all([frequent, projects(homedir())]).then(([a, b]) => [...a, ...b]);
+    }
+    return matches(query, await cached).filter((path) => absoluteDirectory(path, cwd));
+  }
   pi.registerCommand("add-dir", {
     description: "Include another folder in this session",
-    getArgumentCompletions: (prefix) => completeDirectories(prefix, cwd),
+    async getArgumentCompletions(prefix) {
+      const local = completeDirectories(prefix, cwd) ?? [];
+      const other = (await find(prefix)).map((path) => ({ value: path, label: basename(path), description: path }));
+      return local.length || other.length ? [...local, ...other] : null;
+    },
     async handler(args, ctx) {
       const input = args.trim() || (await ctx.ui.input("Directory to add"));
       if (!input) return;
-      const path = absoluteDirectory(input.replace(/^(["'])(.*)\1$/, "$2"), ctx.cwd);
+      const query = input.replace(/^(["'])(.*)\1$/, "$2");
+      let path = absoluteDirectory(query, ctx.cwd);
+      if (!path && query) {
+        const choices = await find(query);
+        if (choices.length) {
+          const selected = await ctx.ui.select("Add folder", choices);
+          if (!selected) return;
+          path = absoluteDirectory(selected, ctx.cwd);
+        }
+      }
       if (!path) return ctx.ui.notify("Directory not found or inaccessible", "error");
       if (dirs.includes(path) || path === absoluteDirectory(".", ctx.cwd)) return ctx.ui.notify(`Already in context: ${path}`, "info");
       save([...dirs, path], ctx);

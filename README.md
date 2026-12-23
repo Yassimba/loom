@@ -74,20 +74,26 @@ On OpenCode 1, leave out `add`.
 
 ## Use another folder in Pi or Pi Roam
 
+**Pi Roam:** In an existing session, click **Folders +** below the composer.
+Search for a project by name, enter its full path, or browse the machine.
+Click a result to add it. Open **Folders** again to remove it. Neither action
+sends a chat message. Roam stores the paths in the session's **Loom · Session
+folders** instructions. These instructions remain if you uninstall Loom;
+remove the paths first if you no longer want them in context.
+
+**Pi CLI:** Use the following commands:
+
 ```text
 /add-dir ../backend
+/add-dir rekenhart
 /dirs
 /rm-dir backend
 ```
 
-This keeps your working directory and permissions unchanged. It does not
-copy the folder into the prompt. Removing a folder never deletes files.
-
-In Pi CLI, type a path for directory suggestions. Pi saves the list on the
-session branch and includes it in each new turn. In Pi Roam, use a path or
-an `@` folder mention. These commands send prompts to the agent, which tracks
-folders in the conversation. After a history reset you may need to add them
-again. Existing prompt templates with these names take precedence.
+Pi suggests local folders, projects up to two levels below `~/Projects`,
+and recent folders from zoxide if installed. Pi saves the selected paths on
+the session branch. Both hosts keep the working directory and permissions
+unchanged. Removing a folder from context never deletes files.
 
 ## Build a feature with it
 
