@@ -64,7 +64,7 @@
   },
   "devDependencies": {
     "@anthropic-ai/claude-code": "2.1.356",
-    "@biomejs/biome": "2.6.11",
+    "@biomejs/biome": "2.6.12",
     "@changesets/cli": "3.2.0",
     "bun": "1.5.0",
     "turbo": "2.11.17",
