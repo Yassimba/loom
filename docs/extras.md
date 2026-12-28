@@ -1,4 +1,4 @@
-# Extras
+# Extras and updates
 
 Pi gets all of these with Loom. In the other agents, each one is its own
 install.
@@ -32,6 +32,31 @@ To get only the diagrams in Pi, without the rest of Loom:
 pi install npm:@yassimba/pi-loom-mermaid
 ```
 
+### How it differs from Pi's own drawing
+
+Pi and `loom-mermaid` draw the same flowchart like this:
+
+|                                                                         Pi built-in                                                                          |                                                                     loom-mermaid                                                                      |
+| :----------------------------------------------------------------------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------------------------------------------------------------: |
+| ![Pi's own drawing: gray boxes, lines between neighbors, and four lines stacked around the outside](assets/mermaid-pi-builtin.png) | ![The loom-mermaid drawing: colored borders and short lines between the boxes](assets/mermaid-loom.png) |
+| Gray boxes. Lines pass through neighbors, and four lines stack around the outside                                                                            | Colored borders. Lines run between the boxes and share a trunk                                                                                        |
+
+The difference comes from the router, the part that decides where each line
+runs:
+
+- **Short lines.** A line that skips a row runs between the boxes. Pi sends
+  it around the outside of the diagram.
+- **Few crossings.** The router orders the boxes in each row, and the lines
+  that run side by side, so that as few lines cross as possible.
+- **Shared trunks.** Lines that leave one box, or arrive at one box, run
+  together and branch at the end.
+- **Clear crossings.** Where two lines must cross, one hops over the other
+  (`╫`). A crossing and a join look different.
+
+Red, orange and green borders mark what a change removes, changes and adds.
+[More about loom-mermaid](https://github.com/Yassimba/loom/tree/main/extensions/loom-mermaid):
+install, use, and the 17 kinds of diagram it draws.
+
 ## Logo and update notice
 
 `loom-banner` shows the Loom logo when a session starts. It works in Pi and
@@ -49,6 +74,21 @@ auto-update for `loom`.
 
 **Pi** gets the logo with Loom. Pi itself lists Loom under "Package Updates
 Available" when there is an update.
+
+## Update Loom
+
+**Claude Code**
+
+```bash
+claude plugin marketplace update loom
+claude plugin update loom@loom
+```
+
+**Pi**
+
+```bash
+pi update
+```
 
 ## Skills that are always on
 

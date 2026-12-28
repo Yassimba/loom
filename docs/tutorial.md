@@ -140,4 +140,4 @@ We now have a greeter that works and a commit for each ticket. The spec and the 
 
 We planned the feature with `/grill-with-docs`, `/to-spec` and `/to-tickets`. We built it with `/implement` and `/commit`.
 
-The flow has two more phases, **Harden** and **Release**. [Build a feature with it](index.md#build-a-feature-with-it) lists every skill in order, and the [skills reference](reference/skills.md) says what each one does.
+The flow has two more phases, **Harden** and **Release**. [How to build a feature with Loom](guides/build-a-feature.md) lists every skill in order, and the [skills reference](reference/skills.md) says what each one does.
