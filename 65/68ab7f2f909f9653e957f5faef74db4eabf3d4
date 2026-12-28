@@ -1,0 +1,16 @@
+.github/workflows/ci.yml
+  h_f4f8b47c8af6c2 39
+tui/test/shell.test.ts
+  h_f4f8b47c8af6c2 505
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6568ab7f2f909f9653e957f5faef74db4eabf3d4",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
