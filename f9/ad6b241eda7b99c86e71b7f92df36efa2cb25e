@@ -1,0 +1,28 @@
+.changeset/roam-plugin-version.md
+  h_f4f8b47c8af6c2 1-5
+.github/workflows/release.yml
+  h_f4f8b47c8af6c2 26
+README.md
+  h_f4f8b47c8af6c2 39-49
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 8-17,30-31
+package.json
+  h_f4f8b47c8af6c2 18
+plugin.json
+  h_f4f8b47c8af6c2 5
+scripts/check.mjs
+  h_f4f8b47c8af6c2 5,23-24
+scripts/plugin-version.mjs
+  h_f4f8b47c8af6c2 1-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f9ad6b241eda7b99c86e71b7f92df36efa2cb25e",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
