@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Outline } from '../src/types.ts';
 import { browse } from '../src/tui/tree.ts';
-import { panel } from './panel.ts';
+import { panel, press } from './panel.ts';
 
 const at = '2026-01-01T00:00:00.000Z';
 const said = (id: string, role: 'user' | 'assistant', text: string): Outline => ({
@@ -29,15 +29,15 @@ test('Pi’s tree browser shows a Roam conversation as one line and answers the 
     first,
     /user: first question[\s\S]*assistant: first answer[\s\S]*\[compaction: 42k tokens\][\s\S]*user: second question[\s\S]*assistant: second answer/,
   );
-  screen.key('\x15'); // Ctrl+U: Pi's own filter key
+  screen.key(press.ctrlU);
   assert.doesNotMatch(screen.read(), /assistant:|compaction/);
   assert.match(screen.read(), /first question[\s\S]*second question/);
-  screen.key('\x1b[A', '\r');
+  screen.key(press.up, press.enter);
   assert.deepEqual(await chosen, outline[0]);
   assert.equal(screen.open(), false);
 
   const cancelled = browse(outline, 'session a', screen.show, 30);
-  screen.key('\x1b');
+  screen.key(press.escape);
   assert.equal(await cancelled, undefined);
 });
 
@@ -45,17 +45,17 @@ test('labels are Pi’s, kept per session for this run', async () => {
   const screen = panel();
   const first = browse(outline, 'session a', screen.show, 30);
   screen.key('L');
-  screen.key(...'keep', '\r');
+  screen.key(...'keep', press.enter);
   assert.match(screen.read(), /\[keep\]/);
-  screen.key('\x1b');
+  screen.key(press.escape);
   await first;
 
   const again = browse(outline, 'session a', screen.show, 30);
   assert.match(screen.read(), /\[keep\]/, 'still there when the browser opens again');
-  screen.key('\x1b');
+  screen.key(press.escape);
   await again;
   const other = browse(outline, 'session b', screen.show, 30);
   assert.doesNotMatch(screen.read(), /\[keep\]/, 'another session has its own');
-  screen.key('\x1b');
+  screen.key(press.escape);
   await other;
 });

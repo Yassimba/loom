@@ -1,0 +1,63 @@
+// Loom's one door to Pi. Pi's components read a global theme and a global key manager that Pi's own startup sets,
+// so this file sets both before it hands out anything: take Pi's parts from here and they are ready to draw.
+//
+// Some of what Loom uses is not exported by the package's entry point and is reached at the files themselves. Those
+// imports are all below, so this is the one file a Pi upgrade can break; pi-coding-agent is pinned for that reason.
+import { initTheme, SettingsManager } from '@earendil-works/pi-coding-agent';
+import { setKeybindings } from '@earendil-works/pi-tui';
+import { KeybindingsManager } from '../../node_modules/@earendil-works/pi-coding-agent/dist/core/keybindings.js';
+
+initTheme(SettingsManager.create(process.cwd()).getTheme());
+/** The one set of keys, for Loom and for Pi's editor, lists and pickers. */
+export const keys = new KeybindingsManager();
+setKeybindings(keys);
+
+export {
+  AssistantMessageComponent,
+  CompactionSummaryMessageComponent,
+  copyToClipboard,
+  createBashToolDefinition,
+  createEditToolDefinition,
+  createFindToolDefinition,
+  createGrepToolDefinition,
+  createLsToolDefinition,
+  createPowerShellToolDefinition,
+  createReadToolDefinition,
+  createWriteToolDefinition,
+  CustomEditor,
+  ExtensionSelectorComponent,
+  FooterComponent,
+  getMarkdownTheme,
+  ModelSelectorComponent,
+  SessionSelectorComponent,
+  SettingsManager,
+  ThinkingSelectorComponent,
+  type ToolDefinition,
+  ToolExecutionComponent,
+  TreeSelectorComponent,
+  UserMessageComponent,
+} from '@earendil-works/pi-coding-agent';
+export { KeybindingsManager };
+export {
+  getEditorTheme,
+  theme,
+} from '../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/theme/theme.js';
+export {
+  CompactionStatusIndicator,
+  WorkingStatusIndicator,
+} from '../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/components/status-indicator.js';
+export { DynamicBorder } from '../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/components/dynamic-border.js';
+export { keyDisplayText } from '../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/components/keybinding-hints.js';
+export { ScopedModelsSelectorComponent } from '../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/components/scoped-models-selector.js';
+export {
+  findExactModelReferenceMatch,
+  resolveModelScopeFromModels,
+} from '../../node_modules/@earendil-works/pi-coding-agent/dist/core/model-resolver.js';
+export {
+  readClipboardFilePaths,
+  readClipboardText,
+} from '../../node_modules/@earendil-works/pi-coding-agent/dist/utils/clipboard.js';
+export {
+  extensionForImageMimeType,
+  readClipboardImage,
+} from '../../node_modules/@earendil-works/pi-coding-agent/dist/utils/clipboard-image.js';

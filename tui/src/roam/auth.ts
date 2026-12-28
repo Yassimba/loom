@@ -33,19 +33,27 @@ function tailscaleSelf(): string | undefined {
   }
 }
 
-export function parseLink(link: string, origin: string, self = tailscaleSelf) {
-  const url = URL.parse(link.trim());
-  if (url && url.hostname === 'localhost') url.hostname = '127.0.0.1';
-  // Accept this Mac's HTTPS alias only for device links. Never post to the pasted host.
-  const alias =
-    url?.protocol === 'https:' &&
+/** Whether `url` is a device link to this Mac under its own Tailscale name, the one host besides loopback Loom trusts. */
+function isThisMacsTailscaleDeviceLink(url: URL, self: () => string | undefined) {
+  return (
+    url.protocol === 'https:' &&
     !url.port &&
     url.hostname.endsWith('.ts.net') &&
     url.pathname.endsWith('/sign-in/link/') &&
-    url.hostname === self();
+    url.hostname === self()
+  );
+}
+
+/**
+ * The path and token of a sign-in link for the Roam at `origin`. The token is then redeemed at `origin` itself,
+ * never at the host the link names.
+ */
+export function parseLink(link: string, origin: string, self = tailscaleSelf) {
+  const url = URL.parse(link.trim());
+  if (url && url.hostname === 'localhost') url.hostname = '127.0.0.1';
   if (
     !url ||
-    (url.origin !== origin && !alias) ||
+    (url.origin !== origin && !isThisMacsTailscaleDeviceLink(url, self)) ||
     url.username ||
     url.password ||
     !/^\/(?:_pi-roam|_p4)\/sign-in\/(?:link|owner)\/$/.test(url.pathname) ||

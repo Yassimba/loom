@@ -12,7 +12,6 @@ test.after(() => rmSync(folder, { recursive: true, force: true }));
 
 const images: string[] = [];
 test.after(() => images.forEach((path) => rmSync(path, { force: true })));
-/** A clipboard holding one thing, as Pi's readers would report it. */
 const holding = (held: { files?: string[]; image?: Uint8Array; text?: string }) => ({
   files: async () => held.files ?? null,
   image: async () => (held.image ? { bytes: held.image, mimeType: 'image/webp' } : null),

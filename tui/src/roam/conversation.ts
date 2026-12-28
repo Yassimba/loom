@@ -45,9 +45,8 @@ function assistant(
   if (message.errorMessage) items.push({ kind: 'error', text: message.errorMessage });
 }
 
-/** Where the newest call with this ID that has no result yet is, or -1. */
 function openCall(items: Item[], id: string) {
-  return items.findLastIndex(({ tool }) => tool && tool.id === id && !tool.result);
+  return items.findLast((item) => item.tool?.id === id && !item.tool.result)?.tool;
 }
 
 /** A compaction's summary without the words Durable wraps it in for the model. */
@@ -73,7 +72,7 @@ function rows(items: Item[], entry: EntryRecord) {
     return;
   }
   if (entry.kind === 'pi.reset') {
-    items.push({ kind: 'tool', title: 'Context', text: 'Reset' });
+    items.push({ kind: 'note', title: 'Context', text: 'Reset' });
     return;
   }
   for (const message of entry.model ?? []) {
@@ -85,9 +84,8 @@ function rows(items: Item[], entry: EntryRecord) {
         assistant(items, message);
         break;
       case 'toolResult': {
-        const call = items[openCall(items, message.toolCallId)]?.tool;
+        const call = openCall(items, message.toolCallId);
         if (call) call.result = message;
-        // The call itself is in history that is not loaded yet.
         else
           items.push({
             kind: 'tool',
@@ -107,9 +105,8 @@ function activity(items: Item[], docs: TranscriptView['docs']) {
   if (live.generation?.retry) items.push({ kind: 'error', text: 'Retrying: ' + live.generation.retry.error });
   for (const slot of [...(live.tools ?? []), ...(live.nestedTools ?? [])]) {
     if (slot.status === 'done') continue;
-    const at = openCall(items, slot.callId);
-    // Saved rows are shared between updates, so progress goes on a copy.
-    if (at >= 0) items[at] = { ...items[at], tool: { ...items[at].tool!, live: slot } };
+    const call = openCall(items, slot.callId);
+    if (call) call.live = slot;
     else {
       const args = 'arguments' in slot ? slot.arguments : {};
       items.push({
@@ -136,14 +133,12 @@ function activity(items: Item[], docs: TranscriptView['docs']) {
   };
 }
 
-/** The newest reply's usage, unless the context was compacted or reset after it: then its size is unknown. */
 function contextUsage(entry: EntryRecord, before: Usage | undefined): Usage | undefined {
   if (entry.kind === 'pi.compaction' || entry.kind === 'pi.reset') return undefined;
   const reply = entry.model?.findLast((message) => message.role === 'assistant');
   return reply?.usage ?? before;
 }
 
-/** Everything in the conversation's `pi.usage` ledger: its replies, its tools and Roam's own requests for it. */
 function spent(ledger: UsageState | undefined): Usage {
   const total = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { total: 0 } };
   for (const usage of [...Object.values(ledger?.models ?? {}), ...Object.values(ledger?.tools ?? {})]) {
@@ -189,10 +184,6 @@ export async function openChat(
 
   let closed = false;
   let current: TranscriptView | undefined;
-  let history: Item[] = [];
-  let last: Usage | undefined;
-  let usage: View['usage'];
-  let ledger: unknown;
   function render(value: unknown) {
     if (closed) return;
     if (value == null) {
@@ -200,36 +191,25 @@ export async function openChat(
       update({ items: [], busy: false, canSend: false, canStop: false });
       return;
     }
-    const next = transcript.merge(value as ConversationView);
-    if (next.items !== current?.items) {
-      history = [];
-      const before = last;
-      last = undefined;
-      for (const row of next.items) {
-        const before = last;
-        if (row.kind === 'entry') last = contextUsage(row.entry, last);
-        if (row.kind === 'entry') committed(history, row.entry);
-        // What the context held when it was compacted: the reply before it says.
-        const made = history.at(-1);
-        if (row.kind === 'entry' && row.entry.kind === 'pi.compaction' && made)
-          made.tokens = before?.totalTokens;
-        if (row.kind === 'gap')
-          history.push({
-            kind: 'tool',
-            title: 'History',
-            text: 'Some messages are missing. Load earlier history to see them.',
-          });
-      }
-      if (last !== before) usage = undefined;
+    current = transcript.merge(value as ConversationView);
+    const items: Item[] = [];
+    let last: Usage | undefined;
+    for (const row of current.items) {
+      if (row.kind === 'gap')
+        items.push({
+          kind: 'note',
+          title: 'History',
+          text: 'Some messages are missing. /earlier loads them.',
+        });
+      if (row.kind !== 'entry') continue;
+      const tokensBeforeCompaction = last?.totalTokens;
+      last = contextUsage(row.entry, last);
+      committed(items, row.entry);
+      const made = items.at(-1);
+      if (made?.kind === 'compaction') made.tokens = tokensBeforeCompaction;
     }
-    current = next;
-    // Summed again only when Roam's ledger or the newest reply changed, so the footer can tell by identity.
-    if (!usage || next.docs['pi.usage'] !== ledger) {
-      ledger = next.docs['pi.usage'];
-      usage = { total: spent(ledger as UsageState | undefined), ...(last && { last }) };
-    }
-    const items = history.slice();
-    update({ items, ...activity(items, next.docs), canSend: !!feed.submit, canStop: !!feed.abort, usage });
+    const usage = { total: spent(current.docs['pi.usage'] as UsageState | undefined), ...(last && { last }) };
+    update({ items, ...activity(items, current.docs), canSend: !!feed.submit, canStop: !!feed.abort, usage });
   }
 
   try {
@@ -259,13 +239,15 @@ export async function openChat(
       },
       outline() {
         const nodes: Outline[] = [];
+        let last: Usage | undefined;
         for (const row of current?.items ?? []) {
           if (row.kind !== 'entry') continue;
           const { entry } = row;
           const first = entry.model?.[0];
           const timestamp = new Date((first && 'timestamp' in first && first.timestamp) || 0).toISOString();
+          const tokensBefore = last?.totalTokens ?? 0;
+          last = contextUsage(entry, last);
           if (entry.kind === 'pi.compaction') {
-            const tokensBefore = history.find((item) => item.id === `${entry.id}:0`)?.tokens ?? 0;
             nodes.push({
               type: 'compaction',
               id: String(entry.id),
@@ -283,7 +265,6 @@ export async function openChat(
           else
             (entry.model ?? []).forEach((message, i) => {
               if (message.role === 'system') return;
-              // People typed only the words: the sender block and mention payloads are for the model.
               const shown =
                 message.role === 'user' ? { ...message, content: words(message.content, entry) } : message;
               nodes.push({ type: 'message', id: `${entry.id}.${i}`, timestamp, message: shown });

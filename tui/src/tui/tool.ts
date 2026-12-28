@@ -7,20 +7,13 @@ import {
   createPowerShellToolDefinition,
   createReadToolDefinition,
   createWriteToolDefinition,
-  initTheme,
-  SettingsManager,
   type ToolDefinition,
   ToolExecutionComponent,
-} from '@earendil-works/pi-coding-agent';
+} from './pi.ts';
 import type { Component, TUI } from '@earendil-works/pi-tui';
 import type { Item, ToolCall } from '../types.ts';
-import './keys.ts'; // the boxes print the Ctrl+O hint from the key names set here
 import { clean, line } from './text.ts';
 
-// Stock Pi's tool boxes read their colors from a global theme that Pi's own startup sets.
-initTheme(SettingsManager.create(process.cwd()).getTheme());
-
-// Only their renderers are used. Roam runs the tools.
 const renderers = new Map<string, (cwd: string) => ToolDefinition<any, any, any>>([
   ['bash', createBashToolDefinition],
   ['powershell', createPowerShellToolDefinition],
@@ -70,7 +63,7 @@ export function updateToolBox(box: ToolExecutionComponent, { args, result, live 
     const { content, details, isError, durationMs } = result;
     box.updateResult({ ...clean({ content: withoutTags(content), details }), isError, durationMs });
   } else if (live) {
-    if (live.status === 'running') box.markExecutionStarted(); // counts from when Loom first saw it run
+    if (live.status === 'running') box.markExecutionStarted();
     const parked = live.status === 'sleeping' || live.status === 'waiting';
     const text = live.output || (parked ? live.status : '');
     box.updateResult(

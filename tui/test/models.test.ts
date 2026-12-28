@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { type Component, stripTerminalSequences, type TUI } from '@earendil-works/pi-tui';
-import type { Panel } from '../src/tui/dialog.ts';
+import type { Panel } from '../src/tui/panel.ts';
 import type { ModelEntry } from '../src/types.ts';
 import { chooseModel, piScope, scopeModels } from '../src/tui/models.ts';
 
@@ -22,7 +22,6 @@ const all = [
   entry('id-3', 'Anthropic', 'claude-opus'),
 ];
 
-/** Presses `keys` in turn, keeping the screen before each and after the last. */
 function script(...keys: string[]) {
   const screens: string[] = [];
   const show: Panel = (make) =>

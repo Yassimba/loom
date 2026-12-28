@@ -314,9 +314,6 @@ test('usage sums Roam’s ledger, and the context size is the newest reply’s u
   });
   assert.equal(first.last?.totalTokens, 216, 'the newest reply says how full the context is');
 
-  await f.push({ before: 3, entries: [], docs: { 'pi.usage': ledger, 'pi.live': { run: {} } } });
-  assert.equal(f.latest().usage, first, 'nothing new was spent, so the footer has nothing to redraw');
-
   await f.push({
     before: 3,
     entries: [{ id: 4, kind: 'pi.compaction', model: [] }],

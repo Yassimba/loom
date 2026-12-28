@@ -75,12 +75,15 @@ export async function localFolder(c: Client, d: Detail) {
     return d.location.folder;
 }
 
+// What Roam calls a session until its first message names it. To Loom such a session has no name.
+const UNNAMED = 'New session';
+
 export async function listSessions(c: Client): Promise<Session[]> {
   const rows = await places(c, SessionWorkspace.name);
   return rows
     .map((row) => ({
       id: sessionOf(row.workspace),
-      name: row.name,
+      name: row.name === UNNAMED ? '' : row.name,
       project: row.path.at(-2)?.name ?? '',
       updated: row.activity?.touchedAt ?? 0,
     }))
@@ -131,7 +134,6 @@ export async function createSession(
   if (!project) {
     const name = basename(cwd) || 'Root';
     if (!(await confirm(name))) return;
-    // Another terminal may have registered the folder while the picker was open.
     project = await projectAt(c, cwd);
     if (!project) {
       const created = await read(c, Workspace, { workspace: PI_WORKSPACE }, async (root) => {
@@ -161,11 +163,10 @@ function makeSession(
 ): Promise<Session> {
   return read(c, Workspace, { workspace }, async (ref) => {
     if (!ref.makeWorkspace) throw Error(`Cannot create a session in ${project}.`);
-    const name = 'New session';
     const result = await ref.makeWorkspace(
       {
         kind: SessionWorkspace.name,
-        name,
+        name: UNNAMED,
         input: {
           nameFromFirstMessage: true,
           ...(location ? { location: { kind: 'folder' as const, location } } : {}),
@@ -173,7 +174,7 @@ function makeSession(
       },
       c.ctx,
     );
-    return { id: sessionOf(result.workspace), name, project, updated: Date.now() };
+    return { id: sessionOf(result.workspace), name: '', project, updated: Date.now() };
   });
 }
 
@@ -246,15 +247,6 @@ export async function modelFacts(c: Client, d: Detail): Promise<ModelFacts | und
   };
 }
 
-/** The scope saved in Loom, or nothing when none was. */
-export function readScope(): string[] | undefined {
-  return preferences().scope;
-}
-
-export function saveScope(keys: string[]): void {
-  savePreferences({ ...preferences(), scope: [...new Set(keys)] });
-}
-
 async function offered(c: Client, d: Detail, key: string) {
   const entry = (await models(c, d)).find((row) => row.key === key);
   if (!entry) throw Error(`Model not offered: ${key}`);
@@ -296,17 +288,13 @@ export async function cycleThinking(c: Client, d: Detail): Promise<void> {
   await select(c, d, entry, THINKING_LEVELS[(index + 1) % THINKING_LEVELS.length]);
 }
 
-export const thinkingLevels: readonly string[] = THINKING_LEVELS;
-
 export async function setThinking(c: Client, d: Detail, level: string): Promise<void> {
-  if (!thinkingLevels.includes(level)) throw Error(`Unknown thinking level: ${level}`);
+  if (!THINKING_LEVELS.some((known) => known === level)) throw Error(`Unknown thinking level: ${level}`);
   await select(c, d, await thinkingModel(c, d), level);
 }
 
 export async function saveThinking(c: Client, d: Detail): Promise<void> {
   await thinkingModel(c, d);
-  if (!THINKING_LEVELS.some((level) => level === d.thinking))
-    throw Error(`Unknown thinking level: ${d.thinking}`);
   const data = preferences();
   data.thinking[d.model] = d.thinking;
   savePreferences(data);

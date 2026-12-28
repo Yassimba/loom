@@ -3,7 +3,7 @@ import test from 'node:test';
 import type { SessionId } from '@earendil-works/pi-roam/v1';
 import { pickSession, type Sessions } from '../src/tui/session-picker.ts';
 import type { Session } from '../src/types.ts';
-import { panel, settle } from './panel.ts';
+import { panel, press, settle } from './panel.ts';
 
 const session = (id: string, name: string, project: string, updated: number): Session => ({
   id: id as SessionId,
@@ -12,11 +12,10 @@ const session = (id: string, name: string, project: string, updated: number): Se
   updated,
 });
 
-/** Roam as the picker sees it: three sessions, two in the project being worked in. */
 function roam(allowed = true) {
   let rows = [
     session('s1', 'Zebra crossing', 'loom', Date.now() - 1000),
-    session('s2', 'New session', 'loom', Date.now() - 2000),
+    session('s2', '', 'loom', Date.now() - 2000),
     session('s3', 'Apple pie', 'recipes', Date.now() - 3000),
   ];
   const calls: unknown[] = [];
@@ -48,19 +47,19 @@ test('Pi’s session picker lists this project first, all on Tab, and opens the 
     /Apple pie| 0 /,
     'another project’s session, and a message count Roam does not have',
   );
-  screen.key('\t');
+  screen.key(press.tab);
   await settle();
   assert.match(screen.read(), /Apple pie.*recipes/);
-  screen.key(...'apple', '\r');
+  screen.key(...'apple', press.enter);
   assert.deepEqual(await picked, {
     open: session('s3', 'Apple pie', 'recipes', (await sessions.list())[2].session.updated),
   });
 
   const named = pickSession(sessions, screen.show);
   await settle();
-  screen.key('\x0e'); // Ctrl+N: named sessions only
-  assert.doesNotMatch(screen.read(), /New session/, 'Roam’s placeholder is not a name');
-  screen.key('\x1b');
+  screen.key(press.ctrlN);
+  assert.doesNotMatch(screen.read(), /New session/, 'a session without a name is left out');
+  screen.key(press.escape);
   assert.equal(await named, undefined);
 });
 
@@ -69,23 +68,23 @@ test('rename goes to Roam and shows at once; the delete key archives after Pi’
   const screen = panel();
   const picked = pickSession(sessions, screen.show, undefined, (text) => said.push(text));
   await settle();
-  screen.key('\x12'); // Ctrl+R
-  screen.key('\x0b', ...'Stripes', '\r'); // Ctrl+K clears the old name, then the new one
+  screen.key(press.ctrlR);
+  screen.key(press.ctrlK, ...'Stripes', press.enter);
   await settle();
   assert.deepEqual(calls, [['rename', 's1', 'Stripes']]);
   assert.match(screen.read(), /Stripes/);
 
-  screen.key('\x04'); // Ctrl+D asks first
+  screen.key(press.ctrlD);
   assert.deepEqual(calls.length, 1);
-  screen.key('\x1b');
-  screen.key('\x04', '\r');
+  screen.key(press.escape);
+  screen.key(press.ctrlD, press.enter);
   await settle();
   assert.deepEqual(calls.at(-1), ['archive', 's1']);
   assert.match(said.join(), /Archived/);
   await settle();
   assert.doesNotMatch(screen.read(), /Stripes/, 'the list was read again without it');
   assert.match(screen.read(), /New session/);
-  screen.key('\x1b');
+  screen.key(press.escape);
   assert.equal(await picked, undefined);
 });
 
@@ -94,11 +93,11 @@ test('a session the person may not archive stays, with Roam’s reason', async (
   const screen = panel();
   const picked = pickSession(sessions, screen.show, undefined, (text) => said.push(text));
   await settle();
-  screen.key('\x04', '\r');
+  screen.key(press.ctrlD, press.enter);
   await settle();
   assert.deepEqual(calls, []);
   assert.match(said.join(), /cannot archive/);
   assert.match(screen.read(), /Zebra crossing/);
-  screen.key('\x1b');
+  screen.key(press.escape);
   await picked;
 });

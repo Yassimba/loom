@@ -1,7 +1,6 @@
 import { type Component, stripTerminalSequences, type TUI } from '@earendil-works/pi-tui';
-import type { Panel } from '../src/tui/dialog.ts';
+import type { Panel } from '../src/tui/panel.ts';
 
-/** Stands in for the screen's panel slot: one of Pi's pickers at a time, pressed and read by the test. */
 export function panel() {
   let shown: Component | undefined;
   const show: Panel = (make) =>
@@ -18,5 +17,25 @@ export function panel() {
     read: (width = 100) => (shown ? shown.render(width).map(stripTerminalSequences).join('\n') : ''),
   };
 }
-/** Lets loaders and other promises the picker started run. */
 export const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+/** What a terminal sends for the keys the tests press. */
+export const press = {
+  enter: '\r',
+  escape: '\x1b',
+  tab: '\t',
+  up: '\x1b[A',
+  ctrlC: '\x03',
+  ctrlD: '\x04',
+  ctrlJ: '\n',
+  ctrlK: '\x0b',
+  ctrlL: '\x0c',
+  ctrlN: '\x0e',
+  ctrlP: '\x10',
+  ctrlR: '\x12',
+  ctrlU: '\x15',
+  ctrlY: '\x19',
+  shiftTab: '\x1b[Z',
+  altN: '\x1bn',
+  altT: '\x1bt',
+} as const;

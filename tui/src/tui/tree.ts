@@ -1,11 +1,8 @@
-import { TreeSelectorComponent } from '@earendil-works/pi-coding-agent';
+import { TreeSelectorComponent } from './pi.ts';
 import type { Outline } from '../types.ts';
-import type { Panel } from './dialog.ts';
-import './keys.ts'; // the browser matches and prints the keys set here
-import './tool.ts'; // sets Pi's theme
+import type { Panel } from './panel.ts';
 
-// Labels live for this run of Loom: Roam has nowhere to keep them. Keyed by session and entry.
-const labels = new Map<string, { label: string; at: string }>();
+const labelsThisRun = new Map<string, { label: string; at: string }>();
 
 /**
  * Pi's `/tree` over a Roam conversation, which is one line of entries: each the child of the one before. Answers the
@@ -26,7 +23,7 @@ export function browse(
   };
   let children: Node[] = [];
   for (let i = outline.length - 1; i >= 0; i--) {
-    const mark = labels.get(key(outline[i].id));
+    const mark = labelsThisRun.get(key(outline[i].id));
     children = [
       {
         entry: { ...outline[i], parentId: outline[i - 1]?.id ?? null },
@@ -38,14 +35,15 @@ export function browse(
   return show<Outline>(
     (_, finish) =>
       new TreeSelectorComponent(
-        children as never, // Pi's browser reads only these members of a session entry
+        // Pi's browser wants whole session entries and reads only the members an outline has.
+        children as never,
         outline.at(-1)?.id ?? null,
         rows,
         (id) => finish(outline.find((entry) => entry.id === id)),
         () => finish(),
         (id, label) => {
-          if (label) labels.set(key(id), { label, at: new Date().toISOString() });
-          else labels.delete(key(id));
+          if (label) labelsThisRun.set(key(id), { label, at: new Date().toISOString() });
+          else labelsThisRun.delete(key(id));
         },
       ),
   );

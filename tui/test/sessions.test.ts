@@ -27,16 +27,14 @@ import {
   setModel,
   cycleModel,
   cycleThinking,
-  readScope,
-  saveScope,
   saveThinking,
   setThinking,
 } from '../src/roam/sessions.ts';
+import { preferences, saveScope } from '../src/roam/preferences.ts';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// Preferences live under the home folder: keep the tests out of the real one.
 const home = mkdtempSync(join(tmpdir(), 'loom-prefs-'));
 process.env.HOME = home;
 test.after(() => rmSync(home, { recursive: true, force: true }));
@@ -226,9 +224,9 @@ test('model and thinking shortcuts cycle, wrap, honour the saved scope and remem
   await saveThinking(c, { ...d, model: 'b/org/id', thinking: 'low' });
   await cycleModel(c, { ...d, model: 'a/org/id' }, entries, 1, []);
   assert.equal(chosen(), 'b/org/id low');
-  assert.equal(readScope(), undefined, 'remembering a level saves no scope');
+  assert.equal(preferences().scope, undefined, 'remembering a level saves no scope');
   saveScope(['a/org/id', 'gone/model']);
-  const scope = readScope()!;
+  const scope = preferences().scope!;
   const before = writes.length;
   await cycleModel(c, { ...d, model: 'a/org/id' }, entries, 1, scope);
   assert.equal(writes.length, before, 'a scope of one model has nowhere to cycle to');

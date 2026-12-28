@@ -1,19 +1,16 @@
 import child from 'node:child_process';
-import { copyToClipboard } from '@earendil-works/pi-coding-agent';
-import {
-  readClipboardFilePaths,
-  readClipboardText,
-} from '../../node_modules/@earendil-works/pi-coding-agent/dist/utils/clipboard.js';
-import {
-  extensionForImageMimeType,
-  readClipboardImage,
-} from '../../node_modules/@earendil-works/pi-coding-agent/dist/utils/clipboard-image.js';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import {
+  copyToClipboard,
+  extensionForImageMimeType,
+  readClipboardFilePaths,
+  readClipboardImage,
+  readClipboardText,
+} from './pi.ts';
 
-// Pi's own clipboard readers. Its entry point exports only the writer; see theme.ts for why Loom may reach the files.
 const clipboard = {
   files: readClipboardFilePaths,
   image: readClipboardImage,
@@ -71,11 +68,5 @@ export function suspend(restart: () => void): void {
     restart();
   }
   process.once('SIGCONT', resume);
-  try {
-    process.kill(process.pid, 'SIGSTOP');
-  } catch (error) {
-    process.off('SIGCONT', resume);
-    resume();
-    throw error;
-  }
+  process.kill(process.pid, 'SIGSTOP');
 }

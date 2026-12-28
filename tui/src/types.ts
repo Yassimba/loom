@@ -19,18 +19,23 @@ export type ToolCall = {
 export type Outline =
   | { type: 'message'; id: string; timestamp: string; message: Message }
   | { type: 'compaction'; id: string; timestamp: string; summary: string; tokensBefore: number };
-export type Item = {
-  /** `compaction`: `text` is the summary Roam kept, `tokens` how full the context was before it. */
-  kind: 'user' | 'assistant' | 'thinking' | 'tool' | 'error' | 'compaction';
+type Row = {
   text: string;
   title?: string;
   streaming?: boolean;
-  /** A tool call with its result. Other `tool` rows are notes such as `Context`. */
-  tool?: ToolCall;
   /** Stable for saved messages. Live rows have none. */
   id?: string;
-  tokens?: number;
+  /** Only a `tool` row has one. */
+  tool?: undefined;
 };
+export type Item =
+  | (Row & { kind: 'user' | 'assistant' | 'thinking' | 'error' })
+  /** Something Loom says about the conversation itself, such as a context reset. */
+  | (Row & { kind: 'note' })
+  /** `text` is the summary Roam kept, `tokens` how full the context was before it, when Loom can tell. */
+  | (Row & { kind: 'compaction'; tokens?: number })
+  /** A tool call with its result or its progress. */
+  | (Omit<Row, 'tool'> & { kind: 'tool'; tool: ToolCall });
 /** Token counts and cost as Pi and Roam record them for a reply, or summed over several. */
 export type Usage = {
   input: number;

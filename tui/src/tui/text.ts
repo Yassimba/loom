@@ -5,6 +5,11 @@ export function line(text: string) {
   return replaceControlCharacters(text.replace(/[\u202a-\u202e\u2066-\u2069]/g, ''));
 }
 
+/** Why something failed, in words to show the person. */
+export function reason(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
+}
+
 /** A copy of tool data whose strings are safe to print, with line breaks and indentation kept. */
 export function clean<T>(value: T): T;
 export function clean(value: unknown): unknown {

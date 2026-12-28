@@ -3,14 +3,15 @@ import { banner } from '../../../extensions/loom-banner/src/banner.ts';
 import { completion } from './completion.ts';
 import * as system from './desktop.ts';
 import { Editor } from './editor.ts';
-import { type Binding, keyName, manager, pressed } from './keys.ts';
-import type { Panel } from './dialog.ts';
+import { keys } from './keys.ts';
+import type { Panel } from './panel.ts';
 import type { Skill } from '../roam/skills.ts';
 import {
   Container,
   Markdown,
   Spacer,
   isKeyRelease,
+  type Keybinding,
   ProcessTerminal,
   Text,
   TruncatedText,
@@ -24,25 +25,24 @@ import {
   type WheelScrollLines,
   type Component,
 } from '@earendil-works/pi-tui';
-import {
-  AssistantMessageComponent,
-  CompactionSummaryMessageComponent,
-  ExtensionSelectorComponent,
-  CustomEditor,
-  getMarkdownTheme,
-  ToolExecutionComponent,
-  UserMessageComponent,
-} from '@earendil-works/pi-coding-agent';
 import type { Item, View } from '../types.ts';
 import { footer, type FooterInfo } from './footer.ts';
 import {
+  AssistantMessageComponent,
   CompactionStatusIndicator,
+  CompactionSummaryMessageComponent,
+  CustomEditor,
   DynamicBorder,
+  ExtensionSelectorComponent,
   getEditorTheme,
+  getMarkdownTheme,
+  keyDisplayText,
   theme,
+  ToolExecutionComponent,
+  UserMessageComponent,
   WorkingStatusIndicator,
-} from './theme.ts';
-import { line } from './text.ts';
+} from './pi.ts';
+import { line, reason } from './text.ts';
 import { stopToolBox, toolBox, updateToolBox } from './tool.ts';
 
 /** Pi draws a turn's text, thinking and errors from one message; Loom has them as separate rows. */
@@ -60,7 +60,6 @@ const mermaid = (block: () => AssistantMessageComponent) => [
         )
       : source,
 ];
-/** One row of dim text under a blank line, for what Pi has no block of its own for. */
 function note(text: string): Component {
   const block = new Container();
   block.addChild(new Spacer(1));
@@ -68,15 +67,19 @@ function note(text: string): Component {
   return block;
 }
 
-/** A row in stock Pi's own blocks and theme. `old` is the row's block from the last frame, reused while it streams. */
-function message(item: Item, tools: boolean, thinking: boolean, old?: Component): Component {
+function message(
+  item: Exclude<Item, { kind: 'tool' }>,
+  tools: boolean,
+  thinking: boolean,
+  lastFramesBlock?: Component,
+): Component {
   const title = line(item.title || '');
   const text = item.text.split(/\r?\n/).map(line).join('\n');
   switch (item.kind) {
     case 'assistant': {
       const block: AssistantMessageComponent =
-        old instanceof AssistantMessageComponent
-          ? old
+        lastFramesBlock instanceof AssistantMessageComponent
+          ? lastFramesBlock
           : new AssistantMessageComponent(
               undefined,
               false,
@@ -94,7 +97,7 @@ function message(item: Item, tools: boolean, thinking: boolean, old?: Component)
         reply({ type: 'thinking', thinking: text }),
         !thinking,
         getMarkdownTheme(),
-        `Thinking... (${keyName('app.thinking.toggle')} to expand)`,
+        `Thinking... (${keyDisplayText('app.thinking.toggle')} to expand)`,
         1,
       );
     case 'error':
@@ -118,10 +121,8 @@ function message(item: Item, tools: boolean, thinking: boolean, old?: Component)
       row.addChild(block);
       return row;
     }
-    case 'tool':
-      // A note such as a compaction; real tool calls have Pi's own boxes.
-      if (tools) return note(`${title || 'Tool'}\n${text}`);
-      return note(`${title || 'Tool'}${item.title === 'Context' ? ' · ' + text : ''}`);
+    case 'note':
+      return note(`${title} · ${text}`);
   }
 }
 
@@ -156,7 +157,7 @@ export type Look = {
   };
 };
 
-const shortcuts: [Binding, Action][] = [
+const shortcuts: [Keybinding, Action][] = [
   ['app.model.select', 'model'],
   ['app.session.resume', 'resume'],
   ['app.session.new', 'new'],
@@ -169,7 +170,6 @@ const shortcuts: [Binding, Action][] = [
 
 export function shell(actions: Actions, desktop: Desktop = system, look: Look = { thinking: false }) {
   const found = (text: string) => theme.bg('searchMatchBg', theme.fg('searchMatchText', text));
-  // Fullscreen is Pi's own: the transcript scrolls inside the screen, with search, selection and a scrollbar.
   const tui = look.fullscreen
     ? new TuiAltScreen(new ProcessTerminal(), undefined, undefined, {
         searchMatchStyle: (text) => theme.underline(found(text)),
@@ -178,7 +178,7 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
         scrollToEndIndicator: () =>
           theme.bg(
             'selectedBg',
-            theme.fg('text', ` ↓ Jump to latest message · ${keyName('tui.altScreen.bottom')} `),
+            theme.fg('text', ` ↓ Jump to latest message · ${keyDisplayText('tui.altScreen.bottom')} `),
           ),
         openUrl: (url) => desktop.open(url),
         copyOnSelect: look.fullscreen.copyOnSelect,
@@ -188,20 +188,19 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
             await desktop.copy(text);
             return true;
           } catch (error) {
-            return error instanceof Error ? error.message : String(error);
+            return reason(error);
           }
         },
       })
     : new TuiMainScreen(new ProcessTerminal());
-  // As in Pi, the editor's border says how hard the model is thinking.
   let border = theme.getThinkingBorderColor('off');
   const makeEditor = () => {
-    // Pi's own editor: it carries the working spinner in its top border.
-    const made = new Editor(tui, getEditorTheme(), manager as never, {
+    const made = new Editor(tui, getEditorTheme(), keys, {
       paddingX: 1,
       embedWorkingStatus: true,
     });
     made.borderColor = border;
+    made.onSubmit = (text) => submit(text);
     return made;
   };
   let editor = makeEditor();
@@ -210,7 +209,7 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
   let lastInterrupt = 0;
   const transcript = new Container();
   const bottom = new Container();
-  const page = new Container(); // what scrolls: the banner, then the conversation
+  const page = new Container();
   page.addChild({
     render: (width) => [
       '',
@@ -257,7 +256,6 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
   let view: View = { items: [], busy: false, canSend: false, canStop: false };
   let notice = '';
   const foot = footer();
-  // Pi's footer starts at the edge; the editor's text starts one column in.
   const footLines: Component = {
     render: (width) => foot.component.render(Math.max(1, width - 2)).map((row) => ' ' + row),
     invalidate: () => foot.component.invalidate(),
@@ -276,7 +274,6 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
       tui.requestRender();
       return;
     }
-    // Pi's spinner sits in the editor's border while the agent works, in the border's own colour.
     const kind = !view.busy ? undefined : view.compacting ? 'compaction' : 'working';
     if (working?.kind !== kind) {
       working?.dispose();
@@ -289,7 +286,6 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
     for (const each of new Set([editor, ...editors.values()]))
       each.setWorkingStatusIndicator(each === editor ? working : undefined);
     const status = [notice, !view.canSend && !view.busy && 'Read only'].filter(Boolean).join(' · ');
-    // Pi's pending area: what waits for the agent, and how to take it back.
     const waiting = view.queued?.length
       ? [
           new Spacer(1),
@@ -302,7 +298,7 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
               ),
           ),
           new TruncatedText(
-            theme.fg('dim', `↳ ${keyName('app.message.dequeue')} to edit all queued messages`),
+            theme.fg('dim', `↳ ${keyDisplayText('app.message.dequeue')} to edit all queued messages`),
             1,
             0,
           ),
@@ -339,7 +335,7 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
         old.tool?.live === item.tool?.live
       )
         return previous[i];
-      if (!item.tool)
+      if (item.kind !== 'tool')
         return message(
           item,
           tools,
@@ -347,7 +343,7 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
           !refresh && old?.kind === 'assistant' ? previous[i] : undefined,
         );
       const box = previous[i];
-      const lost = old?.tool?.live && !item.tool.live && !item.tool.result; // ended without a result
+      const lost = old?.tool?.live && !item.tool.live && !item.tool.result;
       if (
         !lost &&
         old?.tool?.id === item.tool.id &&
@@ -370,6 +366,13 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
     redraw();
   }
 
+  /** A tool box keeps the folder it was made with, for the paths it shows and links. */
+  function remakeToolBoxes() {
+    const shown = view;
+    render({ ...view, items: [] });
+    render(shown);
+  }
+
   async function submit(text: string, mode?: 'steer' | 'followUp') {
     const source = editor;
     if (!text) return;
@@ -379,7 +382,7 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
       await actions.submit(text, mode);
     } catch (error) {
       if (closed) return;
-      notice = line(error instanceof Error ? error.message : String(error));
+      notice = line(reason(error));
       if (!source.getText()) source.setText(text);
       else {
         source.addToHistory(text);
@@ -388,30 +391,24 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
     }
     redraw();
   }
-  editor.onSubmit = (text) => submit(text);
 
-  /** Shows `rows` under the transcript until `finish` puts the editor back. */
-  function open<T>(start: (finish: (result?: T) => void) => Component) {
+  /** Shows one of Pi's panels in place of the editor until it finishes. One at a time: a second answers nothing. */
+  const show: Panel = (make) => {
     if (closed || cancel) return Promise.resolve(undefined);
-    return new Promise<T | undefined>((resolve) => {
-      function finish(result?: T) {
+    return new Promise((resolve) => {
+      const finish = (result?: Parameters<typeof resolve>[0]) => {
         cancel = undefined;
         tui.setFocus(editor);
         redraw();
         resolve(result);
-      }
+      };
       cancel = () => finish();
-      tui.setFocus(start(finish));
-    });
-  }
-
-  const show: Panel = (make) =>
-    open((finish) => {
-      const panel = make(tui, finish);
+      const panel = make(tui, finish as never);
       bottom.children = [panel];
+      tui.setFocus(panel);
       tui.requestRender();
-      return panel;
     });
+  };
 
   /** Pi's own question box: a title and a few options. Answers the option's place, or nothing on Escape. */
   function choose(title: string, options: string[]): Promise<number | undefined> {
@@ -440,17 +437,13 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
     tui.requestRender();
   }
 
-  /** Runs something that touches the Mac and reports why it failed instead of crashing the screen. */
   function attempt(work: () => string | void | Promise<string | void>) {
-    const failed = (error: unknown) => say(error instanceof Error ? error.message : String(error));
-    try {
-      void Promise.resolve(work()).then((done) => done && say(done), failed);
-    } catch (error) {
-      failed(error);
-    }
+    new Promise<string | void>((resolve) => resolve(work())).then(
+      (done) => done && say(done),
+      (error) => say(reason(error)),
+    );
   }
 
-  /** Hands the terminal to another program, then takes it back and repaints. */
   function away(work: (back: () => void) => void) {
     let returned = false;
     const back = () => {
@@ -474,42 +467,41 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
       const paste = data.slice(6, -6).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/g, '');
       return { data: '\x1b[200~' + paste + '\x1b[201~' };
     }
-    // A picker, a prompt and the completion menu own every key while they are open.
-    if (cancel || (editor.isShowingAutocomplete() && pressed(data, 'tui.select.cancel'))) return;
-    const action = shortcuts.find(([binding]) => pressed(data, binding))?.[1];
-    if (pressed(data, 'app.clear')) {
+    if (cancel || (editor.isShowingAutocomplete() && keys.matches(data, 'tui.select.cancel'))) return;
+    const action = shortcuts.find(([binding]) => keys.matches(data, binding))?.[1];
+    if (keys.matches(data, 'app.clear')) {
       if (editor.getText()) {
         editor.setText('');
         tui.requestRender();
       } else if (Date.now() - lastInterrupt < 500) actions.run('quit');
       else {
         lastInterrupt = Date.now();
-        say(`Press ${keyName('app.clear')} again to exit`);
+        say(`Press ${keyDisplayText('app.clear')} again to exit`);
       }
-    } else if (pressed(data, 'app.exit') && !editor.getText()) actions.run('quit');
-    else if (pressed(data, 'app.interrupt') && view.busy && view.canStop) actions.run('abort');
+    } else if (keys.matches(data, 'app.exit') && !editor.getText()) actions.run('quit');
+    else if (keys.matches(data, 'app.interrupt') && view.busy && view.canStop) actions.run('abort');
     else if (action) {
-      notice = ''; // an earlier refusal no longer describes what is on screen
+      notice = '';
       actions.run(action);
-    } else if (pressed(data, 'app.tools.expand')) {
+    } else if (keys.matches(data, 'app.tools.expand')) {
       tools = !tools;
       render(view, true);
-    } else if (pressed(data, 'app.thinking.toggle')) {
+    } else if (keys.matches(data, 'app.thinking.toggle')) {
       thinking = !thinking;
       render(view, true);
-    } else if (pressed(data, 'app.message.followUp')) {
+    } else if (keys.matches(data, 'app.message.followUp')) {
       const text = editor.getExpandedText().trim();
       if (text) {
         editor.setText('');
         void submit(text, 'followUp');
       }
-    } else if (pressed(data, 'app.clipboard.pasteImage'))
+    } else if (keys.matches(data, 'app.clipboard.pasteImage'))
       attempt(async () => {
         const into = editor;
         into.insertTextAtCursor(await desktop.paste(local));
         tui.requestRender();
       });
-    else if (pressed(data, 'app.message.copy'))
+    else if (keys.matches(data, 'app.message.copy'))
       attempt(async () => {
         if (tui instanceof TuiAltScreen && tui.hasActiveSelection()) {
           await tui.copyActiveSelectionToClipboard();
@@ -520,14 +512,14 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
         await desktop.copy(reply.text);
         return 'Copied the last reply';
       });
-    else if (pressed(data, 'app.editor.external'))
+    else if (keys.matches(data, 'app.editor.external'))
       attempt(() =>
         away((back) => {
           editor.setText(desktop.external(editor.getExpandedText()));
           back();
         }),
       );
-    else if (pressed(data, 'app.suspend')) attempt(() => away((back) => desktop.suspend(back)));
+    else if (keys.matches(data, 'app.suspend')) attempt(() => away((back) => desktop.suspend(back)));
     else return;
     return { consume: true };
   });
@@ -541,15 +533,11 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
       editor = editors.get(id) ?? makeEditor();
       editors.set(id, editor);
       editor.setAutocompleteProvider(completion(skills, directory));
-      editor.onSubmit = (text) => submit(text);
       local = directory !== undefined;
       const folder = directory ?? process.cwd();
       if (folder !== cwd) {
         cwd = folder;
-        // Tool boxes show and link paths relative to the folder, fixed when they are made.
-        const shown = view;
-        render({ ...view, items: [] });
-        render(shown);
+        remakeToolBoxes();
       }
       if (!cancel) tui.setFocus(editor);
       redraw();

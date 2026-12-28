@@ -2,7 +2,6 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-/** `scope` is absent until one is saved; an empty one means every model. */
 type Preferences = { scope?: string[]; thinking: Record<string, string> };
 
 function path() {
@@ -36,4 +35,9 @@ export function savePreferences(data: Preferences) {
   const temp = `${file}.${process.pid}.tmp`;
   writeFileSync(temp, JSON.stringify(data), { mode: 0o600 });
   renameSync(temp, file);
+}
+
+/** Keeps the models Ctrl+P cycles through, in order, for later runs. */
+export function saveScope(keys: string[]) {
+  savePreferences({ ...preferences(), scope: [...new Set(keys)] });
 }
