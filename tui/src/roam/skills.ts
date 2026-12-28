@@ -9,9 +9,10 @@ import {
   PLACED_PATH_PATTERN,
   plugin,
   Server,
+  type Static,
   str,
-  ThingsList,
   until,
+  type Watchable,
   WorkspaceId,
 } from '@earendil-works/pi-roam/v1';
 import { MachineId } from '@earendil-works/pi-roam/v1/environments';
@@ -22,7 +23,7 @@ import {
 } from '../../node_modules/@earendil-works/pi-roam/dist/plugins/prompt/contract.js';
 import type { Client, Detail, Draft } from '../types.ts';
 import type { FileSubject } from './files.ts';
-import { placeOf, read } from './sessions.ts';
+import { nearestThing, placeOf, read, valueOnce } from './things.ts';
 
 // Roam 1.10's composer catalogs; its worker expands mentions and templates, never the client.
 const file = { position: int(), path: str(), source: oneOf('user', 'project') };
@@ -36,12 +37,12 @@ const catalog = {
   hostAddress: () => Server(),
   admission: obj({ kind: KindName, within: oneOf('machine', 'place') }),
 } as const;
-const status = oneOf('reading', 'failed', 'found');
+const catalogStatus = oneOf('reading', 'failed', 'found');
 const prompt = plugin('pi.prompt');
 const SkillsList = prompt.remote('skills-list', {
   ...catalog,
   state: {
-    status,
+    status: catalogStatus,
     skills: listOf(obj({ ...file, name: str(), description: str(), disableModelInvocation: bool() })),
     skipped: listOf(obj(file)),
   },
@@ -49,7 +50,7 @@ const SkillsList = prompt.remote('skills-list', {
 const TemplatesList = prompt.remote('templates-list', {
   ...catalog,
   state: {
-    status,
+    status: catalogStatus,
     templates: listOf(obj({ ...file, name: str(), description: str(), argumentHint: opt(str()) })),
   },
 });
@@ -58,20 +59,14 @@ export type Template = Skill & { argumentHint?: string };
 
 /** Which of the user's and the project's files are switched on where the session is. */
 async function switches(c: Client, workspace: WorkspaceId, kind: typeof SkillsKind | typeof TemplatesKind) {
-  const thing = await read(
-    c,
-    ThingsList,
-    { workspace, kind: kind.name, from: '' },
-    async (ref) =>
-      (await until(ref.list, () => true, c.ctx)).rows.findLast((r) => r.letIn && !r.hidden)?.thing,
-  );
+  const thing = await nearestThing(c, workspace, kind.name);
   if (!thing) return { user: false, project: false };
   return read(c, kind.contract as typeof SkillsKind.contract, { workspace, thing }, async (ref) =>
     !ref.user || !ref.project
       ? { user: false, project: false }
       : {
-          user: await until(ref.user, () => true, c.ctx),
-          project: await until(ref.project, () => true, c.ctx),
+          user: await valueOnce(c, ref.user),
+          project: await valueOnce(c, ref.project),
         },
   );
 }
@@ -88,14 +83,18 @@ function offered<Row extends { name: string; source: 'user' | 'project' }>(
   return [...byName.values()];
 }
 
+async function untilRead(c: Client, status: Watchable<Static<typeof catalogStatus>>, what: string) {
+  if ((await until(status, (now) => now !== 'reading', c.ctx)) === 'failed')
+    throw Error(`Could not read ${what}`);
+}
+
 export async function listSkills(c: Client, d: Detail | Draft): Promise<Skill[]> {
   const workspace = placeOf(d);
   if (!d.location) return [];
   const on = await switches(c, workspace, SkillsKind);
   return read(c, SkillsList, { workspace, ...d.location }, async (ref) => {
-    if ((await until(ref.status, (s) => s !== 'reading', c.ctx)) === 'failed')
-      throw Error('Could not read skills');
-    const { rows } = await until(ref.skills, () => true, c.ctx);
+    await untilRead(c, ref.status, 'skills');
+    const { rows } = await valueOnce(c, ref.skills);
     return offered(rows, on, /^[\w.-]{1,200}$/).map(({ name, description }) => ({ name, description }));
   });
 }
@@ -106,9 +105,8 @@ export async function listTemplates(c: Client, d: Detail | Draft): Promise<Templ
   if (!d.location) return [];
   const on = await switches(c, workspace, TemplatesKind);
   return read(c, TemplatesList, { workspace, ...d.location }, async (ref) => {
-    if ((await until(ref.status, (s) => s !== 'reading', c.ctx)) === 'failed')
-      throw Error('Could not read prompt templates');
-    const { rows } = await until(ref.templates, () => true, c.ctx);
+    await untilRead(c, ref.status, 'prompt templates');
+    const { rows } = await valueOnce(c, ref.templates);
     return offered(rows, on, /^\S+$/).map(({ name, description, argumentHint }) => ({
       name,
       description,

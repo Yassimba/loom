@@ -1,5 +1,5 @@
 import { type Component, stripTerminalSequences, type TUI } from '@earendil-works/pi-tui';
-import type { Panel } from '../src/tui/panel.ts';
+import type { Panel } from '../src/tui/panels/panel.ts';
 
 export function panel() {
   let shown: Component | undefined;

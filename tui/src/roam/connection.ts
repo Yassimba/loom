@@ -52,7 +52,7 @@ export async function connect(origin: string, token: string, lost: () => void) {
       if (who.kind !== 'person') throw new SignInRequired();
       if (socket.readyState !== WebSocket.OPEN) throw Error('Connection closed during sign-in.');
       active = true;
-      return { host, ctx, name: who.name, person: who.person as string, close };
+      return { host, ctx, name: who.name, person: who.person, close };
     } finally {
       me.release();
     }

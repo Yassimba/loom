@@ -10,7 +10,8 @@ import {
 } from '@earendil-works/pi-roam/v1';
 import { SessionWorkspace } from '@earendil-works/pi-roam/v1/sessions';
 import type { Client, Session } from '../types.ts';
-import { read, UNNAMED } from './sessions.ts';
+import { sessionName } from './sessions.ts';
+import { read, valueOnce } from './things.ts';
 
 export async function renameSession(c: Client, workspace: SessionId, name: string) {
   await read(c, Workspace, { workspace }, async (ref) => {
@@ -27,7 +28,7 @@ async function setArchived(c: Client, workspace: SessionId, parent: WorkspaceId,
 }
 
 const infoOf = (c: Client, workspace: WorkspaceId) =>
-  read(c, Workspace, { workspace }, (ref) => until(ref.info, () => true, c.ctx));
+  read(c, Workspace, { workspace }, (ref) => valueOnce(c, ref.info));
 
 export async function archiveSession(c: Client, workspace: SessionId) {
   const { parent } = await infoOf(c, workspace);
@@ -60,7 +61,7 @@ export async function listArchived(c: Client): Promise<Archived[]> {
   );
   return rows.map(({ workspace, name, parent, archivedAt }) => ({
     id: sessionOf(workspace),
-    name: name === UNNAMED ? '' : name,
+    name: sessionName(name),
     project: names.get(parent) ?? '',
     updated: archivedAt,
     parent,

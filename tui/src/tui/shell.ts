@@ -1,12 +1,11 @@
-import { transformMermaid } from '../../../extensions/loom-mermaid/src/markdown.ts';
 import { banner } from '../../../extensions/loom-banner/src/banner.ts';
 import { basename } from 'node:path';
-import { parseCommand, shellQuoted } from './commands.ts';
-import { completion, mention, type Sources } from './completion.ts';
+import { parseCommand, shellQuoted } from './bash.ts';
+import { completion, type Listed, mention, type Sources } from './completion.ts';
 import * as system from './desktop.ts';
 import { Editor } from './editor.ts';
 import { keys } from './keys.ts';
-import type { Panel } from './panel.ts';
+import type { Panel } from './panels/panel.ts';
 import {
   Container,
   Markdown,
@@ -26,13 +25,11 @@ import {
   VStack,
   type Component,
 } from '@earendil-works/pi-tui';
-import type { Item, View } from '../types.ts';
+import type { View } from '../types.ts';
 import { footer, type FooterInfo } from './footer.ts';
 import {
-  AssistantMessageComponent,
   BashExecutionComponent,
   CompactionStatusIndicator,
-  CompactionSummaryMessageComponent,
   DynamicBorder,
   FooterDataProvider,
   InteractiveThemeController,
@@ -42,98 +39,11 @@ import {
   getMarkdownTheme,
   keyDisplayText,
   theme,
-  ToolExecutionComponent,
-  UserMessageComponent,
   WorkingStatusIndicator,
 } from './pi.ts';
-import { settingsPanel } from './settings.ts';
+import { settingsPanel } from './panels/settings.ts';
 import { line, reason } from './text.ts';
-import { stopToolBox, toolBox, updateToolBox } from './tool.ts';
-
-/** Pi draws a turn's text, thinking and errors from one message; Loom has them as separate rows. */
-const reply = (content: object, extra: object = {}) =>
-  ({ role: 'assistant', content: [content], stopReason: 'stop', ...extra }) as never;
-// Pi trims a reply before drawing it, which hides whether a diagram's newest line is finished. This remembers.
-const ended = new WeakMap<AssistantMessageComponent, boolean>();
-const mermaid = (block: () => AssistantMessageComponent) => [
-  (source: string, context: { availableWidth: number; isStreaming?: boolean; messageType: string }) =>
-    context.messageType === 'assistant'
-      ? transformMermaid(
-          source + (context.isStreaming && ended.get(block()) ? '\n' : ''),
-          context.availableWidth,
-          context.isStreaming === true,
-        )
-      : source,
-];
-function note(text: string, pad: number): Component {
-  const block = new Container();
-  block.addChild(new Spacer(1));
-  block.addChild(new Text(theme.fg('dim', text), pad, 0));
-  return block;
-}
-
-function message(
-  item: Exclude<Item, { kind: 'tool' }>,
-  tools: boolean,
-  thinking: boolean,
-  settings: SettingsManager,
-  lastFramesBlock?: Component,
-): Component {
-  const pad = settings.getOutputPad();
-  const markdown = { ...getMarkdownTheme(), codeBlockIndent: settings.getCodeBlockIndent() };
-  const title = line(item.title || '');
-  const text = item.text.split(/\r?\n/).map(line).join('\n');
-  switch (item.kind) {
-    case 'assistant': {
-      const block: AssistantMessageComponent =
-        lastFramesBlock instanceof AssistantMessageComponent
-          ? lastFramesBlock
-          : new AssistantMessageComponent(undefined, false, markdown, '', pad, mermaid(() => block) as never);
-      ended.set(block, /\n\s*$/.test(text));
-      block.updateContent(reply({ type: 'text', text }), item.streaming === true);
-      return block;
-    }
-    case 'thinking':
-      return new AssistantMessageComponent(
-        reply({ type: 'thinking', thinking: text }),
-        !thinking,
-        markdown,
-        `Thinking... (${keyDisplayText('app.thinking.toggle')} to expand)`,
-        pad,
-      );
-    case 'error':
-      return new AssistantMessageComponent(
-        reply({ type: 'text', text: '' }, { stopReason: 'error', errorMessage: text }),
-        false,
-        markdown,
-        '',
-        pad,
-      );
-    case 'user':
-      return new UserMessageComponent(title ? `${title}: ${text}` : text, markdown, pad);
-    case 'compaction': {
-      // Pi's block names how much was compacted; without that number it would claim zero.
-      if (!item.tokens) return note('Context compacted', pad);
-      const block = new CompactionSummaryMessageComponent(
-        {
-          role: 'compactionSummary',
-          summary: text,
-          tokensBefore: item.tokens,
-          timestamp: 0,
-        },
-        markdown,
-        pad,
-      );
-      block.setExpanded(tools);
-      const row = new Container();
-      row.addChild(new Spacer(1));
-      row.addChild(block);
-      return row;
-    }
-    case 'note':
-      return note(`${title} · ${text}`, pad);
-  }
-}
+import { Transcript } from './transcript.ts';
 
 export type Action =
   | 'abort'
@@ -147,10 +57,12 @@ export type Action =
   | 'cycle-thinking'
   | 'dequeue';
 type Actions = {
+  /** The commands `/` offers. */
+  commands: readonly Listed[];
   submit: (text: string, mode?: 'steer' | 'followUp') => Promise<void>;
   run: (action: Action) => void;
-  /** Copies a pasted file to the machine of a session that is not on this Mac. */
-  upload?: system.Upload;
+  /** What copies pasted files to the machine of the session on screen, whichever is on screen when they arrive. */
+  upload?: () => system.Upload;
 };
 /** The Mac around the terminal: clipboard, $EDITOR, browser, shell and job control. */
 export type Desktop = Pick<typeof system, 'paste' | 'copy' | 'external' | 'suspend' | 'open' | 'bash'>;
@@ -165,6 +77,7 @@ const shortcuts: [Keybinding, Action][] = [
   ['app.message.dequeue', 'dequeue'],
 ];
 
+export type Shell = ReturnType<typeof shell>;
 export function shell(actions: Actions, desktop: Desktop = system, settings: SettingsManager) {
   const found = (text: string) => theme.bg('searchMatchBg', theme.fg('searchMatchText', text));
   setCapabilityOverrides(settings.getTerminalCapabilityOverrides());
@@ -209,13 +122,13 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
     return made;
   };
   let editor = makeEditor();
-  editor.setAutocompleteProvider(completion({}));
+  editor.setAutocompleteProvider(completion(actions.commands));
   const editors = new Map<string, Editor>();
   /** The one on screen joins the others only once its session is made. */
   const allEditors = () => new Set([editor, ...editors.values()]);
   let lastInterrupt = 0,
     lastEscape = 0;
-  const transcript = new Container();
+  const transcript = new Transcript(tui, settings);
   const bottom = new Container();
   const page = new Container();
   page.addChild({
@@ -263,7 +176,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
   let notice = '';
   let title = '';
   let git: FooterDataProvider | undefined;
-  const foot = footer(() => (local && git?.getGitBranch()) || null);
+  const foot = footer(() => (work?.directory && git?.getGitBranch()) || null);
   const footLines: Component = {
     render(width) {
       const pad = settings.getEditorPaddingX();
@@ -271,19 +184,21 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
     },
     invalidate: () => foot.component.invalidate(),
   };
-  let tools = false,
-    thinking = !settings.getHideThinkingBlock(),
-    local = false,
-    cwd = process.cwd(),
-    closed = false;
-  let cancel: (() => void) | undefined;
+  /** Where the session works on this Mac: nothing when it works elsewhere, and unknown while it opens. */
+  let work: { directory?: string } | undefined;
+  let closed = false;
+  /** The panel open in place of the editor. */
+  let panel: { component?: Component; close: () => void } | undefined;
   let working: WorkingStatusIndicator | CompactionStatusIndicator | undefined;
   let shownDoing: View['compacting'] | 'working';
   const recalled = new WeakSet<Editor>();
 
+  const statusLines = (text: string) => (text ? [new TruncatedText(theme.fg('dim', text), 1)] : []);
   function redraw() {
     if (closed) return;
-    if (cancel) {
+    if (panel) {
+      const { component } = panel;
+      if (component) bottom.children = [...statusLines(notice), component];
       tui.requestRender();
       return;
     }
@@ -317,12 +232,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
           ),
         ]
       : [];
-    bottom.children = [
-      ...waiting,
-      ...(status ? [new TruncatedText(theme.fg('dim', status), 1)] : []),
-      editor,
-      footLines,
-    ];
+    bottom.children = [...waiting, ...statusLines(status), editor, footLines];
     tui.requestRender();
   }
 
@@ -331,71 +241,28 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
     redraw();
   }
 
-  function render(next: View, refresh = false) {
+  function render(next: View) {
     if (closed) return;
-    const previous = transcript.children;
-    const children = next.items.map((item, i) => {
-      const old = view.items[i];
-      if (
-        !refresh &&
-        old?.kind === item.kind &&
-        old.text === item.text &&
-        old.title === item.title &&
-        old.streaming === item.streaming &&
-        old.tool?.id === item.tool?.id &&
-        old.tool?.args === item.tool?.args &&
-        old.tool?.result === item.tool?.result &&
-        old.tool?.live === item.tool?.live
-      )
-        return previous[i];
-      if (item.kind !== 'tool')
-        return message(
-          item,
-          tools,
-          thinking,
-          settings,
-          !refresh && old?.kind === 'assistant' ? previous[i] : undefined,
-        );
-      const box = previous[i];
-      const lost = old?.tool?.live && !item.tool.live && !item.tool.result;
-      if (
-        !lost &&
-        old?.tool?.id === item.tool.id &&
-        old.title === item.title &&
-        box instanceof ToolExecutionComponent
-      ) {
-        if (refresh) box.setExpanded(tools);
-        updateToolBox(box, item.tool);
-        return box;
-      }
-      return toolBox(item, item.tool, tools, tui, cwd, settings);
-    });
-    const kept = new Set(children);
-    view.items.forEach((item, i) => {
-      if (item.tool?.live && !kept.has(previous[i])) stopToolBox(previous[i]);
-    });
-    transcript.children = children;
+    transcript.show(next.items);
     if (next.busy !== view.busy && settings.getShowTerminalProgress()) tui.terminal.setProgress(next.busy);
     view = next;
     foot.usage(next.usage);
     redraw();
   }
 
-  /** A tool box keeps the folder it was made with, for the paths it shows and links. */
-  function remakeToolBoxes() {
-    const shown = view;
-    render({ ...view, items: [] });
-    render(shown);
-  }
-
   let running: AbortController | undefined;
+  function whereItWorks() {
+    if (!work) throw Error('This session is still opening. Try again in a moment.');
+    return work;
+  }
   async function runCommand(command: string, hidden: boolean) {
     if (running) throw Error(`A command is already running. ${keyDisplayText('app.interrupt')} stops it.`);
-    if (!local) throw Error('! runs on this Mac, and this session does not work here.');
+    const { directory } = whereItWorks();
+    if (!directory) throw Error('! runs on this Mac, and this session does not work here.');
     const block = new BashExecutionComponent(command, tui, hidden, settings.getOutputPad());
-    block.setExpanded(tools);
+    block.setExpanded(transcript.expanded);
     running = new AbortController();
-    const execution = desktop.bash(command, cwd, settings, {
+    const execution = desktop.bash(command, directory, settings, {
       signal: running.signal,
       onChunk(text) {
         block.appendOutput(text);
@@ -414,6 +281,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
     if (!text) return;
     source.addToHistory(text);
     notice = '';
+    said.children = [];
     const typed = parseCommand(text);
     try {
       if (typed) await runCommand(typed.command, typed.hidden);
@@ -432,19 +300,27 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
 
   /** Shows one of Pi's panels in place of the editor until it finishes. One at a time: a second answers nothing. */
   const show: Panel = (make) => {
-    if (closed || cancel) return Promise.resolve(undefined);
-    return new Promise((resolve) => {
+    if (closed || panel) return Promise.resolve(undefined);
+    return new Promise((resolve, reject) => {
       const finish = (result?: Parameters<typeof resolve>[0]) => {
-        cancel = undefined;
+        if (panel !== mine) return;
+        panel = undefined;
         tui.setFocus(editor);
         redraw();
         resolve(result);
       };
-      cancel = () => finish();
-      const panel = make(tui, finish as never);
-      bottom.children = [panel];
-      tui.setFocus(panel);
-      tui.requestRender();
+      const mine: NonNullable<typeof panel> = { close: () => finish() };
+      panel = mine;
+      try {
+        mine.component = make(tui, finish as never);
+      } catch (error) {
+        reject(error);
+        finish();
+        return;
+      }
+      if (panel !== mine) return;
+      tui.setFocus(mine.component);
+      redraw();
     });
   };
 
@@ -463,7 +339,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
     );
   }
 
-  /** Something Loom has to say, in the conversation as Pi's own answers to commands are, until the session changes. */
+  /** Something Loom has to say, in the conversation as Pi's own answers to commands are, until the next thing sent or another session. */
   function tell(title: string, markdown: string) {
     said.children = [
       new DynamicBorder(),
@@ -490,7 +366,6 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
   }
 
   /** Puts changed settings to work, all but `tuiMode`, which picks the kind of screen at the start. */
-  let hidden = settings.getHideThinkingBlock();
   function applySettings() {
     tui.setShowHardwareCursor(settings.getShowHardwareCursor());
     tui.setClearOnShrink(settings.getClearOnShrink());
@@ -503,9 +378,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
       each.setPaddingX(settings.getEditorPaddingX());
       each.setAutocompleteMaxVisible(settings.getAutocompleteMaxVisible());
     }
-    if (hidden !== settings.getHideThinkingBlock()) thinking = hidden;
-    hidden = settings.getHideThinkingBlock();
-    remakeToolBoxes();
+    transcript.applySettings();
     if (settings.getTuiMode() !== (fullscreen ? 'fullscreen' : 'regular'))
       say('Restart Loom for the other screen mode');
   }
@@ -537,7 +410,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
       const paste = data.slice(6, -6).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/g, '');
       return { data: '\x1b[200~' + paste + '\x1b[201~' };
     }
-    if (cancel || (editor.isShowingAutocomplete() && keys.matches(data, 'tui.select.cancel'))) return;
+    if (panel || (editor.isShowingAutocomplete() && keys.matches(data, 'tui.select.cancel'))) return;
     const action = shortcuts.find(([binding]) => keys.matches(data, binding))?.[1];
     if (keys.matches(data, 'app.clear')) {
       if (editor.getText()) {
@@ -555,12 +428,12 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
       notice = '';
       actions.run(action);
     } else if (keys.matches(data, 'app.tools.expand')) {
-      tools = !tools;
-      for (const each of allEditors()) each.commands.setExpanded(tools);
-      render(view, true);
+      transcript.toggleTools();
+      for (const each of allEditors()) each.commands.setExpanded(transcript.expanded);
+      tui.requestRender();
     } else if (keys.matches(data, 'app.thinking.toggle')) {
-      thinking = !thinking;
-      render(view, true);
+      transcript.toggleThinking();
+      tui.requestRender();
     } else if (keys.matches(data, 'app.message.followUp')) {
       const text = editor.getExpandedText().trim();
       if (text) {
@@ -570,9 +443,9 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
     } else if (keys.matches(data, 'app.clipboard.pasteImage'))
       attempt(async () => {
         const into = editor;
-        const { upload } = actions;
-        if (!local && upload) say('Pasting…');
-        const pasted = await desktop.paste(local ? undefined : upload);
+        const upload = whereItWorks().directory === undefined ? actions.upload?.() : undefined;
+        if (upload) say('Pasting…');
+        const pasted = await desktop.paste(upload);
         if ('text' in pasted) into.insertTextAtCursor(pasted.text);
         else {
           const { line: row, col } = into.getCursor();
@@ -615,35 +488,37 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
     getSettingsManager: () => settings,
     showError: say,
     onChanged() {
+      // The theme may still be on its way when Loom closes, and drawing would start the tools' timers again.
+      if (closed) return;
       paintBorders();
-      render(view, true);
+      transcript.restyle();
+      redraw();
     },
   });
   themes.applyFromSettings();
 
   return {
-    /** Shows a conversation's own editor. An editor used before there was one goes to the first conversation shown. */
-    target(id: string | undefined, sources: Sources = {}) {
-      const { directory } = sources;
+    /**
+     * Shows a conversation's own editor. An editor used before there was one goes to the first conversation shown.
+     * Without `sources` the session is still opening.
+     */
+    target(id: string | undefined, sources?: Sources) {
       const taken = [...editors.values()].includes(editor);
       const next = (id !== undefined && editors.get(id)) || (taken ? makeEditor() : editor);
       if (next !== editor) said.children = [];
       editor = next;
       if (id !== undefined) editors.set(id, editor);
       commandsOnScreen.children = [editor.commands];
-      editor.setAutocompleteProvider(completion(sources));
-      local = directory !== undefined;
+      editor.setAutocompleteProvider(completion(actions.commands, sources));
+      work = sources && { directory: sources.directory };
+      const directory = sources?.directory;
       if (directory && git) git.setCwd(directory);
       else if (directory) {
         git = new FooterDataProvider(directory);
         git.onBranchChange(redraw);
       }
-      const folder = directory ?? process.cwd();
-      if (folder !== cwd) {
-        cwd = folder;
-        remakeToolBoxes();
-      }
-      if (!cancel) tui.setFocus(editor);
+      if (sources) transcript.setFolder(directory ?? process.cwd());
+      if (!panel) tui.setFocus(editor);
       redraw();
     },
     draft(text: string) {
@@ -659,9 +534,10 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
       recalled.add(editor);
       for (const text of said) editor.addToHistory(text);
     },
-    /** Puts text back in front of whatever is being typed, losing neither. */
-    restore(text: string) {
-      editor.setText([text, editor.getExpandedText()].filter(Boolean).join('\n\n'));
+    /** Puts text back in front of whatever is being typed, losing neither: in conversation `id`, or on screen. */
+    restore(text: string, id?: string) {
+      const into = (id !== undefined && editors.get(id)) || editor;
+      into.setText([text, into.getExpandedText()].filter(Boolean).join('\n\n'));
       redraw();
     },
     /** Copies the last reply. Answers what to say about it. */
@@ -690,20 +566,17 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
     close() {
       if (closed) return;
       closed = true;
-      cancel?.();
+      panel?.close();
       running?.abort();
       working?.dispose();
       git?.dispose();
       themes.dispose();
       if (view.busy && settings.getShowTerminalProgress()) tui.terminal.setProgress(false);
-      view.items.forEach((item, i) => {
-        if (item.tool?.live) stopToolBox(transcript.children[i]);
-      });
-      tui.stop(
-        fullscreen && settings.getFullscreenExitOutput() === 'resume-hint'
-          ? { preserveScreen: true }
-          : undefined,
-      );
+      transcript.stop();
+      const hint = settings.getFullscreenExitOutput() === 'resume-hint';
+      // Without the layout, which fits the screen, the whole conversation is left in the shell.
+      if (isViewportTUI(tui) && !hint) tui.setLayoutRoot(undefined);
+      tui.stop({ preserveScreen: isViewportTUI(tui) && hint });
     },
   };
 }

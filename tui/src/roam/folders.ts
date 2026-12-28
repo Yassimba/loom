@@ -1,4 +1,4 @@
-import { appendedPath, ThingsList, until, Workspace } from '@earendil-works/pi-roam/v1';
+import { appendedPath, ThingsList, Workspace } from '@earendil-works/pi-roam/v1';
 import {
   FOLDERS_NAME,
   formatFolders,
@@ -7,11 +7,11 @@ import {
 import { InstructionsKind } from '../../node_modules/@earendil-works/pi-roam/dist/plugins/prompt/contract.js';
 import type { Client, Detail, Draft } from '../types.ts';
 import { fullPath, homeOf, onMachine } from './files.ts';
-import { isDraft, read } from './sessions.ts';
+import { isDraft, read, valueOnce } from './things.ts';
 
 async function instructions(c: Client, workspace: Detail['session']) {
   return read(c, ThingsList, { workspace, kind: InstructionsKind.name, from: 'here' }, async (ref) =>
-    (await until(ref.list, () => true, c.ctx)).rows.find((row) => row.name === FOLDERS_NAME),
+    (await valueOnce(c, ref.list)).rows.find((row) => row.name === FOLDERS_NAME),
   );
 }
 
@@ -23,7 +23,7 @@ export async function sessionFolders(c: Client, d: Detail | Draft): Promise<stri
   if (!row) return [];
   return read(c, InstructionsKind.contract, { workspace, thing: row.thing }, async (ref) => {
     if (!ref.text) throw Error('You cannot read this session’s folders.');
-    const paths = parseFolders(await until(ref.text, () => true, c.ctx));
+    const paths = parseFolders(await valueOnce(c, ref.text));
     if (!paths) throw Error(`“${FOLDERS_NAME}” was edited by hand. Fix or remove it in Roam.`);
     return paths;
   });
@@ -55,7 +55,7 @@ export async function saveFolders(c: Client, d: Detail | Draft, paths: string[])
  */
 export async function findFolders(c: Client, d: Detail | Draft, input: string) {
   return onMachine(c, d, async (ref, folder) => {
-    const root = await homeOf(ref, c.ctx);
+    const root = await homeOf(c, ref);
     const path = fullPath(input, folder, root);
     try {
       return { path: await ref.folder({ path }, c.ctx) };

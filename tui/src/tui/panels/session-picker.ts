@@ -1,9 +1,9 @@
-import { SessionSelectorComponent } from './pi.ts';
+import { SessionSelectorComponent } from '../pi.ts';
 import type { SessionId } from '@earendil-works/pi-roam/v1';
-import type { Session } from '../types.ts';
+import type { Session } from '../../types.ts';
 import type { Panel } from './panel.ts';
-import { keys } from './keys.ts';
-import { reason } from './text.ts';
+import { keys } from '../keys.ts';
+import { reason } from '../text.ts';
 
 type Row = Awaited<ReturnType<ConstructorParameters<typeof SessionSelectorComponent>[0]>>[number];
 /** How long to wait for the next key before asking Roam, in milliseconds. */
@@ -21,7 +21,7 @@ export type Sessions = {
 };
 
 /** What ended the picker: a session to open, a wish to leave Loom, or nothing. */
-export type Picked = { open: Session } | 'exit' | undefined;
+type Picked = { open: Session } | 'exit' | undefined;
 
 /**
  * Pi's `/resume` over Roam's sessions: this project's first, Tab for all, with Pi's search, sort, named-only filter

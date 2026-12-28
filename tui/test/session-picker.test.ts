@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { SessionId } from '@earendil-works/pi-roam/v1';
-import { pickSession, type Sessions } from '../src/tui/session-picker.ts';
+import { pickSession, type Sessions } from '../src/tui/panels/session-picker.ts';
 import type { Session } from '../src/types.ts';
 import { panel, press, settle } from './panel.ts';
 

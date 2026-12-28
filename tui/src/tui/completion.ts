@@ -11,35 +11,19 @@ import { completeDirectories } from '../../../extensions/pi-add-dir/src/paths.ts
 import type { Found } from '../roam/files.ts';
 import type { Skill, Template } from '../roam/skills.ts';
 import type { ModelEntry } from '../types.ts';
-import { modelNames } from './models.ts';
-const commands = [
-  ['new', 'Start a fresh session in this project'],
-  ['resume', 'Pick another session'],
-  ['tree', 'Browse this conversation'],
-  ['model', 'Choose the model', '[provider/model]'],
-  ['thinking', 'Choose the thinking level', '[level]'],
-  ['scoped-models', 'Choose the models Ctrl+P cycles through'],
-  ['name', 'Rename this session'],
-  ['archive', 'Archive this session and start a fresh one'],
-  ['restore', 'Bring back an archived session'],
-  ['add-dir', 'Include another folder in this session'],
-  ['dirs', 'List the folders added to this session'],
-  ['rm-dir', 'Forget an added folder without deleting files'],
-  ['compact', 'Summarise earlier context', '[what to keep]'],
-  ['copy', 'Copy the last reply'],
-  ['session', 'Show what this session is and has used'],
-  ['export', 'Save this conversation as HTML, or .jsonl', '[path]'],
-  ['settings', 'Change your Pi settings and auto-compact'],
-  ['earlier', 'Load older messages'],
-  ['hotkeys', 'List every shortcut'],
-  ['reload', 'Read keybindings.json again'],
-  ['status', 'Show the session and connection'],
-  ['refresh', 'Reattach to this session'],
-  ['help', 'List commands'],
-  ['quit', 'Leave without stopping the agent'],
-].map(([name, description, argumentHint]) => ({ name, description, ...(argumentHint && { argumentHint }) }));
+import { modelNames } from './panels/models.ts';
 
-const own = new Set(commands.map(({ name }) => name));
+/** A command as `/` offers it. */
+export type Listed = {
+  name: string;
+  /** One without it is not offered. */
+  description?: string;
+  /** What may follow the name, as Pi shows it. A command without it takes nothing. */
+  argument?: string;
+  /** What Tab completes after the name. */
+  completes?: 'folder' | 'model' | 'thinking';
+};
+
 /** The folders `prefix` may go on to, led by the one it already names in full, so that Enter keeps that one. */
 function foldersIn(prefix: string, directory: string) {
   const inside = completeDirectories(prefix, directory);
@@ -57,18 +41,17 @@ export type Sources = {
   find?: (query: string) => Promise<Found[]>;
   models?: () => Promise<ModelEntry[]>;
 };
-export function completion({
-  skills = [],
-  templates = [],
-  directory,
-  find = async () => [],
-  models = async () => [],
-}: Sources): AutocompleteProvider {
+export function completion(
+  commands: readonly Listed[],
+  { skills = [], templates = [], directory, find = async () => [], models = async () => [] }: Sources = {},
+): AutocompleteProvider {
+  const own = new Set(commands.map(({ name }) => name));
+  const completing = new Set(commands.flatMap(({ name, completes }) => (completes ? [name] : [])));
   const matching = (items: AutocompleteItem[], prefix: string) =>
     fuzzyFilter(items, prefix, (item) => `${item.value} ${item.description ?? ''}`);
   const levels = THINKING_LEVELS.map((level) => ({ value: level, label: level }));
-  const completers: Record<string, SlashCommand['getArgumentCompletions']> = {
-    ...(directory && { 'add-dir': (prefix) => foldersIn(prefix, directory) }),
+  const completers: Partial<Record<string, SlashCommand['getArgumentCompletions']>> = {
+    ...(directory && { folder: (prefix) => foldersIn(prefix, directory) }),
     model: async (prefix) => matching(modelNames(await models()), prefix),
     thinking: (prefix) => matching(levels, prefix),
   };
@@ -78,7 +61,16 @@ export function completion({
   }));
   const provider = new CombinedAutocompleteProvider(
     [
-      ...commands.map((command) => ({ ...command, getArgumentCompletions: completers[command.name] })),
+      ...commands.flatMap(({ name, description, argument, completes }) =>
+        description
+          ? {
+              name,
+              description,
+              ...(argument && { argumentHint: argument }),
+              getArgumentCompletions: completes && completers[completes],
+            }
+          : [],
+      ),
       // As in Pi, a command wins over a template of its name.
       ...templates
         .filter(({ name }) => !own.has(name))
@@ -113,7 +105,7 @@ export function completion({
         return items.length ? { prefix: at, items } : null;
       }
       // Tab asks for files, which a command’s name and these commands’ arguments are not.
-      const slash = /^\s*\/(?:[\w:-]*$|(?:add-dir|model|thinking) )/.test(before);
+      const slash = /^\s*\/[\w:-]*$/.test(before) || completing.has(before.match(/^\s*\/(\S+) /)?.[1] ?? '');
       if (!directory && !slash) return null;
       return provider.getSuggestions(lines, row, col, slash ? { ...opts, force: false } : opts);
     },

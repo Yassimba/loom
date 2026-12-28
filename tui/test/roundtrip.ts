@@ -4,13 +4,16 @@ import { shell } from '../src/tui/shell.ts';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
+import { cycleThinking, modelFacts, models, setModel, setThinking } from '../src/roam/models.ts';
 import {
-  cycleThinking,
-  modelFacts,
-  models,
+  createSession,
+  detail,
+  draftBeside,
+  draftHere,
+  latest,
+  listSessions,
+  searchSessions,
   setAutoCompact,
-  setModel,
-  setThinking,
 } from '../src/roam/sessions.ts';
 import { archiveSession, listArchived, renameSession, restoreSession } from '../src/roam/session-actions.ts';
 import { mention } from '../src/tui/completion.ts';
@@ -25,15 +28,6 @@ import { mkdirSync, writeFileSync, mkdtempSync, realpathSync, rmSync } from 'nod
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { connect } from '../src/roam/connection.ts';
-import {
-  detail,
-  listSessions,
-  latest,
-  createSession,
-  draftBeside,
-  draftHere,
-  searchSessions,
-} from '../src/roam/sessions.ts';
 import { openChat } from '../src/roam/conversation.ts';
 import { parseLink } from '../src/roam/auth.ts';
 
@@ -225,7 +219,7 @@ test(
       });
       const noop = () => {};
       const ui = shell(
-        { submit: async () => {}, run: noop },
+        { commands: [], submit: async () => {}, run: noop },
         undefined,
         SettingsManager.inMemory({ tuiMode: 'regular', hideThinkingBlock: true }),
       );

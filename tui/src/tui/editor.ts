@@ -1,6 +1,5 @@
-import { CustomEditor } from '@earendil-works/pi-coding-agent';
-import { getKeybindings } from '@earendil-works/pi-tui';
-import { Commands } from './commands.ts';
+import { CustomEditor, keys } from './pi.ts';
+import { Commands } from './bash.ts';
 
 /** Pi's editor for one session. Tab on a folder suggested for `/add-dir` shows the folders inside it. */
 export class Editor extends CustomEditor {
@@ -12,7 +11,7 @@ export class Editor extends CustomEditor {
   }
 
   override handleInput(data: string) {
-    const tab = this.isShowingAutocomplete() && getKeybindings().matches(data, 'tui.input.tab');
+    const tab = this.isShowingAutocomplete() && keys.matches(data, 'tui.input.tab');
     const before = this.getText();
     super.handleInput(data);
     const text = this.getText();

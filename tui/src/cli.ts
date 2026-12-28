@@ -41,7 +41,7 @@ async function main() {
   const mode = [values.session !== undefined, values.continue, values.resume].filter(Boolean).length;
   if (mode > 1 || values.session === '') throw Error('Choose one of --session ID, -r or -c.');
   const action = !mode && positionals.length === 1 ? positionals[0] : '';
-  const origin = discover();
+  const origin = await discover();
   if (action === 'logout') {
     await logout(origin);
     console.log('Signed out.');

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Outline } from '../src/types.ts';
-import { browse } from '../src/tui/tree.ts';
+import { browse } from '../src/tui/panels/tree.ts';
 import { panel, press } from './panel.ts';
 
 const at = '2026-01-01T00:00:00.000Z';

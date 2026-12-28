@@ -21,11 +21,12 @@ export type Draft = Omit<Detail, keyof Target> & {
   folders: string[];
 };
 type Message = NonNullable<EntryRecord['model']>[number];
+export type ToolResult = Extract<Message, { role: 'toolResult' }>;
 export type ToolCall = {
   id: string;
   args: unknown;
   /** Set once the call has ended. */
-  result?: Extract<Message, { role: 'toolResult' }>;
+  result?: ToolResult;
   /** Progress while the call runs. */
   live?: ToolSlot | NestedToolSlot;
 };
@@ -88,32 +89,4 @@ export type ModelFacts = {
   providers: number;
   reasoning: boolean;
   contextWindow: number;
-};
-export type Chat = {
-  submit(
-    text: string,
-    id: string,
-    known?: import('./roam/skills.ts').Known,
-    whenBusy?: 'steer' | 'followUp',
-    /** Goes first, as it is: an `@` in it names nothing. */
-    commandOutput?: string,
-  ): Promise<void>;
-  /** The loaded conversation as Pi's session tree reads one: its messages in order, oldest first. */
-  outline(): Outline[];
-  /** The whole conversation, with the pictures tools read, straight from Roam. */
-  whole(): Promise<Outline[]>;
-  /** What the conversation has used. */
-  usage(): Usage;
-  /** Draws again, for a setting that says more or less of what is loaded. */
-  redraw(): void;
-  /** Takes the caller's own queued messages back out of the queue and returns their text. */
-  dequeue(): Promise<string>;
-  /** Stops the agent. Answers the text of the caller's queued messages, which Roam then takes out of the queue. */
-  abort(): Promise<string>;
-  /** Settles once the summary is made. `instructions` says what it should keep. */
-  compact(instructions?: string): Promise<void>;
-  /** What the caller said in the loaded conversation, oldest first. */
-  said(): string[];
-  earlier(): Promise<void>;
-  close(): void;
 };

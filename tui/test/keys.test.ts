@@ -96,7 +96,7 @@ test('the screen follows the file: Loom’s keys, the hints it prints, and Pi’
   });
   const calls: string[] = [];
   const ui = shell(
-    { submit: async () => {}, run: (action) => calls.push(action) },
+    { commands: [], submit: async () => {}, run: (action) => calls.push(action) },
     undefined,
     SettingsManager.inMemory({ tuiMode: 'regular', hideThinkingBlock: true }),
   );

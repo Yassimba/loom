@@ -1,20 +1,21 @@
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync, readFileSync, renameSync, rmSync, realpathSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { execFile, execFileSync } from 'node:child_process';
+import { promisify } from 'node:util';
+import { rmSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
 import { SIGN_OUT_PATH } from '@earendil-works/pi-roam/v1';
+import { privatePath, readPrivate, writePrivate } from './private-file.ts';
 
-export function discover() {
+/** Where Roam runs on this Mac. `signal` gives up asking. */
+export async function discover(signal?: AbortSignal) {
   const pkg = realpathSync(new URL('../../node_modules/@earendil-works/pi-roam', import.meta.url));
-  const raw = execFileSync(
+  const { stdout } = await promisify(execFile)(
     resolve(pkg, '../../../../node/bin/node'),
     [join(pkg, 'dist/pi-roam.js'), 'list', '--json'],
-    { encoding: 'utf8', timeout: 8000 },
+    { encoding: 'utf8', timeout: 8000, signal },
   );
-  const port = JSON.parse(raw).pis.find(
+  const port = JSON.parse(stdout).pis.find(
     (p: { name: string; state: string }) => p.name === 'default' && p.state === 'running',
   )?.port;
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Start Pi Roam first.');
@@ -62,16 +63,8 @@ export function parseLink(link: string, origin: string, self = tailscaleSelf) {
     throw Error('Expected a sign-in link for this local Roam instance.');
   return { path: url.pathname, token: url.hash.slice(1) };
 }
-const dir = join(homedir(), '.config', 'pir');
-const file = (origin: string) => join(dir, `local-${new URL(origin).port}.token`);
-export function saved(origin: string) {
-  try {
-    return readFileSync(file(origin), 'utf8');
-  } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return '';
-    throw e;
-  }
-}
+const file = (origin: string) => `local-${new URL(origin).port}.token`;
+export const saved = (origin: string) => readPrivate(file(origin)) ?? '';
 export async function login(origin: string) {
   if (saved(origin)) throw Error('Already signed in. Run loom logout before signing in again.');
   if (!process.stdin.isTTY) throw Error('Run loom login in an interactive terminal.');
@@ -108,10 +101,7 @@ export async function login(origin: string) {
   if (!response.ok) throw Error(`Sign-in refused (${response.status}). Create a fresh device link.`);
   const data = await response.json();
   if (!data.token || typeof data.token !== 'string') throw Error('Sign-in did not issue a token.');
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const temp = file(origin) + randomUUID();
-  writeFileSync(temp, data.token, { mode: 0o600, flag: 'wx' });
-  renameSync(temp, file(origin));
+  writePrivate(file(origin), data.token);
 }
 export async function logout(origin: string) {
   const token = saved(origin);
@@ -123,5 +113,5 @@ export async function logout(origin: string) {
     signal: AbortSignal.timeout(8000),
   });
   if (!res.ok && res.status !== 401) throw Error(`Could not revoke sign-in (${res.status})`);
-  rmSync(file(origin), { force: true });
+  rmSync(privatePath(file(origin)), { force: true });
 }

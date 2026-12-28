@@ -4,7 +4,7 @@ import {
   type InteractiveThemeController,
   type SettingsManager,
   SettingsSelectorComponent,
-} from './pi.ts';
+} from '../pi.ts';
 
 /** Pi's settings that Loom follows. The others only change Pi itself, so Loom does not show them. */
 const followed = new Set([
