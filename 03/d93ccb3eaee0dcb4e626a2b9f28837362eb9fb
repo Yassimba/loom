@@ -1,0 +1,64 @@
+.changeset/any-roam-version.md
+  h_f4f8b47c8af6c2 5
+.github/workflows/ci.yml
+  h_f4f8b47c8af6c2 53-54,57
+tui/README.md
+  h_f4f8b47c8af6c2 7,41,68
+tui/src/commands.ts
+  h_f4f8b47c8af6c2 1,11,412,416-417,431,461,498,501-504,510,514
+tui/src/current.ts
+  h_f4f8b47c8af6c2 9,12,21-26,71-72,132-136,286-291,293-294,305,333,400-402
+tui/src/roam/auth.ts
+  h_f4f8b47c8af6c2 60
+tui/src/roam/conversation.ts
+  h_f4f8b47c8af6c2 14,142-143,166-167,349,423
+tui/src/roam/failure.ts
+  h_f4f8b47c8af6c2 1-25
+tui/src/roam/files.ts
+  h_f4f8b47c8af6c2 1,30-32,39
+tui/src/roam/models.ts
+  h_f4f8b47c8af6c2 11-12,29-31,37,48-53,63,97-100,104-107,110,120-121
+tui/src/roam/sessions.ts
+  h_f4f8b47c8af6c2 2-3,12,25,62,129
+tui/src/roam/skills.ts
+  h_f4f8b47c8af6c2 20,25-26,29,40-56,87-91,98-101,109-116
+tui/src/roam/spend.ts
+  h_f4f8b47c8af6c2 1-33
+tui/src/roam/subagents.ts
+  h_f4f8b47c8af6c2 6-7,71,89-91
+tui/src/roam/things.ts
+  h_f4f8b47c8af6c2 36-56
+tui/src/tui/completion.ts
+  h_f4f8b47c8af6c2 42-43,47-54,63-67
+tui/src/tui/footer.ts
+  h_f4f8b47c8af6c2 18-19,26,49,53-55
+tui/src/types.ts
+  h_f4f8b47c8af6c2 9-14,69,104,114-115,123
+tui/test/app.test.ts
+  h_f4f8b47c8af6c2 24,108-115,245,250-252,632-640
+tui/test/completion.test.ts
+  h_f4f8b47c8af6c2 48,57
+tui/test/conversation.test.ts
+  h_f4f8b47c8af6c2 136,403
+tui/test/footer.test.ts
+  h_f4f8b47c8af6c2 8,29,31,45,54
+tui/test/models.test.ts
+  h_f4f8b47c8af6c2 15,17
+tui/test/roam.test.ts
+  h_f4f8b47c8af6c2 1-32
+tui/test/roundtrip.ts
+  h_f4f8b47c8af6c2 34,279,283-289,411-417
+tui/test/sessions.test.ts
+  h_f4f8b47c8af6c2 38,110,167,237-244
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "03d93ccb3eaee0dcb4e626a2b9f28837362eb9fb",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
