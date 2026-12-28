@@ -11,9 +11,13 @@ import {
   visibleWidth,
 } from '@earendil-works/pi-tui';
 import { shell } from '../src/tui/shell.ts';
-import { theme } from '../src/tui/pi.ts';
+import { SettingsManager, theme } from '../src/tui/pi.ts';
 
-function setup(t: TestContext, submit = async (_text: string, _mode?: string) => {}) {
+function setup(
+  t: TestContext,
+  submit = async (_text: string, _mode?: string) => {},
+  settings: Parameters<typeof SettingsManager.inMemory>[0] = {},
+) {
   let key!: (data: string) => void;
   let screen!: TuiMainScreen;
   const terminal = ProcessTerminal.prototype;
@@ -42,12 +46,13 @@ function setup(t: TestContext, submit = async (_text: string, _mode?: string) =>
       async copy(text) {
         mac.copied.push(text);
       },
-      external: (text) => text + ' (edited outside)',
+      external: async (text, command) => `${text} (edited in ${command})`,
       suspend(back) {
         mac.resume = back;
       },
       open: (url) => void mac.opened.push(url),
     },
+    SettingsManager.inMemory({ tuiMode: 'regular', hideThinkingBlock: true, ...settings }),
   );
   t.after(() => ui.close());
   ui.render({ busy: false, canStop: false, canSend: true, items: [] });
@@ -357,7 +362,7 @@ test('Alt+Enter queues the draft as a follow-up and gives it back when Roam refu
 });
 
 test('clipboard, copy, external editor and suspend go through the Mac and hand the terminal back', async (t) => {
-  const { key, ui, read, mac, start, stop } = setup(t);
+  const { key, ui, read, mac, start, stop } = setup(t, undefined, { externalEditor: 'my-editor --wait' });
   key('\x16');
   await settle();
   assert.match(read(), /Paste files and images in a session on this Mac/);
@@ -385,7 +390,8 @@ test('clipboard, copy, external editor and suspend go through the Mac and hand t
 
   const before = [start.mock.callCount(), stop.mock.callCount()];
   key('\x07');
-  assert.match(read(), /see from clipboard \(edited outside\)/);
+  await settle();
+  assert.match(read(), /see from clipboard \(edited in my-editor --wait\)/);
   assert.deepEqual([start.mock.callCount(), stop.mock.callCount()], [before[0] + 1, before[1] + 1]);
 
   key('\x1a');
@@ -394,6 +400,73 @@ test('clipboard, copy, external editor and suspend go through the Mac and hand t
   mac.resume!();
   mac.resume!();
   assert.equal(start.mock.callCount(), before[0] + 2);
+});
+
+test('Pi’s settings shape the screen: padding, suggestions, progress and the double Escape', async (t) => {
+  const progress = t.mock.method(ProcessTerminal.prototype, 'setProgress', () => {});
+  const skills = Array.from({ length: 12 }, (_, i) => ({ name: `skill${i}`, description: '' }));
+  const { key, ui, read, calls } = setup(t, undefined, {
+    editorPaddingX: 2,
+    outputPad: 0,
+    autocompleteMaxVisible: 3,
+    markdown: { codeBlockIndent: '>>>>' },
+    terminal: { showTerminalProgress: true },
+  });
+  const idle = { busy: false, canSend: true, canStop: true };
+  ui.footer({ folder: '/work' });
+  ui.render({ ...idle, items: [{ kind: 'assistant', text: 'flush\n\n```\ncode\n```' }] });
+  assert.match(read(), /^flush$/m);
+  assert.match(read(), /^>>>>code$/m);
+  assert.match(read(), /^  \/work$/m, 'the footer lines up with the text being typed');
+
+  ui.render({ ...idle, busy: true, items: [] });
+  ui.render({ ...idle, items: [] });
+  assert.deepEqual(
+    progress.mock.calls.map((call) => call.arguments[0]),
+    [true, false],
+  );
+
+  key('\x1b');
+  assert.deepEqual(calls, []);
+  key('\x1b');
+  assert.deepEqual(calls, ['tree']);
+  const { ui: other, key: press, read: see, calls: run } = setup(t);
+  run.push = () => {
+    void other.choose('Tree', ['entry']);
+    return 0;
+  };
+  press('\x1b');
+  press('\x1b');
+  assert.match(see(), /Tree[^]*entry/, 'the second Escape opens the tree and does not close it again');
+  key('\x1b');
+  key('x');
+  key('\x1b');
+  assert.deepEqual(calls, ['tree'], 'a draft is no empty editor');
+
+  key('\x03');
+  ui.target('a', skills);
+  for (const char of '/skill:') key(char);
+  await settle();
+  assert.equal(read().match(/skill:skill\d/g)?.length, 3);
+});
+
+test('the footer follows the branch of a folder on this Mac, and shows none for a remote one', async (t) => {
+  const repo = mkdtempSync(join(tmpdir(), 'loom-branch-'));
+  t.after(() => rmSync(repo, { recursive: true, force: true }));
+  mkdirSync(join(repo, '.git'));
+  const head = join(repo, '.git/HEAD');
+  writeFileSync(head, 'ref: refs/heads/first\n');
+  const { ui, read } = setup(t);
+  ui.footer({ folder: '/r' });
+  ui.target('a', [], repo);
+  assert.match(read(), /\/r \(first\)/);
+  for (let i = 0; i < 100 && !read().includes('(second)'); i++) {
+    if (i % 20 === 0) writeFileSync(head, 'ref: refs/heads/second\n');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  assert.match(read(), /\/r \(second\)/);
+  ui.target('b');
+  assert.doesNotMatch(read(), /second/);
 });
 
 test('messages taken back from the queue join the draft without replacing it', (t) => {
@@ -504,7 +577,11 @@ test('thinking starts unfolded when Pi’s settings say so', (t) => {
   t.mock.method(TuiMainScreen.prototype, 'requestRender', function (this: TuiMainScreen) {
     screen = this;
   });
-  const ui = shell({ submit: async () => {}, run: () => {} }, undefined, { thinking: true });
+  const ui = shell(
+    { submit: async () => {}, run: () => {} },
+    undefined,
+    SettingsManager.inMemory({ tuiMode: 'regular' }),
+  );
   t.after(() => ui.close());
   ui.render({
     busy: false,
@@ -530,11 +607,11 @@ test('fullscreen keeps the editor and footer in place while the conversation scr
     {
       paste: async () => '',
       copy: async (text) => void copied.push(text),
-      external: (text) => text,
+      external: async (text) => text,
       suspend() {},
       open() {},
     },
-    { thinking: false, fullscreen: { scrollbar: 'always' } },
+    SettingsManager.inMemory({ tuiMode: 'fullscreen', fullscreenScrollbar: 'always', editorPaddingX: 1 }),
   );
   t.after(() => ui.close());
   const frame = () => {

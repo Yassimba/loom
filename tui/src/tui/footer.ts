@@ -6,7 +6,6 @@ import { line } from './text.ts';
 /** What the footer says about the session. Roam's words are made safe to print here. */
 export type FooterInfo = {
   folder: string;
-  branch?: string;
   name?: string;
   /** The model's own ID and its provider's name, as Pi shows them. */
   model?: string;
@@ -26,7 +25,7 @@ const none = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0,
  * Stock Pi's footer over a Roam session. Pi's component reads a local session, so this stands in for one: Roam's
  * usage ledger as a single usage entry, and the newest reply as the message Pi takes the context size from.
  */
-export function footer() {
+export function footer(branch: () => string | null = () => null) {
   let info: FooterInfo = { folder: process.cwd() };
   let usage: View['usage'];
   let version = 0;
@@ -70,7 +69,7 @@ export function footer() {
     modelRuntime: { isUsingSubscription: () => false },
   };
   const data = {
-    getGitBranch: () => (info.branch ? line(info.branch) : null),
+    getGitBranch: () => line(branch() ?? '') || null,
     getAvailableProviderCount: () => info.providers ?? 1,
     getExtensionStatuses: () => new Map(info.status ? [['roam', info.status]] : []),
     onBranchChange: () => () => {},

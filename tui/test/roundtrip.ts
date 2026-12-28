@@ -1,4 +1,5 @@
 import { ProcessTerminal, stripTerminalSequences } from '@earendil-works/pi-tui';
+import { SettingsManager } from '../src/tui/pi.ts';
 import { shell } from '../src/tui/shell.ts';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
@@ -185,7 +186,11 @@ test(
         frames += stripTerminalSequences(text);
       });
       const noop = () => {};
-      const ui = shell({ submit: async () => {}, run: noop });
+      const ui = shell(
+        { submit: async () => {}, run: noop },
+        undefined,
+        SettingsManager.inMemory({ tuiMode: 'regular', hideThinkingBlock: true }),
+      );
       t.after(() => ui.close());
       key('\x14');
       const reader = await openChat(

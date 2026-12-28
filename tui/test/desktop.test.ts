@@ -40,18 +40,14 @@ test('pastes in Pi’s order: copied files as paths, an image as a private file,
   await assert.rejects(paste(false, holding({ image: bytes })), /on this Mac/);
 });
 
-test('the external editor gets the draft in a private file that is removed afterwards', (t) => {
+test('the external editor gets the draft in a private file that is removed afterwards', async () => {
   const editor = join(folder, 'editor.sh');
   const seen = join(folder, 'seen');
   writeFileSync(editor, `#!/bin/sh\nprintf '%s' "$2" > '${seen}'\nprintf ' %s\\n' "$1" >> "$2"\n`);
   chmodSync(editor, 0o700);
-  const { VISUAL, EDITOR } = process.env;
-  t.after(() => Object.assign(process.env, { VISUAL, EDITOR }));
-  Object.assign(process.env, { VISUAL: `${editor} appended`, EDITOR: 'false' });
-  assert.equal(external('draft'), 'draft appended');
+  assert.equal(await external('draft', `${editor} appended`), 'draft appended');
   assert.equal(existsSync(readFileSync(seen, 'utf8')), false);
-  process.env.VISUAL = 'false';
-  assert.throws(() => external('draft'));
+  await assert.rejects(external('draft', 'false'), /exited with code 1/);
 });
 
 test('suspend stops this process alone and repaints once the shell continues it', async () => {
