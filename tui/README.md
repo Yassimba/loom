@@ -112,7 +112,7 @@ Inside a picker the keys change meaning, as in Pi:
 
 | Picker | Keys |
 | --- | --- |
-| Sessions (`/resume`) | Pi’s own picker: this project’s sessions, Tab for all, type to search, Ctrl+N named only, Ctrl+P show the session id, Ctrl+S sort, Ctrl+R rename, Ctrl+D archive (it asks first and says “delete”; restore it from Roam’s Archive) |
+| Sessions (`/resume`) | Pi’s own picker: this project’s sessions, Tab for all, type to search names and what was said, Ctrl+N named only, Ctrl+P show the session id, Ctrl+S sort, Ctrl+R rename, Ctrl+D archive (it asks first and says “delete”; restore it from Roam’s Archive) |
 | Model (`/model`) | Tab switch between all models and the scoped ones |
 | Models for Ctrl+P (`/scoped-models`) | Enter toggle, Ctrl+A all, Ctrl+X none (only the matches while searching), Ctrl+P toggle the provider, Alt+Up and Alt+Down reorder, Ctrl+S keep for later runs |
 | Thinking (`/thinking`) | Enter use, Ctrl+S use and remember for this model |

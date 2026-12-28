@@ -22,6 +22,10 @@ function roam(allowed = true) {
   const said: string[] = [];
   const sessions: Sessions = {
     list: async () => rows.map((each) => ({ session: each, here: each.project === 'loom' })),
+    async search(query) {
+      calls.push(['search', query]);
+      return query.includes('gravy') ? ['s2' as SessionId, 's3' as SessionId] : [];
+    },
     async rename(id, name) {
       if (!allowed) throw Error('You cannot rename this session.');
       calls.push(['rename', id, name]);
@@ -61,6 +65,31 @@ test('Pi’s session picker lists this project first, all on Tab, and opens the 
   assert.doesNotMatch(screen.read(), /New session/, 'a session without a name is left out');
   screen.key(press.escape);
   assert.equal(await named, undefined);
+});
+
+test('typing also finds sessions by what was said in them, once Roam answers', async () => {
+  const { sessions, calls } = roam();
+  const screen = panel();
+  const answered = () => new Promise((resolve) => setTimeout(resolve, 200));
+  const picked = pickSession(sessions, screen.show);
+  await settle();
+  screen.key(...'brown gravy');
+  assert.doesNotMatch(screen.read(), /New session/);
+  await answered();
+  assert.deepEqual(calls, [['search', 'brown gravy']], 'asked once, when the typing stopped');
+  assert.match(screen.read(), /New session/);
+  assert.doesNotMatch(screen.read(), /Zebra|Apple/, 'nor a session of another project');
+  screen.key(press.tab);
+  await settle();
+  assert.match(screen.read(), /Apple pie/, 'all projects are searched on Tab');
+  screen.key(press.tab);
+  await settle();
+  screen.key('x');
+  assert.doesNotMatch(screen.read(), /New session|Apple/, 'an old answer does not outlive its question');
+  await answered();
+  assert.match(screen.read(), /New session/);
+  screen.key(press.enter);
+  assert.equal(((await picked) as { open: Session }).open.id, 's2');
 });
 
 test('rename goes to Roam and shows at once; the delete key archives after Pi’s confirmation', async () => {
