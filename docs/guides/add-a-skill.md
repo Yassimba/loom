@@ -78,7 +78,7 @@ A skill belongs in one role at most. If your skill calls another skill, the role
 If the skill already exists in another repository, install it instead of copying it. Loom then records where the skill came from and can update it.
 
 ```bash
-npx skills add <owner>/<repo> --skill <name> -a openclaw --copy -y
+npx skills@1.9.0 add <owner>/<repo> --skill <name> -a openclaw --copy -y
 ```
 
 Commit the new folder together with `skills-lock.json`. Leave an installed skill as it is, because the next update overwrites your edits.

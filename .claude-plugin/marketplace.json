@@ -23,7 +23,7 @@
       "source": "./",
       "strict": false,
       "description": "Loom for frontend work",
-      "skills": ["./skills/impeccable"]
+      "skills": ["./skills/feature-sliced-design", "./skills/impeccable"]
     },
     {
       "name": "loom-mermaid",

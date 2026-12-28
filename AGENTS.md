@@ -141,13 +141,14 @@ lists skills from `skills/`:
 Never write or paste it into `skills/` by hand. Install it with the skills CLI:
 
 ```bash
-npx skills add <owner>/<repo> --skill <name> -a openclaw --copy -y
+npx skills@1.9.0 add <owner>/<repo> --skill <name> -a openclaw --copy -y
 ```
 
 This copies the skill to `skills/<name>/` and records its source in
 `skills-lock.json`. Commit both.
 
-- Keep `-a openclaw --copy`. It makes the CLI write to `skills/`.
+- Keep `@1.9.0` and `-a openclaw --copy`. Together they make the CLI write to
+  `skills/`; later versions write to `.agents/skills/`.
 - If the skill needs a subagent from the same repo, list that file in
   `package.json`, then run the update:
 

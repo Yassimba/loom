@@ -98,7 +98,7 @@ test('rename goes to Roam and shows at once; the delete key archives after Pi’
   const picked = pickSession(sessions, screen.show, undefined, (text) => said.push(text));
   await settle();
   screen.key(press.ctrlR);
-  screen.key(press.ctrlK, ...'Stripes', press.enter);
+  screen.key(press.ctrlU, ...'Stripes', press.enter);
   await settle();
   assert.deepEqual(calls, [['rename', 's1', 'Stripes']]);
   assert.match(screen.read(), /Stripes/);
