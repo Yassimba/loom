@@ -15,13 +15,15 @@ export type FooterInfo = {
   reasoning?: boolean;
   thinking?: string;
   contextWindow?: number;
+  /** What the whole session has cost in dollars. */
+  cost?: number;
   /** Whether the agent compacts by itself when the context fills up. */
   autoCompact?: boolean;
   /** Shown on a third line when there is something to say, such as a lost connection. */
   status?: string;
 };
 
-const none = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { total: 0 } };
+const none = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0 };
 
 /**
  * Stock Pi's footer over a Roam session. Pi's component reads a local session, so this stands in for one: Roam's
@@ -44,11 +46,13 @@ export function footer(branch: () => string | null = () => null) {
           output: total.output - last.output,
           cacheRead: total.cacheRead - last.cacheRead,
           cacheWrite: total.cacheWrite - last.cacheWrite,
-          cost: { total: total.cost.total - last.cost.total },
+          cost: { total: info.cost ?? 0 },
         };
         return [
           { type: 'usage', usage: rest },
-          ...(usage?.last ? [{ type: 'message', message: { role: 'assistant', usage: last } }] : []),
+          ...(usage?.last
+            ? [{ type: 'message', message: { role: 'assistant', usage: { ...last, cost: { total: 0 } } } }]
+            : []),
         ];
       },
       getCwd: () => line(info.folder),

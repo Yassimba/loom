@@ -57,7 +57,7 @@ export function parseLink(link: string, origin: string, self = tailscaleSelf) {
     (url.origin !== origin && !isThisMacsTailscaleDeviceLink(url, self)) ||
     url.username ||
     url.password ||
-    !/^\/(?:_pi-roam|_p4)\/sign-in\/(?:link|owner)\/$/.test(url.pathname) ||
+    !/^\/_pi-roam\/sign-in\/(?:link|owner)\/$/.test(url.pathname) ||
     url.hash.length < 2
   )
     throw Error('Expected a sign-in link for this local Roam instance.');

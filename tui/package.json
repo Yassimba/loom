@@ -20,7 +20,7 @@
     "typescript": "~5.9.3"
   },
   "scripts": {
-    "postinstall": "node setup.mjs",
+    "postinstall": "node setup.mjs || true",
     "test": "node --test test/*.test.ts",
     "check": "tsc --noEmit",
     "integration": "node --test test/roundtrip.ts"

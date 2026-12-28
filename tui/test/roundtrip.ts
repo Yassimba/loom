@@ -31,6 +31,7 @@ import { tmpdir } from 'node:os';
 import { connect } from '../src/roam/connection.ts';
 import { openChat } from '../src/roam/conversation.ts';
 import { parseLink } from '../src/roam/auth.ts';
+import { followSpend, type Spend } from '../src/roam/spend.ts';
 
 test(
   'a passive terminal renders another client’s message, live thinking, streamed text and final reply',
@@ -275,11 +276,17 @@ test(
       assert.equal(count, 1);
       reopened.close();
 
-      assert.match(frames, /↑1\.2k ↓40 \$0\.004/, 'Pi’s footer shows what the reply cost');
+      assert.match(frames, /↑1\.2k ↓40/, 'Pi’s footer shows what the reply used');
       const facts = await modelFacts(b, await detail(b, row.id));
       assert.deepEqual(
         { ...facts, provider: typeof facts?.provider },
-        { model: 'dummy', provider: 'string', providers: 1, reasoning: true, contextWindow: 64000 },
+        {
+          model: 'dummy',
+          provider: 'string',
+          providers: 1,
+          thinkingLevels: ['off', 'minimal', 'low', 'medium', 'high'],
+          contextWindow: 64000,
+        },
       );
 
       let view: View = { items: [], busy: false, canSend: false, canStop: false };
@@ -401,6 +408,13 @@ test(
       assert.ok(whole.length > 5 && whole[0].type === 'message' && whole[0].message.role === 'user');
       assert.ok(JSON.stringify(whole).includes('"data":"iVBOR'), 'an export carries the pictures');
       assert.ok(pictures.usage().input > 0);
+      const cost = Promise.withResolvers<Spend>();
+      const unspend = followSpend(b, target.session, (spend) => spend.total > 0 && cost.resolve(spend));
+      assert.equal(
+        (await cost.promise).agents.some(({ name }) => name === 'main'),
+        true,
+      );
+      unspend();
       await setAutoCompact(b, target, false);
       assert.equal((await detail(b, row.id)).autoCompact, false);
       await setAutoCompact(b, target, true);
