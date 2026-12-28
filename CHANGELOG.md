@@ -1,5 +1,12 @@
 # loom
 
+## 3.4.0
+
+### Minor Changes
+
+- d284271: In Pi Roam, a message that tags you with `@` waits in your Inbox until you press Done, for up to 30 days. You can also get a notification, on Windows, Linux and Mac.
+- 6d5dc7b: The `loom` terminal client installs from npm with `npm install -g @yassimba/loom-tui`, and works with Pi Roam on Windows and Linux too.
+
 ## 3.3.0
 
 ### Minor Changes
