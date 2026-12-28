@@ -90,6 +90,10 @@ opencode plugin add github:Yassimba/loom
 
 On OpenCode 1, leave out `add`.
 
+## Pi Roam in the terminal
+
+[Install the Loom terminal client](tui/README.md) to start a Roam session with `loom` or pick an existing one with `loom -r`. The client connects directly to your local Pi Roam desktop instance.
+
 ## Use another folder in Pi or Pi Roam
 
 **Pi Roam:** In an existing session, click **Folders +** below the composer.

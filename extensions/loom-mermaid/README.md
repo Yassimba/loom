@@ -2,7 +2,7 @@
 
 Draws the Mermaid diagrams in a reply as colored character art, in the
 terminal. It also tells the agent to use a diagram when one is clearer than
-text. It works in Pi and Claude Code.
+text. It works in Pi, the Loom terminal client and Claude Code.
 
 ```
 ┌─────┐    ┌─────┐    ╔═══════╗
@@ -11,6 +11,10 @@ text. It works in Pi and Claude Code.
 ```
 
 ## Install
+
+### Loom terminal client
+
+Built in. The [Loom terminal client](../../tui/README.md) draws diagrams in streamed replies and history without changing the Roam agent prompt.
 
 ### Pi
 
