@@ -12,10 +12,12 @@ import { preferences, saveScope } from './roam/preferences.ts';
 import { archiveSession, renameSession } from './roam/session-actions.ts';
 import {
   createSession,
-  createSibling,
   cycleModel,
   cycleThinking,
   detail,
+  draftBeside,
+  draftHere,
+  isDraft,
   latest,
   listSessions,
   localFolder,
@@ -25,7 +27,7 @@ import {
   setModel,
   setThinking,
 } from './roam/sessions.ts';
-import { listSkills, type Skill } from './roam/skills.ts';
+import { listSkills, parts, type Skill } from './roam/skills.ts';
 import { hotkeys, loadKeys } from './tui/keys.ts';
 import { chooseModel, piScope, scopeModels } from './tui/models.ts';
 import { keyDisplayText } from './tui/pi.ts';
@@ -33,18 +35,19 @@ import { pickSession } from './tui/session-picker.ts';
 import { shell } from './tui/shell.ts';
 import { reason } from './tui/text.ts';
 import { browse } from './tui/tree.ts';
-import type { Chat, Detail, ModelEntry, ModelFacts, Session } from './types.ts';
+import type { Chat, Detail, Draft, ModelEntry, ModelFacts, Session } from './types.ts';
 
 export type Options = { resume?: boolean; continue?: boolean; session?: string; prompt: string };
 const help =
   '/hotkeys lists every shortcut  ·  /new  /resume  /tree  /model  /thinking  /scoped-models  /name  /add-dir  /compact  /quit';
+const noSession = 'No session yet · your first message starts one';
 const keyOf = (d: Detail) => d.session + ':' + d.conversation;
 
 export async function run(origin: string, opts: Options) {
   const cwd = realpathSync.native(process.cwd());
   const keyWarning = loadKeys();
   let conn!: Awaited<ReturnType<typeof connect>>;
-  let selected: Session | undefined, details: Detail | undefined, chat: Chat | undefined;
+  let selected: Session | undefined, details: Detail | Draft | undefined, chat: Chat | undefined;
   let skills: Promise<Skill[]> = Promise.resolve([]);
   let facts: ModelFacts | undefined;
   let here: string | undefined, branch: string | undefined;
@@ -162,7 +165,7 @@ export async function run(origin: string, opts: Options) {
           if (selected) await attach(selected);
           else {
             footer();
-            ui.status('Reconnected · /resume to choose a session');
+            ui.status(details ? '' : 'Reconnected · /resume to choose a session');
           }
           if (!offline) return;
         } catch (e) {
@@ -181,20 +184,15 @@ export async function run(origin: string, opts: Options) {
       reconnecting = false;
     }
   }
-  async function attach(row: Session) {
-    const epoch = ++generation;
+  function clear() {
+    generation++;
     chat?.close();
-    chat = undefined;
-    selected = row;
-    details = undefined;
-    facts = here = branch = undefined;
-    ui.render({ busy: false, canSend: false, canStop: false, items: [] });
-    footer();
-    ui.status('Opening…');
-    const d = await detail(conn, row.id);
-    if (epoch !== generation) return;
-    details = d;
-    const key = keyOf(d);
+    chat = selected = details = facts = here = branch = undefined;
+    working = false;
+  }
+  /** Fills in around the editor what depends on where the session is or will be, as it arrives. */
+  function introduce(d: Detail | Draft, key?: string) {
+    const epoch = generation;
     ui.target(key);
     footer();
     skills = listSkills(conn, d).catch((e) => {
@@ -208,6 +206,26 @@ export async function run(origin: string, opts: Options) {
       here = folder;
       readBranch();
     });
+  }
+  /** Shows a session that is only made at its first message. */
+  function prepare(draft: Draft) {
+    clear();
+    details = draft;
+    ui.render({ busy: false, canSend: true, canStop: false, items: [] });
+    introduce(draft);
+    ui.status('');
+  }
+  async function attach(row: Session) {
+    clear();
+    const epoch = generation;
+    selected = row;
+    ui.render({ busy: false, canSend: false, canStop: false, items: [] });
+    footer();
+    ui.status('Opening…');
+    const d = await detail(conn, row.id);
+    if (epoch !== generation) return;
+    details = d;
+    introduce(d, keyOf(d));
     const session = await openChat(
       conn,
       d,
@@ -236,7 +254,10 @@ export async function run(origin: string, opts: Options) {
     const choices = rows ?? (await listSessions(conn));
     if (!choices.length) throw Error('No sessions. Use /new in a Roam project.');
     ui.status('');
-    const project = selected?.project ?? (await latest(conn, choices, cwd))?.project;
+    const project =
+      selected?.project ??
+      (details && isDraft(details) ? details.project : undefined) ??
+      (await latest(conn, choices, cwd))?.project;
     const picked = await pickSession(
       {
         list: async () =>
@@ -265,7 +286,7 @@ export async function run(origin: string, opts: Options) {
     footer();
     describeModel();
   }
-  async function chooseThinking(current: Detail) {
+  async function chooseThinking(current: Detail | Draft) {
     const reasoning = (await modelFacts(conn, current))?.reasoning;
     let keep = false;
     const level = await ui.show<string>(
@@ -286,7 +307,7 @@ export async function run(origin: string, opts: Options) {
     await refresh();
     if (keep && details) await saveThinking(conn, details);
   }
-  async function addDirectory(current: Detail, input: string) {
+  async function addDirectory(current: Detail | Draft, input: string) {
     let { path, matches = [] } = await findFolders(conn, current, input);
     if (!path) {
       if (!matches.length) throw Error(`No folder found for “${input}”`);
@@ -300,7 +321,7 @@ export async function run(origin: string, opts: Options) {
     await saveFolders(conn, current, [...paths, path]);
     ui.status(`Added ${path}`);
   }
-  async function removeDirectory(current: Detail, input: string) {
+  async function removeDirectory(current: Detail | Draft, input: string) {
     const paths = await sessionFolders(conn, current);
     if (!paths.length) return ui.status('No folders added · /add-dir');
     let path: string | undefined;
@@ -321,16 +342,17 @@ export async function run(origin: string, opts: Options) {
     );
     ui.status(`Removed ${path} from context`);
   }
-  async function startHere() {
-    const row = await createSession(conn, cwd, async (name) => {
-      const answer = await ui.choose(`Create Roam project “${name}” for ${cwd}?`, [
+  async function begin(draft: Draft) {
+    const row = await createSession(conn, draft, async (name) => {
+      const answer = await ui.choose(`Create Roam project “${name}” for ${draft.location?.folder}?`, [
         'Yes, create project and session',
         'No, leave this folder unregistered',
       ]);
       return answer === 0 && !stopped && !offline;
     });
-    if (row) await attach(row);
-    else ui.status('No project created · /resume to choose a session');
+    if (!row) throw Error('No project created · nothing was sent');
+    await attach(row);
+    if (draft.folders.length && details) await saveFolders(conn, details, draft.folders);
   }
   async function execute(text: string, mode?: 'steer' | 'followUp') {
     if (text.startsWith('/')) text = text.trimEnd();
@@ -341,8 +363,10 @@ export async function run(origin: string, opts: Options) {
     if (text === '/status') {
       ui.status(
         selected
-          ? `${selected.id} · conversation ${details?.conversation ?? '—'} · ${offline ? 'offline' : chat ? 'watching' : 'not attached'}`
-          : 'No active session · /resume',
+          ? `${selected.id} · conversation ${details && !isDraft(details) ? details.conversation : '—'} · ${offline ? 'offline' : chat ? 'watching' : 'not attached'}`
+          : details
+            ? noSession
+            : 'No active session · /resume',
       );
       return;
     }
@@ -364,18 +388,10 @@ export async function run(origin: string, opts: Options) {
       if (text === '/refresh' && selected) return await attach(selected);
       if (text === '/resume') return await resume();
       if (text === '/new') {
-        if (!selected) return await startHere();
-        return await attach(await createSibling(conn, selected.id));
+        if (!selected && details) return ui.status(noSession);
+        return prepare(await (selected ? draftBeside(conn, selected.id) : draftHere(conn, cwd)));
       }
-      if (!chat || !details) throw Error('Use /resume or /new to open a session.');
-      if (text === '/earlier') return await chat.earlier();
-      if (text === '/compact') return await chat.compact();
-      if (text === '/dequeue') {
-        const queued = await chat.dequeue();
-        if (queued) ui.restore(queued);
-        else ui.status('No queued messages of yours to take back');
-        return;
-      }
+      if (!details || (selected && !chat)) throw Error('Use /resume or /new to open a session.');
       if (text === '/next-model' || text === '/previous-model') {
         const current = details;
         const entries = await models(conn, current);
@@ -402,7 +418,17 @@ export async function run(origin: string, opts: Options) {
         );
         return;
       }
-      if (text === '/tree') {
+      if (/^\/(?:refresh|earlier|compact|dequeue|tree|name .*)$/.test(text) && isDraft(details))
+        throw Error(noSession);
+      if (text === '/earlier') return await chat?.earlier();
+      if (text === '/compact') return await chat?.compact();
+      if (text === '/dequeue') {
+        const queued = await chat?.dequeue();
+        if (queued) ui.restore(queued);
+        else ui.status('No queued messages of yours to take back');
+        return;
+      }
+      if (text === '/tree' && chat && !isDraft(details)) {
         const entry = await browse(chat.outline(), keyOf(details), ui.show, ui.rows());
         if (
           entry?.type === 'message' &&
@@ -443,6 +469,12 @@ export async function run(origin: string, opts: Options) {
         return await refresh();
       }
       if (text.startsWith('/') && !text.startsWith('/skill:')) throw Error('Unknown command · /help');
+      if (isDraft(details)) {
+        if (text.startsWith('/') && details.project !== undefined) parts(text, await skills);
+        await begin(details);
+      }
+      if (!chat || !details || isDraft(details))
+        throw Error('Connection changed. Check the conversation before sending again.');
       const target = keyOf(details);
       if (!pending || pending.target !== target || pending.text !== text)
         pending = { target, text, id: randomUUID() };
@@ -476,14 +508,17 @@ export async function run(origin: string, opts: Options) {
           : undefined;
       if (opts.session && !row) throw Error('Session not found · /resume to choose another');
       if (row) await attach(row);
-      else await resume(rows);
-    } else await startHere();
+      else if (rows.length) await resume(rows);
+    }
+    if (!selected && !stopped) prepare(await draftHere(conn, cwd));
     occupied = false;
     if (keyWarning && !stopped) ui.status(keyWarning);
     else if (!chat && !stopped && (opts.resume || opts.continue))
-      ui.status(`/resume to choose a session · ${keyDisplayText('app.exit')} to exit`);
+      ui.status(
+        `Type to start a new session · /resume to choose one · ${keyDisplayText('app.exit')} to exit`,
+      );
     if (opts.prompt) {
-      if (chat) await ui.submit(opts.prompt);
+      if (chat || !(opts.resume || opts.continue)) await ui.submit(opts.prompt);
       else ui.draft(opts.prompt);
     }
   } catch (e) {

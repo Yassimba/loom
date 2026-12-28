@@ -17,9 +17,10 @@ import { SessionModels } from '@earendil-works/pi-roam/v1/providers';
 import { AgentKind, SessionDefaultsKind, SessionWorkspace } from '@earendil-works/pi-roam/v1/sessions';
 import type { Client } from '../src/types.ts';
 import {
-  createSibling,
   createSession,
   detail,
+  draftBeside,
+  draftHere,
   latest,
   listSessions,
   models,
@@ -79,6 +80,7 @@ function fixture() {
         if (type === SessionDefaultsKind.contract)
           return {
             defaults: constant({
+              model: { provider: 'a', model: 'org/id', thinking: 'high' },
               location: {
                 kind: 'folder',
                 location: {
@@ -135,7 +137,10 @@ test('creation only writes a session, in the requested folder', async () => {
   const { c, writes } = fixture();
 
   const cwd = '/work/app/src';
-  assert.equal((await createSession(c, cwd, async () => assert.fail('should reuse project')))?.id, 'new');
+  assert.equal(
+    (await createSession(c, await draftHere(c, cwd), async () => assert.fail('should reuse project')))?.id,
+    'new',
+  );
   assert.deepEqual(writes, [
     [
       'inner',
@@ -176,21 +181,34 @@ test('model picker disambiguates providers and configures the actual main conver
 
 test('declining project creation makes no changes', async () => {
   const { c, writes } = fixture();
-  assert.equal(await createSession(c, '/outside', async () => false), undefined);
+  assert.equal(await createSession(c, await draftHere(c, '/outside'), async () => false), undefined);
   assert.deepEqual(writes, []);
 });
 test('confirmed project uses folder name and owns the new session', async () => {
   const { c, writes } = fixture();
-  await createSession(c, '/outside/app', async () => true);
+  await createSession(c, await draftHere(c, '/outside/app'), async () => true);
   assert.deepEqual(writes[0], [
     PI_WORKSPACE,
     { kind: Project.name, name: 'app', input: { folder: '/outside/app' } },
   ]);
   assert.equal((writes[1] as unknown[])[0], 'new');
 });
+test('a model and thinking level chosen before the first message go into the session it makes', async (t) => {
+  const { c, writes } = fixture();
+  const draft = await draftHere(c, '/work/app');
+  assert.equal(draft.model, 'a/org/id', 'it starts with the project’s model');
+  await setModel(c, draft, 'b/org/id');
+  await setThinking(c, draft, 'low');
+  assert.deepEqual([draft.model, draft.thinking, writes], ['b/org/id', 'low', []]);
+  await createSession(c, draft, async () => assert.fail('should reuse project'));
+  const [, made] = writes[0] as [string, { input: { model: unknown } }];
+  assert.deepEqual(made.input.model, { provider: 'b', model: 'org/id', thinking: 'low' });
+});
 test('/new uses the active parent and machine, not the launch directory', async () => {
   const { c, writes } = fixture();
-  await createSibling(c, 'one' as SessionId);
+  const draft = await draftBeside(c, 'one' as SessionId);
+  assert.deepEqual(writes, [], 'nothing is made before the first message');
+  await createSession(c, draft, async () => assert.fail('the project is known'));
   assert.deepEqual(writes, [
     [
       'inner',

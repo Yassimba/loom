@@ -6,8 +6,8 @@ import {
 } from '../../../extensions/pi-add-dir/src/session-folders.ts';
 import { Files } from '../../node_modules/@earendil-works/pi-roam/dist/plugins/files/contract.js';
 import { InstructionsKind } from '../../node_modules/@earendil-works/pi-roam/dist/plugins/prompt/contract.js';
-import type { Client, Detail } from '../types.ts';
-import { read } from './sessions.ts';
+import type { Client, Detail, Draft } from '../types.ts';
+import { isDraft, placeOf, read } from './sessions.ts';
 
 async function instructions(c: Client, workspace: Detail['session']) {
   return read(c, ThingsList, { workspace, kind: InstructionsKind.name, from: 'here' }, async (ref) =>
@@ -16,7 +16,9 @@ async function instructions(c: Client, workspace: Detail['session']) {
 }
 
 /** The session's extra folders. */
-export async function sessionFolders(c: Client, { session: workspace }: Detail): Promise<string[]> {
+export async function sessionFolders(c: Client, d: Detail | Draft): Promise<string[]> {
+  if (isDraft(d)) return d.folders;
+  const workspace = d.session;
   const row = await instructions(c, workspace);
   if (!row) return [];
   return read(c, InstructionsKind.contract, { workspace, thing: row.thing }, async (ref) => {
@@ -28,7 +30,12 @@ export async function sessionFolders(c: Client, { session: workspace }: Detail):
 }
 
 /** Replaces the session's extra folders. */
-export async function saveFolders(c: Client, { session: workspace }: Detail, paths: string[]) {
+export async function saveFolders(c: Client, d: Detail | Draft, paths: string[]) {
+  if (isDraft(d)) {
+    d.folders = paths;
+    return;
+  }
+  const workspace = d.session;
   const text = formatFolders(paths);
   const row = await instructions(c, workspace);
   if (row)
@@ -46,10 +53,13 @@ export async function saveFolders(c: Client, { session: workspace }: Detail, pat
  * The folders `input` may mean on the session's machine: the one at that path, else those whose name matches, best
  * first.
  */
-export async function findFolders(c: Client, d: Detail, input: string) {
+export async function findFolders(c: Client, d: Detail | Draft, input: string) {
+  // Roam reaches no machine from Global.
+  if (isDraft(d) && d.project === undefined)
+    throw Error('This folder is no Roam project yet. Send a first message, then add folders.');
   if (!d.location) throw Error('This session has no working folder.');
   const { machine, folder } = d.location;
-  return read(c, Files, { workspace: d.session, machine }, async (ref) => {
+  return read(c, Files, { workspace: placeOf(d), machine }, async (ref) => {
     const home = await until(ref.home, () => true, c.ctx);
     const root = home.kind === 'found' ? home.home : undefined;
     const full = /^(?:\/|[A-Za-z]:[\\/])/.test(input);
@@ -76,7 +86,7 @@ export async function findFolders(c: Client, d: Detail, input: string) {
 }
 
 /** Where `path` really is on the session's machine. */
-export async function placeFolder(c: Client, d: Detail, path: string) {
+export async function placeFolder(c: Client, d: Detail | Draft, path: string) {
   const found = await findFolders(c, d, path);
   if (!found.path) throw Error(`Folder not found: ${path}`);
   return found.path;

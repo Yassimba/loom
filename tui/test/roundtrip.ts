@@ -15,7 +15,7 @@ import { mkdirSync, writeFileSync, mkdtempSync, realpathSync, rmSync } from 'nod
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { connect } from '../src/roam/connection.ts';
-import { detail, listSessions, latest, createSibling, createSession } from '../src/roam/sessions.ts';
+import { detail, listSessions, latest, createSession, draftBeside, draftHere } from '../src/roam/sessions.ts';
 import { openChat } from '../src/roam/conversation.ts';
 import { parseLink } from '../src/roam/auth.ts';
 
@@ -121,8 +121,8 @@ test(
     const a = await connect(origin, auth.token, () => {});
     const b = await connect(origin, auth.token, () => {});
     try {
-      assert.equal(await createSession(a, home, async () => false), undefined);
-      const first = await createSession(a, home, async () => true);
+      assert.equal(await createSession(a, await draftHere(a, home), async () => false), undefined);
+      const first = await createSession(a, await draftHere(a, home), async () => true);
       assert.ok(first);
       assert.equal((await detail(a, first.id)).location?.folder, home);
       const nested = mkdtempSync(join(home, 'child-'));
@@ -132,9 +132,21 @@ test(
         join(skillDir, 'SKILL.md'),
         '---\nname: example\ndescription: An example\ndisable-model-invocation: true\n---\nTest skill',
       );
-      const sub = await createSession(a, nested, async () => assert.fail('should reuse project'));
+      const before = (await listSessions(a)).length;
+      const draft = await draftHere(a, nested);
+      assert.equal(draft.project, first.project);
+      assert.ok((await listSkills(a, draft)).some((s) => s.name === 'example'));
+      const dummy = (await models(a, draft)).find((m) => m.model === 'dummy')?.key;
+      assert.ok(dummy, 'models are offered before there is a session');
+      await setModel(a, draft, dummy);
+      await saveFolders(a, draft, (await findFolders(a, draft, home)).path ? [home] : []);
+      assert.deepEqual(await sessionFolders(a, draft), [home]);
+      assert.equal((await listSessions(a)).length, before, 'a draft makes no session');
+      const sub = await createSession(a, draft, async () => assert.fail('should reuse project'));
       assert.ok(sub);
-      const row = await createSibling(b, sub.id);
+      assert.equal((await detail(a, sub.id)).model, dummy);
+      const row = await createSession(b, await draftBeside(b, sub.id), async () => assert.fail('no project'));
+      assert.ok(row);
       assert.notEqual(row.id, sub.id);
       assert.equal((await detail(b, row.id)).location?.folder, nested);
       assert.equal(row.project, first.project);
