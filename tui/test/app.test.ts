@@ -21,6 +21,7 @@ import {
   AgentConversation,
   AgentKind,
   SessionDefaultsKind,
+  SessionSpend,
   SessionWorkspace,
 } from '@earendil-works/pi-roam/v1/sessions';
 import { ProcessTerminal, stripTerminalSequences, TuiMainScreen } from '@earendil-works/pi-tui';
@@ -104,6 +105,14 @@ class FakeRoam implements Roam {
     return this.#agents.get(session)!;
   }
   folders = new Map<string, string>();
+  /** What the session has cost: its main conversation and one subagent. */
+  spend = cell(() => ({
+    main: '1',
+    conversations: [
+      { conversation: '1', name: '', costs: { total: 1 } },
+      { conversation: '2', name: 'scout', costs: { total: 2.5 } },
+    ],
+  }));
   connects = 0;
   /** The machine its sessions work on. This one is `mac`. */
   machine = 'mac';
@@ -233,11 +242,14 @@ class FakeRoam implements Roam {
         });
       }
       if (type === SessionModels) return answer({ complete: cell(() => true), providers: cell(() => ['a']) });
+      if (type === SessionSpend) return answer({ spend: this.spend });
       if (type.name === 'pi.providers.model-provider-models')
         return answer({
           providerName: cell(() => 'Anthropic'),
           models: cell(() => ({
-            rows: [{ model: 'opus', name: 'Opus', reasoning: true, contextWindow: 1000 }],
+            rows: [
+              { model: 'opus', name: 'Opus', thinkingLevels: ['off', 'low', 'high'], contextWindow: 1000 },
+            ],
           })),
         });
       if (type === AgentConversation) {
@@ -616,4 +628,13 @@ test('a subagent opens in place of the main conversation, hears what is typed, a
   await enter('/new');
   await delay(30);
   assert.doesNotMatch(read(), /scout/, 'another session has its own');
+});
+
+test('the footer and /session count what every agent of the session cost', async (t) => {
+  const roam = new FakeRoam();
+  roam.add('s1', 'First');
+  const { see, enter } = await start(t, roam, { session: 's1' });
+  await see(/\$3\.500/);
+  await enter('/session');
+  await see(/Cost: \$3\.500: scout \$2\.500, main \$1\.000/);
 });

@@ -12,9 +12,9 @@ const entry = (provider: string, providerName: string, model: string) =>
     providerName,
     model,
     name: `Name of ${model}`,
-    reasoning: true,
+    thinkingLevels: ['off', 'high'],
     contextWindow: 1000,
-  }) as ModelEntry;
+  }) as unknown as ModelEntry;
 const all = [
   entry('id-1', 'OpenAI', 'gpt-6'),
   entry('id-1', 'OpenAI', 'gpt-5'),

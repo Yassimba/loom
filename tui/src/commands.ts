@@ -1,4 +1,4 @@
-import { THINKING_LEVELS } from '@earendil-works/pi-roam/v1/harness';
+import { lastName } from '@earendil-works/pi-roam/v1';
 import { type Current, keyOf, type Visit } from './current.ts';
 import { exportSession } from './export.ts';
 import { findFolders, placeFolder, saveFolders, sessionFolders } from './roam/folders.ts';
@@ -8,6 +8,7 @@ import {
   cycleThinking,
   modelFacts,
   models,
+  runsAt,
   saveThinking,
   setModel,
   setThinking,
@@ -408,12 +409,12 @@ async function scopedModels(app: App, _: string, { details }: Place) {
 async function thinking({ current, ui }: App, level: string, visit: Place) {
   let keep = false;
   if (!level) {
-    const reasoning = (await modelFacts(current.client, visit.details))?.reasoning;
+    const levels = (await modelFacts(current.client, visit.details))?.thinkingLevels ?? ['off'];
     const picked = await ui.show<string>(
       (_, finish) =>
         new ThinkingSelectorComponent(
-          visit.details.thinking as never,
-          (reasoning ? THINKING_LEVELS : ['off']) as never,
+          runsAt(visit.details.thinking, levels),
+          [...levels],
           finish,
           () => finish(),
           (chosen) => {
@@ -427,7 +428,7 @@ async function thinking({ current, ui }: App, level: string, visit: Place) {
   }
   await setThinking(current.client, visit.details, level);
   await current.refresh(visit);
-  if (keep) await saveThinking(current.client, visit.details);
+  if (keep) saveThinking(visit.details);
 }
 
 async function addFolder({ current, ui }: App, argument: string, { details }: Place) {
@@ -457,7 +458,7 @@ async function removeFolder({ current, ui }: App, argument: string, { details }:
   let path: string | undefined;
   if (input) {
     const wanted = input.replace(/(.)[\\/]+$/, '$1');
-    const named = paths.filter((p) => p.split(/[\\/]/).at(-1) === wanted);
+    const named = paths.filter((p) => lastName(p) === wanted);
     path = paths.find((p) => p === wanted) ?? (named.length === 1 ? named[0] : undefined);
     if (!path) throw Error('No single match. Use the full path from /dirs');
   } else {
@@ -494,20 +495,23 @@ async function subagents({ current, ui }: App, _: string, { session }: Open) {
   if (picked !== undefined) await current.open(session, all[picked - 1]?.conversation);
 }
 
-async function describe({ ui }: App, _: string, { session, details, chat, facts }: Open) {
+async function describe({ current, ui }: App, _: string, { session, details, chat, facts }: Open) {
   const said = (await chat.whole()).flatMap((entry) => (entry.type === 'message' ? [entry.message] : []));
   const count = (role: string) => said.filter((message) => message.role === role).length;
-  const { input, cacheRead, cacheWrite, output, cost } = chat.usage();
+  const { input, cacheRead, cacheWrite, output } = chat.usage();
+  const { total, agents } = current.spend ?? { total: 0, agents: [] };
+  const dollars = (cost: number) => `$${cost.toFixed(3)}`;
+  const each = agents.map(({ name, cost }) => `${name} ${dollars(cost)}`).join(', ');
   const rows = {
     Name: session.name || 'None yet',
     ID: session.id,
     Project: session.project || 'Global',
     Folder: details.location?.folder ?? 'None',
-    Model: `${facts?.model ?? 'None'} · ${details.thinking}`,
+    Model: `${facts?.model ?? 'None'} · ${facts ? runsAt(details.thinking, facts.thinkingLevels) : details.thinking}`,
     Messages: `${count('user')} to the agent, ${count('assistant')} replies, ${count('toolResult')} tool results`,
     Input: `${(input + cacheRead + cacheWrite).toLocaleString('en')} tokens, ${cacheRead.toLocaleString('en')} from the cache`,
     Output: `${output.toLocaleString('en')} tokens`,
-    Cost: `$${cost.total.toFixed(3)}`,
+    Cost: agents.length > 1 ? `${dollars(total)}: ${each}` : dollars(total),
   };
   const list = Object.entries(rows).map(
     ([name, value]) => `- **${name}:** \`${value.replaceAll('`', "'")}\``,

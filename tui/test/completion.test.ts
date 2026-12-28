@@ -45,6 +45,7 @@ test('/model and /thinking complete what follows them, by any part of its name',
     ({ key: `${provider}/${model}`, provider, providerName, model, name: model }) as never;
   const provider = completion(commands, {
     models: async () => [entry('id-1', 'Anthropic', 'claude-opus'), entry('id-2', 'My proxy', 'gpt-6')],
+    levels: () => ['off', 'low', 'high'],
   });
   const suggest = async (text: string) => {
     const signal = new AbortController().signal;
@@ -53,7 +54,7 @@ test('/model and /thinking complete what follows them, by any part of its name',
   };
   assert.deepEqual(await suggest('/model opus'), ['anthropic/claude-opus']);
   assert.deepEqual(await suggest('/model prox'), ['my-proxy/gpt-6']);
-  assert.deepEqual(await suggest('/thinking hi'), ['high', 'xhigh']);
+  assert.deepEqual(await suggest('/thinking hi'), ['high'], 'only levels the model has');
 });
 test('/add-dir completes folders, not files', async () => {
   const text = '/add-dir s';

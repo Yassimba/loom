@@ -11,6 +11,7 @@ import {
 } from '@earendil-works/pi-durable';
 import { inputAuthor, saidParts } from '@earendil-works/pi-roam/v1/harness';
 import { AgentConversation, ChatEntry, type ImageRef } from '@earendil-works/pi-roam/v1/sessions';
+import { failure } from './failure.ts';
 import type { Client, Item, Outline, Target, ToolResult, Usage, View } from '../types.ts';
 
 function words(content: UserInput, entry?: Pick<EntryRecord, 'kind' | 'data'>) {
@@ -138,8 +139,8 @@ function activity(items: Item[], { live, inbox }: ReturnType<typeof docsOf>) {
   }
   if (live.compactionFailure) items.push({ kind: 'error', text: live.compactionFailure.error });
   if (live.runFailure) {
-    const text = live.runFailure.detail || live.runFailure.reason;
-    if (items.at(-1)?.text !== text) items.push({ kind: 'error', text });
+    const text = failure(live.runFailure);
+    if (text && items.at(-1)?.text !== text) items.push({ kind: 'error', text });
   }
   const queued = inbox.flatMap((item) =>
     item.mode === 'write' ? [] : [{ mode: item.mode, text: words(item.content, item.entry) }],
@@ -162,15 +163,14 @@ function contextUsage(entry: EntryRecord, before: Usage | undefined): Usage | un
   return reply?.role === 'assistant' ? (reply.usage ?? before) : before;
 }
 
-function spent(ledger: UsageState | undefined): Usage {
-  const total = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { total: 0 } };
+function used(ledger: UsageState | undefined): Usage {
+  const total = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0 };
   for (const usage of [...Object.values(ledger?.models ?? {}), ...Object.values(ledger?.tools ?? {})]) {
     total.input += usage.input;
     total.output += usage.output;
     total.cacheRead += usage.cacheRead;
     total.cacheWrite += usage.cacheWrite;
     total.totalTokens += usage.totalTokens;
-    total.cost.total += usage.cost.total;
   }
   return total;
 }
@@ -346,7 +346,7 @@ export async function openChat(
       if (made?.kind === 'compaction') made.tokens = tokensBeforeCompaction;
     }
     const docs = docsOf(current);
-    const usage = { total: spent(docs.usage), ...(last && { last }) };
+    const usage = { total: used(docs.usage), ...(last && { last }) };
     update({ items, ...activity(items, docs), canSend: !!feed.submit, canStop: !!feed.abort, usage });
   }
 
@@ -420,7 +420,7 @@ export async function openChat(
             node.message = await withBytes(node.message).catch(() => node.message);
         return nodes;
       },
-      usage: () => spent(docsOf(current).usage),
+      usage: () => used(docsOf(current).usage),
       redraw: () => redraw(),
       async dequeue() {
         if (!feed.withdraw) throw new Error('Cannot edit queued messages');

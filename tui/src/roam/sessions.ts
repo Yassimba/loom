@@ -1,5 +1,6 @@
-import { basename, relative, sep } from 'node:path';
 import {
+  lastName,
+  pathBelow,
   PI_WORKSPACE,
   QUERY_MAX,
   type SessionId,
@@ -8,7 +9,7 @@ import {
   Workspace,
   type WorkspaceId,
 } from '@earendil-works/pi-roam/v1';
-import { Project } from '@earendil-works/pi-roam/v1/coding';
+import { messages, Project } from '@earendil-works/pi-roam/v1/coding';
 import type { MachineId } from '@earendil-works/pi-roam/v1/environments';
 import type { ConversationKey, Location } from '@earendil-works/pi-roam/v1/harness';
 import { SessionDefaultsKind, SessionWorkspace } from '@earendil-works/pi-roam/v1/sessions';
@@ -21,7 +22,7 @@ export async function localFolder(c: Client, d: Detail | Draft) {
 }
 
 // What Roam calls a session until its first message names it.
-const UNNAMED = 'New session';
+const UNNAMED = messages('newSession');
 /** A session's name, or an empty one while Roam has not named it. */
 export const sessionName = (name: string) => (name === UNNAMED ? '' : name);
 
@@ -58,8 +59,7 @@ async function projectAt(c: Client, cwd: string) {
         const choice = (await valueOnce(c, ref.defaults)).location;
         if (choice?.kind !== 'folder' || choice.location.machine !== machine) return;
         const { folder } = choice.location;
-        const sub = relative(folder, cwd);
-        if (sub === '..' || sub.startsWith('..' + sep)) return;
+        if (!pathBelow(folder, cwd)) return;
         return { workspace, name, folder, machine: choice.location.machine };
       });
     }),
@@ -126,7 +126,7 @@ export async function createSession(
   const folder = draft.location?.folder ?? '';
   let project = await projectAt(c, folder);
   if (!project) {
-    const name = basename(folder) || 'Root';
+    const name = lastName(folder) || 'Root';
     if (!(await confirm(name))) return;
     project = await projectAt(c, folder);
     if (!project) {

@@ -4,7 +4,7 @@ A local macOS client for Pi Roam. `loom` uses Pi TUI for editing and rendering a
 
 ## Install
 
-Use Node 24.12+ and a running default Pi Roam desktop instance of any version. At every start, `loom` links the `pi-roam` and `pi-durable` packages inside the desktop app, without changing them. It takes the newest runtime the app unpacked, so it follows an app update by itself. Set `PIR_RUNTIME` to a folder containing `node/` and `pi-roam/` to use another one. If a new Roam changes how it lists skills, prompt templates or models, `loom` still starts and says which list it could not read.
+Use Node 24.12+ and a running default Pi Roam desktop instance of any version. At every start, `loom` links the `pi-roam` and `pi-durable` packages inside the desktop app, without changing them. It takes the newest runtime the app unpacked, so it follows an app update by itself. Set `PIR_RUNTIME` to a folder containing `node/` and `pi-roam/` to use another one. Everything works from Roam 1.12. Another version also starts, and `loom` says which list (skills, prompt templates or models) it could not read from it.
 
 ```sh
 cd tui  # from the Loom repository root
@@ -38,7 +38,7 @@ Loom renders fenced `mermaid` blocks in assistant replies as colored terminal di
 - Escape stops the agent and puts your queued messages back in the editor. Up recalls what you said, also in a session you reopened.
 - `/new` starts a fresh session in the active session’s project, machine and working folder, including after `/resume`. Like `loom`, it makes the session at your first message. It leaves the old session running. `/name <name>` renames the session. `/archive` archives it and leaves you in a fresh one; it asks first while the agent is working. `/restore` picks an archived session, brings it back and opens it. Both use Roam’s own Archive, so what you archive in one shows in the other. To get a session of an archived project back, restore the project in Roam. `/earlier` loads older history. `/compact` summarises earlier context, and `/compact keep the API decisions` says what the summary should keep. Roam also compacts by itself when the context is nearly full, with Pi’s default limits.
 - `/add-dir ../backend` or `/add-dir backend` includes another folder in the session, by path or by name on the session’s machine. While folders are suggested, Tab opens the highlighted one and Enter picks it; Enter again adds it. `/dirs` lists the added folders and `/rm-dir` forgets one; no files are deleted. They are the same folders as **Folders** below Roam’s composer. The working folder and permissions stay as they are.
-- `/session` shows the name, model, message counts, tokens and cost. `/copy` copies the last reply. `/thinking high` sets the level at once, and `/model` and `/thinking` complete what follows them.
+- `/session` shows the name, model, message counts, tokens and what each agent cost. `/copy` copies the last reply. `/thinking high` sets the level at once, from those the model has, and `/model` and `/thinking` complete what follows them.
 - `/export` saves the whole conversation as a page in the folder you started `loom` in; `/export ~/chat.html` picks the place. A name ending in `.jsonl` saves a Pi session file, which `/import` in Pi opens.
 - `/settings` is Pi’s settings screen, with the settings Loom follows. It changes your Pi settings file, so Pi follows too; **Auto-compact** alone belongs to the Roam session.
 - `/status` shows the exact session ID and conversation. `/refresh` reattaches to the same session without starting a new one.
@@ -65,7 +65,7 @@ The footer is stock Pi’s, fed from Roam:
 
 - Line one: the session’s folder, its git branch when the folder is on this Mac (it follows a switch as it happens), and the session’s name.
 - Line two: tokens in and out, cache reads and writes, the cache hit rate of the newest reply, the cost, how full the context window is, then the model and thinking level. The provider is named when more than one offers models.
-- The totals are Roam’s own ledger for the conversation, so they cover the whole session, not just the messages loaded. The cost is Roam’s, from its model catalog.
+- The tokens are Roam’s own ledger for the conversation on screen, not just the messages loaded. The cost is Roam’s for the whole session, its subagents included. `/session` shows it for each agent.
 - `?` for the context means no reply has arrived since the last compaction, so its size is unknown. As in Pi, `(auto)` says the session compacts by itself.
 - A third line appears only while the connection to Roam is down.
 

@@ -1,4 +1,4 @@
-import type { Reference } from '@earendil-works/pi-roam/v1';
+import { type Reference, resolvedPath } from '@earendil-works/pi-roam/v1';
 import type { MachineId } from '@earendil-works/pi-roam/v1/environments';
 import { Files } from '@earendil-works/pi-roam/v1/files';
 import type { Client, Detail, Draft } from '../types.ts';
@@ -27,16 +27,16 @@ export async function homeOf(c: Client, files: Reference<typeof Files>) {
 
 /** `input` as a full path: from the machine's home for `~`, else from the working folder. */
 export function fullPath(input: string, folder: string, home: string | undefined) {
-  if (/^(?:\/|[A-Za-z]:[\\/])/.test(input)) return input;
-  if (home && /^~(?:\/|$)/.test(input)) return home + input.slice(1);
-  return `${folder}/${input}`;
+  const path =
+    home && /^~(?:[\\/]|$)/.test(input) ? resolvedPath(home, input.slice(2)) : resolvedPath(folder, input);
+  return path ?? input;
 }
 
 /** The file or folder at `input`, or nothing when there is none. */
 export function fileAt(c: Client, d: Detail | Draft, input: string): Promise<FileSubject | undefined> {
   return onMachine(c, d, async (files, folder, machine) => {
     const home = input.startsWith('~') ? await homeOf(c, files) : undefined;
-    const path = fullPath(input, folder, home).replace(/(.)[\\/]+$/, '$1');
+    const path = fullPath(input, folder, home);
     return { machine, path: (await files.info({ path }, c.ctx)).path };
   }).catch(() => undefined);
 }

@@ -8,7 +8,8 @@ import { agentOf, inProject, isDraft, placeOf, read, valueOnce } from './things.
 // Roam offers clients no public list of a provider's models, so use the one its own picker reads. Loaded when
 // needed: a Roam that moves it costs the model list, not the client.
 const providerModels = async () =>
-  (await import('../../node_modules/@earendil-works/pi-roam/dist/plugins/providers/own.js')).ModelProviderModels;
+  (await import('../../node_modules/@earendil-works/pi-roam/dist/plugins/providers/own.js'))
+    .ModelProviderModels;
 
 /** The models this session may use. */
 export async function models(c: Client, d: Detail | Draft): Promise<ModelEntry[]> {
@@ -24,15 +25,16 @@ export async function models(c: Client, d: Detail | Draft): Promise<ModelEntry[]
       const groups = await Promise.all(
         providers.map((provider) =>
           read(c, ModelProviderModels, { provider }, async (source) => {
-            const { rows } = await valueOnce(c, source.models);
             const providerName = await valueOnce(c, source.providerName);
-            return rows.map(({ model, name, reasoning, contextWindow }) => ({
+            const { rows } = await valueOnce(c, source.models);
+            // An older Roam says no levels.
+            return rows.map(({ model, name, thinkingLevels = ['off'], contextWindow }) => ({
               key: `${provider}/${model}`,
               provider,
               providerName,
               model,
               name,
-              reasoning,
+              thinkingLevels,
               contextWindow,
             }));
           }),
@@ -41,6 +43,12 @@ export async function models(c: Client, d: Detail | Draft): Promise<ModelEntry[]
       return groups.flat();
     },
   );
+}
+
+/** The level Roam runs a choice of `level` at: the next higher one the model has, else its highest. */
+export function runsAt(level: string, levels: ModelEntry['thinkingLevels']) {
+  const asked = THINKING_LEVELS.findIndex((each) => each === level);
+  return levels.find((each) => THINKING_LEVELS.indexOf(each) >= asked) ?? levels.at(-1) ?? 'off';
 }
 
 /** What the footer shows of the session's model, or nothing while it has none or it is no longer offered. */
@@ -52,7 +60,7 @@ export async function modelFacts(c: Client, d: Detail | Draft): Promise<ModelFac
     model: entry.model,
     provider: entry.providerName,
     providers: new Set(entries.map((row) => row.provider)).size,
-    reasoning: entry.reasoning,
+    thinkingLevels: entry.thinkingLevels,
     contextWindow: entry.contextWindow,
   };
 }
@@ -85,26 +93,21 @@ export async function cycleModel(
   if (next.key !== d.model) await select(c, d, next);
 }
 
-// Roam exposes only the reasoning flag to clients, so follow its picker's level list.
-async function thinkingModel(c: Client, d: Detail | Draft) {
-  const entry = await offered(c, d, d.model);
-  if (!entry.reasoning) throw Error(`${d.model} does not support thinking.`);
-  return entry;
-}
-
 export async function cycleThinking(c: Client, d: Detail | Draft): Promise<void> {
-  const entry = await thinkingModel(c, d);
-  const index = THINKING_LEVELS.findIndex((level) => level === d.thinking);
-  await select(c, d, entry, THINKING_LEVELS[(index + 1) % THINKING_LEVELS.length]);
+  const entry = await offered(c, d, d.model);
+  const levels = entry.thinkingLevels;
+  if (levels.length < 2) throw Error(`${d.model} has no other thinking level.`);
+  await select(c, d, entry, levels[(levels.indexOf(runsAt(d.thinking, levels)) + 1) % levels.length]);
 }
 
 export async function setThinking(c: Client, d: Detail | Draft, level: string): Promise<void> {
-  if (!THINKING_LEVELS.some((known) => known === level)) throw Error(`Unknown thinking level: ${level}`);
-  await select(c, d, await thinkingModel(c, d), level);
+  const entry = await offered(c, d, d.model);
+  if (!entry.thinkingLevels.some((each) => each === level))
+    throw Error(`${entry.model} has these thinking levels: ${entry.thinkingLevels.join(', ')}`);
+  await select(c, d, entry, level);
 }
 
-export async function saveThinking(c: Client, d: Detail | Draft): Promise<void> {
-  await thinkingModel(c, d);
+export function saveThinking(d: Detail | Draft) {
   rememberThinking(d.model, d.thinking);
 }
 
@@ -114,7 +117,8 @@ async function select(
   entry: ModelEntry,
   requested = preferences().thinking[entry.key] ?? d.thinking,
 ) {
-  const thinking = entry.reasoning ? (THINKING_LEVELS.find((level) => level === requested) ?? 'off') : 'off';
+  // Kept as chosen, for the next model that has it. Roam runs this one at the nearest level.
+  const thinking = THINKING_LEVELS.find((level) => level === requested) ?? 'off';
   if (isDraft(d)) {
     d.picked = { provider: entry.provider, model: entry.model, thinking };
     d.model = entry.key;

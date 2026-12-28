@@ -33,6 +33,27 @@ export async function read<C extends Contract, T>(
 /** What a member of an object of Roam's holds now. */
 export const valueOnce = <T>(c: Client, member: Watchable<T>) => until(member, () => true, c.ctx);
 
+/** Tells `update` a member's value, now and at every change, until `stopped`. */
+export async function follow<T>(
+  c: Client,
+  member: Watchable<T>,
+  stopped: Promise<unknown>,
+  update: (value: T) => void,
+  fail: (error: unknown) => void,
+) {
+  let open = true;
+  void stopped.then(() => (open = false));
+  const watch = await member.watch(c.ctx);
+  if (open) update(watch.value);
+  watch.start(async (call) => {
+    if (!open) return;
+    if (call.kind === 'failed') fail(call.error);
+    else update(call.value);
+  });
+  await stopped;
+  await watch.stop();
+}
+
 export const isDraft = (d: Detail | Draft): d is Draft => 'place' in d;
 export const placeOf = (d: Detail | Draft): WorkspaceId => (isDraft(d) ? d.place : d.session);
 
