@@ -1,0 +1,20 @@
+.changeset/loom-terminal.md
+  h_f4f8b47c8af6c2 5
+tui/README.md
+  h_f4f8b47c8af6c2 37,123
+tui/src/app.ts
+  h_f4f8b47c8af6c2 45,63-64,180,243-244,292-311,471,508
+tui/src/tui/completion.ts
+  h_f4f8b47c8af6c2 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "137ff766e1efc71d75b0d69e419f25417397fed8",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
