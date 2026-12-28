@@ -528,10 +528,13 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
   tui.start();
 
   return {
-    target(id: string, skills: Skill[] = [], directory?: string) {
-      if (editors.get(id) !== editor) said.children = [];
-      editor = editors.get(id) ?? makeEditor();
-      editors.set(id, editor);
+    /** Shows a conversation's own editor. An editor used before there was one goes to the first conversation shown. */
+    target(id: string | undefined, skills: Skill[] = [], directory?: string) {
+      const taken = [...editors.values()].includes(editor);
+      const next = (id !== undefined && editors.get(id)) || (taken ? makeEditor() : editor);
+      if (next !== editor) said.children = [];
+      editor = next;
+      if (id !== undefined) editors.set(id, editor);
       editor.setAutocompleteProvider(completion(skills, directory));
       local = directory !== undefined;
       const folder = directory ?? process.cwd();

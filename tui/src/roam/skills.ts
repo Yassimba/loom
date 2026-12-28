@@ -16,8 +16,8 @@ import {
 import { MachineId } from '@earendil-works/pi-roam/v1/environments';
 import { defineMentionType, mentionPart } from '@earendil-works/pi-roam/v1/mentions';
 import { SkillsKind } from '../../node_modules/@earendil-works/pi-roam/dist/plugins/prompt/contract.js';
-import type { Client, Detail } from '../types.ts';
-import { read } from './sessions.ts';
+import type { Client, Detail, Draft } from '../types.ts';
+import { placeOf, read } from './sessions.ts';
 
 // Roam 1.10's composer catalog; its worker expands mentions, never the client.
 const source = oneOf('user', 'project');
@@ -38,8 +38,8 @@ const catalog = plugin('pi.prompt').remote('skills-list', {
   },
 });
 export type Skill = { name: string; description: string };
-export async function listSkills(c: Client, d: Detail): Promise<Skill[]> {
-  const workspace = d.session;
+export async function listSkills(c: Client, d: Detail | Draft): Promise<Skill[]> {
+  const workspace = placeOf(d);
   if (!d.location) return [];
   const thing = await read(
     c,

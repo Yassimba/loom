@@ -157,6 +157,20 @@ test('switching sessions isolates editor drafts and history', (t) => {
   assert.match(read(), /unfinished/);
 });
 
+test('what is typed before the first message stays when its session is made, and /new starts empty', (t) => {
+  const { key, ui, read } = setup(t);
+  ui.target(undefined);
+  for (const char of 'typed early') key(char);
+  ui.target(undefined, [], '/work');
+  assert.match(read(), /typed early/);
+  ui.target('a');
+  assert.match(read(), /typed early/);
+  ui.target(undefined);
+  assert.doesNotMatch(read(), /typed early/);
+  ui.target('a');
+  assert.match(read(), /typed early/);
+});
+
 test('typing a skill prefix shows a menu and Tab completes in the actual Pi editor', async (t) => {
   const { key, ui, read } = setup(t);
   ui.target('test', [{ name: 'blueprint', description: 'Design changes' }]);

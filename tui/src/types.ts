@@ -1,4 +1,4 @@
-import type { Context, Host, PiRoamPrincipal, SessionId } from '@earendil-works/pi-roam/v1';
+import type { Context, Host, PiRoamPrincipal, SessionId, WorkspaceId } from '@earendil-works/pi-roam/v1';
 import type { ConversationKey, Location } from '@earendil-works/pi-roam/v1/harness';
 import type { ModelId, ProviderId } from '@earendil-works/pi-roam/v1/providers';
 import type { EntryRecord, NestedToolSlot, ToolSlot } from '@earendil-works/pi-durable';
@@ -6,6 +6,15 @@ export type Client = { host: Host<PiRoamPrincipal>; ctx: Context; person?: strin
 export type Target = { session: SessionId; conversation: ConversationKey };
 export type Session = { id: SessionId; name: string; project: string; updated: number };
 export type Detail = Target & { location: Location | null; model: string; thinking: string };
+/** A session that is not made until its first message: where it goes and what it starts with. */
+export type Draft = Pick<Detail, 'location' | 'model' | 'thinking'> & {
+  /** The project it goes in, or Global while its folder has none. */
+  place: WorkspaceId;
+  project?: string;
+  /** The model chosen here, instead of the project's. */
+  picked?: { provider: ProviderId; model: ModelId; thinking: string };
+  folders: string[];
+};
 type Message = NonNullable<EntryRecord['model']>[number];
 export type ToolCall = {
   id: string;
