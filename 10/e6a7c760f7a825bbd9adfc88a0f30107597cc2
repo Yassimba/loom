@@ -1,0 +1,14 @@
+.github/workflows/ci.yml
+  h_f4f8b47c8af6c2 38-60,63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "10e6a7c760f7a825bbd9adfc88a0f30107597cc2",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
