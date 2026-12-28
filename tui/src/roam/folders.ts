@@ -4,7 +4,7 @@ import {
   formatFolders,
   parseFolders,
 } from '../../../extensions/pi-add-dir/src/session-folders.ts';
-import { InstructionsKind } from '../../node_modules/@earendil-works/pi-roam/dist/plugins/prompt/contract.js';
+import { InstructionsKind } from '@earendil-works/pi-roam/v1/prompt';
 import type { Client, Detail, Draft } from '../types.ts';
 import { fullPath, homeOf, onMachine } from './files.ts';
 import { isDraft, read, valueOnce } from './things.ts';

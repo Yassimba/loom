@@ -12,7 +12,7 @@ import { Project } from '@earendil-works/pi-roam/v1/coding';
 import type { MachineId } from '@earendil-works/pi-roam/v1/environments';
 import type { ConversationKey, Location } from '@earendil-works/pi-roam/v1/harness';
 import { SessionDefaultsKind, SessionWorkspace } from '@earendil-works/pi-roam/v1/sessions';
-import { SessionSearch } from '../../node_modules/@earendil-works/pi-roam/dist/plugins/search/contract.js';
+import { SessionSearch } from '@earendil-works/pi-roam/v1/search';
 import type { Client, Detail, Draft, Session } from '../types.ts';
 import { agentOf, isDraft, nearestThing, places, read, thingHere, thisMac, valueOnce } from './things.ts';
 

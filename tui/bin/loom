@@ -1,4 +1,4 @@
 #!/bin/sh
 set -eu
 root=$(dirname "$(dirname "$(realpath "$0")")")
-exec node "$root/src/cli.ts" "$@"
+exec node --import "$root/setup.mjs" "$root/src/cli.ts" "$@"

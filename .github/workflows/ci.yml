@@ -38,6 +38,11 @@ jobs:
   tui:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest Pi Roam release on npm, and the newest: the client must work with every version.
+        roam: ["1.11.0", latest]
     defaults:
       run:
         working-directory: tui
@@ -48,14 +53,16 @@ jobs:
           node-version: 26
           cache: npm
           cache-dependency-path: tui/package-lock.json
-      # The postinstall script needs the Pi Roam desktop app, so link the npm release closest to 1.10.0.
-      # It gets its own folder, as in the app: beside the client's older Pi packages its contracts fail to load.
+      # Lay Roam out as the desktop app does, in a folder of its own with the Node it runs on.
       - run: npm ci --ignore-scripts
       - run: |
-          npm install --ignore-scripts --prefix "$RUNNER_TEMP/roam" @earendil-works/pi-roam@1.11.0
-          ln -s "$RUNNER_TEMP"/roam/node_modules/@earendil-works/pi-{roam,durable} node_modules/@earendil-works/
+          npm install --prefix "$RUNNER_TEMP/runtime/pi-roam" @earendil-works/pi-roam@${{ matrix.roam }}
+          mkdir -p "$RUNNER_TEMP/runtime/node/bin"
+          ln -s "$(which node)" "$RUNNER_TEMP/runtime/node/bin/node"
+          PIR_RUNTIME="$RUNNER_TEMP/runtime" node setup.mjs
       - run: npm run check
       - run: npm test
+      - run: npm run integration
 
   docs:
     if: github.event_name == 'push'

@@ -263,10 +263,10 @@ class FakeRoam implements Roam {
       if (type.name === 'pi.prompt.skills-list') {
         await call('skills', p.workspace);
         const skills = [{ name: 'blueprint', description: 'Draw', source: 'user' }];
-        return answer({ status: cell(() => 'found'), skills: cell(() => ({ rows: skills })) });
+        return answer({ looked: cell(() => ({ kind: 'found', skills, skipped: [] })) });
       }
       if (type.name === 'pi.prompt.templates-list')
-        return answer({ status: cell(() => 'found'), templates: cell(() => ({ rows: [] })) });
+        return answer({ looked: cell(() => ({ kind: 'found', templates: [] })) });
       if (/skills|templates/i.test(type.name))
         return answer({ user: cell(() => true), project: cell(() => true) });
       if (/instructions/i.test(type.name))

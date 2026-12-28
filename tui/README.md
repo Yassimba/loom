@@ -1,10 +1,10 @@
 # loom — Pi Roam in the terminal
 
-A local macOS client for Pi Roam 1.10.0. `loom` uses Pi TUI for editing and rendering and connects directly over Chord. It does not import standalone Pi CLI sessions, start another agent, or require Bottle-Chat.
+A local macOS client for Pi Roam. `loom` uses Pi TUI for editing and rendering and connects directly over Chord. It does not import standalone Pi CLI sessions, start another agent, or require Bottle-Chat.
 
 ## Install
 
-Use Node 24.12+ and a running default Pi Roam desktop instance. The 1.10.0 contracts aren't available on npm here. The install step links `pi-roam` and `pi-durable` from the installed desktop runtime, without changing it. If discovery fails, set `PIR_RUNTIME` to the 1.10.0 runtime folder containing `node/` and `pi-roam/` before `npm ci`. If an upgrade removes this runtime the client will need a compatibility update.
+Use Node 24.12+ and a running default Pi Roam desktop instance of any version. At every start, `loom` links the `pi-roam` and `pi-durable` packages inside the desktop app, without changing them. It takes the newest runtime the app unpacked, so it follows an app update by itself. Set `PIR_RUNTIME` to a folder containing `node/` and `pi-roam/` to use another one. If a new Roam changes how it lists skills, prompt templates or models, `loom` still starts and says which list it could not read.
 
 ```sh
 cd tui  # from the Loom repository root
@@ -131,7 +131,7 @@ Where Loom differs from Pi, because Roam owns the session:
 
 Pictures that tools read are drawn in terminals that can (Kitty, Ghostty, iTerm2 and others), as `terminal.showImages`, `terminal.images` and `terminal.imageWidthCells` in your Pi settings say. Pictures in messages show as their path.
 
-No local extension loading. Model catalog discovery tracks a version-specific Roam contract. Reopen a session to refresh externally changed settings.
+No local extension loading. Reopen a session to refresh externally changed settings.
 
 ## Verify
 

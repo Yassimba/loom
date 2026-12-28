@@ -1,6 +1,6 @@
 import type { Reference } from '@earendil-works/pi-roam/v1';
 import type { MachineId } from '@earendil-works/pi-roam/v1/environments';
-import { Files } from '../../node_modules/@earendil-works/pi-roam/dist/plugins/files/contract.js';
+import { Files } from '@earendil-works/pi-roam/v1/files';
 import type { Client, Detail, Draft } from '../types.ts';
 import { inProject, placeOf, read, valueOnce } from './things.ts';
 
