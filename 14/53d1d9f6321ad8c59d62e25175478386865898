@@ -1,0 +1,24 @@
+.changeset/roam-web-search.md
+  h_f4f8b47c8af6c2 1-5
+docs/extras.md
+  h_f4f8b47c8af6c2 143-144
+hosts/pi-roam.mjs
+  h_f4f8b47c8af6c2 2,5-7,20-23
+plugin.json
+  h_f4f8b47c8af6c2 6-7
+scripts/pi-roam.test.mjs
+  h_f4f8b47c8af6c2 6,28
+server.ts
+  h_f4f8b47c8af6c2 3-6,11,15-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1453d1d9f6321ad8c59d62e25175478386865898",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
