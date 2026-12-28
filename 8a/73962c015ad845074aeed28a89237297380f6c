@@ -1,0 +1,18 @@
+AGENTS.md
+  h_f4f8b47c8af6c2 136,142-143
+docs/guides/add-a-skill.md
+  h_f4f8b47c8af6c2 81
+scripts/update-skills.mjs
+  h_f4f8b47c8af6c2 2,13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8a73962c015ad845074aeed28a89237297380f6c",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
