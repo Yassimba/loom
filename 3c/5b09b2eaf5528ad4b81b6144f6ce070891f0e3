@@ -1,0 +1,16 @@
+.changeset/figma-mcp.md
+  h_f4f8b47c8af6c2 1-5
+.mcp.json
+  h_f4f8b47c8af6c2 3-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3c5b09b2eaf5528ad4b81b6144f6ce070891f0e3",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
