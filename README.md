@@ -68,6 +68,20 @@ While enabled, Loom also sends Claude subscription requests through
 [`@gotgenes/pi-anthropic-auth`](https://github.com/gotgenes/pi-anthropic-auth),
 so they bill to the plan, not to extra usage. Roam still handles sign-in.
 
+**Split chat** opens a second chat in the same session view. Press
+`Ctrl+Space` then `"` to open it below, or `Ctrl+Space` then `%` to open it on
+the right. Both are also in the command menu. Zooming a pane hides the sidebar
+and title bar.
+
+Loom works well with
+[Threads](https://github.com/dbachelder/pi-roam-threads) by Dan Bachelder,
+which groups the sidebar's sessions by what they need from you. It is a
+separate plugin, so install it too if you want it:
+
+```bash
+pi-roam plugin install git:github.com/dbachelder/pi-roam-threads
+```
+
 **OpenCode**
 
 ```bash
