@@ -1,0 +1,19 @@
+docs/tutorial.md
+  s_924be13828d8af::t_72673043752492 143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ffaa316acb6a8566305e97271e3ae59a9c218da2",
+  "prompts": {},
+  "sessions": {
+    "s_924be13828d8af": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "95721338-1800-4494-88a6-aad8b282d87e",
+        "model": "unknown"
+      },
+      "human_author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
