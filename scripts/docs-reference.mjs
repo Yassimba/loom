@@ -60,7 +60,7 @@ writeFileSync(
 
 Loom has ${skills.length} skills. Start one by typing its name after a slash, such as \`/commit\`.
 
-This page lists them by name. For the order to use them in, see [Build a feature with it](../index.md#build-a-feature-with-it).
+This page lists them by name. For the order to use them in, see [How to build a feature with Loom](../guides/build-a-feature.md).
 
 The columns mean the following:
 
@@ -78,7 +78,7 @@ writeFileSync(
   "docs/reference/parts.md",
   `# Subagents, MCP servers and hooks
 
-Loom also brings the parts below. You get all of them with \`loom\` and with every [role](../roles.md). [What works where](../index.md#what-works-where) says which agent supports which part.
+Loom also brings the parts below. You get all of them with \`loom\` and with every [role](../roles.md). [What works where](../about-one-repo.md#what-works-where) says which agent supports which part.
 
 ## Subagents
 
