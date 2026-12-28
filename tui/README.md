@@ -15,9 +15,11 @@ npm install -g @yassimba/loom-tui
 **Windows and Linux**: the Windows app does not bring Pi Roam itself, so install both and start it:
 
 ```sh
-npm install -g @earendil-works/pi-roam @yassimba/loom-tui
+npm install -g @earendil-works/pi-roam@latest @yassimba/loom-tui
 pi-roam start
 ```
+
+Keep the `@latest`. Without it, npm gives an older Node an empty `pi-roam` package.
 
 Pi Roam says that its Windows support is still in progress.
 
