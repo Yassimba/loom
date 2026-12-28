@@ -51,6 +51,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
+          # Roam refuses a Node older than the one its app ships.
+          check-latest: true
           cache: npm
           cache-dependency-path: tui/package-lock.json
       # Lay Roam out as the desktop app does, in a folder of its own with the Node it runs on.
