@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import mcp from "../.mcp.json" with { type: "json" };
+import mermaid, { type ServerContext as MermaidContext } from "../extensions/loom-mermaid/opencode.ts";
 import { root, runHooks } from "./hooks";
 import { rolesRpc, skillDirs } from "./roles";
 
@@ -13,7 +14,7 @@ function readFrontmatter(path: string) {
 type McpServer = { url?: string; headers?: Record<string, string>; command?: string; args?: string[]; env?: Record<string, string> };
 type Config1 = { skills?: { paths?: string[] }; agent?: Record<string, unknown>; mcp?: Record<string, unknown> };
 type Transform<Editor> = { transform(edit: (editor: Editor) => void): Promise<void> };
-type Context2 = {
+type Context2 = MermaidContext & {
   storage: { get(key: string): Promise<string[] | undefined>; set(key: string, value: string[]): Promise<void> };
   rpc: { register(contract: typeof rolesRpc, methods: { get(): Promise<string[]>; set(picked: string[]): Promise<string[]> }): Promise<void> };
   skill: Transform<{ add(skill: { id: string; name: string; description: string; path: string; content: string }): void }> & { reload(): Promise<void> };
@@ -51,6 +52,7 @@ const openCode1 = async (_input: unknown, options?: { roles?: string[] }) => ({
 });
 
 async function openCode2(ctx: Context2) {
+  await mermaid.setup(ctx);
   let roles = (await ctx.storage.get("roles")) ?? [];
   await ctx.rpc.register(rolesRpc, {
     get: async () => roles,
