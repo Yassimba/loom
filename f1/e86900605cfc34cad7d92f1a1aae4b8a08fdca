@@ -1,0 +1,18 @@
+tui/test/app.test.ts
+  h_f4f8b47c8af6c2 304
+tui/test/keys.test.ts
+  h_f4f8b47c8af6c2 86
+tui/test/shell.test.ts
+  h_f4f8b47c8af6c2 33,738,762
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f1e86900605cfc34cad7d92f1a1aae4b8a08fdca",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
