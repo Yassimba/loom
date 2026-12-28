@@ -43,10 +43,12 @@ Open the link that `pi-roam start` prints.
 
 ### 3. Sign in
 
-1. In Pi Roam, open **Your settings → Sign-ins and security → Sign in another device**.
-2. Copy the link. It gives access to your Pi Roam, so do not share it.
-3. Run `loom login` in your terminal.
-4. Paste the link and press Enter. The link stays invisible when you paste it.
+1. In Pi Roam, click your name at the top right.
+2. Click **Sign in another device**.
+3. If you see no link yet, click **Sign in another browser on this device**.
+4. Click **Copy**. The link gives access to your Pi Roam, so do not share it.
+5. Run `loom login` in your terminal.
+6. Paste the link and press Enter. The link stays invisible when you paste it.
 
 ## Use it
 

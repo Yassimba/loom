@@ -71,8 +71,12 @@ export const saved = (origin: string) => readPrivate(file(origin)) ?? '';
 export async function login(origin: string) {
   if (saved(origin)) throw Error('Already signed in. Run loom logout before signing in again.');
   if (!process.stdin.isTTY) throw Error('Run loom login in an interactive terminal.');
-  console.log('Roam → Your settings → Sign-ins and security → Sign in another device');
-  process.stdout.write(`Paste this computer’s local or Tailscale device link (hidden): `);
+  console.log('1. In Pi Roam, click your name at the top right.');
+  console.log(
+    '2. Click “Sign in another device”. If you see no link, click “Sign in another browser on this device”.',
+  );
+  console.log('3. Click “Copy”.');
+  process.stdout.write(`Paste the link here and press Enter (it stays invisible): `);
   const rl = createInterface({
     input: process.stdin,
     output: new Writable({
