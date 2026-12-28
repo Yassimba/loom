@@ -20,6 +20,7 @@ const commands = [
   ['thinking', 'Choose the thinking level', '[level]'],
   ['scoped-models', 'Choose the models Ctrl+P cycles through'],
   ['name', 'Rename this session'],
+  ['archive', 'Archive this session and start a fresh one'],
   ['add-dir', 'Include another folder in this session'],
   ['dirs', 'List the folders added to this session'],
   ['rm-dir', 'Forget an added folder without deleting files'],

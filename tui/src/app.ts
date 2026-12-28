@@ -42,7 +42,7 @@ import type { Chat, Detail, Draft, ModelEntry, ModelFacts, Session } from './typ
 
 export type Options = { resume?: boolean; continue?: boolean; session?: string; prompt: string };
 const help =
-  '/hotkeys lists every shortcut  ·  /new  /resume  /tree  /model  /thinking  /scoped-models  /name  /add-dir  /compact  /copy  /session  /export  /settings  /quit';
+  '/hotkeys lists every shortcut  ·  /new  /resume  /tree  /model  /thinking  /scoped-models  /name  /archive  /add-dir  /compact  /copy  /session  /export  /settings  /quit';
 const noSession = 'No session yet · your first message starts one';
 const keyOf = (d: Detail) => d.session + ':' + d.conversation;
 
@@ -60,7 +60,8 @@ export async function run(origin: string, opts: Options) {
   let generation = 0,
     stopped = false,
     offline = false,
-    occupied = true;
+    occupied = true,
+    busy = false;
   let pending: { text: string; id: string; target: string } | undefined;
   const settings = SettingsManager.create(cwd);
   const hint = settings.getTuiMode() === 'fullscreen' && settings.getFullscreenExitOutput() === 'resume-hint';
@@ -176,6 +177,7 @@ export async function run(origin: string, opts: Options) {
     generation++;
     chat?.close();
     chat = selected = details = facts = undefined;
+    busy = false;
   }
   /** Fills in around the editor what depends on where the session is or will be, as it arrives. */
   function introduce(d: Detail | Draft, key?: string) {
@@ -232,15 +234,14 @@ export async function run(origin: string, opts: Options) {
     if (epoch !== generation) return;
     details = d;
     introduce(d, keyOf(d));
-    let working = false;
     const session = await openChat(
       conn,
       d,
       (view) => {
         if (epoch !== generation) return;
         ui.render(view);
-        if (working && !view.busy) void learnName();
-        working = view.busy;
+        if (busy && !view.busy) void learnName();
+        busy = view.busy;
       },
       (e) => {
         if (epoch === generation) {
@@ -287,6 +288,26 @@ export async function run(origin: string, opts: Options) {
     const current = selected && (await listSessions(conn)).find((s) => s.id === selected?.id);
     if (current) selected = current;
     footer();
+  }
+  /** Archives the session on screen and leaves a fresh one, not made yet, in its place. */
+  async function archive(row: Session) {
+    if (busy) {
+      const answer = await ui.choose(
+        'The agent is still working. Archiving pauses it until you restore the session.',
+        ['Archive anyway', 'Cancel'],
+      );
+      if (answer !== 0 || selected !== row || offline || stopped) return;
+    }
+    const next = await draftBeside(conn, row.id).catch(() => draftHere(conn, cwd));
+    // Leave first: an archived session ends its live updates, which would look like a lost connection.
+    prepare(next);
+    try {
+      await archiveSession(conn, row.id);
+    } catch (e) {
+      if (!offline && !stopped) await attach(row);
+      throw e;
+    }
+    ui.status(`Archived ${row.name ? `“${row.name}”` : 'the session'} · restore it from Roam’s Archive`);
   }
   async function refresh() {
     const before = details?.model;
@@ -447,7 +468,7 @@ export async function run(origin: string, opts: Options) {
         return;
       }
       if (
-        /^\/(?:refresh|earlier|compact(?:\s.*)?|dequeue|tree|session|export(?:\s.*)?|name(?:\s.*)?)$/s.test(
+        /^\/(?:refresh|earlier|compact(?:\s.*)?|dequeue|tree|session|archive|export(?:\s.*)?|name(?:\s.*)?)$/s.test(
           text,
         ) &&
         isDraft(details)
@@ -484,6 +505,7 @@ export async function run(origin: string, opts: Options) {
           ui.status('Roam keeps one line of conversation: pick one of your messages to reuse it');
         return;
       }
+      if (text === '/archive' && selected) return await archive(selected);
       if (text === '/session' && chat && selected && !isDraft(details)) {
         const said = (await chat.whole()).flatMap((entry) =>
           entry.type === 'message' ? [entry.message] : [],
