@@ -75,7 +75,9 @@ export async function pickSession(
         () => finish('exit'),
         () => tui.requestRender(),
         {
-          renameSession: (id, name) => roam.rename(id as SessionId, (name ?? '').trim()),
+          // Pi does not catch what this throws, so a refusal would end Loom.
+          renameSession: (id, name) =>
+            roam.rename(id as SessionId, (name ?? '').trim()).catch((error) => say(reason(error))),
           keybindings: keys,
         },
         current,
@@ -109,7 +111,7 @@ export async function pickSession(
       list.onDeleteSession = async (id) => {
         try {
           await roam.archive(id as SessionId);
-          say('Archived · restore it from Roam’s Archive');
+          say('Archived · /restore brings it back');
           finish('again');
         } catch (error) {
           say(reason(error));

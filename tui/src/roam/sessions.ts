@@ -87,7 +87,7 @@ export async function localFolder(c: Client, d: Detail | Draft) {
 }
 
 // What Roam calls a session until its first message names it. To Loom such a session has no name.
-const UNNAMED = 'New session';
+export const UNNAMED = 'New session';
 
 export async function listSessions(c: Client): Promise<Session[]> {
   const rows = await places(c, SessionWorkspace.name);
