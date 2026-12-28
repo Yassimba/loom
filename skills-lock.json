@@ -33,6 +33,14 @@
       "computedHash": "7d4453f798d7785c945972abe0871493caf884fa3ee82725cc71e783de6176ea",
       "installMode": "copy"
     },
+    "feature-sliced-design": {
+      "source": "feature-sliced/skills",
+      "commit": "1907d6c538d36724c3b36489660b561ba2e2e2bb",
+      "sourceType": "github",
+      "skillPath": "feature-sliced-design/SKILL.md",
+      "computedHash": "2b09d54af4965808e2c6304ce27575a30993f8d8578252e3ec0e49057cece1ba",
+      "installMode": "copy"
+    },
     "grill-me": {
       "source": "mattpocock/skills",
       "commit": "255351f0a1d3a3a1b6fcf87200c1110f5e8c5777",
