@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 
 const windows = process.platform === 'win32';
-const home = realpathSync(mkdtempSync(join(tmpdir(), 'loom-installed-')));
+const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'loom-installed-')));
 const prefix = join(home, 'npm');
 const bin = windows ? prefix : join(prefix, 'bin');
 const run = (command, args, env = process.env) =>

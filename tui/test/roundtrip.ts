@@ -38,7 +38,8 @@ test(
   'a passive terminal renders another client’s message, live thinking, streamed text and final reply',
   { timeout: 90000 },
   async (t) => {
-    const home = realpathSync(mkdtempSync(join(tmpdir(), 'pir-test-')));
+    // The native one also spells out a short Windows name such as RUNNER~1, as Roam does.
+    const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'pir-test-')));
     const roam = findRoam();
     assert.ok(roam);
     const server = (action: string, ...args: string[]) =>
@@ -46,7 +47,14 @@ test(
         roam.node,
         [join(roam.pkg, 'dist/pi-roam.js'), action, '--dir', join(home, 'server'), ...args],
         {
-          env: { HOME: home, PATH: process.env.PATH, TMPDIR: home },
+          env: {
+            ...(process.platform === 'win32' && process.env),
+            HOME: home,
+            USERPROFILE: home,
+            LOCALAPPDATA: join(home, 'AppData', 'Local'),
+            PATH: process.env.PATH,
+            TMPDIR: home,
+          },
           encoding: 'utf8',
           timeout: 45000,
           stdio: ['ignore', 'pipe', 'pipe'],
