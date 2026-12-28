@@ -1,0 +1,110 @@
+.changeset/always-on-skills.md
+  h_f4f8b47c8af6c2 2
+.changeset/architecture-documentation.md
+  h_f4f8b47c8af6c2 2
+.changeset/benchmark-gate.md
+  h_f4f8b47c8af6c2 2
+.changeset/blueprint-modularity.md
+  h_f4f8b47c8af6c2 2
+.changeset/claude-ai-sync.md
+  h_f4f8b47c8af6c2 2
+.changeset/cleanup-deslop.md
+  h_f4f8b47c8af6c2 2
+.changeset/cleanup-docstrings.md
+  h_f4f8b47c8af6c2 2
+.changeset/cleanup-names.md
+  h_f4f8b47c8af6c2 2
+.changeset/code-interface-design.md
+  h_f4f8b47c8af6c2 2
+.changeset/code-naming-design.md
+  h_f4f8b47c8af6c2 2
+.changeset/code-review-quality.md
+  h_f4f8b47c8af6c2 2
+.changeset/deepen.md
+  h_f4f8b47c8af6c2 2
+.changeset/figma-mcp.md
+  h_f4f8b47c8af6c2 2
+.changeset/fix-modularity-skills.md
+  h_f4f8b47c8af6c2 2
+.changeset/folder-picker.md
+  h_f4f8b47c8af6c2 2
+.changeset/grill-bdd.md
+  h_f4f8b47c8af6c2 2
+.changeset/implement-impeccable.md
+  h_f4f8b47c8af6c2 2
+.changeset/irrefutable-proof.md
+  h_f4f8b47c8af6c2 2
+.changeset/loom-claude.md
+  h_f4f8b47c8af6c2 2
+.changeset/loom-terminal.md
+  h_f4f8b47c8af6c2 2
+.changeset/mermaid-opencode.md
+  h_f4f8b47c8af6c2 2
+.changeset/never-again.md
+  h_f4f8b47c8af6c2 2
+.changeset/new-skills.md
+  h_f4f8b47c8af6c2 2
+.changeset/opencode-npm.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/pi-roam.md
+  h_f4f8b47c8af6c2 2
+.changeset/refactor-drop-tests.md
+  h_f4f8b47c8af6c2 2
+.changeset/refactor-greenfield.md
+  h_f4f8b47c8af6c2 2
+.changeset/refactor-performance.md
+  h_f4f8b47c8af6c2 2
+.changeset/refactor-tests-landmines.md
+  h_f4f8b47c8af6c2 2
+.changeset/refactor-tests-mutation.md
+  h_f4f8b47c8af6c2 2
+.changeset/refactor-untangle.md
+  h_f4f8b47c8af6c2 2
+.changeset/restore-add-dir.md
+  h_f4f8b47c8af6c2 2
+.changeset/security-audit.md
+  h_f4f8b47c8af6c2 2
+.changeset/setup-archi.md
+  h_f4f8b47c8af6c2 2
+.changeset/setup-loom.md
+  h_f4f8b47c8af6c2 2
+.changeset/simplify-commit-skill.md
+  h_f4f8b47c8af6c2 2
+.changeset/split-chat.md
+  h_f4f8b47c8af6c2 2
+.changeset/stitch.md
+  h_f4f8b47c8af6c2 2
+.changeset/tdd-pyramid.md
+  h_f4f8b47c8af6c2 2
+.changeset/teach-explain.md
+  h_f4f8b47c8af6c2 2
+.changeset/technical-writing-ascii-art.md
+  h_f4f8b47c8af6c2 2
+.changeset/technical-writing.md
+  h_f4f8b47c8af6c2 2
+.changeset/trim-release-skill.md
+  h_f4f8b47c8af6c2 2
+.changeset/unslop.md
+  h_f4f8b47c8af6c2 2
+AGENTS.md
+  h_f4f8b47c8af6c2 84,90,101-107
+README.md
+  h_f4f8b47c8af6c2 48
+docs/roles.md
+  h_f4f8b47c8af6c2 47
+package-lock.json
+  h_f4f8b47c8af6c2 2,8,10,47-51,3428-3431
+package.json
+  h_f4f8b47c8af6c2 2,4-5,21-23,25-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9520a0cfc1c83991e916b180df2cd8cf13b51efe",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
