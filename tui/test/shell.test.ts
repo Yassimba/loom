@@ -30,7 +30,7 @@ function setup(
     t.mock.method(terminal, name, () => {});
   const stop = t.mock.method(terminal, 'stop', () => {});
   t.mock.method(TuiMainScreen.prototype, 'requestRender', function (this: TuiMainScreen) {
-    screen = this;
+    screen ??= this;
   });
   const calls: string[] = [];
   const mac = {
@@ -735,7 +735,7 @@ test('thinking starts unfolded when Pi’s settings say so', (t) => {
   for (const name of ['start', 'stop', 'write', 'hideCursor', 'showCursor'] as const)
     t.mock.method(ProcessTerminal.prototype, name, () => {});
   t.mock.method(TuiMainScreen.prototype, 'requestRender', function (this: TuiMainScreen) {
-    screen = this;
+    screen ??= this;
   });
   const ui = shell(
     { commands: [], submit: async () => {}, run: () => {} },
@@ -759,7 +759,7 @@ test('fullscreen keeps the editor and footer in place while the conversation scr
   t.mock.getter(ProcessTerminal.prototype, 'rows', () => 20);
   t.mock.getter(ProcessTerminal.prototype, 'columns', () => 60);
   t.mock.method(TuiAltScreen.prototype, 'requestRender', function (this: TuiAltScreen) {
-    screen = this;
+    screen ??= this;
   });
   const copied: string[] = [];
   const ui = shell(

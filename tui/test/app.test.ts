@@ -301,7 +301,7 @@ async function start(t: TestContext, roam: FakeRoam, opts: Partial<Parameters<ty
   for (const name of ['write', 'hideCursor', 'showCursor', 'setTitle', 'stop', 'setProgress'] as const)
     t.mock.method(ProcessTerminal.prototype, name, () => {});
   t.mock.method(TuiMainScreen.prototype, 'requestRender', function (this: TuiMainScreen) {
-    screen = this;
+    screen ??= this;
   });
   const running = run('http://roam', { prompt: '', ...opts }, roam);
   const read = () => screen.render(140).map(stripTerminalSequences).join('\n');

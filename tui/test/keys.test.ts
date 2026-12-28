@@ -83,7 +83,7 @@ test('the screen follows the file: Loom’s keys, the hints it prints, and Pi’
   for (const name of ['write', 'hideCursor', 'showCursor', 'stop'] as const)
     t.mock.method(terminal, name, () => {});
   t.mock.method(TuiMainScreen.prototype, 'requestRender', function (this: TuiMainScreen) {
-    screen = this;
+    screen ??= this;
   });
   const read = () => screen.render(70).map(stripTerminalSequences).join(press.ctrlJ);
   file(t, {
