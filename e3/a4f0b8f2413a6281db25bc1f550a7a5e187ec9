@@ -1,0 +1,29 @@
+tui/src/tui/footer.ts
+  s_0f1a43da9210ea::t_899d5a792e2ce8 18-19,83,93
+tui/test/footer.test.ts
+  s_73ac43f586edb6::t_689a85e6eb970d 58-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e3a4f0b8f2413a6281db25bc1f550a7a5e187ec9",
+  "prompts": {},
+  "sessions": {
+    "s_0f1a43da9210ea": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1b6c4fb5-86ca-402e-8f7e-c2b678c13406",
+        "model": "unknown"
+      },
+      "human_author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    },
+    "s_73ac43f586edb6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d191d28c-80a3-41d6-9aa3-e312729d8075",
+        "model": "unknown"
+      },
+      "human_author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
