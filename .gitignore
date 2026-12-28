@@ -5,3 +5,5 @@ site/
 .turbo/
 .cache/
 docs/reference/
+.DS_Store
+__pycache__/
