@@ -1,0 +1,30 @@
+extensions/person-tags/contract.ts
+  h_f4f8b47c8af6c2 1,35-56
+extensions/person-tags/notifications.ts
+  h_f4f8b47c8af6c2 1-11,15,20,23-59,64-71,80
+extensions/person-tags/package.json
+  h_f4f8b47c8af6c2 7-9
+extensions/person-tags/push-worker.js
+  h_f4f8b47c8af6c2 1-10
+extensions/person-tags/push.ts
+  h_f4f8b47c8af6c2 1-164
+extensions/person-tags/server.ts
+  h_f4f8b47c8af6c2 2-3,6,11,17,20-22,32,34,41,43-44,46
+extensions/person-tags/test/tags.test.ts
+  h_f4f8b47c8af6c2 2,28,43-46,50-51,57,174-244
+extensions/person-tags/web.tsx
+  h_f4f8b47c8af6c2 7,22
+package-lock.json
+  h_f4f8b47c8af6c2 54-58,5448-5456
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6c10feb0bd563219f255d2def37e8c358a66359a",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
