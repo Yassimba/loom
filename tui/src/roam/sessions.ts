@@ -3,6 +3,7 @@ import {
   listOf,
   obj,
   plugin,
+  QUERY_MAX,
   Server,
   str,
   type Contract,
@@ -28,6 +29,7 @@ import {
   SessionModels,
 } from '@earendil-works/pi-roam/v1/providers';
 import { AgentKind, SessionDefaultsKind, SessionWorkspace } from '@earendil-works/pi-roam/v1/sessions';
+import { SessionSearch } from '../../node_modules/@earendil-works/pi-roam/dist/plugins/search/contract.js';
 import { preferences, savePreferences } from './preferences.ts';
 import type { Client, Detail, Draft, ModelEntry, ModelFacts, Session } from '../types.ts';
 
@@ -97,6 +99,14 @@ export async function listSessions(c: Client): Promise<Session[]> {
       updated: row.activity?.touchedAt ?? 0,
     }))
     .sort((a, b) => b.updated - a.updated);
+}
+
+/** The sessions in whose messages every word of `query` appears. */
+export function searchSessions(c: Client, query: string): Promise<SessionId[]> {
+  return read(c, SessionSearch, {}, async (ref) => {
+    const hits = await ref.search({ query: query.slice(0, QUERY_MAX), limit: 100 }, c.ctx);
+    return [...new Set(hits.map((hit) => hit.session))];
+  });
 }
 
 async function projectAt(c: Client, cwd: string) {

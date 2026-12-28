@@ -25,7 +25,15 @@ import { mkdirSync, writeFileSync, mkdtempSync, realpathSync, rmSync } from 'nod
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { connect } from '../src/roam/connection.ts';
-import { detail, listSessions, latest, createSession, draftBeside, draftHere } from '../src/roam/sessions.ts';
+import {
+  detail,
+  listSessions,
+  latest,
+  createSession,
+  draftBeside,
+  draftHere,
+  searchSessions,
+} from '../src/roam/sessions.ts';
 import { openChat } from '../src/roam/conversation.ts';
 import { parseLink } from '../src/roam/auth.ts';
 
@@ -390,6 +398,12 @@ test(
       await cycleThinking(b, await detail(b, row.id));
       assert.equal((await detail(b, row.id)).thinking, 'medium');
 
+      let hits: string[] = [];
+      for (let i = 0; i < 50 && !hits.includes(row.id); i++) {
+        hits = await searchSessions(b, 'round trip');
+        await delay(100);
+      }
+      assert.deepEqual(hits, [row.id], 'a session is found by what was said in it');
       await renameSession(b, row.id, 'Renamed in the picker');
       assert.equal((await listSessions(b)).find((s) => s.id === row.id)?.name, 'Renamed in the picker');
       await archiveSession(b, row.id);
