@@ -1,5 +1,9 @@
 import { mkdirSync, readdirSync, readlinkSync, symlinkSync, unlinkSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
+
+/** Where `linkLoom` puts pi-web-access's MCP server: a path that stays the same when Loom updates. */
+export const webAccess = (home) => join(home, ".config/pi/loom-web-access.js");
 
 function target(path) {
   try {
@@ -13,7 +17,10 @@ function target(path) {
 
 export function linkLoom(root, home) {
   const pi = join(home, ".config/pi");
-  const links = [[join(pi, "skills/loom"), join(root, "skills")]];
+  const links = [
+    [join(pi, "skills/loom"), join(root, "skills")],
+    [webAccess(home), createRequire(join(root, "package.json")).resolve("pi-web-access/dist/mcp-cli.js")],
+  ];
   for (const name of readdirSync(join(root, "agents"))) {
     if (name.endsWith(".md")) links.push([join(pi, "prompts", `loom-${name}`), join(root, "agents", name)]);
   }
