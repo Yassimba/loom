@@ -86,7 +86,7 @@ export const thingHere = (c: Client, workspace: WorkspaceId, kind: KindName) =>
 export const nearestThing = (c: Client, workspace: WorkspaceId, kind: KindName) =>
   findThing(c, workspace, kind, '');
 
-export const thisMac = (c: Client) => thingHere(c, PI_WORKSPACE, ThisDevice.name);
+export const thisDevice = (c: Client) => thingHere(c, PI_WORKSPACE, ThisDevice.name);
 
 /** Uses the agent of a session. */
 export async function agentOf<T>(

@@ -10,7 +10,7 @@ export function footerStatus(directories: string[]): string | undefined {
 
 function expandHome(input: string): string {
   if (input === "~") return homedir();
-  if (input.startsWith(`~${sep}`)) return join(homedir(), input.slice(2));
+  if (input.startsWith("~/") || input.startsWith(`~${sep}`)) return join(homedir(), input.slice(2));
   return input;
 }
 

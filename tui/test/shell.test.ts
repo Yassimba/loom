@@ -385,7 +385,7 @@ test('Alt+Enter queues the draft as a follow-up and gives it back when Roam refu
   assert.match(read(), /offline[\s\S]*keep me/);
 });
 
-test('clipboard, copy, external editor and suspend go through the Mac and hand the terminal back', async (t) => {
+test('clipboard, copy, external editor and suspend go through the computer and hand the terminal back', async (t) => {
   const { key, ui, read, mac, start, stop } = setup(t, undefined, { externalEditor: 'my-editor --wait' });
   mac.files = ['my notes.md', 'a.png'];
   ui.target('remote', {});
@@ -483,7 +483,7 @@ test('Pi’s settings shape the screen: padding, suggestions, progress and the d
   assert.equal(read().match(/skill:skill\d/g)?.length, 3);
 });
 
-test('the footer follows the branch of a folder on this Mac, and shows none for a remote one', async (t) => {
+test('the footer follows the branch of a folder on this computer, and shows none for a remote one', async (t) => {
   const repo = mkdtempSync(join(tmpdir(), 'loom-branch-'));
   t.after(() => rmSync(repo, { recursive: true, force: true }));
   mkdirSync(join(repo, '.git'));
@@ -597,7 +597,7 @@ test('! runs a command here and keeps its output for the next message; !! keeps 
   key('\x03');
   ui.target('remote', {});
   await type('!ls');
-  assert.match(read(), /runs on this Mac[^]*!ls/, 'not for a session on another machine');
+  assert.match(read(), /runs on this computer[^]*!ls/, 'not for a session on another machine');
   key('\x03');
 
   ui.target('a', { directory: '/work' });

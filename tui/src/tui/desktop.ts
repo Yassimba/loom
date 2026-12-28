@@ -1,4 +1,3 @@
-import child from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { openAsBlob, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -10,6 +9,7 @@ import {
   editInExternalEditor,
   executeBashWithOperations,
   extensionForImageMimeType,
+  openBrowser,
   readClipboardFilePaths,
   readClipboardImage,
   readClipboardText,
@@ -67,7 +67,7 @@ export function bash(
 
 /** Opens a web link from the transcript in the browser. Anything else a reply could name stays unopened. */
 export function open(url: string): void {
-  if (/^https?:\/\//i.test(url)) child.execFile('/usr/bin/open', [url], () => {});
+  if (/^https?:\/\//i.test(url)) openBrowser(url);
 }
 
 /** Runs the person's editor over `text`, in a private file that is removed afterwards. */
