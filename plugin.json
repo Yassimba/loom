@@ -3,6 +3,6 @@
   "name": "yassimba.loom",
   "title": "Loom",
   "version": "2.1.0",
-  "description": "Makes Loom skills and agent prompt templates available on the server machine through Pi Roam's home folders, opens a second chat beside the current one, and sends Claude subscription requests through @gotgenes/pi-anthropic-auth.",
-  "requires": ["pi.coding", "pi.providers", "pi.transcript"]
+  "description": "Makes Loom skills and agent prompt templates available on the server machine through Pi Roam's home folders, opens a second chat beside the current one, adds web search, and sends Claude subscription requests through @gotgenes/pi-anthropic-auth.",
+  "requires": ["pi.coding", "pi.mcp", "pi.providers", "pi.transcript"]
 }

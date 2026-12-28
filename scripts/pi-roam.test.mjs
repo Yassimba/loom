@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
-import { linkLoom } from "../hosts/pi-roam.mjs";
+import { linkLoom, webAccess } from "../hosts/pi-roam.mjs";
 
 test("Roam links shared sources and preserves unrelated files", (t) => {
   const home = mkdtempSync(join(tmpdir(), "loom-"));
@@ -25,6 +25,7 @@ test("Roam links shared sources and preserves unrelated files", (t) => {
   assert.equal(realpathSync(join(config, "skills/loom")), realpathSync(join(root, "skills")));
   for (const name of readdirSync(join(root, "agents")).filter((n) => n.endsWith(".md")))
     assert.equal(realpathSync(join(prompts, `loom-${name}`)), realpathSync(join(root, "agents", name)));
+  assert.equal(realpathSync(webAccess(home)), realpathSync(join(root, "node_modules/pi-web-access/dist/mcp-cli.js")));
   rmSync(conflict);
   writeFileSync(conflict, "mine");
   release();

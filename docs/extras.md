@@ -140,3 +140,5 @@ In Pi, Loom also loads these packages, each at an exact version:
 | [`pi-rewind-hook`](https://github.com/nicobailon/pi-rewind-hook)               | Restores files when you go back to an earlier message             |
 | [`pi-autoresearch`](https://github.com/davebcn87/pi-autoresearch)              | `/autoresearch`: change, measure, keep or revert, repeat          |
 | [`@gotgenes/pi-anthropic-auth`](https://github.com/gotgenes/pi-anthropic-auth) | Bills a Claude subscription login to the plan, not to extra usage |
+
+Pi Roam gets `pi-web-access` too, as an MCP server named `web` in Global. It needs Node 22.19 or newer. To turn it off, disable the server; if you delete it, Loom adds it again.
