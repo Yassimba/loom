@@ -25,7 +25,8 @@ import {
   VStack,
   type Component,
 } from '@earendil-works/pi-tui';
-import type { View } from '../types.ts';
+import type { ConversationKey } from '@earendil-works/pi-roam/v1/harness';
+import type { Subagent, View } from '../types.ts';
 import { footer, type FooterInfo } from './footer.ts';
 import {
   BashExecutionComponent,
@@ -42,6 +43,7 @@ import {
   WorkingStatusIndicator,
 } from './pi.ts';
 import { settingsPanel } from './panels/settings.ts';
+import { Subagents } from './subagents.ts';
 import { line, reason } from './text.ts';
 import { Transcript } from './transcript.ts';
 
@@ -61,6 +63,9 @@ type Actions = {
   commands: readonly Listed[];
   submit: (text: string, mode?: 'steer' | 'followUp') => Promise<void>;
   run: (action: Action) => void;
+  /** Shows a subagent's conversation, or the main one. */
+  openSubagent?: (conversation?: ConversationKey) => void;
+  stopSubagent?: (subagent: Subagent) => void;
   /** What copies pasted files to the machine of the session on screen, whichever is on screen when they arrive. */
   upload?: () => system.Upload;
 };
@@ -192,6 +197,11 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
   let working: WorkingStatusIndicator | CompactionStatusIndicator | undefined;
   let shownDoing: View['compacting'] | 'working';
   const recalled = new WeakSet<Editor>();
+  const subagents = new Subagents({
+    open: (conversation) => actions.openSubagent?.(conversation),
+    stop: (subagent) => actions.stopSubagent?.(subagent),
+    requestRender: () => tui.requestRender(),
+  });
 
   const statusLines = (text: string) => (text ? [new TruncatedText(theme.fg('dim', text), 1)] : []);
   function redraw() {
@@ -232,7 +242,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
           ),
         ]
       : [];
-    bottom.children = [...waiting, ...statusLines(status), editor, footLines];
+    bottom.children = [...waiting, ...statusLines(status), subagents.tree, editor, subagents.list, footLines];
     tui.requestRender();
   }
 
@@ -411,6 +421,8 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
       return { data: '\x1b[200~' + paste + '\x1b[201~' };
     }
     if (panel || (editor.isShowingAutocomplete() && keys.matches(data, 'tui.select.cancel'))) return;
+    if (!editor.isShowingAutocomplete() && subagents.handleKey(data, !editor.getText()))
+      return { consume: true };
     const action = shortcuts.find(([binding]) => keys.matches(data, binding))?.[1];
     if (keys.matches(data, 'app.clear')) {
       if (editor.getText()) {
@@ -526,6 +538,8 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
       else editor.addToHistory(text);
       redraw();
     },
+    /** The session's subagents, and which one's conversation is on screen. */
+    subagents: (all: Subagent[], viewed?: ConversationKey) => subagents.show(all, viewed),
     /** What the commands in the session on screen printed, for its next message. */
     commandOutput: () => editor.commands.output(),
     /** Gives the editor on screen what was said in its conversation before, once, for the Up key. */
@@ -568,6 +582,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
       closed = true;
       panel?.close();
       running?.abort();
+      subagents.close();
       working?.dispose();
       git?.dispose();
       themes.dispose();

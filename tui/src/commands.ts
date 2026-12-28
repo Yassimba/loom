@@ -107,6 +107,7 @@ export const commands: readonly Command[] = [
     run: archive,
   },
   { name: 'restore', description: 'Bring back an archived session', needs: 'roam', run: restore },
+  { name: 'agents', description: 'Open one of this session’s subagents', needs: 'session', run: subagents },
   {
     name: 'add-dir',
     description: 'Include another folder in this session',
@@ -189,9 +190,9 @@ export const commands: readonly Command[] = [
     description: 'Reattach to this session',
     needs: 'roam',
     async run({ current }) {
-      const session = current.visit?.session;
+      const { session, subagent } = current.visit ?? {};
       if (!session) throw Error(NO_SESSION);
-      await current.open(session);
+      await current.open(session, subagent);
     },
   },
   { name: 'help', description: 'List commands', run: ({ ui }) => ui.tell('Commands', help()) },
@@ -480,6 +481,17 @@ async function tree({ ui, settings }: App, _: string, { chat, details }: Open) {
   if (entry.type === 'message' && entry.message.role === 'user' && typeof entry.message.content === 'string')
     ui.restore(entry.message.content);
   else ui.status('Roam keeps one line of conversation: pick one of your messages to reuse it');
+}
+
+/** Opens a subagent, also one that has ended and left the list under the editor. */
+async function subagents({ current, ui }: App, _: string, { session }: Open) {
+  const all = current.subagents;
+  if (!all.length) return ui.status('This session has no subagents');
+  const rows = all.map(({ name, state, task }) =>
+    [name, state, task.split('\n')[0]].filter(Boolean).join(' · '),
+  );
+  const picked = await ui.choose('Subagents', ['main', ...rows]);
+  if (picked !== undefined) await current.open(session, all[picked - 1]?.conversation);
 }
 
 async function describe({ ui }: App, _: string, { session, details, chat, facts }: Open) {

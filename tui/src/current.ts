@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
+import type { SessionId } from '@earendil-works/pi-roam/v1';
+import type { ConversationKey } from '@earendil-works/pi-roam/v1/harness';
 import { type connect, SignInRequired } from './roam/connection.ts';
 import { type Chat, openChat } from './roam/conversation.ts';
 import { fileAt, searchFiles, uploadFile } from './roam/files.ts';
@@ -7,11 +9,12 @@ import { saveFolders } from './roam/folders.ts';
 import { modelFacts, models } from './roam/models.ts';
 import { createSession, detail, listSessions, localFolder, setAutoCompact } from './roam/sessions.ts';
 import { listSkills, listTemplates, parts, type Skill, type Template } from './roam/skills.ts';
+import { followSubagents } from './roam/subagents.ts';
 import { isDraft } from './roam/things.ts';
 import type { Upload } from './tui/desktop.ts';
 import type { Shell } from './tui/shell.ts';
 import { reason } from './tui/text.ts';
-import type { Client, Detail, Draft, ModelEntry, ModelFacts, Session } from './types.ts';
+import type { Client, Detail, Draft, ModelEntry, ModelFacts, Session, Subagent } from './types.ts';
 
 type Connected = Awaited<ReturnType<typeof connect>>;
 /** How Loom finds and reaches Roam. */
@@ -24,6 +27,8 @@ export type Roam = {
 export type Visit = {
   /** Nothing while it is a draft. */
   session?: Session;
+  /** The subagent whose conversation this is, instead of the main one. */
+  subagent?: ConversationKey;
   /** Nothing until Roam has answered. */
   details?: Detail | Draft;
   /** Nothing while it opens or Roam is out of reach. */
@@ -56,6 +61,8 @@ export class Current {
   #visit: Visit | undefined;
   offline = false;
   #client: Connected | undefined;
+  /** The subagents of the session on screen. They stay followed while one of them is. */
+  #followed: ({ session: SessionId; all: Subagent[] } & ReturnType<typeof followSubagents>) | undefined;
   readonly #closing = new AbortController();
   #reconnecting = false;
   #occupied = true;
@@ -111,13 +118,19 @@ export class Current {
     }
   }
 
-  /** Shows a session, from the start of its conversation. */
-  async open(session: Session) {
+  get subagents(): readonly Subagent[] {
+    return this.#followed?.all ?? [];
+  }
+
+  /** Shows a session's main conversation, or a subagent's. */
+  async open(session: Session, subagent?: ConversationKey) {
     const before = this.visit;
     await this.#show({
       session,
+      subagent,
       ...nothingLoaded(),
-      ...(before?.session?.id === session.id && { unconfirmed: before.unconfirmed }),
+      ...(before?.session?.id === session.id &&
+        before.subagent === subagent && { unconfirmed: before.unconfirmed }),
     });
   }
 
@@ -129,7 +142,7 @@ export class Current {
   /** Reads a visit's settings again. */
   async refresh(visit: Visit) {
     const model = visit.details?.model;
-    if (visit.session) visit.details = await detail(this.client, visit.session.id);
+    if (visit.session) visit.details = await detail(this.client, visit.session.id, visit.subagent);
     if (visit.details?.model !== model) visit.facts = undefined;
     this.#footer();
     this.#describeModel(visit);
@@ -178,6 +191,11 @@ export class Current {
     if (queued) this.#ui.restore(queued, key);
   }
 
+  async stopSubagent({ name, conversation }: Subagent) {
+    await this.#followed?.stop(conversation);
+    this.#ui.status(`Stopped ${name}`);
+  }
+
   /** What puts files on the machine of the visit now on screen. */
   uploader(): Upload {
     const { client, visit } = this;
@@ -194,6 +212,7 @@ export class Current {
   close(): Session | undefined {
     this.#closing.abort();
     this.visit?.chat?.close();
+    this.#unfollow();
     this.#client?.close();
     this.#client = undefined;
     return this.visit?.session;
@@ -207,6 +226,7 @@ export class Current {
     /** Whether what was asked for this visit over this connection may still reach the screen. */
     const live = () => this.visit === visit && this.#client === client;
     const { session } = visit;
+    this.#follow(session?.id, visit.subagent);
     this.#ui.render({ busy: false, canSend: !session, canStop: false, items: [] });
     if (!session) {
       this.#introduce(visit, client, live);
@@ -215,7 +235,7 @@ export class Current {
     }
     this.#footer();
     this.#ui.status('Opening…');
-    const details = await detail(client, session.id);
+    const details = await detail(client, session.id, visit.subagent);
     if (!live()) return;
     visit.details = details;
     this.#introduce(visit, client, live);
@@ -240,6 +260,32 @@ export class Current {
     this.#ui.recall(chat.said());
     this.#footer();
     this.#ui.status('');
+  }
+
+  /** Follows the subagents of a session until another is on screen or Roam is out of reach. */
+  #follow(session: SessionId | undefined, viewed: ConversationKey | undefined) {
+    if (this.#followed?.session !== session) this.#unfollow();
+    if (session && !this.#followed) {
+      const update = (all: Subagent[]) => {
+        if (this.#followed !== followed) return;
+        followed.all = all;
+        this.#ui.subagents(all, this.visit?.subagent);
+      };
+      const followed = {
+        session,
+        all: [] as Subagent[],
+        ...followSubagents(this.client, session, update, (error) => this.report(error)),
+      };
+      this.#followed = followed;
+    }
+    this.#ui.subagents(this.#followed?.all ?? [], viewed);
+  }
+
+  #unfollow() {
+    if (!this.#followed) return;
+    this.#followed.close();
+    this.#followed = undefined;
+    this.#ui.subagents([]);
   }
 
   /** Fills in around the editor what depends on where the visit works, as it arrives. */
@@ -341,6 +387,7 @@ export class Current {
 
   #lost() {
     if (this.closed || !this.#client) return;
+    this.#unfollow();
     this.#client.close();
     this.#client = undefined;
     this.offline = true;

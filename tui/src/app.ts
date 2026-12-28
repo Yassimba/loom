@@ -26,6 +26,11 @@ export async function run(origin: string, opts: Options, roam = local) {
       commands,
       submit: (text, mode) => execute(app, text, mode),
       upload: () => current.uploader(),
+      openSubagent(conversation) {
+        const session = current.visit?.session;
+        if (session) current.alone(() => current.open(session, conversation)).catch((e) => current.report(e));
+      },
+      stopSubagent: (subagent) => void current.stopSubagent(subagent).catch((e) => current.report(e)),
       run(action) {
         if (action === 'quit') quit();
         else

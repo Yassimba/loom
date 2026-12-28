@@ -10,7 +10,7 @@ import {
 } from '@earendil-works/pi-roam/v1';
 import { Project } from '@earendil-works/pi-roam/v1/coding';
 import type { MachineId } from '@earendil-works/pi-roam/v1/environments';
-import type { Location } from '@earendil-works/pi-roam/v1/harness';
+import type { ConversationKey, Location } from '@earendil-works/pi-roam/v1/harness';
 import { SessionDefaultsKind, SessionWorkspace } from '@earendil-works/pi-roam/v1/sessions';
 import { SessionSearch } from '../../node_modules/@earendil-works/pi-roam/dist/plugins/search/contract.js';
 import type { Client, Detail, Draft, Session } from '../types.ts';
@@ -164,13 +164,17 @@ function makeSession(
   });
 }
 
-export async function detail(c: Client, session: SessionId): Promise<Detail> {
+/** A conversation of a session: the subagent's asked for, or its main one. */
+export async function detail(c: Client, session: SessionId, subagent?: ConversationKey): Promise<Detail> {
   return agentOf(c, session, async (ref) => {
-    const conversation = await until(ref.main, (key) => key !== null, c.ctx);
+    const conversation = subagent ?? (await until(ref.main, (key) => key !== null, c.ctx));
     if (!conversation) throw Error('Session has no main conversation.');
     const own = (await valueOnce(c, ref.settings)).rows.find((s) => s.conversation === conversation);
-    const choice = own?.model ?? (await valueOnce(c, ref.model));
-    const location = own?.location ?? (await valueOnce(c, ref.location));
+    // What a subagent took over from the agent that started it, which is not always what the session starts with.
+    const used =
+      subagent && (await valueOnce(c, ref.conversations)).rows.find((row) => row.conversation === subagent);
+    const choice = own?.model ?? used?.model ?? (await valueOnce(c, ref.model));
+    const location = own?.location ?? used?.location ?? (await valueOnce(c, ref.location));
     const model = choice ? `${choice.provider}/${choice.model}` : '';
     return {
       session,

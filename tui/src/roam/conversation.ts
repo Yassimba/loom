@@ -81,9 +81,15 @@ function rows(items: Item[], entry: EntryRecord, pictured: Pictured) {
   }
   for (const [i, message] of (entry.model ?? []).entries()) {
     switch (message.role) {
-      case 'user':
-        items.push({ kind: 'user', text: words(message.content, entry) });
+      case 'user': {
+        const from = inputAuthor(entry);
+        items.push({
+          kind: 'user',
+          text: words(message.content, entry),
+          ...(from && from.kind !== 'person' && { from }),
+        });
         break;
+      }
       case 'assistant':
         assistant(items, message);
         break;

@@ -46,6 +46,7 @@ type Made = {
   said: string[];
   compaction?: unknown;
   archived?: boolean;
+  subagents: { conversation: string; name: string; busy: boolean; said: string[] }[];
 };
 
 /** A value whose followers hear of changes. */
@@ -81,6 +82,27 @@ function cell<T>(read: () => T) {
 class FakeRoam implements Roam {
   sessions: Made[] = [];
   submitted: { to: string; parts: unknown[]; requestId: string }[] = [];
+  #agents = new Map<Made, ReturnType<typeof cell>>();
+  /** Tells who follows a session's subagents that they changed. */
+  subagentsChanged = (session: Made) => this.#subagentsOf(session).changed();
+  #subagentsOf(session: Made) {
+    const rows = () =>
+      session.subagents.map(({ conversation, name, busy }) => ({
+        conversation,
+        name,
+        run: busy
+          ? { kind: 'busy', work: { startedAt: Date.now(), rounds: 2, step: { kind: 'thinking' } } }
+          : { kind: 'idle' },
+        lastActivityAt: 1,
+        forked: false,
+      }));
+    if (!this.#agents.has(session))
+      this.#agents.set(
+        session,
+        cell(() => ({ rows: rows() })),
+      );
+    return this.#agents.get(session)!;
+  }
   folders = new Map<string, string>();
   connects = 0;
   /** The machine its sessions work on. This one is `mac`. */
@@ -96,14 +118,20 @@ class FakeRoam implements Roam {
     this.#lost = undefined;
   }
   add(id: string, name = id, busy = false) {
-    const made: Made = { id, name, busy, said: [] };
+    const made: Made = { id, name, busy, said: [], subagents: [] };
     this.sessions.push(made);
     return made;
   }
-  view(id: string) {
+  /** A session's main conversation, or a subagent's. */
+  conversation(id: string, key = '1') {
     const session = this.sessions.find((each) => each.id === id)!;
+    return session.subagents.find(({ conversation }) => conversation === key) ?? session;
+  }
+  view(session: string, key = '1') {
+    const id = `${session}:${key}`;
+    const said = this.conversation(session, key);
     const entries = () =>
-      session.said.map((content, i) => ({
+      said.said.map((content, i) => ({
         id: i + 1,
         kind: INPUT_ENTRY,
         data: { author: { kind: 'person', person: 'me', name: 'Me' } },
@@ -112,7 +140,7 @@ class FakeRoam implements Roam {
     if (!this.#views.has(id))
       this.#views.set(
         id,
-        cell(() => ({ entries: entries(), docs: { 'pi.live': session.busy ? { run: {} } : {} } })),
+        cell(() => ({ entries: entries(), docs: { 'pi.live': said.busy ? { run: {} } : {} } })),
       );
     return this.#views.get(id)!;
   }
@@ -197,6 +225,8 @@ class FakeRoam implements Roam {
           model: cell(() => model),
           location: cell(() => location),
           settings: cell(() => ({ rows: [{ conversation: '1', compaction: session.compaction }] })),
+          subagents: this.#subagentsOf(session),
+          conversations: cell(() => ({ rows: [] })),
           setCompaction: async ({ compaction }: { compaction: unknown }) => {
             session.compaction = compaction;
           },
@@ -211,20 +241,21 @@ class FakeRoam implements Roam {
           })),
         });
       if (type === AgentConversation) {
-        const session = this.sessions.find((each) => each.id === p.session)!;
+        const to = p.conversation === '1' ? p.session : `${p.session}:${p.conversation}`;
+        const said = this.conversation(p.session, p.conversation);
         return answer({
-          view: this.view(p.session),
+          view: this.view(p.session, p.conversation),
           entries: async () => ({ items: [], more: false }),
           compact: async () => {},
           withdraw: async () => 'gone',
           abort: async () => {
-            await call('abort', p.session);
-            session.busy = false;
+            await call('abort', to);
+            said.busy = false;
           },
           returned: cell(() => [{ item: 1, said: 'queued words' }]),
           take: async () => true,
           submit: async ({ parts, requestId }: { parts: unknown[]; requestId: string }) => {
-            this.submitted.push({ to: p.session, parts, requestId });
+            this.submitted.push({ to, parts, requestId });
             await call('submit', p.session);
           },
         });
@@ -537,4 +568,52 @@ test('@ in a session whose files cannot be searched leaves Loom running', async 
   await delay(300);
   await enter('fine');
   assert.equal(roam.submitted.length, 1);
+});
+
+test('a subagent opens in place of the main conversation, hears what is typed, and Escape goes back', async (t) => {
+  const roam = new FakeRoam();
+  const session = roam.add('s1', 'First');
+  session.said.push('the main question');
+  const { enter, see, key, read } = await start(t, roam, { session: 's1' });
+  assert.doesNotMatch(read(), /for agents/);
+  session.subagents.push({ conversation: '7', name: 'scout', busy: true, said: ['look around'] });
+  roam.subagentsChanged(session);
+  await see(/● Agents[^]*scout[^]*thinking…[^]*● main[^]*○ scout/);
+
+  key('\x1b[B');
+  key('\x1b[B');
+  key(press.enter);
+  await see(/look around[^]*● scout/);
+  assert.doesNotMatch(read(), /the main question/);
+  await enter('also look here');
+  assert.deepEqual(
+    roam.submitted.map(({ to }) => to),
+    ['s1:7'],
+  );
+
+  roam.drop();
+  for (let i = 0; i < 300 && roam.connects < 2; i++) await delay(10);
+  await see(/look around[^]*● scout/);
+  await enter('/refresh');
+  await see(/look around[^]*● scout/);
+
+  key(press.escape);
+  await see(/the main question[^]*● main/);
+  assert.equal(session.subagents[0].busy, true, 'going back does not stop it');
+  key('\x1b[B');
+  key('\x1b[B');
+  key('x');
+  key('x');
+  await see(/Stopped scout/);
+  assert.equal(session.subagents[0].busy, false);
+  roam.subagentsChanged(session);
+  await see(/✓ scout/);
+
+  await enter('/agents');
+  await see(/Subagents[^]*scout · answered/);
+  key(press.escape);
+  await delay(20);
+  await enter('/new');
+  await delay(30);
+  assert.doesNotMatch(read(), /scout/, 'another session has its own');
 });

@@ -11,6 +11,7 @@ import {
   ToolExecutionComponent,
   UserMessageComponent,
 } from './pi.ts';
+import { report } from './subagents.ts';
 import { line } from './text.ts';
 import { stopToolBox, toolBox, updateToolBox } from './tool.ts';
 
@@ -74,6 +75,12 @@ function message(
         pad,
       );
     case 'user':
+      if (item.from?.kind === 'subagent') {
+        const block = new Container();
+        block.addChild(new Spacer(1));
+        block.addChild(new Text(report(item.from.name, item.from.outcome, item.text, expanded), pad, 0));
+        return block;
+      }
       return new UserMessageComponent(title ? `${title}: ${text}` : text, markdown, pad);
     case 'compaction': {
       // Pi's block names how much was compacted; without that number it would claim zero.

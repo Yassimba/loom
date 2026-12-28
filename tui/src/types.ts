@@ -1,6 +1,14 @@
-import type { Context, Host, PiRoamPrincipal, SessionId, WorkspaceId } from '@earendil-works/pi-roam/v1';
-import type { ConversationKey, Location } from '@earendil-works/pi-roam/v1/harness';
+import type {
+  Context,
+  Host,
+  PiRoamPrincipal,
+  SessionId,
+  Static,
+  WorkspaceId,
+} from '@earendil-works/pi-roam/v1';
+import type { ConversationKey, InputAuthor, Location } from '@earendil-works/pi-roam/v1/harness';
 import type { ModelId, ProviderId } from '@earendil-works/pi-roam/v1/providers';
+import type { Step } from '@earendil-works/pi-roam/v1/sessions';
 import type { EntryRecord, NestedToolSlot, ToolSlot } from '@earendil-works/pi-durable';
 export type Client = { host: Host<PiRoamPrincipal>; ctx: Context; person?: string };
 export type Target = { session: SessionId; conversation: ConversationKey };
@@ -44,7 +52,9 @@ type Row = {
   tool?: undefined;
 };
 export type Item =
-  | (Row & { kind: 'user' | 'assistant' | 'thinking' | 'error' })
+  | (Row & { kind: 'assistant' | 'thinking' | 'error' })
+  /** `from` is who sent it, when it was not a person. */
+  | (Row & { kind: 'user'; from?: Exclude<InputAuthor, { kind: 'person' }> })
   /** Something Loom says about the conversation itself, such as a context reset. */
   | (Row & { kind: 'note' })
   /** `text` is the summary Roam kept, `tokens` how full the context was before it, when Loom can tell. */
@@ -59,6 +69,24 @@ export type Usage = {
   cacheWrite: number;
   totalTokens: number;
   cost: { total: number };
+};
+/** A helper the session's agent started, in a conversation of its own. */
+export type Subagent = {
+  conversation: ConversationKey;
+  name: string;
+  /** What it was last asked, once its conversation is read. */
+  task: string;
+  state: 'running' | 'answered' | 'failed' | 'stopped';
+  /** Why it failed. */
+  reason?: string;
+  startedAt: number;
+  /** Unknown for one that was not seen running. */
+  endedAt?: number;
+  /** How many times it has gone to its tools in this run. */
+  rounds: number;
+  /** What it is doing now, while it runs. */
+  step?: Static<typeof Step>;
+  usage?: Usage;
 };
 export type View = {
   items: Item[];
