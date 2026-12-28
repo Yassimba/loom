@@ -1,6 +1,7 @@
 import { transformMermaid } from '../../../extensions/loom-mermaid/src/markdown.ts';
 import { banner } from '../../../extensions/loom-banner/src/banner.ts';
 import { basename } from 'node:path';
+import { parseCommand, shellQuoted } from './commands.ts';
 import { completion, mention, type Sources } from './completion.ts';
 import * as system from './desktop.ts';
 import { Editor } from './editor.ts';
@@ -29,9 +30,9 @@ import type { Item, View } from '../types.ts';
 import { footer, type FooterInfo } from './footer.ts';
 import {
   AssistantMessageComponent,
+  BashExecutionComponent,
   CompactionStatusIndicator,
   CompactionSummaryMessageComponent,
-  CustomEditor,
   DynamicBorder,
   FooterDataProvider,
   InteractiveThemeController,
@@ -151,8 +152,8 @@ type Actions = {
   /** Copies a pasted file to the machine of a session that is not on this Mac. */
   upload?: system.Upload;
 };
-/** The Mac around the terminal: clipboard, $EDITOR and job control. */
-export type Desktop = Pick<typeof system, 'paste' | 'copy' | 'external' | 'suspend' | 'open'>;
+/** The Mac around the terminal: clipboard, $EDITOR, browser, shell and job control. */
+export type Desktop = Pick<typeof system, 'paste' | 'copy' | 'external' | 'suspend' | 'open' | 'bash'>;
 const shortcuts: [Keybinding, Action][] = [
   ['app.model.select', 'model'],
   ['app.session.resume', 'resume'],
@@ -194,19 +195,24 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
     : new TuiMainScreen(new ProcessTerminal(), cursor);
   tui.setClearOnShrink(settings.getClearOnShrink());
   let level = 'off';
+  const borderOf = (each: Editor) =>
+    each.isCommand ? theme.getBashModeBorderColor() : theme.getThinkingBorderColor(level as never);
   const makeEditor = () => {
     const made = new Editor(tui, getEditorTheme(), keys, {
       paddingX: settings.getEditorPaddingX(),
       autocompleteMaxVisible: settings.getAutocompleteMaxVisible(),
       embedWorkingStatus: true,
     });
-    made.borderColor = theme.getThinkingBorderColor(level as never);
+    made.borderColor = borderOf(made);
+    made.onChange = () => (made.borderColor = borderOf(made));
     made.onSubmit = (text) => submit(text);
     return made;
   };
   let editor = makeEditor();
   editor.setAutocompleteProvider(completion({}));
-  const editors = new Map<string, CustomEditor>();
+  const editors = new Map<string, Editor>();
+  /** The one on screen joins the others only once its session is made. */
+  const allEditors = () => new Set([editor, ...editors.values()]);
   let lastInterrupt = 0,
     lastEscape = 0;
   const transcript = new Container();
@@ -233,6 +239,9 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
   page.addChild(transcript);
   const said = new Container();
   page.addChild(said);
+  const commandsOnScreen = new Container();
+  commandsOnScreen.addChild(editor.commands);
+  page.addChild(commandsOnScreen);
   tui.addChild(page);
   tui.addChild(bottom);
   const scroll = new ScrollView(page, {
@@ -270,7 +279,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
   let cancel: (() => void) | undefined;
   let working: WorkingStatusIndicator | CompactionStatusIndicator | undefined;
   let shownDoing: View['compacting'] | 'working';
-  const recalled = new WeakSet<CustomEditor>();
+  const recalled = new WeakSet<Editor>();
 
   function redraw() {
     if (closed) return;
@@ -288,8 +297,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
           ? new WorkingStatusIndicator(tui, 'Working', undefined, colour)
           : doing && new CompactionStatusIndicator(tui, doing, colour);
     }
-    for (const each of new Set([editor, ...editors.values()]))
-      each.setWorkingStatusIndicator(each === editor ? working : undefined);
+    for (const each of allEditors()) each.setWorkingStatusIndicator(each === editor ? working : undefined);
     const status = [notice, !view.canSend && !view.busy && 'Read only'].filter(Boolean).join(' · ');
     const waiting = view.queued?.length
       ? [
@@ -380,13 +388,36 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
     render(shown);
   }
 
+  let running: AbortController | undefined;
+  async function runCommand(command: string, hidden: boolean) {
+    if (running) throw Error(`A command is already running. ${keyDisplayText('app.interrupt')} stops it.`);
+    if (!local) throw Error('! runs on this Mac, and this session does not work here.');
+    const block = new BashExecutionComponent(command, tui, hidden, settings.getOutputPad());
+    block.setExpanded(tools);
+    running = new AbortController();
+    const execution = desktop.bash(command, cwd, settings, {
+      signal: running.signal,
+      onChunk(text) {
+        block.appendOutput(text);
+        tui.requestRender();
+      },
+    });
+    try {
+      await editor.commands.add(block, hidden, execution);
+    } finally {
+      running = undefined;
+    }
+  }
+
   async function submit(text: string, mode?: 'steer' | 'followUp') {
     const source = editor;
     if (!text) return;
     source.addToHistory(text);
     notice = '';
+    const typed = parseCommand(text);
     try {
-      await actions.submit(text, mode);
+      if (typed) await runCommand(typed.command, typed.hidden);
+      else await actions.submit(text, mode);
     } catch (error) {
       if (closed) return;
       notice = line(reason(error));
@@ -468,7 +499,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
       tui.setCopyOnSelect(settings.getFullscreenCopyOnSelect());
       tui.setWheelScrollLines(settings.getFullscreenWheelScrollLines());
     }
-    for (const each of [editor, ...editors.values()]) {
+    for (const each of allEditors()) {
       each.setPaddingX(settings.getEditorPaddingX());
       each.setAutocompleteMaxVisible(settings.getAutocompleteMaxVisible());
     }
@@ -519,11 +550,13 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
       }
     } else if (keys.matches(data, 'app.exit') && !editor.getText()) actions.run('quit');
     else if (keys.matches(data, 'app.interrupt') && view.busy && view.canStop) actions.run('abort');
+    else if (keys.matches(data, 'app.interrupt') && running) running.abort();
     else if (action) {
       notice = '';
       actions.run(action);
     } else if (keys.matches(data, 'app.tools.expand')) {
       tools = !tools;
+      for (const each of allEditors()) each.commands.setExpanded(tools);
       render(view, true);
     } else if (keys.matches(data, 'app.thinking.toggle')) {
       thinking = !thinking;
@@ -544,9 +577,8 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
         else {
           const { line: row, col } = into.getCursor();
           const before = into.getLines()[row].slice(0, col);
-          into.insertTextAtCursor(
-            (/\S$/.test(before) ? ' ' : '') + pasted.files.map(mention).join(' ') + ' ',
-          );
+          const words = pasted.files.map(into.isCommand ? shellQuoted : mention);
+          into.insertTextAtCursor((/\S$/.test(before) ? ' ' : '') + words.join(' ') + ' ');
         }
         say('');
       });
@@ -577,8 +609,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
   tui.start();
 
   function paintBorders() {
-    const colour = theme.getThinkingBorderColor(level as never);
-    for (const each of [editor, ...editors.values()]) each.borderColor = colour;
+    for (const each of allEditors()) each.borderColor = borderOf(each);
   }
   const themes = new InteractiveThemeController(tui, {
     getSettingsManager: () => settings,
@@ -599,6 +630,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
       if (next !== editor) said.children = [];
       editor = next;
       if (id !== undefined) editors.set(id, editor);
+      commandsOnScreen.children = [editor.commands];
       editor.setAutocompleteProvider(completion(sources));
       local = directory !== undefined;
       if (directory && git) git.setCwd(directory);
@@ -619,6 +651,8 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
       else editor.addToHistory(text);
       redraw();
     },
+    /** What the commands in the session on screen printed, for its next message. */
+    commandOutput: () => editor.commands.output(),
     /** Gives the editor on screen what was said in its conversation before, once, for the Up key. */
     recall(said: string[]) {
       if (recalled.has(editor)) return;
@@ -657,6 +691,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
       if (closed) return;
       closed = true;
       cancel?.();
+      running?.abort();
       working?.dispose();
       git?.dispose();
       themes.dispose();

@@ -14,12 +14,14 @@ setKeybindings(keys);
 
 export {
   AssistantMessageComponent,
+  BashExecutionComponent,
   CompactionSummaryMessageComponent,
   copyToClipboard,
   createBashToolDefinition,
   createEditToolDefinition,
   createFindToolDefinition,
   createGrepToolDefinition,
+  createLocalBashOperations,
   createLsToolDefinition,
   createPowerShellToolDefinition,
   createReadToolDefinition,
@@ -37,6 +39,7 @@ export {
   type ToolDefinition,
   ToolExecutionComponent,
   TreeSelectorComponent,
+  type TruncationResult,
   UserMessageComponent,
 } from '@earendil-works/pi-coding-agent';
 export { KeybindingsManager };
@@ -53,6 +56,11 @@ export { InteractiveThemeController } from '../../node_modules/@earendil-works/p
 export { editInExternalEditor } from '../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/external-editor.js';
 export { FooterDataProvider } from '../../node_modules/@earendil-works/pi-coding-agent/dist/core/footer-data-provider.js';
 export { exportFromFile } from '../../node_modules/@earendil-works/pi-coding-agent/dist/core/export-html/index.js';
+export {
+  type BashResult,
+  executeBashWithOperations,
+} from '../../node_modules/@earendil-works/pi-coding-agent/dist/core/bash-executor.js';
+export { bashExecutionToText } from '../../node_modules/@earendil-works/pi-coding-agent/dist/core/messages.js';
 export { DynamicBorder } from '../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/components/dynamic-border.js';
 export { keyDisplayText } from '../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/components/keybinding-hints.js';
 export { ScopedModelsSelectorComponent } from '../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/components/scoped-models-selector.js';

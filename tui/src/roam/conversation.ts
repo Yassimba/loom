@@ -336,9 +336,11 @@ export async function openChat(
       return taken;
     }
     return {
-      async submit(text, requestId, known = { skills: [] }, whenBusy = 'steer') {
+      async submit(text, requestId, known = { skills: [] }, whenBusy = 'steer', commandOutput = '') {
         if (!feed.submit) throw new Error('Cannot send messages');
-        await feed.submit({ parts: await parts(text, known), whenBusy, requestId }, ctx);
+        const said = await parts(text, known);
+        if (commandOutput) said.unshift(commandOutput + '\n\n');
+        await feed.submit({ parts: said, whenBusy, requestId }, ctx);
       },
       outline: () =>
         outline((current?.items ?? []).flatMap((row) => (row.kind === 'entry' ? [row.entry] : []))),

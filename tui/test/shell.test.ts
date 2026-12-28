@@ -35,6 +35,7 @@ function setup(
   const mac = {
     clipboard: 'from clipboard',
     files: undefined as string[] | undefined,
+    ran: [] as [string, string][],
     copied: [] as string[],
     opened: [] as string[],
     resume: undefined as (() => void) | undefined,
@@ -50,6 +51,20 @@ function setup(
         mac.copied.push(text);
       },
       external: async (text, command) => `${text} (edited in ${command})`,
+      bash: (command, cwd, _settings, { onChunk, signal }) =>
+        new Promise((resolve) => {
+          mac.ran.push([command, cwd]);
+          onChunk(`output of ${command}`);
+          const end = (cancelled: boolean) =>
+            resolve({
+              output: `output of ${command}`,
+              exitCode: cancelled ? undefined : 0,
+              cancelled,
+              truncated: false,
+            });
+          signal.addEventListener('abort', () => end(true));
+          if (command !== 'sleep') end(false);
+        }),
       suspend(back) {
         mac.resume = back;
       },
@@ -562,6 +577,47 @@ test('a tool’s picture is drawn where the terminal can, unless Pi’s settings
   assert.ok(!draw(false).includes(png));
 });
 
+test('! runs a command here and keeps its output for the next message; !! keeps it from the agent', async (t) => {
+  const sent: string[] = [];
+  const { key, ui, read, mac } = setup(t, async (text) => void sent.push(text));
+  const type = async (text: string) => {
+    for (const char of text) key(char);
+    key('\r');
+    await settle();
+  };
+  await type('!ls');
+  assert.match(read(), /runs on this Mac[^]*!ls/, 'not for a session on another machine');
+  key('\x03');
+
+  ui.target('a', { directory: '/work' });
+  await type('!ls -la');
+  await type('!! env');
+  assert.deepEqual(mac.ran, [
+    ['ls -la', '/work'],
+    ['env', '/work'],
+  ]);
+  assert.match(read(), /\$ ls -la[^]*output of ls -la[^]*\$ env[^]*output of env/);
+  assert.deepEqual(sent, [], 'neither starts the agent');
+
+  ui.target('b', { directory: '/work' });
+  assert.doesNotMatch(read(), /output of/, 'they belong to their session');
+  assert.equal(ui.commandOutput().text, '');
+  ui.target('a', { directory: '/work' });
+  await type('!sleep');
+  await type('!ls');
+  assert.match(read(), /already running/);
+  key('\x03');
+  assert.doesNotMatch(ui.commandOutput().text, /sleep/, 'one that runs is not sent yet');
+  key('\x1b');
+  await settle();
+  const output = ui.commandOutput();
+  assert.match(output.text, /^Ran `ls -la`\n```\noutput of ls -la\n```\n\nRan `sleep`[^]*cancelled/);
+  assert.doesNotMatch(output.text, /env/);
+  output.clear();
+  assert.doesNotMatch(read(), /output of/, 'all of them leave the screen with the message');
+  assert.equal(ui.commandOutput().text, '');
+});
+
 test('messages taken back from the queue join the draft without replacing it', (t) => {
   const { key, ui, read } = setup(t);
   key('typing');
@@ -701,6 +757,7 @@ test('fullscreen keeps the editor and footer in place while the conversation scr
       paste: async () => ({ text: '' }),
       copy: async (text) => void copied.push(text),
       external: async (text) => text,
+      bash: async () => ({ output: '', exitCode: 0, cancelled: false, truncated: false }),
       suspend() {},
       open() {},
     },
