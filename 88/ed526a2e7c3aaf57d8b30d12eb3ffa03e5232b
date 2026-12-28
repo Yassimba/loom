@@ -1,0 +1,27 @@
+.changeset/split-chat.md
+  s_7f4ec2e8426f25::t_b3c42cf59d9471 1-5
+README.md
+  s_7f4ec2e8426f25::t_b65eafd1cd0047 71-84
+extensions/split-chat/zoom.module.css
+  s_7f4ec2e8426f25::t_620a970d872de3 1-11
+plugin.json
+  s_7f4ec2e8426f25::t_cb56ce28241067 6-7
+web.tsx
+  s_7f4ec2e8426f25::t_a95130060aa359 9,14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "88ed526a2e7c3aaf57d8b30d12eb3ffa03e5232b",
+  "prompts": {},
+  "sessions": {
+    "s_7f4ec2e8426f25": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a2bc2f-6da6-7534-8fdf-12884a8164b8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
