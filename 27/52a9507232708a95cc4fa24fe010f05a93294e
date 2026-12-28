@@ -1,0 +1,22 @@
+.changeset/mermaid-opencode.md
+  h_f4f8b47c8af6c2 1-5
+extensions/loom-mermaid/opencode-tui.ts
+  h_f4f8b47c8af6c2 1-65
+extensions/loom-mermaid/opencode.ts
+  h_f4f8b47c8af6c2 1-13
+hosts/opencode-tui.ts
+  h_f4f8b47c8af6c2 1,4,33
+hosts/opencode.ts
+  h_f4f8b47c8af6c2 4,17,55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2752a9507232708a95cc4fa24fe010f05a93294e",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
