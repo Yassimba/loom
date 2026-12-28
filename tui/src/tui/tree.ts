@@ -1,4 +1,4 @@
-import { TreeSelectorComponent } from './pi.ts';
+import { type SettingsManager, TreeSelectorComponent } from './pi.ts';
 import type { Outline } from '../types.ts';
 import type { Panel } from './panel.ts';
 
@@ -13,6 +13,7 @@ export function browse(
   session: string,
   show: Panel,
   rows: number,
+  filter?: ReturnType<SettingsManager['getTreeFilterMode']>,
 ): Promise<Outline | undefined> {
   const key = (id: string) => `${session}\n${id}`;
   type Node = {
@@ -45,6 +46,8 @@ export function browse(
           if (label) labelsThisRun.set(key(id), { label, at: new Date().toISOString() });
           else labelsThisRun.delete(key(id));
         },
+        undefined,
+        filter,
       ),
   );
 }

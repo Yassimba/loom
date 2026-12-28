@@ -1,10 +1,11 @@
 import child from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   copyToClipboard,
+  editInExternalEditor,
   extensionForImageMimeType,
   readClipboardFilePaths,
   readClipboardImage,
@@ -45,19 +46,11 @@ export function open(url: string): void {
   if (/^https?:\/\//i.test(url)) child.execFile('/usr/bin/open', [url], () => {});
 }
 
-export function external(text: string): string {
-  const [editor, ...args] = (process.env.VISUAL || process.env.EDITOR || 'nano').trim().split(/\s+/);
-  const directory = mkdtempSync(join(tmpdir(), 'loom-editor-'));
-  try {
-    const file = join(directory, 'prompt.md');
-    writeFileSync(file, text, { mode: 0o600 });
-    child.execFileSync(editor, [...args, file], { stdio: 'inherit' });
-    return readFileSync(file, 'utf8')
-      .replace(/^\uFEFF/, '')
-      .replace(/\r?\n$/, '');
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
+/** Runs the person's editor over `text`, in a private file that is removed afterwards. */
+export async function external(text: string, command: string): Promise<string> {
+  const edited = await editInExternalEditor({ command, content: text });
+  if (edited.status === 'failed') throw Error(edited.message);
+  return edited.content;
 }
 
 export function suspend(restart: () => void): void {

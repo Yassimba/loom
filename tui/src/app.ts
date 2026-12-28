@@ -1,4 +1,3 @@
-import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -50,8 +49,6 @@ export async function run(origin: string, opts: Options) {
   let selected: Session | undefined, details: Detail | Draft | undefined, chat: Chat | undefined;
   let skills: Promise<Skill[]> = Promise.resolve([]);
   let facts: ModelFacts | undefined;
-  let here: string | undefined, branch: string | undefined;
-  let working = false;
   let scope: string[] | undefined;
   const scopeOf = (entries: ModelEntry[]) => scope ?? preferences().scope ?? piScope(entries);
   let reconnecting = false;
@@ -72,17 +69,7 @@ export async function run(origin: string, opts: Options) {
       },
     },
     undefined,
-    {
-      thinking: !settings.getHideThinkingBlock(),
-      ...(settings.getTuiMode() === 'fullscreen' && {
-        fullscreen: {
-          scrollbar: settings.getFullscreenScrollbar(),
-          copyOnSelect: settings.getFullscreenCopyOnSelect(),
-          wheelScrollLines: settings.getFullscreenWheelScrollLines(),
-          leaveNothing: hint,
-        },
-      }),
-    },
+    settings,
   );
   function report(error: unknown) {
     if (!stopped) ui.status(reason(error));
@@ -102,7 +89,6 @@ export async function run(origin: string, opts: Options) {
   function footer() {
     ui.footer({
       folder: details?.location?.folder ?? cwd,
-      branch,
       name: selected?.name,
       model: facts?.model ?? details?.model.split('/').slice(1).join('/'),
       provider: facts?.provider,
@@ -123,15 +109,6 @@ export async function run(origin: string, opts: Options) {
         facts = found;
         footer();
       });
-  }
-  function readBranch() {
-    const folder = here;
-    if (!folder) return;
-    execFile('git', ['-C', folder, 'branch', '--show-current'], { timeout: 3000 }, (error, out) => {
-      if (folder !== here || stopped) return;
-      branch = error ? undefined : out.trim() || undefined;
-      footer();
-    });
   }
   function lost() {
     if (stopped || offline) return;
@@ -187,8 +164,7 @@ export async function run(origin: string, opts: Options) {
   function clear() {
     generation++;
     chat?.close();
-    chat = selected = details = facts = here = branch = undefined;
-    working = false;
+    chat = selected = details = facts = undefined;
   }
   /** Fills in around the editor what depends on where the session is or will be, as it arrives. */
   function introduce(d: Detail | Draft, key?: string) {
@@ -203,8 +179,6 @@ export async function run(origin: string, opts: Options) {
     void Promise.all([skills, localFolder(conn, d).catch(() => undefined)]).then(([available, folder]) => {
       if (epoch !== generation) return;
       ui.target(key, available, folder);
-      here = folder;
-      readBranch();
     });
   }
   /** Shows a session that is only made at its first message. */
@@ -232,8 +206,6 @@ export async function run(origin: string, opts: Options) {
       (view) => {
         if (epoch !== generation) return;
         ui.render(view);
-        if (working && !view.busy) readBranch();
-        working = view.busy;
       },
       (e) => {
         if (epoch === generation) {
@@ -429,7 +401,13 @@ export async function run(origin: string, opts: Options) {
         return;
       }
       if (text === '/tree' && chat && !isDraft(details)) {
-        const entry = await browse(chat.outline(), keyOf(details), ui.show, ui.rows());
+        const entry = await browse(
+          chat.outline(),
+          keyOf(details),
+          ui.show,
+          ui.rows(),
+          settings.getTreeFilterMode(),
+        );
         if (
           entry?.type === 'message' &&
           entry.message.role === 'user' &&

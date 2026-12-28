@@ -39,7 +39,9 @@ Loom renders fenced `mermaid` blocks in assistant replies as colored terminal di
 
 ## Look
 
-Loom draws with stock Pi’s own blocks in the theme from your Pi settings (`theme` in `~/.pi/agent/settings.json`): your messages on their background, replies, folded thinking, errors, tool boxes, the pickers and the footer. As in Pi, the editor’s border colour follows the thinking level. While the agent works, Pi’s spinner and “Working” sit in that border. Thinking starts folded or unfolded as `hideThinkingBlock` in your Pi settings says. The theme is read at startup; restart Loom after changing it.
+Loom draws with stock Pi’s own blocks in the theme from your Pi settings (`theme` in `~/.pi/agent/settings.json`): your messages on their background, replies, folded thinking, errors, tool boxes, the pickers and the footer. As in Pi, the editor’s border colour follows the thinking level. While the agent works, Pi’s spinner and “Working” sit in that border. Thinking starts folded or unfolded as `hideThinkingBlock` in your Pi settings says. A theme that follows the system’s light or dark mode switches while Loom runs.
+
+Loom also follows these Pi settings: `externalEditor`, `editorPaddingX`, `outputPad`, `autocompleteMaxVisible`, `markdown.codeBlockIndent`, `treeFilterMode`, `showHardwareCursor`, `terminal.clearOnShrink`, `terminal.showTerminalProgress` and `doubleEscapeAction` (Roam has no forks, so `fork` opens `/tree` too). Settings are read at startup; restart Loom after changing them.
 
 Loom follows `tuiMode` in your Pi settings. With `fullscreen` it uses Pi’s fullscreen screen: the conversation scrolls above a fixed editor and footer, with Pi’s scrollbar, mouse-wheel scrolling, copy on select, clickable links, transcript search and jumps between your prompts (the `tui.altScreen.*` keys; `/hotkeys` does not list them). The `fullscreenScrollbar`, `fullscreenCopyOnSelect`, `fullscreenWheelScrollLines` and `fullscreenExitOutput` settings apply. As in Pi, leaving prints the conversation into the shell, or with `resume-hint` only the command that reopens the session. Without `fullscreen`, scrolling and selection are the terminal’s own.
 
@@ -54,7 +56,7 @@ The footer is stock Pi’s, fed from Roam:
 ↑12k ↓4.6k R80k W900 CH93.8% $1.234 16.3%/200k          (anthropic) claude-opus • high
 ```
 
-- Line one: the session’s folder, its git branch when the folder is on this Mac, and the session’s name.
+- Line one: the session’s folder, its git branch when the folder is on this Mac (it follows a switch as it happens), and the session’s name.
 - Line two: tokens in and out, cache reads and writes, the cache hit rate of the newest reply, the cost, how full the context window is, then the model and thinking level. The provider is named when more than one offers models.
 - The totals are Roam’s own ledger for the conversation, so they cover the whole session, not just the messages loaded. The cost is Roam’s, from its model catalog.
 - `?` for the context means no reply has arrived since the last compaction, so its size is unknown. Pi’s `(auto)` is left out: Roam decides when to compact.
@@ -90,12 +92,13 @@ The defaults:
 | Escape | Stop the agent |
 | Ctrl+C | Clear the editor; twice to exit |
 | Ctrl+D | Exit when the editor is empty. The agent keeps working |
+| Esc twice | Open `/tree`, when the editor is empty |
 | Ctrl+Z | Suspend to the shell; `fg` returns |
 | Ctrl+L | Choose the model (`/model`, or `/model sonnet` to search) |
 | Ctrl+P, Shift+Ctrl+P | Next and previous model |
 | Shift+Tab | Next thinking level |
 | Ctrl+O, Ctrl+T | Show or hide tool output, thinking |
-| Ctrl+G | Write the message in `$VISUAL` or `$EDITOR` |
+| Ctrl+G | Write the message in Pi’s `externalEditor`, else `$VISUAL` or `$EDITOR` |
 | Ctrl+V | Paste text, copied files (as paths) or an image (as a temporary PNG path) |
 | Ctrl+X | Copy the last finished reply |
 | Ctrl+R | Pick a session (`/resume`). Loom’s own: stock Pi has no key for it |

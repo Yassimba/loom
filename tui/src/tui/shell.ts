@@ -22,7 +22,6 @@ import {
   ScrollView,
   type ScrollViewScrollbar,
   VStack,
-  type WheelScrollLines,
   type Component,
 } from '@earendil-works/pi-tui';
 import type { Item, View } from '../types.ts';
@@ -33,6 +32,9 @@ import {
   CompactionSummaryMessageComponent,
   CustomEditor,
   DynamicBorder,
+  FooterDataProvider,
+  InteractiveThemeController,
+  SettingsManager,
   ExtensionSelectorComponent,
   getEditorTheme,
   getMarkdownTheme,
@@ -60,10 +62,10 @@ const mermaid = (block: () => AssistantMessageComponent) => [
         )
       : source,
 ];
-function note(text: string): Component {
+function note(text: string, pad: number): Component {
   const block = new Container();
   block.addChild(new Spacer(1));
-  block.addChild(new Text(theme.fg('dim', text), 1, 0));
+  block.addChild(new Text(theme.fg('dim', text), pad, 0));
   return block;
 }
 
@@ -71,8 +73,11 @@ function message(
   item: Exclude<Item, { kind: 'tool' }>,
   tools: boolean,
   thinking: boolean,
+  settings: SettingsManager,
   lastFramesBlock?: Component,
 ): Component {
+  const pad = settings.getOutputPad();
+  const markdown = { ...getMarkdownTheme(), codeBlockIndent: settings.getCodeBlockIndent() };
   const title = line(item.title || '');
   const text = item.text.split(/\r?\n/).map(line).join('\n');
   switch (item.kind) {
@@ -80,14 +85,7 @@ function message(
       const block: AssistantMessageComponent =
         lastFramesBlock instanceof AssistantMessageComponent
           ? lastFramesBlock
-          : new AssistantMessageComponent(
-              undefined,
-              false,
-              getMarkdownTheme(),
-              '',
-              1,
-              mermaid(() => block) as never,
-            );
+          : new AssistantMessageComponent(undefined, false, markdown, '', pad, mermaid(() => block) as never);
       ended.set(block, /\n\s*$/.test(text));
       block.updateContent(reply({ type: 'text', text }), item.streaming === true);
       return block;
@@ -96,25 +94,33 @@ function message(
       return new AssistantMessageComponent(
         reply({ type: 'thinking', thinking: text }),
         !thinking,
-        getMarkdownTheme(),
+        markdown,
         `Thinking... (${keyDisplayText('app.thinking.toggle')} to expand)`,
-        1,
+        pad,
       );
     case 'error':
       return new AssistantMessageComponent(
         reply({ type: 'text', text: '' }, { stopReason: 'error', errorMessage: text }),
+        false,
+        markdown,
+        '',
+        pad,
       );
     case 'user':
-      return new UserMessageComponent(title ? `${title}: ${text}` : text);
+      return new UserMessageComponent(title ? `${title}: ${text}` : text, markdown, pad);
     case 'compaction': {
       // Pi's block names how much was compacted; without that number it would claim zero.
-      if (!item.tokens) return note('Context compacted');
-      const block = new CompactionSummaryMessageComponent({
-        role: 'compactionSummary',
-        summary: text,
-        tokensBefore: item.tokens,
-        timestamp: 0,
-      });
+      if (!item.tokens) return note('Context compacted', pad);
+      const block = new CompactionSummaryMessageComponent(
+        {
+          role: 'compactionSummary',
+          summary: text,
+          tokensBefore: item.tokens,
+          timestamp: 0,
+        },
+        markdown,
+        pad,
+      );
       block.setExpanded(tools);
       const row = new Container();
       row.addChild(new Spacer(1));
@@ -122,7 +128,7 @@ function message(
       return row;
     }
     case 'note':
-      return note(`${title} · ${text}`);
+      return note(`${title} · ${text}`, pad);
   }
 }
 
@@ -143,20 +149,6 @@ type Actions = {
 };
 /** The Mac around the terminal: clipboard, $EDITOR and job control. */
 export type Desktop = Pick<typeof system, 'paste' | 'copy' | 'external' | 'suspend' | 'open'>;
-/** How the screen should behave, from the person's Pi settings. */
-export type Look = {
-  /** Whether thinking starts unfolded (`hideThinkingBlock`). */
-  thinking: boolean;
-  /** Pi's fullscreen mode (`tuiMode`), with its scrollbar, copy-on-select and wheel settings. */
-  fullscreen?: {
-    scrollbar?: ScrollViewScrollbar;
-    copyOnSelect?: boolean;
-    wheelScrollLines?: WheelScrollLines;
-    /** Leave the shell as it was on exit, instead of printing the conversation into it as Pi does by default. */
-    leaveNothing?: boolean;
-  };
-};
-
 const shortcuts: [Keybinding, Action][] = [
   ['app.model.select', 'model'],
   ['app.session.resume', 'resume'],
@@ -168,10 +160,12 @@ const shortcuts: [Keybinding, Action][] = [
   ['app.message.dequeue', 'dequeue'],
 ];
 
-export function shell(actions: Actions, desktop: Desktop = system, look: Look = { thinking: false }) {
+export function shell(actions: Actions, desktop: Desktop = system, settings: SettingsManager) {
   const found = (text: string) => theme.bg('searchMatchBg', theme.fg('searchMatchText', text));
-  const tui = look.fullscreen
-    ? new TuiAltScreen(new ProcessTerminal(), undefined, undefined, {
+  const fullscreen = settings.getTuiMode() === 'fullscreen';
+  const cursor = settings.getShowHardwareCursor();
+  const tui = fullscreen
+    ? new TuiAltScreen(new ProcessTerminal(), cursor, undefined, {
         searchMatchStyle: (text) => theme.underline(found(text)),
         searchCurrentMatchStyle: (text) => theme.bold(theme.inverse(found(text))),
         searchNavigationButtonStyle: (text, hovered) => (hovered ? theme.underline(text) : text),
@@ -181,8 +175,8 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
             theme.fg('text', ` ↓ Jump to latest message · ${keyDisplayText('tui.altScreen.bottom')} `),
           ),
         openUrl: (url) => desktop.open(url),
-        copyOnSelect: look.fullscreen.copyOnSelect,
-        wheelScrollLines: look.fullscreen.wheelScrollLines ?? 'auto',
+        copyOnSelect: settings.getFullscreenCopyOnSelect(),
+        wheelScrollLines: settings.getFullscreenWheelScrollLines(),
         async copySelection(text) {
           try {
             await desktop.copy(text);
@@ -192,21 +186,25 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
           }
         },
       })
-    : new TuiMainScreen(new ProcessTerminal());
-  let border = theme.getThinkingBorderColor('off');
+    : new TuiMainScreen(new ProcessTerminal(), cursor);
+  tui.setClearOnShrink(settings.getClearOnShrink());
+  const pad = settings.getEditorPaddingX();
+  let level = 'off';
   const makeEditor = () => {
     const made = new Editor(tui, getEditorTheme(), keys, {
-      paddingX: 1,
+      paddingX: pad,
+      autocompleteMaxVisible: settings.getAutocompleteMaxVisible(),
       embedWorkingStatus: true,
     });
-    made.borderColor = border;
+    made.borderColor = theme.getThinkingBorderColor(level as never);
     made.onSubmit = (text) => submit(text);
     return made;
   };
   let editor = makeEditor();
   editor.setAutocompleteProvider(completion([]));
   const editors = new Map<string, CustomEditor>();
-  let lastInterrupt = 0;
+  let lastInterrupt = 0,
+    lastEscape = 0;
   const transcript = new Container();
   const bottom = new Container();
   const page = new Container();
@@ -241,7 +239,7 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
             follow: 'end',
             primary: true,
             overscroll: 'chain',
-            scrollbar: look.fullscreen?.scrollbar ?? 'auto',
+            scrollbar: settings.getFullscreenScrollbar(),
             scrollbarTrackStyle: (text) => theme.fg('scrollbarTrack', text),
             scrollbarThumbStyle: (text) => theme.fg('scrollbarThumb', text),
           }),
@@ -255,13 +253,15 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
     );
   let view: View = { items: [], busy: false, canSend: false, canStop: false };
   let notice = '';
-  const foot = footer();
+  let git: FooterDataProvider | undefined;
+  const foot = footer(() => (local && git?.getGitBranch()) || null);
   const footLines: Component = {
-    render: (width) => foot.component.render(Math.max(1, width - 2)).map((row) => ' ' + row),
+    render: (width) =>
+      foot.component.render(Math.max(1, width - 2 * pad)).map((row) => ' '.repeat(pad) + row),
     invalidate: () => foot.component.invalidate(),
   };
   let tools = false,
-    thinking = look.thinking,
+    thinking = !settings.getHideThinkingBlock(),
     local = false,
     cwd = process.cwd(),
     closed = false;
@@ -340,6 +340,7 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
           item,
           tools,
           thinking,
+          settings,
           !refresh && old?.kind === 'assistant' ? previous[i] : undefined,
         );
       const box = previous[i];
@@ -354,13 +355,14 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
         updateToolBox(box, item.tool);
         return box;
       }
-      return toolBox(item, item.tool, tools, tui, cwd);
+      return toolBox(item, item.tool, tools, tui, cwd, settings.getOutputPad());
     });
     const kept = new Set(children);
     view.items.forEach((item, i) => {
       if (item.tool?.live && !kept.has(previous[i])) stopToolBox(previous[i]);
     });
     transcript.children = children;
+    if (next.busy !== view.busy && settings.getShowTerminalProgress()) tui.terminal.setProgress(next.busy);
     view = next;
     foot.usage(next.usage);
     redraw();
@@ -444,21 +446,25 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
     );
   }
 
-  function away(work: (back: () => void) => void) {
+  /** Gives the terminal to another program. Answers how to take it back. */
+  function release() {
+    tui.stop();
     let returned = false;
-    const back = () => {
+    return () => {
       if (returned || closed) return;
       returned = true;
       tui.start();
       tui.requestRender(true);
     };
-    tui.stop();
-    try {
-      work(back);
-    } catch (error) {
-      back();
-      throw error;
-    }
+  }
+
+  /** Escape twice on an empty editor opens the conversation. Pi can fork there too; Roam has no forks. Answers whether it did. */
+  function escaped() {
+    if (view.busy || editor.getText().trim() || settings.getDoubleEscapeAction() === 'none') return false;
+    const twice = Date.now() - lastEscape < 500;
+    lastEscape = twice ? 0 : Date.now();
+    if (twice) actions.run('tree');
+    return twice;
   }
 
   tui.addInputListener((data) => {
@@ -513,19 +519,36 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
         return 'Copied the last reply';
       });
     else if (keys.matches(data, 'app.editor.external'))
-      attempt(() =>
-        away((back) => {
-          editor.setText(desktop.external(editor.getExpandedText()));
+      attempt(async () => {
+        const from = editor;
+        const back = release();
+        try {
+          from.setText(await desktop.external(from.getExpandedText(), settings.getExternalEditorCommand()));
+        } finally {
           back();
-        }),
-      );
-    else if (keys.matches(data, 'app.suspend')) attempt(() => away((back) => desktop.suspend(back)));
-    else return;
+        }
+      });
+    else if (keys.matches(data, 'app.suspend')) attempt(() => desktop.suspend(release()));
+    else if (!keys.matches(data, 'app.interrupt') || !escaped()) return;
     return { consume: true };
   });
   tui.setFocus(editor);
   redraw();
   tui.start();
+
+  function paintBorders() {
+    const colour = theme.getThinkingBorderColor(level as never);
+    for (const each of [editor, ...editors.values()]) each.borderColor = colour;
+  }
+  const themes = new InteractiveThemeController(tui, {
+    getSettingsManager: () => settings,
+    showError: say,
+    onChanged() {
+      paintBorders();
+      render(view, true);
+    },
+  });
+  themes.applyFromSettings();
 
   return {
     /** Shows a conversation's own editor. An editor used before there was one goes to the first conversation shown. */
@@ -537,6 +560,11 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
       if (id !== undefined) editors.set(id, editor);
       editor.setAutocompleteProvider(completion(skills, directory));
       local = directory !== undefined;
+      if (directory && git) git.setCwd(directory);
+      else if (directory) {
+        git = new FooterDataProvider(directory);
+        git.onBranchChange(redraw);
+      }
       const folder = directory ?? process.cwd();
       if (folder !== cwd) {
         cwd = folder;
@@ -565,8 +593,8 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
     status: say,
     footer(info: FooterInfo) {
       foot.info(info);
-      border = theme.getThinkingBorderColor(((info.reasoning && info.thinking) || 'off') as never);
-      for (const each of [editor, ...editors.values()]) each.borderColor = border;
+      level = (info.reasoning && info.thinking) || 'off';
+      paintBorders();
       redraw();
     },
     close() {
@@ -574,10 +602,17 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
       closed = true;
       cancel?.();
       working?.dispose();
+      git?.dispose();
+      themes.dispose();
+      if (view.busy && settings.getShowTerminalProgress()) tui.terminal.setProgress(false);
       view.items.forEach((item, i) => {
         if (item.tool?.live) stopToolBox(transcript.children[i]);
       });
-      tui.stop(look.fullscreen?.leaveNothing ? { preserveScreen: true } : undefined);
+      tui.stop(
+        fullscreen && settings.getFullscreenExitOutput() === 'resume-hint'
+          ? { preserveScreen: true }
+          : undefined,
+      );
     },
   };
 }

@@ -26,7 +26,14 @@ const renderers = new Map<string, (cwd: string) => ToolDefinition<any, any, any>
 ]);
 
 /** Stock Pi's box for one tool call. */
-export function toolBox(item: Item, tool: ToolCall, expanded: boolean, tui: TUI, cwd: string) {
+export function toolBox(
+  item: Item,
+  tool: ToolCall,
+  expanded: boolean,
+  tui: TUI,
+  cwd: string,
+  outputPad: number,
+) {
   const name = item.title ?? '';
   // An empty definition gives other tools the generic preview; none at all would print their full output.
   const definition = renderers.get(name)?.(cwd) ?? {};
@@ -34,7 +41,7 @@ export function toolBox(item: Item, tool: ToolCall, expanded: boolean, tui: TUI,
     line(name),
     tool.id,
     clean(tool.args),
-    { showImages: false },
+    { showImages: false, outputPad },
     definition,
     tui,
     cwd,

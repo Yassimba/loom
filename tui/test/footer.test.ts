@@ -17,10 +17,9 @@ const lines = (f: ReturnType<typeof footer>, width = 80) =>
   f.component.render(width).map((row) => stripTerminalSequences(row));
 
 test('Pi’s two lines: where and what, then tokens, cost, context and the model on the right', () => {
-  const f = footer();
+  const f = footer(() => 'main');
   f.info({
     folder: join(homedir(), 'code', 'loom'),
-    branch: 'main',
     name: 'Fix the footer',
     model: 'claude-opus',
     provider: 'anthropic',
@@ -61,12 +60,11 @@ test('says what it does not know and leaves out what does not apply', () => {
 });
 
 test('a lost connection gets a line of its own, and Roam’s words cannot move the cursor', () => {
-  const f = footer();
+  const f = footer(() => 'b\x1b[H');
   f.info({
     folder: '/w',
     name: 'Name\x1b[2J\nmore',
     model: 'm\x1b]0;x\x07',
-    branch: 'b\x1b[H',
     status: 'Reconnecting to Roam…',
   });
   const raw = f.component.render(80).join('\n');
