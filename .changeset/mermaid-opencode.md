@@ -1,5 +1,5 @@
 ---
-"loom": minor
+"@yassimba/loom": minor
 "@yassimba/pi-loom-mermaid": minor
 ---
 
