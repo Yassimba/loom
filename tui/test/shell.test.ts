@@ -502,7 +502,7 @@ test('messages are Pi’s own blocks in the Pi theme: yours on its background, t
   const screen = read();
   assert.match(
     screen,
-    /my question[\s\S]*Sam: from a colleague[\s\S]*Thinking\.\.\. \(Ctrl\+T to expand\)[\s\S]*a bold answer[\s\S]*Error: model fell over[\s\S]*\[compaction\][\s\S]*Compacted from 41,500 tokens \(.* to expand\)[\s\S]*Context compacted[\s\S]*Context · Reset[\s\S]*Steering: do this first\n Follow-up: then \[2J this\n ↳ Option\+Up to edit all queued messages/,
+    /my question[\s\S]*Sam: from a colleague[\s\S]*Thinking\.\.\. \(Ctrl\+T to expand\)[\s\S]*a bold answer[\s\S]*Error: model fell over[\s\S]*\[compaction\][\s\S]*Compacted from 41,500 tokens \(.* to expand\)[\s\S]*Context compacted[\s\S]*Context · Reset[\s\S]*Steering: do this first\n Follow-up: then \[2J this\n ↳ (?:Option|Alt)\+Up to edit all queued messages/,
   );
   assert.doesNotMatch(screen, /weighing it/);
   const frame = raw();

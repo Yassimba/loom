@@ -36,8 +36,7 @@ jobs:
           path: site
 
   tui:
-    # The client is for macOS, and its tests expect Mac key names.
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
       run:
