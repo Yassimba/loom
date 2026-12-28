@@ -8,7 +8,7 @@ install.
 [loom-mermaid](https://github.com/Yassimba/loom/tree/main/extensions/loom-mermaid)
 draws the Mermaid diagrams in a reply as colored character art. Mermaid is a
 way to write a diagram as text. It also tells the agent to use a diagram when
-one is clearer than text. It works in Pi and Claude Code.
+one is clearer than text. It works in Pi, Claude Code and OpenCode 2.
 
 ```
 ┌─────┐    ┌─────┐    ╔═══════╗
@@ -30,6 +30,12 @@ To get only the diagrams in Pi, without the rest of Loom:
 
 ```bash
 pi install npm:@yassimba/pi-loom-mermaid
+```
+
+**OpenCode 2** gets it with Loom. To get only the diagrams:
+
+```bash
+opencode plugin add @yassimba/pi-loom-mermaid
 ```
 
 ### How it differs from Pi's own drawing

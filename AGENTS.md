@@ -56,6 +56,7 @@ interface. It lives in `extensions/<name>/`.
 | `pi.ts`                                | Pi          | nothing                           |
 | `extension.mjs`                        | Copilot     | nothing                           |
 | `opencode.ts`                          | OpenCode    | an import in `hosts/opencode.ts`  |
+| `opencode-tui.ts`                      | OpenCode 2 interface | an import in `hosts/opencode-tui.ts` |
 | `hooks/`                               | Claude Code | `.claude-plugin/marketplace.json` |
 
 Put the logic in `src/` with no host or npm imports, as plain `.mjs`, or as
