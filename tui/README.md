@@ -29,11 +29,16 @@ Loom renders fenced `mermaid` blocks in assistant replies as colored terminal di
 
 ## Everyday use
 
-- `loom` opens an empty screen; your first message makes the session, in the deepest matching local project. Until then nothing is added to Roam, so you can look around, `/resume` something or leave. Model, thinking level and folders you choose first go into the new session. `loom "Review this diff"` sends that message at once. If no local project contains the working directory, the first message asks before registering the folder as a new project under Global. Select No or press Esc to leave it unregistered.
+- `loom` opens an empty screen; your first message makes the session, in the deepest matching local project. Until then nothing is added to Roam, so you can look around, `/resume` something or leave. In a project, the model, thinking level and folders you choose first go into the new session. `loom "Review this diff"` sends that message at once. If no local project contains the working directory, the first message asks before registering the folder as a new project under Global. Select No or press Esc to leave it unregistered.
 - `loom -c` continues the latest session in the project or opens the picker. `loom sessions` prints IDs for `loom --session ID`.
-- Type `/` for commands, `/skill:` or `@` for skills, and Tab to complete. `/skill:blueprint this` and `@blueprint this` both send a native Roam skill mention. Skill names come from Roam when you open a session; reopen it after adding skills. Local path completion uses Pi TUI (`fd` for fuzzy file search); paths are plain text, not attachments.
-- `/new` starts a fresh session in the active session’s project, machine and working folder, including after `/resume`. Like `loom`, it makes the session at your first message. It leaves the old session running. `/name <name>` renames the session. `/earlier` loads older history. `/compact` asks Roam to compact.
+- Type `/` for commands, `/skill:` or `@` for skills, and Tab to complete. `/skill:blueprint this` and `@blueprint this` both send a native Roam skill mention. Skill names come from Roam when you open a session; reopen it after adding skills. `@src/app.ts` attaches a file or folder: Roam gives the agent what it says, and shows it a picture. Write `@"my notes.md"` when the path has spaces. `@` completes files on the session’s machine, through Pi’s own search (`fd`) on this Mac and through Roam elsewhere.
+- `/` also offers your prompt templates (`~/.config/pi/prompts`, and `.pi/prompts` in the project). `/review 12` sends the template with its arguments filled in.
+- Escape stops the agent and puts your queued messages back in the editor. Up recalls what you said, also in a session you reopened.
+- `/new` starts a fresh session in the active session’s project, machine and working folder, including after `/resume`. Like `loom`, it makes the session at your first message. It leaves the old session running. `/name <name>` renames the session. `/earlier` loads older history. `/compact` summarises earlier context, and `/compact keep the API decisions` says what the summary should keep. Roam also compacts by itself when the context is nearly full, with Pi’s default limits.
 - `/add-dir ../backend` or `/add-dir backend` includes another folder in the session, by path or by name on the session’s machine. While folders are suggested, Tab opens the highlighted one and Enter picks it; Enter again adds it. `/dirs` lists the added folders and `/rm-dir` forgets one; no files are deleted. They are the same folders as **Folders** below Roam’s composer. The working folder and permissions stay as they are.
+- `/session` shows the name, model, message counts, tokens and cost. `/copy` copies the last reply. `/thinking high` sets the level at once, and `/model` and `/thinking` complete what follows them.
+- `/export` saves the whole conversation as a page in the folder you started `loom` in; `/export ~/chat.html` picks the place. A name ending in `.jsonl` saves a Pi session file, which `/import` in Pi opens.
+- `/settings` is Pi’s settings screen, with the settings Loom follows. It changes your Pi settings file, so Pi follows too; **Auto-compact** alone belongs to the Roam session.
 - `/status` shows the exact session ID and conversation. `/refresh` reattaches to the same session without starting a new one.
 - Sending while busy steers the current run. If a submission fails, check the transcript before sending again. The client never automatically resends a prompt after reconnecting. Drafts are held in memory per conversation.
 
@@ -41,7 +46,7 @@ Loom renders fenced `mermaid` blocks in assistant replies as colored terminal di
 
 Loom draws with stock Pi’s own blocks in the theme from your Pi settings (`theme` in `~/.pi/agent/settings.json`): your messages on their background, replies, folded thinking, errors, tool boxes, the pickers and the footer. As in Pi, the editor’s border colour follows the thinking level. While the agent works, Pi’s spinner and “Working” sit in that border. Thinking starts folded or unfolded as `hideThinkingBlock` in your Pi settings says. A theme that follows the system’s light or dark mode switches while Loom runs.
 
-Loom also follows these Pi settings: `externalEditor`, `editorPaddingX`, `outputPad`, `autocompleteMaxVisible`, `markdown.codeBlockIndent`, `treeFilterMode`, `showHardwareCursor`, `terminal.clearOnShrink`, `terminal.showTerminalProgress` and `doubleEscapeAction` (Roam has no forks, so `fork` opens `/tree` too). Settings are read at startup; restart Loom after changing them.
+Loom also follows these Pi settings: `externalEditor`, `editorPaddingX`, `outputPad`, `autocompleteMaxVisible`, `markdown.codeBlockIndent`, `treeFilterMode`, `showHardwareCursor`, `terminal.clearOnShrink`, `terminal.showTerminalProgress` and `doubleEscapeAction` (Roam has no forks, so `fork` opens `/tree` too). `/settings` changes them while Loom runs. Changes made elsewhere, and `tuiMode`, need a restart.
 
 Loom follows `tuiMode` in your Pi settings. With `fullscreen` it uses Pi’s fullscreen screen: the conversation scrolls above a fixed editor and footer, with Pi’s scrollbar, mouse-wheel scrolling, copy on select, clickable links, transcript search and jumps between your prompts (the `tui.altScreen.*` keys; `/hotkeys` does not list them). The `fullscreenScrollbar`, `fullscreenCopyOnSelect`, `fullscreenWheelScrollLines` and `fullscreenExitOutput` settings apply. As in Pi, leaving prints the conversation into the shell, or with `resume-hint` only the command that reopens the session. Without `fullscreen`, scrolling and selection are the terminal’s own.
 
@@ -59,7 +64,7 @@ The footer is stock Pi’s, fed from Roam:
 - Line one: the session’s folder, its git branch when the folder is on this Mac (it follows a switch as it happens), and the session’s name.
 - Line two: tokens in and out, cache reads and writes, the cache hit rate of the newest reply, the cost, how full the context window is, then the model and thinking level. The provider is named when more than one offers models.
 - The totals are Roam’s own ledger for the conversation, so they cover the whole session, not just the messages loaded. The cost is Roam’s, from its model catalog.
-- `?` for the context means no reply has arrived since the last compaction, so its size is unknown. Pi’s `(auto)` is left out: Roam decides when to compact.
+- `?` for the context means no reply has arrived since the last compaction, so its size is unknown. As in Pi, `(auto)` says the session compacts by itself.
 - A third line appears only while the connection to Roam is down.
 
 Tool calls show in stock Pi’s boxes, in the theme from your Pi settings: the call, a short preview of its output and how long it took.
@@ -99,7 +104,7 @@ The defaults:
 | Shift+Tab | Next thinking level |
 | Ctrl+O, Ctrl+T | Show or hide tool output, thinking |
 | Ctrl+G | Write the message in Pi’s `externalEditor`, else `$VISUAL` or `$EDITOR` |
-| Ctrl+V | Paste text, copied files (as paths) or an image (as a temporary PNG path) |
+| Ctrl+V | Paste text, or attach copied files or an image. For a session on another machine, Loom first copies them to Roam’s uploads folder there |
 | Ctrl+X | Copy the last finished reply |
 | Ctrl+R | Pick a session (`/resume`). Loom’s own: stock Pi has no key for it |
 
@@ -117,11 +122,13 @@ Where Loom differs from Pi, because Roam owns the session:
 
 - Pi deletes a session; Loom archives it, which Roam can undo. The picker is Pi’s, so its hint still says “delete”, “Current Folder” means the project you are working in, and the session on screen cannot be archived from it.
 - `/tree` is Pi’s browser over one line of conversation: Roam has no branches, so its branch keys have nothing to move between, Enter on one of your messages puts its text back in the editor, and nothing forks. Labels last until Loom exits.
-- A pasted image is a file path the agent reads, so it works only in a session on this Mac. Roam’s image attachments are not sent.
+- Pi pastes the path of a file or image; Loom attaches it with `@`, so the agent gets it with your message.
 - The Ctrl+P model list starts as the one in Pi’s settings (`enabledModels`). Ctrl+S in `/scoped-models` saves Loom’s own, which then replaces it, in `~/.config/pir/models.json` beside the remembered thinking levels. Pi’s settings stay as they are, and a thinking level in a pattern (`sonnet:high`) is ignored.
 - Neither changes a Roam default; Ctrl+S in the model picker (Pi’s “set as default”) is not wired.
 
-Text chat only. No local extension loading, remote hosts or image rendering. Model catalog discovery tracks a version-specific Roam contract. Reopen a session to refresh externally changed settings.
+Pictures that tools read are drawn in terminals that can (Kitty, Ghostty, iTerm2 and others), as `terminal.showImages`, `terminal.images` and `terminal.imageWidthCells` in your Pi settings say. Pictures in messages show as their path.
+
+No local extension loading. Model catalog discovery tracks a version-specific Roam contract. Reopen a session to refresh externally changed settings.
 
 ## Verify
 

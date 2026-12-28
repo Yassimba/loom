@@ -5,9 +5,14 @@ import type { EntryRecord, NestedToolSlot, ToolSlot } from '@earendil-works/pi-d
 export type Client = { host: Host<PiRoamPrincipal>; ctx: Context; person?: string };
 export type Target = { session: SessionId; conversation: ConversationKey };
 export type Session = { id: SessionId; name: string; project: string; updated: number };
-export type Detail = Target & { location: Location | null; model: string; thinking: string };
+export type Detail = Target & {
+  location: Location | null;
+  model: string;
+  thinking: string;
+  autoCompact: boolean;
+};
 /** A session that is not made until its first message: where it goes and what it starts with. */
-export type Draft = Pick<Detail, 'location' | 'model' | 'thinking'> & {
+export type Draft = Omit<Detail, keyof Target> & {
   /** The project it goes in, or Global while its folder has none. */
   place: WorkspaceId;
   project?: string;
@@ -61,8 +66,8 @@ export type View = {
   canStop: boolean;
   /** Messages waiting for the agent, in the order it will take them. */
   queued?: { mode: 'steer' | 'followUp'; text: string }[];
-  /** A compaction is running. */
-  compacting?: boolean;
+  /** Why the agent is compacting, while that is what it is busy with. */
+  compacting?: 'manual' | 'threshold' | 'overflow';
   /** Everything the conversation has spent, and its newest reply's share while that still says how full the context is. */
   usage?: { total: Usage; last?: Usage };
 };
@@ -88,15 +93,25 @@ export type Chat = {
   submit(
     text: string,
     id: string,
-    skills?: readonly import('./roam/skills.ts').Skill[],
+    known?: import('./roam/skills.ts').Known,
     whenBusy?: 'steer' | 'followUp',
   ): Promise<void>;
   /** The loaded conversation as Pi's session tree reads one: its messages in order, oldest first. */
   outline(): Outline[];
+  /** The whole conversation, with the pictures tools read, straight from Roam. */
+  whole(): Promise<Outline[]>;
+  /** What the conversation has used. */
+  usage(): Usage;
+  /** Draws again, for a setting that says more or less of what is loaded. */
+  redraw(): void;
   /** Takes the caller's own queued messages back out of the queue and returns their text. */
   dequeue(): Promise<string>;
-  abort(): Promise<void>;
-  compact(): Promise<void>;
+  /** Stops the agent. Answers the text of the caller's queued messages, which Roam then takes out of the queue. */
+  abort(): Promise<string>;
+  /** Settles once the summary is made. `instructions` says what it should keep. */
+  compact(instructions?: string): Promise<void>;
+  /** What the caller said in the loaded conversation, oldest first. */
+  said(): string[];
   earlier(): Promise<void>;
   close(): void;
 };

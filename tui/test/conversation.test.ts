@@ -86,12 +86,13 @@ function fixture(value: unknown) {
     errors,
     feed,
     latest: () => views.at(-1)!,
-    open: () =>
+    open: (images = false) =>
       openChat(
         client,
         target,
         (view) => views.push(view),
         (error) => errors.push(error),
+        () => images,
       ),
     async push(value: unknown) {
       watch.value = value;
@@ -134,7 +135,7 @@ test('replaces streaming work with committed messages, hiding sender and mention
     usage: {
       total: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { total: 0 } },
     },
-    compacting: false,
+    compacting: undefined,
     queued: [{ mode: 'steer', text: 'next' }],
     items: [
       { kind: 'user', text: 'hello', id: '1:0' },
@@ -218,8 +219,8 @@ test('sends the caller request ID, reports failed updates and closes without abo
   const f = fixture({ entries: [], docs: {} });
   const chat = await f.open();
   await chat.submit('hello', 'retry-id');
-  await chat.compact();
-  await chat.abort();
+  await chat.compact('keep the API decisions');
+  assert.equal(await chat.abort(), 'stopped earlier', 'what a stop took from the queue comes back');
   await f.failed('offline');
   assert.equal(f.latest().canSend, false);
   await f.push({ entries: [], docs: {} });
@@ -229,8 +230,10 @@ test('sends the caller request ID, reports failed updates and closes without abo
   assert.deepEqual(f.errors, ['offline']);
   assert.deepEqual(f.calls, [
     { parts: ['hello'], requestId: 'retry-id', whenBusy: 'steer' },
-    {},
+    { instructions: 'keep the API decisions' },
     'abort',
+    ['take', 8],
+    ['take', 9],
     'stop',
     'release',
   ]);
@@ -270,7 +273,7 @@ test('a follow-up keeps its mode, and dequeue returns only my own messages that 
     },
   });
   const chat = await f.open();
-  await chat.submit('later', 'id', [], 'followUp');
+  await chat.submit('later', 'id', undefined, 'followUp');
   assert.deepEqual(f.calls.at(-1), { parts: ['later'], requestId: 'id', whenBusy: 'followUp' });
   assert.equal(await chat.dequeue(), 'steer now\n\nafter this\n\nstopped earlier');
   assert.deepEqual(f.calls.slice(-5), [
@@ -280,6 +283,72 @@ test('a follow-up keeps its mode, and dequeue returns only my own messages that 
     ['take', 8],
     ['take', 9],
   ]);
+  chat.close();
+});
+
+test('a compaction shows while it is what the agent does, and Escape ends one that runs on its own', async () => {
+  const doing = (live: object) => ({ entries: [], docs: { 'pi.live': live } });
+  const background = { taskId: 4, trigger: 'threshold', blocking: false };
+  const f = fixture(doing({ run: {}, compactions: [background] }));
+  Object.assign(f.feed, {
+    cancelCompaction: async (arg: unknown) => void f.calls.push(['cancel', arg]),
+  });
+  const chat = await f.open();
+  assert.equal(f.latest().compacting, undefined, 'the agent works on meanwhile');
+  await chat.abort();
+  assert.equal(f.calls[0], 'abort');
+  await f.push(doing({ compactions: [background] }));
+  assert.equal(f.latest().compacting, 'threshold');
+  await chat.abort();
+  assert.deepEqual(f.calls[3], ['cancel', { task: 4 }]);
+  chat.close();
+});
+
+test('a tool’s picture is fetched once its place in the conversation is known', async () => {
+  const ref = { kind: 'entry', entry: 2, message: 0, part: 1 };
+  const result = {
+    role: 'toolResult',
+    toolCallId: 'c1',
+    toolName: 'read',
+    content: [text('Read image'), { type: 'image', mimeType: 'image/png', ref, width: 1, height: 1 }],
+    isError: false,
+  };
+  const feed = () => ({ entries: [user(1), { id: 2, kind: 'pi.tool-result', model: [result] }], docs: {} });
+  const asked: unknown[] = [];
+  const picture = () => {
+    const f = fixture(feed());
+    const image = async (ref: unknown) => {
+      asked.push(ref);
+      return new Uint8Array([1, 2, 3]);
+    };
+    Object.assign(f.feed, { image });
+    return f;
+  };
+  const plain = await picture().open();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.deepEqual(asked, [], 'a terminal without pictures asks for none');
+  plain.close();
+
+  const g = picture();
+  const chat = await g.open(true);
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const shown = () => g.latest().items.at(-1)!.tool!.result!;
+  assert.deepEqual(shown().content[1], { type: 'image', mimeType: 'image/png', data: 'AQID' });
+  const before = shown();
+  await g.push(feed());
+  assert.equal(shown(), before, 'an unchanged picture is not drawn again');
+  assert.deepEqual(asked, [ref]);
+  chat.close();
+});
+
+test('what I said is recalled oldest first, without other people’s messages', async () => {
+  const by = (id: number, person: string) => ({
+    ...user(id),
+    kind: INPUT_ENTRY,
+    data: { author: { kind: 'person', person, name: person } },
+  });
+  const chat = await fixture({ entries: [by(1, 'me'), by(2, 'other'), by(3, 'me')], docs: {} }).open();
+  assert.deepEqual(chat.said(), ['1', '3']);
   chat.close();
 });
 
@@ -325,6 +394,10 @@ test('usage sums Roam’s ledger, and the context size is the newest reply’s u
   await f.push({ before: 4, entries: [reply(5, 50)], docs: { 'pi.usage': { ...ledger, tools: {} } } });
   assert.equal(f.latest().usage?.last?.totalTokens, 66);
   assert.equal(f.latest().usage?.total.input, 400);
+
+  const stopped = { role: 'assistant', content: [], stopReason: 'aborted', usage: used(0, 0) };
+  await f.push({ before: 5, entries: [{ id: 6, kind: 'pi.assistant', model: [stopped] }], docs: {} });
+  assert.equal(f.latest().usage?.last?.totalTokens, 66, 'a stopped reply says nothing of the size');
   chat.close();
 });
 
@@ -344,7 +417,7 @@ test('queued messages wait apart from the conversation, a compaction keeps its s
       },
     ],
     docs: {
-      'pi.live': { run: {}, compactions: [{ taskId: 1 }] },
+      'pi.live': { run: {}, compactions: [{ taskId: 1, trigger: 'threshold', blocking: true }] },
       'pi.inbox': {
         items: [
           { id: 8, mode: 'followUp', content: 'after' },
@@ -366,7 +439,7 @@ test('queued messages wait apart from the conversation, a compaction keeps its s
     { mode: 'steer', text: 'now' },
     { mode: 'followUp', text: 'after' },
   ]);
-  assert.equal(view.compacting, true);
+  assert.equal(view.compacting, 'threshold');
   assert.ok(!view.items.some((item) => item.text === 'now' || item.text === 'after'));
 
   assert.deepEqual(

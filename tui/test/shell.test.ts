@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   ProcessTerminal,
+  resetCapabilitiesCache,
   TuiAltScreen,
   TuiMainScreen,
   stripTerminalSequences,
@@ -24,7 +25,8 @@ function setup(
   const start = t.mock.method(terminal, 'start', (input: (data: string) => void) => {
     key = input;
   });
-  for (const name of ['write', 'hideCursor', 'showCursor'] as const) t.mock.method(terminal, name, () => {});
+  for (const name of ['write', 'hideCursor', 'showCursor', 'setTitle'] as const)
+    t.mock.method(terminal, name, () => {});
   const stop = t.mock.method(terminal, 'stop', () => {});
   t.mock.method(TuiMainScreen.prototype, 'requestRender', function (this: TuiMainScreen) {
     screen = this;
@@ -32,16 +34,17 @@ function setup(
   const calls: string[] = [];
   const mac = {
     clipboard: 'from clipboard',
+    files: undefined as string[] | undefined,
     copied: [] as string[],
     opened: [] as string[],
     resume: undefined as (() => void) | undefined,
   };
   const ui = shell(
-    { submit, run: (action) => calls.push(action) },
+    { submit, run: (action) => calls.push(action), upload: async (name) => `/uploads/${name}` },
     {
-      async paste(local) {
-        if (!local) throw Error('Paste files and images in a session on this Mac.');
-        return mac.clipboard;
+      async paste(upload) {
+        if (!mac.files) return { text: mac.clipboard };
+        return { files: upload ? await Promise.all(mac.files.map((f) => upload(f, new Blob()))) : mac.files };
       },
       async copy(text) {
         mac.copied.push(text);
@@ -166,7 +169,7 @@ test('what is typed before the first message stays when its session is made, and
   const { key, ui, read } = setup(t);
   ui.target(undefined);
   for (const char of 'typed early') key(char);
-  ui.target(undefined, [], '/work');
+  ui.target(undefined, { directory: '/work' });
   assert.match(read(), /typed early/);
   ui.target('a');
   assert.match(read(), /typed early/);
@@ -178,7 +181,7 @@ test('what is typed before the first message stays when its session is made, and
 
 test('typing a skill prefix shows a menu and Tab completes in the actual Pi editor', async (t) => {
   const { key, ui, read } = setup(t);
-  ui.target('test', [{ name: 'blueprint', description: 'Design changes' }]);
+  ui.target('test', { skills: [{ name: 'blueprint', description: 'Design changes' }] });
   for (const prefix of ['/blu', '@blu']) {
     for (const char of prefix) key(char);
     await new Promise((resolve) => setTimeout(resolve, 200));
@@ -196,7 +199,7 @@ test('Tab goes down one folder after another for /add-dir, and Enter keeps the o
   writeFileSync(join(root, 'team/notes.txt'), '');
   const sent: string[] = [];
   const { key, ui, read } = setup(t, async (text) => void sent.push(text));
-  ui.target('one', [], root);
+  ui.target('one', { directory: root });
   const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
   for (const char of '/add-dir te') key(char);
   await settle();
@@ -363,10 +366,18 @@ test('Alt+Enter queues the draft as a follow-up and gives it back when Roam refu
 
 test('clipboard, copy, external editor and suspend go through the Mac and hand the terminal back', async (t) => {
   const { key, ui, read, mac, start, stop } = setup(t, undefined, { externalEditor: 'my-editor --wait' });
+  mac.files = ['my notes.md', 'a.png'];
+  key('look');
   key('\x16');
   await settle();
-  assert.match(read(), /Paste files and images in a session on this Mac/);
-  ui.target('local', [], '/work');
+  assert.match(read(), /look @"\/uploads\/my notes\.md" @\/uploads\/a\.png/, 'copied to the other machine');
+  key('\x03');
+  ui.target('local', { directory: '/work' });
+  key('\x16');
+  await settle();
+  assert.match(read(), /@"my notes\.md" @a\.png/);
+  key('\x03');
+  mac.files = undefined;
   key('see ');
   key('\x16');
   await settle();
@@ -444,7 +455,7 @@ test('Pi’s settings shape the screen: padding, suggestions, progress and the d
   assert.deepEqual(calls, ['tree'], 'a draft is no empty editor');
 
   key('\x03');
-  ui.target('a', skills);
+  ui.target('a', { skills });
   for (const char of '/skill:') key(char);
   await settle();
   assert.equal(read().match(/skill:skill\d/g)?.length, 3);
@@ -458,7 +469,7 @@ test('the footer follows the branch of a folder on this Mac, and shows none for 
   writeFileSync(head, 'ref: refs/heads/first\n');
   const { ui, read } = setup(t);
   ui.footer({ folder: '/r' });
-  ui.target('a', [], repo);
+  ui.target('a', { directory: repo });
   assert.match(read(), /\/r \(first\)/);
   for (let i = 0; i < 100 && !read().includes('(second)'); i++) {
     if (i % 20 === 0) writeFileSync(head, 'ref: refs/heads/second\n');
@@ -467,6 +478,88 @@ test('the footer follows the branch of a folder on this Mac, and shows none for 
   assert.match(read(), /\/r \(second\)/);
   ui.target('b');
   assert.doesNotMatch(read(), /second/);
+});
+
+test('Up recalls what was said before the session was opened, once, and an auto-compaction says so', (t) => {
+  const { key, ui, read } = setup(t);
+  ui.target('a');
+  ui.recall(['first question', 'second question']);
+  ui.recall(['first question', 'second question']);
+  key('\x1b[A');
+  assert.match(read(), /second question/);
+  key('\x1b[A');
+  assert.match(read(), /first question/);
+  key('\x1b[A');
+  assert.match(read(), /first question/);
+
+  const view = { busy: true, canSend: true, canStop: true, items: [] };
+  ui.render({ ...view, compacting: 'manual' });
+  assert.match(read(), /Compacting context/);
+  ui.render({ ...view, compacting: 'threshold' });
+  assert.match(read(), /Auto-compacting/);
+});
+
+test('Pi’s settings screen changes the running screen, and auto-compact goes to the session', async (t) => {
+  const { ui, key, read } = setup(t, undefined, { editorPaddingX: 0 });
+  ui.footer({ folder: '/work' });
+  const asked: boolean[] = [];
+  const closed = ui.settings({ on: true, change: (on) => asked.push(on) });
+  assert.match(read(100), /Auto-compact/);
+  assert.doesNotMatch(read(100), /Transport|Changelog/, 'what only changes Pi is left out');
+  key('\r');
+  assert.deepEqual(asked, [false]);
+  for (const char of 'editor padding') key(char);
+  key('\r');
+  key('\x1b');
+  await closed;
+  assert.match(read(), /^ \/work$/m, 'the new padding shows at once');
+});
+
+test('the terminal’s title names the session, and /copy says what it did', async (t) => {
+  const { ui, mac } = setup(t);
+  const title = t.mock.method(ProcessTerminal.prototype, 'setTitle', () => {});
+  ui.footer({ folder: '/work/app' });
+  ui.footer({ folder: '/work/app', name: 'Fix it\x07' });
+  ui.footer({ folder: '/work/app', name: 'Fix it\x07', model: 'm' });
+  const titles = title.mock.calls.map((call) => String(call.arguments[0]));
+  assert.equal(titles[0], 'loom - app');
+  assert.match(titles[1], /^loom - Fix it.* - app$/);
+  assert.doesNotMatch(titles[1], /\x07/);
+  assert.equal(titles.length, 2, 'it is set only when it changes');
+  assert.equal(await ui.copyReply(), 'No reply to copy yet');
+  ui.render({
+    busy: false,
+    canSend: true,
+    canStop: true,
+    items: [{ kind: 'assistant', text: 'the answer' }],
+  });
+  assert.equal(await ui.copyReply(), 'Copied the last reply');
+  assert.deepEqual(mac.copied, ['the answer']);
+});
+
+test('a tool’s picture is drawn where the terminal can, unless Pi’s settings say no', (t) => {
+  t.after(resetCapabilitiesCache);
+  const png =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const items = [
+    {
+      kind: 'tool' as const,
+      title: 'read',
+      text: '',
+      tool: {
+        id: 'c1',
+        args: { path: 'a.png' },
+        result: { content: [{ type: 'image', mimeType: 'image/png', data: png }], isError: false } as never,
+      },
+    },
+  ];
+  const draw = (showImages: boolean) => {
+    const { ui, raw } = setup(t, undefined, { terminal: { images: 'kitty', showImages } });
+    ui.render({ busy: false, canSend: true, canStop: true, items });
+    return raw();
+  };
+  assert.ok(draw(true).includes(png), 'its data reaches the terminal whole');
+  assert.ok(!draw(false).includes(png));
 });
 
 test('messages taken back from the queue join the draft without replacing it', (t) => {
@@ -605,7 +698,7 @@ test('fullscreen keeps the editor and footer in place while the conversation scr
   const ui = shell(
     { submit: async () => {}, run: () => {} },
     {
-      paste: async () => '',
+      paste: async () => ({ text: '' }),
       copy: async (text) => void copied.push(text),
       external: async (text) => text,
       suspend() {},

@@ -18,26 +18,40 @@ const holding = (held: { files?: string[]; image?: Uint8Array; text?: string }) 
   text: async () => held.text ?? null,
 });
 
-test('pastes in Pi’s order: copied files as paths, an image as a private file, else the text', async () => {
-  assert.equal(await paste(false, holding({ text: 'two\nlines' })), 'two\nlines');
-  assert.equal(await paste(true, holding({})), '');
+test('pastes in Pi’s order: copied files, an image as a private file, else the text', async () => {
+  assert.deepEqual(await paste(undefined, holding({ text: 'two\nlines' })), { text: 'two\nlines' });
+  assert.deepEqual(await paste(undefined, holding({})), { text: '' });
 
   const files = ['/work/notes with spaces.md', '/work/b.txt'];
-  assert.equal(await paste(true, holding({ files, text: 'notes with spaces.md' })), files.join('\n'));
-  await assert.rejects(
-    paste(false, holding({ files })),
-    /on this Mac/,
-    'a remote agent could not read the path',
-  );
-  await assert.rejects(paste(true, holding({ files: ['/work/a\x1b[2J'] })), /control characters/);
+  assert.deepEqual(await paste(undefined, holding({ files, text: 'b.txt' })), { files });
+  await assert.rejects(paste(undefined, holding({ files: ['/work/a\x1b[2J'] })), /control characters/);
 
   const bytes = new Uint8Array([1, 2, 3, 250]);
-  const image = await paste(true, holding({ image: bytes, text: 'ignored' }));
+  const pasted = await paste(undefined, holding({ image: bytes, text: 'ignored' }));
+  assert.ok('files' in pasted);
+  const [image] = pasted.files;
   images.push(image);
   assert.match(image, /loom-.*\.webp$/);
   assert.deepEqual(new Uint8Array(readFileSync(image)), bytes);
   assert.equal(statSync(image).mode & 0o777, 0o600, 'only the person can read the pasted image');
-  await assert.rejects(paste(false, holding({ image: bytes })), /on this Mac/);
+});
+
+test('for a session on another machine, pasted files and images are copied there', async () => {
+  const sent: [string, string][] = [];
+  const upload = async (name: string, body: Blob) => {
+    sent.push([name, await body.text()]);
+    return `/uploads/${name}`;
+  };
+  const local = join(folder, 'my notes.md');
+  writeFileSync(local, 'some notes');
+  assert.deepEqual(await paste(upload, holding({ files: [local] })), { files: ['/uploads/my notes.md'] });
+  const image = new TextEncoder().encode('pixels');
+  assert.deepEqual(await paste(upload, holding({ image })), { files: ['/uploads/image.webp'] });
+  assert.deepEqual(sent, [
+    ['my notes.md', 'some notes'],
+    ['image.webp', 'pixels'],
+  ]);
+  await assert.rejects(paste(upload, holding({ files: [folder] })), /not folders/);
 });
 
 test('the external editor gets the draft in a private file that is removed afterwards', async () => {

@@ -1,8 +1,8 @@
 import child from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
+import { openAsBlob, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import {
   copyToClipboard,
   editInExternalEditor,
@@ -18,25 +18,33 @@ const clipboard = {
   text: readClipboardText,
 };
 
-/**
- * What the clipboard holds, as text to insert, in Pi's order: copied files as their paths, an image as a file the
- * agent can read, else the text. `local` says whether the session's agent runs on this Mac and so can read them.
- */
-export async function paste(local: boolean, from = clipboard): Promise<string> {
+/** What the clipboard holds: files to attach, by their paths on the session's machine, or text. */
+export type Pasted = { files: string[] } | { text: string };
+/** Copies a file to the session's machine. Answers its path there. */
+export type Upload = (name: string, body: Blob) => Promise<string>;
+
+/** Reads the clipboard in Pi's order: copied files, an image, else the text. `upload` is given when the session's agent runs elsewhere. */
+export async function paste(upload?: Upload, from = clipboard): Promise<Pasted> {
   const paths = await from.files();
   if (paths) {
-    if (!local) throw new Error('Paste files and images in a session on this Mac.');
     if (paths.some((path) => /\p{Cc}/u.test(path))) throw new Error('File path contains control characters.');
-    return paths.join('\n');
+    if (!upload) return { files: paths };
+    if (paths.some((path) => statSync(path).isDirectory()))
+      throw new Error('Copy files, not folders: this session is on another machine.');
+    const files = [];
+    for (const path of paths) files.push(await upload(basename(path), await openAsBlob(path)));
+    return { files };
   }
   const image = await from.image();
   if (image) {
-    if (!local) throw new Error('Paste files and images in a session on this Mac.');
-    const path = join(tmpdir(), `loom-${randomUUID()}.${extensionForImageMimeType(image.mimeType) ?? 'png'}`);
+    const extension = extensionForImageMimeType(image.mimeType) ?? 'png';
+    if (upload)
+      return { files: [await upload(`image.${extension}`, new Blob([new Uint8Array(image.bytes)]))] };
+    const path = join(tmpdir(), `loom-${randomUUID()}.${extension}`);
     writeFileSync(path, image.bytes, { flag: 'wx', mode: 0o600 });
-    return path;
+    return { files: [path] };
   }
-  return (await from.text()) ?? '';
+  return { text: (await from.text()) ?? '' };
 }
 
 export const copy = copyToClipboard;

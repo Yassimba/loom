@@ -57,6 +57,12 @@ export async function read<C extends Contract, T>(
 export const isDraft = (d: Detail | Draft): d is Draft => 'place' in d;
 export const placeOf = (d: Detail | Draft): WorkspaceId => (isDraft(d) ? d.place : d.session);
 
+/** Roam offers no machine and no models outside a project. */
+export function inProject(d: Detail | Draft) {
+  if (isDraft(d) && d.project === undefined)
+    throw Error('This folder is no Roam project yet. Send a first message, then try again.');
+}
+
 function places(c: Client, kind: KindName, under = PI_WORKSPACE) {
   return read(
     c,
@@ -141,6 +147,7 @@ async function startsWith(c: Client, workspace: WorkspaceId) {
   return {
     model: choice ? `${choice.provider}/${choice.model}` : '',
     thinking: choice?.thinking ?? 'off',
+    autoCompact: true,
     folders: [],
   };
 }
@@ -233,18 +240,21 @@ export async function detail(c: Client, session: SessionId): Promise<Detail> {
     );
     const choice = own?.model ?? (await until(ref.model, () => true, c.ctx));
     const location = own?.location ?? (await until(ref.location, () => true, c.ctx));
+    const model = choice ? `${choice.provider}/${choice.model}` : '';
     return {
       session,
       conversation,
       location,
-      model: choice ? `${choice.provider}/${choice.model}` : '',
+      model,
       thinking: choice?.thinking ?? 'off',
+      autoCompact: own?.compaction?.modelOverrides?.[model]?.enabled ?? own?.compaction?.enabled ?? true,
     };
   });
 }
 
 /** The models this session may use. */
 export async function models(c: Client, d: Detail | Draft): Promise<ModelEntry[]> {
+  inProject(d);
   return read(
     c,
     SessionModels,
@@ -339,6 +349,19 @@ export async function saveThinking(c: Client, d: Detail | Draft): Promise<void> 
   const data = preferences();
   data.thinking[d.model] = d.thinking;
   savePreferences(data);
+}
+
+/** Turns automatic compaction on or off for the session, keeping its own limits. */
+export async function setAutoCompact(c: Client, d: Detail | Draft, enabled: boolean): Promise<void> {
+  if (!isDraft(d))
+    await agent(c, d.session, async (ref) => {
+      if (!ref.setCompaction) throw Error('You cannot change this session’s compaction.');
+      const { rows } = await until(ref.settings, () => true, c.ctx);
+      const own = rows.find((s) => s.conversation === d.conversation)?.compaction;
+      const compaction = { ...own, enabled };
+      await ref.setCompaction({ conversation: d.conversation, compaction }, c.ctx);
+    });
+  d.autoCompact = enabled;
 }
 
 async function select(

@@ -47,6 +47,15 @@ function piModels(entries: ModelEntry[]) {
   };
 }
 
+/** What `/model` completes to: the name Pi knows each model by. */
+export function modelNames(entries: ModelEntry[]) {
+  const { model } = piModels(entries);
+  return entries.map((entry) => {
+    const { provider, id } = model(entry.key)!;
+    return { value: `${provider}/${id}`, label: id, description: provider };
+  });
+}
+
 /** The models scoped in Pi's own settings, as keys of `entries`: Loom's scope until one is saved in Loom. */
 export function piScope(
   entries: ModelEntry[],

@@ -4,11 +4,20 @@ import { shell } from '../src/tui/shell.ts';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
-import { cycleThinking, modelFacts, models, setModel, setThinking } from '../src/roam/sessions.ts';
+import {
+  cycleThinking,
+  modelFacts,
+  models,
+  setAutoCompact,
+  setModel,
+  setThinking,
+} from '../src/roam/sessions.ts';
 import { archiveSession, renameSession } from '../src/roam/session-actions.ts';
+import { mention } from '../src/tui/completion.ts';
+import { fileAt, searchFiles, uploadFile } from '../src/roam/files.ts';
 import { findFolders, saveFolders, sessionFolders } from '../src/roam/folders.ts';
 import type { View } from '../src/types.ts';
-import { listSkills } from '../src/roam/skills.ts';
+import { listSkills, listTemplates } from '../src/roam/skills.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -22,7 +31,7 @@ import { parseLink } from '../src/roam/auth.ts';
 
 test(
   'a passive terminal renders another client’s message, live thinking, streamed text and final reply',
-  { timeout: 60000 },
+  { timeout: 90000 },
   async (t) => {
     const home = realpathSync(mkdtempSync(join(tmpdir(), 'pir-test-')));
     const pkg = realpathSync('node_modules/@earendil-works/pi-roam');
@@ -37,10 +46,23 @@ test(
           stdio: ['ignore', 'pipe', 'pipe'],
         },
       );
+    let promptTokens = 1200;
+    let toRead: string | undefined;
+    const asked: string[] = [];
     const model = createServer(async (req, res) => {
-      req.resume();
+      let body = '';
+      for await (const chunk of req) body += chunk;
+      asked.push(body);
       res.writeHead(200, { 'Content-Type': 'text/event-stream' });
-      for (const delta of [
+      const path = toRead;
+      toRead = undefined;
+      const call = { name: 'read', arguments: JSON.stringify({ path }) };
+      const script = [
+        { role: 'assistant' },
+        { tool_calls: [{ index: 0, id: 'call-1', type: 'function', function: call }] },
+        {},
+      ];
+      const reply = [
         { role: 'assistant' },
         { reasoning_content: 'Thinking marker' },
         { content: 'First chunk' },
@@ -48,18 +70,25 @@ test(
         { content: '\n\n```mermaid\nflowchart LR\n' },
         { content: 'A[Old]:::red --> B[New]:::green\n```' },
         {},
-      ]) {
+      ];
+      for (const delta of path ? script : reply) {
         const chunk = {
           id: 'chatcmpl-demo',
           model: 'dummy',
           object: 'chat.completion.chunk',
           created: 1,
-          choices: [{ index: 0, delta, finish_reason: Object.keys(delta).length ? null : 'stop' }],
+          choices: [
+            {
+              index: 0,
+              delta,
+              finish_reason: Object.keys(delta).length ? null : path ? 'tool_calls' : 'stop',
+            },
+          ],
         };
         res.write('data: ' + JSON.stringify(chunk) + '\n\n');
         await delay(200);
       }
-      const usage = { prompt_tokens: 1200, completion_tokens: 40, total_tokens: 1240 };
+      const usage = { prompt_tokens: promptTokens, completion_tokens: 40, total_tokens: promptTokens + 40 };
       res.write(
         'data: ' +
           JSON.stringify({
@@ -95,6 +124,7 @@ test(
               {
                 id: 'dummy',
                 reasoning: true,
+                input: ['text', 'image'],
                 contextWindow: 64000,
                 cost: { input: 3, output: 15, cacheRead: 0, cacheWrite: 0 },
               },
@@ -213,7 +243,7 @@ test(
         seen.reject,
       );
       const writer = await openChat(a, target, () => {}, seen.reject);
-      await writer.submit('/skill:example Round trip', crypto.randomUUID(), skills);
+      await writer.submit('/skill:example Round trip', crypto.randomUUID(), { skills });
       writer.close();
       a.close();
       await Promise.race([
@@ -257,7 +287,7 @@ test(
       const queue = await openChat(b, target, (v) => (view = v), seen.reject);
       await queue.submit('Start working', crypto.randomUUID());
       await until('the run to start', () => view.busy);
-      await queue.submit('second thought', crypto.randomUUID(), [], 'followUp');
+      await queue.submit('second thought', crypto.randomUUID(), undefined, 'followUp');
       await until(
         'the follow-up to queue',
         () => view.queued?.some((q) => q.mode === 'followUp' && q.text === 'second thought') === true,
@@ -272,6 +302,87 @@ test(
       assert.ok(
         queue.outline().some((entry) => entry.type === 'message' && entry.message.role === 'assistant'),
       );
+
+      const templates = join(nested, '.pi/prompts');
+      mkdirSync(templates, { recursive: true });
+      writeFileSync(
+        join(templates, 'greet.md'),
+        '---\ndescription: Greet\nargument-hint: <who>\n---\nTemplate marker for $1',
+      );
+      assert.deepEqual(
+        (await listTemplates(b, target)).find((each) => each.name === 'greet'),
+        { name: 'greet', description: 'Greet', argumentHint: '<who>' },
+      );
+      await queue.submit('/greet Ada', crypto.randomUUID());
+      await until('the template run', () => view.busy);
+      await queue.submit('never sent', crypto.randomUUID(), undefined, 'followUp');
+      await until('the message to queue', () => view.queued?.length === 1);
+      await until('the model to be asked', () => asked.at(-1)!.includes('Template marker for Ada'));
+      assert.equal(await queue.abort(), 'never sent', 'a stop gives the queued message back');
+      await until('the stop', () => !view.busy);
+      assert.equal(queue.said()[0], '@example Round trip');
+
+      // Files: found by name, mentioned with their contents, copied over, and drawn when a tool reads a picture.
+      const png =
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+      writeFileSync(join(nested, 'my notes.md'), 'Notes marker');
+      writeFileSync(join(nested, 'dot.png'), Buffer.from(png, 'base64'));
+      assert.ok((await searchFiles(b, target, 'notes')).some((found) => found.path === 'my notes.md'));
+      const copy = await uploadFile(b, target, origin, 'pasted.png', new Blob([Buffer.from(png, 'base64')]));
+      assert.match(copy, /pasted\.png$/);
+      const file = (path: string) => fileAt(b, target, path);
+      assert.equal(await file('gone.md'), undefined);
+      const pictures = await openChat(
+        b,
+        target,
+        (v) => (view = v),
+        seen.reject,
+        () => true,
+      );
+      await pictures.submit(`Read @"my notes.md" and ${mention(copy)}, not @gone.md`, crypto.randomUUID(), {
+        skills: [],
+        file,
+      });
+      await until('the mention run', () => view.busy);
+      await until('the end of the mention run', () => !view.busy);
+      assert.match(asked.at(-1)!, /Notes marker/, 'the model gets what the file says');
+      assert.ok(asked.at(-1)!.includes('data:image/'), 'and sees the pasted picture');
+      assert.match(
+        pictures.said().at(-1)!,
+        /^Read @"my notes\.md" and @"?[^"]+pasted\.png"?, not @gone\.md$/,
+      );
+      toRead = join(nested, 'dot.png');
+      await pictures.submit('Look at the dot', crypto.randomUUID());
+      await until('the picture', () =>
+        view.items.some((item) =>
+          item.tool?.result?.content.some((part) => part.type === 'image' && part.data?.length > 20),
+        ),
+      );
+      await until('the end of the picture run', () => !view.busy);
+      const whole = await pictures.whole();
+      assert.ok(whole.length > 5 && whole[0].type === 'message' && whole[0].message.role === 'user');
+      assert.ok(JSON.stringify(whole).includes('"data":"iVBOR'), 'an export carries the pictures');
+      assert.ok(pictures.usage().input > 0);
+      await setAutoCompact(b, target, false);
+      assert.equal((await detail(b, row.id)).autoCompact, false);
+      await setAutoCompact(b, target, true);
+      assert.equal((await detail(b, row.id)).autoCompact, true);
+      pictures.close();
+
+      // A model that says its 64k context is nearly full makes Roam compact without being asked.
+      const doing = new Set<View['compacting']>();
+      const auto = await openChat(b, target, (v) => doing.add(v.compacting), seen.reject);
+      assert.equal((await detail(b, row.id)).autoCompact, true);
+      for (const [n, tokens] of [1200, 60_000, 1200].entries()) {
+        promptTokens = tokens;
+        const before = view.items.length;
+        await queue.submit(`Long ${n} ` + 'lorem ipsum '.repeat(8000), crypto.randomUUID());
+        await until(`run ${n}`, () => view.items.length > before);
+        await until(`the end of run ${n}`, () => !view.busy);
+      }
+      await until('the summary', () => view.items.some((item) => item.kind === 'compaction'));
+      assert.ok(doing.has('threshold'), 'the screen says it is auto-compacting');
+      auto.close();
       queue.close();
 
       await setThinking(b, await detail(b, row.id), 'low');

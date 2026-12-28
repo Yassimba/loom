@@ -4,10 +4,10 @@ import {
   formatFolders,
   parseFolders,
 } from '../../../extensions/pi-add-dir/src/session-folders.ts';
-import { Files } from '../../node_modules/@earendil-works/pi-roam/dist/plugins/files/contract.js';
 import { InstructionsKind } from '../../node_modules/@earendil-works/pi-roam/dist/plugins/prompt/contract.js';
 import type { Client, Detail, Draft } from '../types.ts';
-import { isDraft, placeOf, read } from './sessions.ts';
+import { fullPath, homeOf, onMachine } from './files.ts';
+import { isDraft, read } from './sessions.ts';
 
 async function instructions(c: Client, workspace: Detail['session']) {
   return read(c, ThingsList, { workspace, kind: InstructionsKind.name, from: 'here' }, async (ref) =>
@@ -54,20 +54,9 @@ export async function saveFolders(c: Client, d: Detail | Draft, paths: string[])
  * first.
  */
 export async function findFolders(c: Client, d: Detail | Draft, input: string) {
-  // Roam reaches no machine from Global.
-  if (isDraft(d) && d.project === undefined)
-    throw Error('This folder is no Roam project yet. Send a first message, then add folders.');
-  if (!d.location) throw Error('This session has no working folder.');
-  const { machine, folder } = d.location;
-  return read(c, Files, { workspace: placeOf(d), machine }, async (ref) => {
-    const home = await until(ref.home, () => true, c.ctx);
-    const root = home.kind === 'found' ? home.home : undefined;
-    const full = /^(?:\/|[A-Za-z]:[\\/])/.test(input);
-    const path = full
-      ? input
-      : /^~(?:\/|$)/.test(input) && root
-        ? root + input.slice(1)
-        : `${folder}/${input}`;
+  return onMachine(c, d, async (ref, folder) => {
+    const root = await homeOf(ref, c.ctx);
+    const path = fullPath(input, folder, root);
     try {
       return { path: await ref.folder({ path }, c.ctx) };
     } catch (error) {
