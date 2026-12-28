@@ -1,0 +1,515 @@
+import { test, type TestContext } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  ProcessTerminal,
+  TuiAltScreen,
+  TuiMainScreen,
+  stripTerminalSequences,
+  visibleWidth,
+} from '@earendil-works/pi-tui';
+import { shell } from '../src/tui/shell.ts';
+import { theme } from '../src/tui/theme.ts';
+
+function setup(t: TestContext, submit = async (_text: string, _mode?: string) => {}) {
+  let key!: (data: string) => void;
+  let screen!: TuiMainScreen;
+  const terminal = ProcessTerminal.prototype;
+  const start = t.mock.method(terminal, 'start', (input: (data: string) => void) => {
+    key = input;
+  });
+  for (const name of ['write', 'hideCursor', 'showCursor'] as const) t.mock.method(terminal, name, () => {});
+  const stop = t.mock.method(terminal, 'stop', () => {});
+  t.mock.method(TuiMainScreen.prototype, 'requestRender', function (this: TuiMainScreen) {
+    screen = this;
+  });
+  const calls: string[] = [];
+  // Stands in for the Mac: the real clipboard, editor and job control stay untouched.
+  const mac = {
+    clipboard: 'from clipboard',
+    copied: [] as string[],
+    opened: [] as string[],
+    resume: undefined as (() => void) | undefined,
+  };
+  const ui = shell(
+    { submit, run: (action) => calls.push(action) },
+    {
+      async paste(local) {
+        if (!local) throw Error('Paste files and images in a session on this Mac.');
+        return mac.clipboard;
+      },
+      async copy(text) {
+        mac.copied.push(text);
+      },
+      external: (text) => text + ' (edited outside)',
+      suspend(back) {
+        mac.resume = back;
+      },
+      open: (url) => void mac.opened.push(url),
+    },
+  );
+  t.after(() => ui.close());
+  ui.render({ busy: false, canStop: false, canSend: true, items: [] });
+  function read(width = 60) {
+    const rows = screen.render(width);
+    for (const row of rows) assert.ok(visibleWidth(row) <= width, row);
+    return rows.map((row) => stripTerminalSequences(row).trimEnd()).join('\n');
+  }
+  const raw = (width = 60) => screen.render(width).join('\n');
+  return { key, ui, read, raw, calls, stop, start, mac };
+}
+
+test('disclosure keys, safe message and footer text, and shortcuts', (t) => {
+  const { ui, key, read, calls } = setup(t);
+  ui.render({
+    busy: true,
+    canStop: true,
+    canSend: true,
+    items: [
+      { kind: 'user', text: 'Question' },
+      { kind: 'assistant', text: '**Answer**\x1b[2J' },
+      { kind: 'thinking', text: 'Reasoning' },
+      { kind: 'tool', title: 'Read', text: 'Contents' },
+    ],
+  });
+  ui.footer({ folder: '/work', model: 'model\x1b]0;title\x07' });
+  assert.match(read(), /Answer \[2J/);
+  assert.match(read(), /model \]0;title/);
+  assert.doesNotMatch(read(), /Reasoning|Contents/);
+  key('\x0f');
+  key('\x14');
+  assert.match(read(26), /Reasoning[\s\S]*Contents/);
+  for (const k of ['\x1b', '\x0c', '\x12', '\x04', 'x', '\x03', '\x03', '\x03']) key(k);
+  assert.deepEqual(calls, ['abort', 'model', 'resume', 'quit', 'quit']);
+});
+
+test('Pi’s question box takes the editor’s place, answers the option chosen and gives the draft back', async (t) => {
+  const { ui, key, read, stop } = setup(t);
+  key('draft');
+  const choice = ui.choose('Create a project?', ['Yes, create it', 'No\x1b[2J, leave it']);
+  assert.match(read(), /Create a project\?[\s\S]*Yes, create it[\s\S]*No \[2J, leave it/);
+  assert.doesNotMatch(read(), /draft/);
+  key('\x1b[B');
+  key('\r');
+  assert.equal(await choice, 1);
+  assert.match(read(), /draft/);
+  const cancel = ui.choose('Again?', ['Yes']);
+  key('\x1b');
+  assert.equal(await cancel, undefined);
+  const pending = ui.choose('Again?', ['Yes']);
+  ui.close();
+  ui.close();
+  assert.equal(await pending, undefined);
+  assert.equal(stop.mock.callCount(), 1);
+});
+
+test('what Loom has to say sits in the conversation as Markdown until the session changes', (t) => {
+  const { ui, read } = setup(t);
+  ui.target('a');
+  ui.tell('Keyboard Shortcuts', '| Key | Action |\n|---|---|\n| `enter` | Send message |');
+  assert.match(read(), /Keyboard Shortcuts[\s\S]*Key\s+│ Action[\s\S]*enter\s+│ Send message/);
+  ui.target('a');
+  assert.match(read(), /Keyboard Shortcuts/, 'the same session keeps it');
+  ui.target('b');
+  assert.doesNotMatch(read(), /Keyboard Shortcuts/);
+});
+
+test('failed submission restores draft without replacing newer input', async (t) => {
+  const { key, read } = setup(t, async () => {
+    throw Error('offline');
+  });
+  key('first');
+  key('\r');
+  await Promise.resolve();
+  assert.match(read(), /offline[\s\S]*first/);
+  key('\r');
+  key('second');
+  await Promise.resolve();
+  assert.match(read(), /second/);
+  key('\x03');
+  key('\x1b[A');
+  assert.match(read(), /first/);
+});
+
+test('switching sessions isolates editor drafts and history', (t) => {
+  const { key, ui, read } = setup(t);
+  ui.target('a');
+  key('private');
+  key('\r');
+  key('unfinished');
+  ui.target('b');
+  key('\x1b[A');
+  assert.doesNotMatch(read(), /private|unfinished/);
+  ui.target('a');
+  assert.match(read(), /unfinished/);
+});
+
+test('typing a skill prefix shows a menu and Tab completes in the actual Pi editor', async (t) => {
+  const { key, ui, read } = setup(t);
+  ui.target('test', [{ name: 'blueprint', description: 'Design changes' }]);
+  for (const prefix of ['/blu', '@blu']) {
+    for (const char of prefix) key(char);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    assert.match(read(), /blueprint/);
+    key('\t');
+    assert.match(read(), prefix.startsWith('/') ? /\/skill:blueprint/ : /@blueprint/);
+    key('\x03');
+  }
+});
+
+test('Loom Mermaid draws streamed and saved diagrams, preserving prose and ordinary code', (t) => {
+  const { ui, read } = setup(t);
+  const source = 'Before\n\n```mermaid\nflowchart LR\nA[Old]:::red --> B[New]:::green';
+  const show = (text: string, streaming: boolean) =>
+    ui.render({
+      busy: streaming,
+      canSend: true,
+      canStop: true,
+      items: [{ kind: 'assistant', text, streaming }],
+    });
+  show(source, true);
+  assert.match(read(), /Drawing Mermaid/);
+  show(source + '\n', true);
+  assert.match(read(), /Old .*▶.*New/);
+  show(source + '\n```\n\nAfter\n\n```ts\nconst x = 1;\n```', false);
+  for (const width of [80, 26, 80]) {
+    const frame = read(width);
+    assert.match(frame, /Before[\s\S]*Old .*▶.*New[\s\S]*After[\s\S]*const x = 1/);
+    assert.doesNotMatch(frame, /flowchart LR|:::green/);
+  }
+  show(source, false);
+  assert.match(read(), /Old .*▶.*New/);
+  show('```mermaid\nunsupported diagram\n```', false);
+  assert.match(read(), /unsupported diagram/);
+});
+
+test('a tool call is one Pi box that follows its output, collapses, expands and stays safe', (t) => {
+  const { ui, key, read } = setup(t);
+  const args = { command: 'git log\x1b[2J', timeout: 10 };
+  const show = (title: string, tool: object) =>
+    ui.render({
+      busy: false,
+      canSend: true,
+      canStop: true,
+      items: [{ kind: 'tool', title, text: '', tool: { id: 'c1', args, ...tool } }],
+    });
+  const lines = (text: string) => ({ content: [{ type: 'text', text }] });
+  show('bash', {});
+  assert.match(read(), /\$ git log \(timeout 10s\)/);
+  show('bash', { live: { callId: 'c1', name: 'bash', status: 'running', output: 'first' } });
+  assert.match(read(), /first/);
+  assert.doesNotMatch(read(), /Took/);
+  const output = Array.from({ length: 19 }, (_, i) => `\x1b[31mrow ${i}\x1b[0m\x1b]0;title\x07`).join('\n');
+  show('bash', { result: { ...lines(output), isError: false, durationMs: 200 } });
+  assert.match(read(), /14 earlier lines, ctrl\+o to expand[\s\S]*row 14\n[\s\S]*row 18\n[\s\S]*Took 0\.2s/);
+  assert.doesNotMatch(read(), /first|row 13|title/);
+  key('\x0f');
+  assert.match(read(), /row 0\n/);
+  key('\x0f');
+
+  show('some_plugin_tool', { result: { ...lines(output), isError: false } });
+  assert.match(read(), /some_plugin_tool/);
+  show('edit', {
+    args: { path: 'a.ts', edits: [{ oldText: 'x', newText: 'y' }] },
+    result: { ...lines('ok'), details: { diff: '-1 \told\n+1 \tnew' }, isError: false },
+  });
+  assert.match(read(), /edit a\.ts[\s\S]*-1 +old[\s\S]*\+1 +new/);
+});
+
+test('a running call counts up, keeps its time when expanded, and stops counting once gone', (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setInterval'] });
+  const cleared = t.mock.method(globalThis, 'clearInterval');
+  const { ui, key, read } = setup(t);
+  const live = { callId: 'c1', name: 'bash', status: 'running', output: 'working' };
+  const show = (tool?: object) =>
+    ui.render({
+      busy: true,
+      canSend: true,
+      canStop: true,
+      items: tool
+        ? [{ kind: 'tool', title: 'bash', text: '', tool: { id: 'c1', args: { command: 'x' }, ...tool } }]
+        : [],
+    });
+  show({ live });
+  t.mock.timers.tick(3000);
+  assert.match(read(), /Elapsed 3\.0s/);
+  key('\x0f');
+  assert.match(read(), /Elapsed 3\.0s/);
+  const notice = '<harness>\n[error] Command exited with code 3\n[warn] Cut short\n</harness>';
+  show({
+    result: {
+      content: [
+        { type: 'text', text: 'said <harness>' },
+        { type: 'text', text: notice },
+      ],
+      isError: true,
+      durationMs: 3100,
+    },
+  });
+  assert.match(read(), /said <harness>\n Command exited with code 3\n \[warn\] Cut short\n[\s\S]*Took 3\.1s/);
+  assert.equal(cleared.mock.callCount(), 1);
+
+  show();
+  show({ live });
+  show(); // another session opened
+  assert.equal(cleared.mock.callCount(), 2);
+  show({ live });
+  show({}); // the run ended without a result
+  assert.equal(cleared.mock.callCount(), 3);
+  assert.doesNotMatch(read(), /Elapsed|Took/);
+  show({ live });
+  ui.close();
+  // The box's timer, and the working spinner's: the agent was busy throughout.
+  assert.equal(cleared.mock.callCount(), 5);
+});
+
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+test('stock shortcuts for models, thinking and the queue reach the session, but not through a picker', async (t) => {
+  const { key, ui, calls } = setup(t);
+  for (const k of ['\x1b[Z', '\x10', '\x1b[112;6u', '\x1b[1;3A']) key(k);
+  assert.deepEqual(calls, ['cycle-thinking', 'next-model', 'previous-model', 'dequeue']);
+  const open = ui.choose('Models', ['a', 'b']);
+  key('\x10');
+  key('\x1b[Z');
+  assert.equal(calls.length, 4);
+  key('\x1b');
+  assert.equal(await open, undefined);
+});
+
+test('Alt+Enter queues the draft as a follow-up and gives it back when Roam refuses it', async (t) => {
+  const sent: unknown[] = [];
+  let refuse = false;
+  const { key, read } = setup(t, async (text, mode) => {
+    sent.push([text, mode]);
+    if (refuse) throw Error('offline');
+  });
+  key('\x1b\r');
+  assert.deepEqual(sent, [], 'an empty editor queues nothing');
+  key('after this');
+  key('\x1b\r');
+  key('now');
+  key('\r');
+  await settle();
+  assert.deepEqual(sent, [
+    ['after this', 'followUp'],
+    ['now', undefined],
+  ]);
+  assert.doesNotMatch(read(), /after this|now/);
+  refuse = true;
+  key('keep me');
+  key('\x1b\r');
+  await settle();
+  assert.match(read(), /offline[\s\S]*keep me/);
+});
+
+test('clipboard, copy, external editor and suspend go through the Mac and hand the terminal back', async (t) => {
+  const { key, ui, read, mac, start, stop } = setup(t);
+  key('\x16');
+  await settle();
+  assert.match(read(), /Paste files and images in a session on this Mac/);
+  ui.target('local', [], '/work');
+  key('see ');
+  key('\x16');
+  await settle();
+  assert.match(read(), /see from clipboard/);
+
+  key('\x18');
+  await settle();
+  assert.match(read(), /No reply to copy yet/);
+  ui.render({
+    busy: true,
+    canSend: true,
+    canStop: true,
+    items: [
+      { kind: 'assistant', text: 'finished' },
+      { kind: 'assistant', text: 'still typing', streaming: true },
+    ],
+  });
+  key('\x18');
+  await settle();
+  assert.deepEqual(mac.copied, ['finished']);
+
+  const before = [start.mock.callCount(), stop.mock.callCount()];
+  key('\x07');
+  assert.match(read(), /see from clipboard \(edited outside\)/);
+  assert.deepEqual([start.mock.callCount(), stop.mock.callCount()], [before[0] + 1, before[1] + 1]);
+
+  key('\x1a');
+  assert.equal(stop.mock.callCount(), before[1] + 2);
+  assert.equal(start.mock.callCount(), before[0] + 1, 'the terminal stays released while suspended');
+  mac.resume!();
+  mac.resume!();
+  assert.equal(start.mock.callCount(), before[0] + 2);
+});
+
+test('messages taken back from the queue join the draft without replacing it', (t) => {
+  const { key, ui, read } = setup(t);
+  key('typing');
+  ui.restore('queued one\n\nqueued two');
+  assert.match(read(), /queued one[\s\S]*queued two[\s\S]*typing/);
+});
+
+/** The escape codes a themed span opens with. */
+const opens = (styled: (text: string) => string) => styled('\0').split('\0')[0];
+
+test('messages are Pi’s own blocks in the Pi theme: yours on its background, thinking folded, errors in red', (t) => {
+  const { key, ui, read, raw } = setup(t);
+  ui.render({
+    busy: true,
+    canSend: true,
+    canStop: true,
+    items: [
+      { kind: 'user', text: 'my question' },
+      { kind: 'user', title: 'Sam', text: 'from a colleague' },
+      { kind: 'thinking', text: 'weighing it' },
+      { kind: 'assistant', text: 'a **bold** answer' },
+      { kind: 'error', text: 'model fell over' },
+      { kind: 'compaction', text: 'The summary Roam kept.', tokens: 41_500 },
+      { kind: 'compaction', text: 'An older one.' },
+      { kind: 'tool', title: 'Context', text: 'Reset' },
+    ],
+    queued: [
+      { mode: 'steer', text: 'do this first' },
+      { mode: 'followUp', text: 'then\x1b[2J this' },
+    ],
+  });
+  const screen = read();
+  assert.match(
+    screen,
+    /my question[\s\S]*Sam: from a colleague[\s\S]*Thinking\.\.\. \(Ctrl\+T to expand\)[\s\S]*a bold answer[\s\S]*Error: model fell over[\s\S]*\[compaction\][\s\S]*Compacted from 41,500 tokens \(.* to expand\)[\s\S]*Context compacted[\s\S]*Context · Reset[\s\S]*Steering: do this first\n Follow-up: then \[2J this\n ↳ Option\+Up to edit all queued messages/,
+  );
+  assert.doesNotMatch(screen, /weighing it/);
+  const frame = raw();
+  const background = opens((text) => theme.bg('userMessageBg', text));
+  assert.ok(
+    frame
+      .split('\n')
+      .find((row) => row.includes('my question'))
+      ?.includes(background),
+  );
+  assert.ok(
+    !frame
+      .split('\n')
+      .find((row) => row.includes('bold'))
+      ?.includes(background),
+    'replies have none',
+  );
+  assert.ok(frame.includes(opens((text) => theme.fg('error', text)) + 'Error: model fell over'));
+  key('\x14');
+  assert.ok(raw().includes(opens((text) => theme.fg('thinkingText', text))), 'thinking in its own colour');
+  assert.match(read(), /weighing it/);
+});
+
+test('the editor’s border follows the thinking level, and the pickers use the theme’s list colours', async (t) => {
+  const { key, ui, raw } = setup(t);
+  const border = (level: string) => opens(theme.getThinkingBorderColor(level as never)) + '─';
+  ui.footer({ folder: '/w', model: 'm', reasoning: true, thinking: 'high' });
+  assert.ok(raw().includes(border('high')));
+  ui.footer({ folder: '/w', model: 'm', reasoning: false, thinking: 'high' });
+  assert.ok(raw().includes(border('off')), 'a model that cannot think has the plain border');
+  ui.target('another session');
+  ui.footer({ folder: '/w', model: 'm', reasoning: true, thinking: 'low' });
+  assert.ok(raw().includes(border('low')), 'a session opened later gets it too');
+
+  const choice = ui.choose('Pick', ['one', 'two']);
+  assert.ok(
+    raw().includes(opens((text) => theme.fg('accent', text))),
+    'the selected row is in the accent colour',
+  );
+  key('\x1b');
+  await choice;
+});
+
+test('the Loom banner opens the screen, and shrinks to its name where the logo would not fit', (t) => {
+  const { read } = setup(t);
+  const wide = read(80);
+  assert.match(wide, /⣦.*Loom\n.*⣿.*Pi Roam in your terminal\.[\s\S]*\/hotkeys List the shortcuts\./);
+  const narrow = read(40).split('\n');
+  assert.equal(narrow.filter((row) => row.includes('⣿')).length, 0);
+  assert.equal(narrow[1], 'Loom');
+});
+
+test('while the agent works Pi’s spinner rides the editor’s border, and the screen says so no other way', (t) => {
+  const { ui, read, raw } = setup(t);
+  const view = { canSend: true, canStop: true, items: [] };
+  ui.footer({ folder: '/w', model: 'm', reasoning: true, thinking: 'high' });
+  ui.render({ ...view, busy: true });
+  assert.match(read(), /^── \S Working ─+$/m);
+  assert.doesNotMatch(read(), /to stop/);
+  const colour = opens(theme.getThinkingBorderColor('high' as never));
+  assert.ok(raw().includes(colour + 'Working'), 'in the border’s colour, as in Pi');
+  ui.target('another session');
+  assert.match(read(), /^── \S Working ─+$/m, 'it moves to the editor on screen');
+  ui.render({ ...view, busy: false });
+  assert.doesNotMatch(read(), /Working/);
+});
+
+test('thinking starts unfolded when Pi’s settings say so', (t) => {
+  let screen!: TuiMainScreen;
+  for (const name of ['start', 'stop', 'write', 'hideCursor', 'showCursor'] as const)
+    t.mock.method(ProcessTerminal.prototype, name, () => {});
+  t.mock.method(TuiMainScreen.prototype, 'requestRender', function (this: TuiMainScreen) {
+    screen = this;
+  });
+  const ui = shell({ submit: async () => {}, run: () => {} }, undefined, { thinking: true });
+  t.after(() => ui.close());
+  ui.render({
+    busy: false,
+    canSend: true,
+    canStop: true,
+    items: [{ kind: 'thinking', text: 'out in the open' }],
+  });
+  assert.match(screen.render(60).map(stripTerminalSequences).join('\n'), /out in the open/);
+});
+
+test('fullscreen keeps the editor and footer in place while the conversation scrolls above them', (t) => {
+  let screen!: TuiAltScreen;
+  for (const name of ['start', 'stop', 'write', 'hideCursor', 'showCursor'] as const)
+    t.mock.method(ProcessTerminal.prototype, name, () => {});
+  t.mock.getter(ProcessTerminal.prototype, 'rows', () => 20);
+  t.mock.getter(ProcessTerminal.prototype, 'columns', () => 60);
+  t.mock.method(TuiAltScreen.prototype, 'requestRender', function (this: TuiAltScreen) {
+    screen = this;
+  });
+  const copied: string[] = [];
+  const ui = shell(
+    { submit: async () => {}, run: () => {} },
+    {
+      paste: async () => '',
+      copy: async (text) => void copied.push(text),
+      external: (text) => text,
+      suspend() {},
+      open() {},
+    },
+    { thinking: false, fullscreen: { scrollbar: 'always' } },
+  );
+  t.after(() => ui.close());
+  const frame = () => {
+    screen.renderNow(true);
+    return screen.getScreenLines().map((row) => stripTerminalSequences(row).trimEnd());
+  };
+  ui.footer({ folder: '/work', model: 'm' });
+  ui.render({
+    busy: false,
+    canSend: true,
+    canStop: true,
+    items: Array.from({ length: 40 }, (_, i) => ({ kind: 'assistant' as const, text: `reply number ${i}` })),
+  });
+  const rows = frame();
+  assert.equal(rows.length, 20, 'one screen, however long the conversation');
+  assert.match(rows.at(-1)!, /no-model|m$/);
+  assert.match(rows.at(-2)!, /^ \/work/);
+  assert.match(rows.join('\n'), /reply number 39/, 'it follows the newest reply');
+  assert.doesNotMatch(
+    rows.join('\n'),
+    /reply number 0\b|⣿/,
+    'older replies and the banner have scrolled off',
+  );
+
+  screen.scrollToTop();
+  const top = frame();
+  assert.match(top.join('\n'), /Loom[\s\S]*⣿/);
+  assert.match(top[1], /┃$/, 'with Pi’s scrollbar at the edge');
+  assert.match(top.at(-2)!, /^ \/work/, 'the footer has not moved');
+  assert.doesNotMatch(top.join('\n'), /reply number 39/);
+});

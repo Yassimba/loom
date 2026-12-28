@@ -1,0 +1,28 @@
+{
+  "name": "loom-tui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "loom": "bin/loom"
+  },
+  "engines": {
+    "node": ">=24.12"
+  },
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "1.7.0",
+    "@earendil-works/pi-tui": "1.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "fast-check": "^4.3.0",
+    "prettier": "^3.6.2",
+    "typescript": "~5.9.3"
+  },
+  "scripts": {
+    "postinstall": "node setup.mjs",
+    "test": "node --test test/*.test.ts",
+    "check": "tsc --noEmit",
+    "integration": "node --test test/roundtrip.ts"
+  }
+}
