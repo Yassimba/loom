@@ -1,0 +1,18 @@
+.changeset/code-interface-design.md
+  h_f4f8b47c8af6c2 1-5
+skills/code-interface-design/REST.md
+  h_f4f8b47c8af6c2 1-47
+skills/code-interface-design/SKILL.md
+  h_f4f8b47c8af6c2 1-102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e8cb78958047ca29334e37536507a7a20678d3f8",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
