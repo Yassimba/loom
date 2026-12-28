@@ -1,0 +1,62 @@
+tui/src/app.ts
+  h_f4f8b47c8af6c2 1,3,6,8,11-12,15,18-23,25,28-29,31,34,36,41-42,53,58,85,103,197,201,223,264,275,366,406,446,464,484
+tui/src/cli.ts
+  h_f4f8b47c8af6c2 3,8,57-58,68
+tui/src/roam/auth.ts
+  h_f4f8b47c8af6c2 36-39,43-53,56
+tui/src/roam/conversation.ts
+  h_f4f8b47c8af6c2 49,75,87,108-109,194-209,211-212,242,248-249
+tui/src/roam/preferences.ts
+  h_f4f8b47c8af6c2 39-43
+tui/src/roam/sessions.ts
+  h_f4f8b47c8af6c2 78-80,86,169,177,292
+tui/src/tui/desktop.ts
+  h_f4f8b47c8af6c2 6-12,71
+tui/src/tui/footer.ts
+  h_f4f8b47c8af6c2 1,78
+tui/src/tui/keys.ts
+  h_f4f8b47c8af6c2 1-2,6-7,14-15,21,48-49
+tui/src/tui/models.ts
+  h_f4f8b47c8af6c2 3-5,8,10-13,17,35,55,70,84-85,114
+tui/src/tui/pi.ts
+  h_f4f8b47c8af6c2 1-44,50-51,53-63
+tui/src/tui/session-picker.ts
+  h_f4f8b47c8af6c2 1,4-6,40-41,60,71
+tui/src/tui/shell.ts
+  h_f4f8b47c8af6c2 6-7,14,31,33-34,36,38-39,41-42,44-45,70-75,81-82,100,124-125,160,181,191,198,203,212,301,338,346,369-375,385,395-396,398-399,404,406,408,411,441-444,470-472,479,481-482,484,486,489,492,498,504,515,522,540
+tui/src/tui/text.ts
+  h_f4f8b47c8af6c2 8-12
+tui/src/tui/tool.ts
+  h_f4f8b47c8af6c2 12,66
+tui/src/tui/tree.ts
+  h_f4f8b47c8af6c2 1,3,5,26,38-39,45-46
+tui/src/types.ts
+  h_f4f8b47c8af6c2 22,28-29,31-38
+tui/test/keys.test.ts
+  h_f4f8b47c8af6c2 7-8,10,32-40,55-63,70,87,100,104,108-109,112
+tui/test/models.test.ts
+  h_f4f8b47c8af6c2 4
+tui/test/panel.ts
+  h_f4f8b47c8af6c2 2,21-41
+tui/test/roundtrip.ts
+  h_f4f8b47c8af6c2 178
+tui/test/session-picker.test.ts
+  h_f4f8b47c8af6c2 6,18,50,53,60-62,71-72,77,79-80,87,96,101
+tui/test/sessions.test.ts
+  h_f4f8b47c8af6c2 33,227,229
+tui/test/shell.test.ts
+  h_f4f8b47c8af6c2 14,73-85,91,94,294,297,408
+tui/test/tree.test.ts
+  h_f4f8b47c8af6c2 5,32,35,40,48,50,55,59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8338435317aff5aaeec141f732d8a217a2bada71",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
