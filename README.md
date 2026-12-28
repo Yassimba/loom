@@ -45,7 +45,7 @@ Then turn on home folder skills and prompt templates in Roam.
 **OpenCode**
 
 ```bash
-opencode plugin add github:Yassimba/loom
+opencode plugin add @yassimba/loom
 ```
 
 On OpenCode 1, leave out `add`.
