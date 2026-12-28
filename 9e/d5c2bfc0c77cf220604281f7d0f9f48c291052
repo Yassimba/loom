@@ -1,0 +1,14 @@
+tui/src/app.ts
+  h_f4f8b47c8af6c2 215-223,235,242-243
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9ed5c2bfc0c77cf220604281f7d0f9f48c291052",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
