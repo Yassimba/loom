@@ -3,6 +3,7 @@
   "extends": ["config:recommended"],
   "minimumReleaseAge": "2 days",
   "automerge": true,
+  "lockFileMaintenance": { "enabled": true },
   "customManagers": [
     {
       "description": "Other people's plugins in the marketplace, written as repo, ref, sha",
