@@ -4,12 +4,16 @@ import { openAsBlob, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import {
+  type BashResult,
   copyToClipboard,
+  createLocalBashOperations,
   editInExternalEditor,
+  executeBashWithOperations,
   extensionForImageMimeType,
   readClipboardFilePaths,
   readClipboardImage,
   readClipboardText,
+  type SettingsManager,
 } from './pi.ts';
 
 const clipboard = {
@@ -48,6 +52,18 @@ export async function paste(upload?: Upload, from = clipboard): Promise<Pasted> 
 }
 
 export const copy = copyToClipboard;
+
+/** Runs a command as Pi's `!` does, in the shell and with the prefix that Pi's settings name. */
+export function bash(
+  command: string,
+  cwd: string,
+  settings: SettingsManager,
+  options: { onChunk: (text: string) => void; signal: AbortSignal },
+): Promise<BashResult> {
+  const prefix = settings.getShellCommandPrefix();
+  const operations = createLocalBashOperations({ shellPath: settings.getShellPath() });
+  return executeBashWithOperations(prefix ? `${prefix}\n${command}` : command, cwd, operations, options);
+}
 
 /** Opens a web link from the transcript in the browser. Anything else a reply could name stays unopened. */
 export function open(url: string): void {

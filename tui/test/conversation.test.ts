@@ -240,6 +240,18 @@ test('sends the caller request ID, reports failed updates and closes without abo
   assert.equal(f.latest().canSend, true);
 });
 
+test('command output goes first in a message, and an @ in it names nothing', async () => {
+  const f = fixture({ entries: [], docs: {} });
+  const chat = await f.open();
+  const known = { skills: [{ name: 'blueprint', description: '' }] };
+  const commandOutput = 'Ran `npm ls`\n```\n@blueprint @types/node\n```';
+  await chat.submit('see @blueprint', 'id', known, undefined, commandOutput);
+  const { parts } = f.calls[0] as { parts: unknown[] };
+  assert.deepEqual(parts.slice(0, 2), [commandOutput + '\n\n', 'see ']);
+  assert.equal((parts[2] as { label: string }).label, 'blueprint');
+  chat.close();
+});
+
 test('honors read-only and missing read grants', async () => {
   const f = fixture({ entries: [], docs: {} });
   Reflect.deleteProperty(f.feed, 'submit');

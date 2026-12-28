@@ -602,8 +602,8 @@ export async function run(origin: string, opts: Options) {
         await setModel(conn, current, key);
         return await refresh();
       }
-      const name = text.match(/^\/(\S*)/)?.[1];
-      if (name !== undefined && !name.startsWith('skill:') && !(await templates).some((t) => t.name === name))
+      const template = text.match(/^\/(?!skill:)(\S*)/)?.[1];
+      if (template !== undefined && !(await templates).some((t) => t.name === template))
         throw Error('Unknown command · /help');
       if (isDraft(details)) {
         if (text.startsWith('/') && details.project !== undefined)
@@ -620,12 +620,16 @@ export async function run(origin: string, opts: Options) {
       const available = text.includes('@') || text.startsWith('/skill:') ? await skills : [];
       if (chat !== active || offline || stopped)
         throw Error('Connection changed. Check the conversation before sending again.');
+      // Roam fills in a template only when its name comes first, so command output waits for another message.
+      const commandOutput = template === undefined ? ui.commandOutput() : undefined;
       await active.submit(
         text,
         pending.id,
         { skills: available, file: (path) => fileAt(conn, current, path) },
         mode,
+        commandOutput?.text,
       );
+      commandOutput?.clear();
       pending = undefined;
     } finally {
       occupied = false;

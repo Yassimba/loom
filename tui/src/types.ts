@@ -95,6 +95,8 @@ export type Chat = {
     id: string,
     known?: import('./roam/skills.ts').Known,
     whenBusy?: 'steer' | 'followUp',
+    /** Goes first, as it is: an `@` in it names nothing. */
+    commandOutput?: string,
   ): Promise<void>;
   /** The loaded conversation as Pi's session tree reads one: its messages in order, oldest first. */
   outline(): Outline[];

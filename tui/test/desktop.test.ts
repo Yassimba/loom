@@ -3,9 +3,10 @@ import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import test from 'node:test';
-import { external, paste } from '../src/tui/desktop.ts';
+import { bash, external, paste } from '../src/tui/desktop.ts';
+import { SettingsManager } from '../src/tui/pi.ts';
 
 const folder = mkdtempSync(join(tmpdir(), 'loom-desktop-'));
 test.after(() => rmSync(folder, { recursive: true, force: true }));
@@ -62,6 +63,25 @@ test('the external editor gets the draft in a private file that is removed after
   assert.equal(await external('draft', `${editor} appended`), 'draft appended');
   assert.equal(existsSync(readFileSync(seen, 'utf8')), false);
   await assert.rejects(external('draft', 'false'), /exited with code 1/);
+});
+
+test('a command runs in the session’s folder, with Pi’s prefix, until it is stopped', async () => {
+  const settings = SettingsManager.inMemory({ shellCommandPrefix: 'greeting=hello' });
+  const signal = new AbortController().signal;
+  let seen = '';
+  const onChunk = (text: string) => void (seen += text);
+  const done = await bash('echo "$greeting from $(basename "$PWD")"; exit 3', folder, settings, {
+    onChunk,
+    signal,
+  });
+  assert.equal(done.output.trim(), `hello from ${basename(folder)}`);
+  assert.equal(seen.trim(), done.output.trim());
+  assert.equal(done.exitCode, 3);
+
+  const stop = new AbortController();
+  const slow = bash('sleep 30', folder, settings, { onChunk, signal: stop.signal });
+  setTimeout(() => stop.abort(), 100);
+  assert.equal((await slow).cancelled, true);
 });
 
 test('suspend stops this process alone and repaints once the shell continues it', async () => {
