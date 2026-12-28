@@ -1,7 +1,7 @@
 {
   "name": "@yassimba/pi-loom-mermaid",
   "version": "0.11.0",
-  "description": "Draw Mermaid diagrams in Pi as colored character art",
+  "description": "Draw Mermaid diagrams in Pi and OpenCode as colored character art",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -10,10 +10,17 @@
   "keywords": [
     "pi-package",
     "pi",
+    "opencode",
     "mermaid",
     "terminal"
   ],
+  "exports": {
+    ".": "./opencode.ts",
+    "./tui": "./opencode-tui.ts"
+  },
   "files": [
+    "opencode.ts",
+    "opencode-tui.ts",
     "pi.ts",
     "src"
   ],
@@ -32,5 +39,10 @@
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
   }
 }

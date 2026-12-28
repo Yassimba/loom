@@ -36,29 +36,37 @@ function draw(fence: string, columns: number): Drawn | null {
   return drawing === "pending" ? null : drawing;
 }
 
+// A fence learns its width only after layout, so a new one starts at the width of the last.
+let lastColumns: number | undefined;
+
+class Diagram extends TextRenderable {
+  columns: number;
+  contentAt: (columns: number) => StyledText | string;
+
+  constructor(renderer: CliRenderer, contentAt: Diagram["contentAt"]) {
+    const columns = lastColumns ?? renderer.width;
+    super(renderer, { content: contentAt(columns), width: "100%", wrapMode: "none" });
+    this.columns = columns;
+    this.contentAt = contentAt;
+  }
+
+  // Not `onSizeChange`: OpenTUI does not call it on a text element.
+  protected override onResize(width: number, height: number): void {
+    super.onResize(width, height);
+    if (width <= 0 || width === this.columns) return;
+    this.columns = lastColumns = width;
+    this.content = this.contentAt(width);
+  }
+}
+
 export default {
   id: "loom-mermaid",
   setup(context: TuiContext) {
-    // A fence learns its width only after layout, so a new one starts at the width of the last.
-    let lastColumns = context.renderer.width;
-
     context.markdown.registerCodeBlockRenderer("mermaid", ({ raw, text }) => {
       if (draw(raw, Number.POSITIVE_INFINITY) === null) return undefined;
-      let columns = lastColumns;
-      const content = () => {
+      return new Diagram(context.renderer, (columns) => {
         const drawing = draw(raw, columns);
         return drawing === null ? text : styledText(drawing, context.theme);
-      };
-      return new TextRenderable(context.renderer, {
-        content: content(),
-        width: "100%",
-        wrapMode: "none",
-        onSizeChange() {
-          if (this.width === columns) return;
-          columns = this.width;
-          lastColumns = columns;
-          this.content = content();
-        },
       });
     });
   },
