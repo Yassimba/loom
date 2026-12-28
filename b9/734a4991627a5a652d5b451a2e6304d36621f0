@@ -1,0 +1,396 @@
+.changeset/update-installed-skills.md
+  h_f4f8b47c8af6c2 1-5
+agents/impeccable-manual-edit-applier.md
+  h_f4f8b47c8af6c2 10,14,16,20-30,34,38,42,63
+skills-lock.json
+  h_f4f8b47c8af6c2 6,14,22,25,30,33,46,54,62,65,70,73,78,81,87,90,95,98,103,111,114,119,127,135,138,143,146,151,159,167,175,178,183,186,191
+skills/diagram-design/SKILL.md
+  h_f4f8b47c8af6c2 3,13-15,29,33-34,56,71,84-85,89,107,111,132,142,175,179,196-197,202,205-208,218,233,246,266-271
+skills/diagram-design/assets/example-import-excalidraw.html
+  h_f4f8b47c8af6c2 32,34
+skills/diagram-design/assets/example-import-mermaid.html
+  h_f4f8b47c8af6c2 31,33
+skills/diagram-design/assets/example-packet-structure-dark.html
+  h_f4f8b47c8af6c2 1-94
+skills/diagram-design/assets/example-packet-structure-full.html
+  h_f4f8b47c8af6c2 1-108
+skills/diagram-design/assets/example-packet-structure.html
+  h_f4f8b47c8af6c2 1-94
+skills/diagram-design/assets/example-problem-investigation.html
+  h_f4f8b47c8af6c2 1-194
+skills/diagram-design/assets/example-procedure-chart-dark.html
+  h_f4f8b47c8af6c2 1-256
+skills/diagram-design/assets/example-procedure-chart-full.html
+  h_f4f8b47c8af6c2 1-310
+skills/diagram-design/assets/example-procedure-chart.html
+  h_f4f8b47c8af6c2 1-256
+skills/diagram-design/assets/example-state-dark.html
+  h_f4f8b47c8af6c2 90-91
+skills/diagram-design/assets/example-state-full.html
+  h_f4f8b47c8af6c2 71-72
+skills/diagram-design/assets/example-state.html
+  h_f4f8b47c8af6c2 90-91
+skills/diagram-design/assets/example-swimlane-long.html
+  h_f4f8b47c8af6c2 1-170
+skills/diagram-design/assets/example-timeline-route-strip-dark.html
+  h_f4f8b47c8af6c2 1-156
+skills/diagram-design/assets/example-timeline-route-strip-full.html
+  h_f4f8b47c8af6c2 1-302
+skills/diagram-design/assets/example-timeline-route-strip.html
+  h_f4f8b47c8af6c2 1-156
+skills/diagram-design/assets/index.html
+  h_f4f8b47c8af6c2 300-302,342,346-348,529-531,565-570,672-673
+skills/diagram-design/assets/template-explore.html
+  h_f4f8b47c8af6c2 1-300
+skills/diagram-design/references/animation.md
+  h_f4f8b47c8af6c2 117,120-122
+skills/diagram-design/references/doctor.md
+  h_f4f8b47c8af6c2 14-17,28-29,31-63,85-93,96-115,128,149-190,198-200,217,229,232-233,237
+skills/diagram-design/references/drawing-checklist.md
+  h_f4f8b47c8af6c2 1-99
+skills/diagram-design/references/export-registry.md
+  h_f4f8b47c8af6c2 18-30,65,88
+skills/diagram-design/references/export.md
+  h_f4f8b47c8af6c2 37,49,53,64
+skills/diagram-design/references/import-drawio.md
+  h_f4f8b47c8af6c2 33
+skills/diagram-design/references/import-mermaid.md
+  h_f4f8b47c8af6c2 24-30,62-64,78-80,90-117,164-167,169-173,175
+skills/diagram-design/references/layout-budget.md
+  h_f4f8b47c8af6c2 20,27,66,72
+skills/diagram-design/references/onboarding.md
+  h_f4f8b47c8af6c2 39,44-56,110,158,185
+skills/diagram-design/references/output-spec.md
+  h_f4f8b47c8af6c2 101,183
+skills/diagram-design/references/presets/blueprint.md
+  h_f4f8b47c8af6c2 1-240
+skills/diagram-design/references/presets/graphite.md
+  h_f4f8b47c8af6c2 1-240
+skills/diagram-design/references/presets/mono-print.md
+  h_f4f8b47c8af6c2 1-240
+skills/diagram-design/references/primitive-annotation.md
+  h_f4f8b47c8af6c2 19,34
+skills/diagram-design/references/primitives-core.md
+  h_f4f8b47c8af6c2 3
+skills/diagram-design/references/profiles.md
+  h_f4f8b47c8af6c2 23,53,55,57-59,61,63-80,97,134,147,156,160,172,181-182,186
+skills/diagram-design/references/reporting.md
+  h_f4f8b47c8af6c2 1-10
+skills/diagram-design/references/semantic-patterns.md
+  h_f4f8b47c8af6c2 3,20-21,151-185
+skills/diagram-design/references/style-guide.md
+  h_f4f8b47c8af6c2 135,145,221-222,229
+skills/diagram-design/references/type-architecture-delta.md
+  h_f4f8b47c8af6c2 120
+skills/diagram-design/references/type-architecture.md
+  h_f4f8b47c8af6c2 5-6,105-160,165
+skills/diagram-design/references/type-data-flow.md
+  h_f4f8b47c8af6c2 7-8
+skills/diagram-design/references/type-dependency.md
+  h_f4f8b47c8af6c2 7-8,118
+skills/diagram-design/references/type-flowchart.md
+  h_f4f8b47c8af6c2 5-6
+skills/diagram-design/references/type-git-graph.md
+  h_f4f8b47c8af6c2 192-195
+skills/diagram-design/references/type-packet-structure.md
+  h_f4f8b47c8af6c2 1-66
+skills/diagram-design/references/type-procedure-chart.md
+  h_f4f8b47c8af6c2 1-98
+skills/diagram-design/references/type-schedule-network.md
+  h_f4f8b47c8af6c2 113-118
+skills/diagram-design/references/type-swimlane.md
+  h_f4f8b47c8af6c2 5,14-24,29-30,34
+skills/diagram-design/references/type-timeline.md
+  h_f4f8b47c8af6c2 3,12-19,29-31
+skills/diagram-design/references/type-treemap.md
+  h_f4f8b47c8af6c2 89
+skills/diagram-design/references/visual-type-guide.md
+  h_f4f8b47c8af6c2 1-58
+skills/diagram-design/scripts/drawio_extract.py
+  h_f4f8b47c8af6c2 32,198-204,238-239,397,400-403,904-911
+skills/diagram-design/scripts/excalidraw_extract.py
+  h_f4f8b47c8af6c2 114,153-164,173-238,430-432,632,663-672
+skills/diagram-design/scripts/export_pdf.py
+  h_f4f8b47c8af6c2 26-85,156,161-162,180-182,186,255,260,265-266,270-271,274-278,280
+skills/diagram-design/scripts/export_svg.py
+  h_f4f8b47c8af6c2 33,35,146-147,421-422,424-427,440-446,1109-1187,1190-1192,1194,1633,1648,1712-1724,1726
+skills/diagram-design/scripts/mcp_server.py
+  h_f4f8b47c8af6c2 1-292
+skills/diagram-design/scripts/mermaid_extract.py
+  h_f4f8b47c8af6c2 10-13,27,31,44-62,72-73,198-199,214-221,245-254,260-264,329-332,345-348,514-545,568-577,1295-1313,1366-1368,1708-1712,1715-1719,1721,1724-1725,1727-1748,1751-1797,1800-1809,1812-1815,1817-1866,1869-1884,1887-1892,1895-1896,1898-1943,1946-1947,1949-1975,1978-1981,1983-4437,4452-4463,4481-4484,4518,4520-4544,4546-4552,4554-4556,4558-4559,4561,4563-4564,4566,4568-4569,4574-4584,4586-4587,4610-4694,4696-4709,4711,4713,4725-4728,4730,4735-4743,4757-4774,4786-4787,4795-4805
+skills/diagram-design/scripts/plantuml_extract.py
+  h_f4f8b47c8af6c2 1696-1707,1711-1739,1741-1747,1749,1768,2101
+skills/diagram-design/scripts/report_issue.py
+  h_f4f8b47c8af6c2 1-468
+skills/diagram-design/scripts/self_check.py
+  h_f4f8b47c8af6c2 10,14,23-24,36-39,81-109,202-211,224,253-277,335,337-356,369-371,629-630,632,635,637,786,797-803,805-806,809-810,814-818,864-865,868,871-872,874-875,879-886,960-962,966-973,976-980,982,993-1003,1010,1025,1047-1049,1051-1053,1056-1062,1078,1082,1098-1178,1183-1283,1285,1289-1291,1303-1304,1306-1307,1310-1312,1316-1317,1319-1320,1331-1332,1335,1338-1341,1346-1376,1378-1381,1383,1398-1402,1404,1406-1407,1412-1463,1567-1582
+skills/diagram-design/scripts/verify_geometry.py
+  h_f4f8b47c8af6c2 48-54,58-61,72,86,91,93,95-96,109-114,126-127,131-179,197,398-458,470,480-481,486-487,491-495,510-511,517-519,536,538,544,555,559-589,641-643,647-649,652,656-659,662,664-665,674-676,678-680,688-694,696-699,705,708-905,975,980-981,985-987,993,999-1001,1005-1007,1013,1017-1045,1049-1066,1068-1073,1075-1085,1102-1109,1111-1113,1116,1127-1138,1140
+skills/diagram-design/scripts/verify_problem_investigation.py
+  h_f4f8b47c8af6c2 1-805
+skills/domain-modeling/ADR-FORMAT.md
+  h_f4f8b47c8af6c2 24-27
+skills/domain-modeling/SKILL.md
+  h_f4f8b47c8af6c2 12,52-55
+skills/grilling/SKILL.md
+  h_f4f8b47c8af6c2 28,30
+skills/handoff/SKILL.md
+  h_f4f8b47c8af6c2 10-11
+skills/i-have-adhd/agents/gemini.toml
+  h_f4f8b47c8af6c2 12,18,21-23
+skills/impeccable/SKILL.md
+  h_f4f8b47c8af6c2 4,15-17,21-23,25,27,31,33-36,40-69
+skills/impeccable/reference/animate.md
+  h_f4f8b47c8af6c2 88-89,94
+skills/impeccable/reference/audit.md
+  h_f4f8b47c8af6c2 9,69,150-154,157,160
+skills/impeccable/reference/audit.native.md
+  h_f4f8b47c8af6c2 143-147,150
+skills/impeccable/reference/bolder.md
+  h_f4f8b47c8af6c2 3
+skills/impeccable/reference/craft-floor.md
+  h_f4f8b47c8af6c2 3,7,9-16,21,25-29,33-36,38-45
+skills/impeccable/reference/critique.md
+  h_f4f8b47c8af6c2 3,7-13,17,20,22-23,27,29,32-34,36,38,42,45-50,52,54,56,58,62,64,66-71,73,75,77,81,85,87,91,95,107,111-114,117,120,123-127,130,132,135,138,140-141,143-144,146,148,150,152,154,156,158,160-161,163-167,170,172,175,179,181,185,195,199-205,207,211-214,216
+skills/impeccable/reference/degraded/manual-edit-applier.md
+  h_f4f8b47c8af6c2 6,10,12,16-26,30,34,38,59
+skills/impeccable/reference/doctor.md
+  h_f4f8b47c8af6c2 1,3,5,9,13,17-20,22,24-27,31-34,38
+skills/impeccable/reference/document.md
+  h_f4f8b47c8af6c2 1,3,7,40-46,50,52,54,58-59,61,63,67,69,71-74,78-82,84,88,94-95,98-102,105,107,110,113,116,119,122,125,127,129,131-135,144,149-151,160,165-166,168,174-179,183,187,189-193,197-199
+skills/impeccable/reference/generate.md
+  h_f4f8b47c8af6c2 3,5,7-10,14-33,37,39-42,48,50-55,57,61,63,69,71,75,77,83
+skills/impeccable/reference/harden.md
+  h_f4f8b47c8af6c2 131-140
+skills/impeccable/reference/hooks.md
+  h_f4f8b47c8af6c2 5,7,9-17,19,23,27-35,39,45-48,52-55,57-62,65-69,72,74-79
+skills/impeccable/reference/init.md
+  h_f4f8b47c8af6c2 3,7,10,12-13,15,19,21,25,27,29,31,36,38,40-41,45,57,60,66,69,72,75,78,81,84,87,89,93,97,99,101,105,107-111,113
+skills/impeccable/reference/layout.md
+  h_f4f8b47c8af6c2 28
+skills/impeccable/reference/live-setup.md
+  h_f4f8b47c8af6c2 1,5,17,31,33,37,41,47-51,64,68,76,80,91,95
+skills/impeccable/reference/live.md
+  h_f4f8b47c8af6c2 1,5,7,11,13-20,23-26,28,48,50,58,60,62-67,71,74-76,79,83,87,91,94,100,102,106,109,112,115,118,120,122,124,126,130,134,138,142,146,148,150,154,156,160,164,168-170,173,177,179,182,185,193,197,199-201,205,207-212,216,218-222,224,228,232,236,242,244,246,248,252,260
+skills/impeccable/reference/new-work-comp.md
+  h_f4f8b47c8af6c2 16,19,24
+skills/impeccable/reference/new-work-world.md
+  h_f4f8b47c8af6c2 11,13,15,18
+skills/impeccable/reference/new-work.md
+  h_f4f8b47c8af6c2 3,9-10,12-13,20,37,41-45,49,53-59,73,75-80,82,84,86,88,90-91,93,95,97,122-136,138,140,142-145,147,149,151,153,155,157
+skills/impeccable/reference/operate.md
+  h_f4f8b47c8af6c2 3
+skills/impeccable/reference/polish.md
+  h_f4f8b47c8af6c2 9,13,15,17,20,23,27,31-35,39,41,43,46,49
+skills/impeccable/reference/routing.md
+  h_f4f8b47c8af6c2 11,22
+skills/impeccable/reference/shape.md
+  h_f4f8b47c8af6c2 7
+skills/impeccable/reference/typeset.md
+  h_f4f8b47c8af6c2 27
+skills/impeccable/reference/visualize.md
+  h_f4f8b47c8af6c2 43,45
+skills/impeccable/scripts/VERSION
+  h_f4f8b47c8af6c2 1
+skills/impeccable/scripts/engine-checksums.txt
+  h_f4f8b47c8af6c2 5-9
+skills/impeccable/scripts/impeccable
+  h_f4f8b47c8af6c2 11-15,29,115-140,164-521,530,539-543,557,562,566-577,649-686,693,706,714,760,763
+skills/impeccable/scripts/impeccable.cmd
+  h_f4f8b47c8af6c2 16-18,26-33,40-121,124,146-154,204,206-211,214-215,224-236,239-248,256,364-365,367,421-456,460-532,557-558,598-599,606-607
+skills/impeccable/scripts/live-browser.js
+  h_f4f8b47c8af6c2 4415-4419,5327,5741-5761,5948-5953,5986,5999,6010,6180-6182,6209,6213,7899,8102,10081,10715,10888-10890,10896,11285,11287,11302,11338,11392,11399,11619,11627-11638,11640-11645,11649-11653,11655,11882-11883,12745,13241
+skills/improve-codebase-architecture/HTML-REPORT.md
+  h_f4f8b47c8af6c2 16,42,108,123
+skills/improve-codebase-architecture/SKILL.md
+  h_f4f8b47c8af6c2 54,64,66
+skills/prototype/SKILL.md
+  h_f4f8b47c8af6c2 14-15
+skills/retro/SKILL.md
+  h_f4f8b47c8af6c2 11
+skills/security-audit/AI-AND-LLM.md
+  h_f4f8b47c8af6c2 2-3,23,38,56,68,76-121
+skills/security-audit/ATTACK-CLASSES.md
+  h_f4f8b47c8af6c2 72,92-268
+skills/security-audit/CLIENT-SIDE.md
+  h_f4f8b47c8af6c2 2-3,22,34,46,61,70,78-103
+skills/security-audit/CLOUD-AND-DEPLOYMENT.md
+  h_f4f8b47c8af6c2 2-3,22,34,46,58,70,79-179
+skills/security-audit/DATA-ISOLATION-AND-LIFECYCLE.md
+  h_f4f8b47c8af6c2 2-3,22,37,49,61,64,70,78-127
+skills/security-audit/DELEGATION.md
+  h_f4f8b47c8af6c2 1-121
+skills/security-audit/DESKTOP-MOBILE-AND-LOCAL-IPC.md
+  h_f4f8b47c8af6c2 2-3,22,34,46,61,76,84-141
+skills/security-audit/DIFF-REVIEW.md
+  h_f4f8b47c8af6c2 1-189
+skills/security-audit/FRAMEWORK-DEFAULTS.md
+  h_f4f8b47c8af6c2 1-225
+skills/security-audit/HUNTING.md
+  h_f4f8b47c8af6c2 7,13,15-26,91,102,104,134-138,189,195,212,218,224-225
+skills/security-audit/MEMORY-SAFETY-AND-BINARY.md
+  h_f4f8b47c8af6c2 2-3,22,37,55,67,85,96-145
+skills/security-audit/ORG-CONTEXT-TEMPLATE.md
+  h_f4f8b47c8af6c2 1-30
+skills/security-audit/PROTOCOLS-RPC-AND-MESSAGING.md
+  h_f4f8b47c8af6c2 2-3,22,34,49,61,75-132
+skills/security-audit/RECONNAISSANCE.md
+  h_f4f8b47c8af6c2 7,51,59-68,94-96,104-106,151-152,168,172
+skills/security-audit/RESOURCE-EXHAUSTION-AND-AVAILABILITY.md
+  h_f4f8b47c8af6c2 2-3,22,34,46,49,58,72-121
+skills/security-audit/SKILL.md
+  h_f4f8b47c8af6c2 3,10-44,47-54,56,58,70,74-76,83-89,93,95,117-123,125-135,137-138,140-148,150-156,162,164-168,187,191,230-232,244-259,264,266,268
+skills/security-audit/SUPPLY-CHAIN-AND-RELEASE.md
+  h_f4f8b47c8af6c2 2-3,22,37,52,66-127
+skills/security-audit/THREAT-MODEL.md
+  h_f4f8b47c8af6c2 1-106
+skills/security-audit/UNIT-REVIEW.md
+  h_f4f8b47c8af6c2 1-393
+skills/security-audit/VALIDATION-AND-REPORTING.md
+  h_f4f8b47c8af6c2 5,7-9,20-23,25,52,76,81-82,85,89,130-131
+skills/security-audit/WEB-PROTOCOL-AND-AUTH.md
+  h_f4f8b47c8af6c2 2-3,22,28,31,34,39-59,61,72-74,76,90,107-109,111,120,125-222
+skills/security-audit/advise.cjs
+  h_f4f8b47c8af6c2 1-443
+skills/security-audit/advise.test.cjs
+  h_f4f8b47c8af6c2 1-351
+skills/security-audit/attack-classes.cjs
+  h_f4f8b47c8af6c2 1-391
+skills/security-audit/attack-classes.test.cjs
+  h_f4f8b47c8af6c2 1-320
+skills/security-audit/delegate/omp-audit-reader.md
+  h_f4f8b47c8af6c2 1-10
+skills/security-audit/delegate/omp-source.py
+  h_f4f8b47c8af6c2 1-113
+skills/security-audit/delegate/omp-source.test.py
+  h_f4f8b47c8af6c2 1-43
+skills/security-audit/delegate/run-agents.cjs
+  h_f4f8b47c8af6c2 1-827
+skills/security-audit/delegate/run-agents.test.cjs
+  h_f4f8b47c8af6c2 1-865
+skills/security-audit/deps/parsers.cjs
+  h_f4f8b47c8af6c2 1-109
+skills/security-audit/deps/scan-deps.cjs
+  h_f4f8b47c8af6c2 1-1186
+skills/security-audit/deps/scan-deps.test.cjs
+  h_f4f8b47c8af6c2 1-787
+skills/security-audit/diff-review/build-packet.cjs
+  h_f4f8b47c8af6c2 1-987
+skills/security-audit/diff-review/build-packet.test.cjs
+  h_f4f8b47c8af6c2 1-1011
+skills/security-audit/diff-review/examples/github-actions.yml
+  h_f4f8b47c8af6c2 1-175
+skills/security-audit/diff-review/examples/gitlab-ci.yml
+  h_f4f8b47c8af6c2 1-131
+skills/security-audit/diff-review/gate.cjs
+  h_f4f8b47c8af6c2 1-1054
+skills/security-audit/diff-review/gate.test.cjs
+  h_f4f8b47c8af6c2 1-1277
+skills/security-audit/diff-review/host-contract.test.cjs
+  h_f4f8b47c8af6c2 1-46
+skills/security-audit/diff-review/instructions.host.md
+  h_f4f8b47c8af6c2 1-110
+skills/security-audit/diff-review/instructions.md
+  h_f4f8b47c8af6c2 1-85
+skills/security-audit/diff-review/review-schema.json
+  h_f4f8b47c8af6c2 1-39
+skills/security-audit/diff-review/verify.md
+  h_f4f8b47c8af6c2 1-53
+skills/security-audit/examples/sparse-checkout/README.md
+  h_f4f8b47c8af6c2 1-33
+skills/security-audit/examples/sparse-checkout/coverage-ledger.json
+  h_f4f8b47c8af6c2 1-37
+skills/security-audit/examples/sparse-checkout/create-fixture.sh
+  h_f4f8b47c8af6c2 1-33
+skills/security-audit/framework-defaults.cjs
+  h_f4f8b47c8af6c2 1-93
+skills/security-audit/framework-defaults.test.cjs
+  h_f4f8b47c8af6c2 1-182
+skills/security-audit/org-context.cjs
+  h_f4f8b47c8af6c2 1-100
+skills/security-audit/org-context.test.cjs
+  h_f4f8b47c8af6c2 1-173
+skills/security-audit/prompt-parts.md
+  h_f4f8b47c8af6c2 1-138
+skills/security-audit/safe-git.cjs
+  h_f4f8b47c8af6c2 1-210
+skills/security-audit/safe-git.test.cjs
+  h_f4f8b47c8af6c2 1-337
+skills/security-audit/safe-open.cjs
+  h_f4f8b47c8af6c2 1-171
+skills/security-audit/safe-open.test.cjs
+  h_f4f8b47c8af6c2 1-380
+skills/security-audit/scan-deps-zip.test.cjs
+  h_f4f8b47c8af6c2 1-67
+skills/security-audit/target-files.cjs
+  h_f4f8b47c8af6c2 1-188
+skills/security-audit/target-files.test.cjs
+  h_f4f8b47c8af6c2 1-496
+skills/security-audit/unit-review/candidate-rules.md
+  h_f4f8b47c8af6c2 1-25
+skills/security-audit/unit-review/chain.md
+  h_f4f8b47c8af6c2 1-60
+skills/security-audit/unit-review/cross-unit.cjs
+  h_f4f8b47c8af6c2 1-1418
+skills/security-audit/unit-review/cross-unit.md
+  h_f4f8b47c8af6c2 1-87
+skills/security-audit/unit-review/cross-unit.test.cjs
+  h_f4f8b47c8af6c2 1-879
+skills/security-audit/unit-review/dep-parser.md
+  h_f4f8b47c8af6c2 1-62
+skills/security-audit/unit-review/entry-group.md
+  h_f4f8b47c8af6c2 1-49
+skills/security-audit/unit-review/entry-inventory.md
+  h_f4f8b47c8af6c2 1-64
+skills/security-audit/unit-review/examples/github-actions.yml
+  h_f4f8b47c8af6c2 1-150
+skills/security-audit/unit-review/examples/gitlab-ci.yml
+  h_f4f8b47c8af6c2 1-110
+skills/security-audit/unit-review/final-report.cjs
+  h_f4f8b47c8af6c2 1-523
+skills/security-audit/unit-review/final-report.test.cjs
+  h_f4f8b47c8af6c2 1-509
+skills/security-audit/unit-review/instructions.md
+  h_f4f8b47c8af6c2 1-73
+skills/security-audit/unit-review/lifecycle-flow.md
+  h_f4f8b47c8af6c2 1,3,5,7,9-16,18,20-22,24,26,28,30,32,34-49
+skills/security-audit/unit-review/lifecycle-inventory.md
+  h_f4f8b47c8af6c2 1-51
+skills/security-audit/unit-review/merge-units.cjs
+  h_f4f8b47c8af6c2 1-634
+skills/security-audit/unit-review/merge-units.test.cjs
+  h_f4f8b47c8af6c2 1-641
+skills/security-audit/unit-review/plan-units.cjs
+  h_f4f8b47c8af6c2 1-612
+skills/security-audit/unit-review/plan-units.test.cjs
+  h_f4f8b47c8af6c2 1-453
+skills/security-audit/unit-review/variant.md
+  h_f4f8b47c8af6c2 1-48
+skills/security-audit/unit-review/verify.md
+  h_f4f8b47c8af6c2 1-70
+skills/security-audit/validate-coverage-ledger.cjs
+  h_f4f8b47c8af6c2 5-8,14,63,96-107,163,204,213,220-231,239,271-274,281,434-458,480,505-507,581-588,638,646,675-676,681,689-690,695-696,701-702,704-706,713-714,721-722,731,788-794,801,803,813-815,818-819,828,834,841,860,888-959,962,966,990-991,1013,1024
+skills/security-audit/validate-coverage-ledger.test.cjs
+  h_f4f8b47c8af6c2 20-56,75,90-97,101,105,107,109,117-179,251,268-271,306-333,386-387,391-402,406-480,661-691,743-811,885,898,927,945,949,965,971-972,976-977,983-1314,1328,1381-1405
+skills/security-audit/validate-findings.cjs
+  h_f4f8b47c8af6c2 5-8,17,50,54-59,61-76,260-262,401-403,407-415,439,552-553,625-626,631,636-638,649-650,682-789,794-808,829-832,838-848,855-857,863,870-895,898-907,919,944,973
+skills/security-audit/validate-findings.test.cjs
+  h_f4f8b47c8af6c2 18-35,115-121,123,128,130,138-214,286-312,402-428,458-463,562,575,624,628,644,650-651,655-656,662-1057,1075-1132,1160,1199
+skills/stitch/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/wayfinder/SKILL.md
+  h_f4f8b47c8af6c2 77-78,123,125
+skills/wizard/template.sh
+  h_f4f8b47c8af6c2 16-17,93-94,102,109-110,112-113,117-122,130-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b9734a4991627a5a652d5b451a2e6304d36621f0",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
