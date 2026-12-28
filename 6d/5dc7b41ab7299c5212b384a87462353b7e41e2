@@ -1,0 +1,64 @@
+.changeset/terminal-client-on-npm.md
+  h_f4f8b47c8af6c2 1-5
+.github/workflows/ci.yml
+  h_f4f8b47c8af6c2 39-44,57-59,63
+.github/workflows/release.yml
+  h_f4f8b47c8af6c2 24,28-37
+.gitignore
+  h_f4f8b47c8af6c2 10-11
+AGENTS.md
+  h_f4f8b47c8af6c2 108-112
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 57-66
+extensions/pi-add-dir/src/paths.ts
+  h_f4f8b47c8af6c2 13
+tui/README.md
+  h_f4f8b47c8af6c2 3,7-9,12-19,22-24,28,31-35,45,47,77,114,120,147-157,160
+tui/bin/loom
+  h_f4f8b47c8af6c2 2,4
+tui/build.mjs
+  h_f4f8b47c8af6c2 1-30
+tui/package-lock.json
+  h_f4f8b47c8af6c2 2-3,8-10,16,19,21,523-809,897-940,954-1073,1106-1592,1619-1699,1757-1871,1959-1978,1988-2007,2014-2027,2037-2046,2109-2119,2132-2192,2207-2213,2234-2261,2282-2323,2482-2519,2541-2551,2647-2663,2712-2827,2888-2906,2976-2985,3022-3032,3096-3152,3182-3188,3222-3241,3248-3265,3272-3304,3352-3471,3531-3541
+tui/package.json
+  h_f4f8b47c8af6c2 2-5,7-23,25,35,39-40,43,46-47
+tui/src/export.ts
+  h_f4f8b47c8af6c2 41
+tui/src/main.ts
+  h_f4f8b47c8af6c2 1-40
+tui/src/roam/auth.ts
+  h_f4f8b47c8af6c2 3-4,8,11,13-14,16-17,23-24,40-41,60,75
+tui/src/roam/install.ts
+  h_f4f8b47c8af6c2 1-2,4,6-7,9-18,26-27,29,32-34,37-50,53-56
+tui/src/roam/sessions.ts
+  h_f4f8b47c8af6c2 18,21,50,100-101
+tui/src/roam/things.ts
+  h_f4f8b47c8af6c2 89
+tui/src/tui/completion.ts
+  h_f4f8b47c8af6c2 14,38,40,57,98,111
+tui/src/tui/desktop.ts
+  h_f4f8b47c8af6c2 12,70
+tui/src/tui/pi.ts
+  h_f4f8b47c8af6c2 57-58
+tui/src/tui/shell.ts
+  h_f4f8b47c8af6c2 72,192,271,488-490
+tui/test/completion.test.ts
+  h_f4f8b47c8af6c2 113-127
+tui/test/installed.mjs
+  h_f4f8b47c8af6c2 1-60
+tui/test/roundtrip.ts
+  h_f4f8b47c8af6c2 29,34,42-43,46-47
+tui/test/shell.test.ts
+  h_f4f8b47c8af6c2 388,486,600
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6d5dc7b41ab7299c5212b384a87462353b7e41e2",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
