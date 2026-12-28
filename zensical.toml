@@ -9,13 +9,16 @@ nav = [
   { "Tutorial" = "tutorial.md" },
   { "How-to guides" = [
     { "Set up a repo for Loom" = "guides/set-up-a-repo.md" },
+    { "Build a feature" = "guides/build-a-feature.md" },
+    { "Use Loom in Pi Roam" = "guides/pi-roam.md" },
+    { "Work in more than one folder" = "guides/add-folders.md" },
     { "Install only part of it" = "roles.md" },
     { "Add your own skill" = "guides/add-a-skill.md" },
   ] },
   { "Reference" = [
     { "Skills" = "reference/skills.md" },
     { "Subagents, MCP servers and hooks" = "reference/parts.md" },
-    { "Extras" = "extras.md" },
+    { "Extras and updates" = "extras.md" },
   ] },
   { "About one repo for five agents" = "about-one-repo.md" },
 ]

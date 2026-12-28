@@ -44,7 +44,7 @@ no role ticked, you get every skill.
 OpenCode 1 has no `/roles`. Set the roles in `opencode.json`:
 
 ```json
-{ "plugin": [["github:Yassimba/loom", { "roles": ["loom-dev"] }]] }
+{ "plugin": [["@yassimba/loom", { "roles": ["loom-dev"] }]] }
 ```
 
 ## Copilot

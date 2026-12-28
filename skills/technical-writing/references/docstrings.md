@@ -15,14 +15,18 @@ Change docstrings and comments only. When the real fix is code, propose it.
 
 - **Now only.** Say what the code does and how. Leave out history, plans, "could", and ticket or ADR names.
 - **Short.** Write one summary line. Add at most one short paragraph and one sketch.
-- **Sketch.** Draw a shape (**Draw first**) in ASCII, in at most 10 lines:
+- **Sketch.** Draw each shape (**Draw first**) as ASCII art, in at most 15 lines:
 
   ```
-  value below zero? ---- no ----> None
-          |
-         yes
-          v
-  time unit? ----------- no ----> None
+  +-------------------+
+  | value below zero? | -- no --> None
+  +-------------------+
+            |
+           yes
+            v
+  +-------------------+
+  | time unit?        | -- no --> None
+  +-------------------+
   ```
 
 - **Every symbol.** Give an internal symbol one sentence and no sections. Give a public symbol the sections of its format, and say in each what the signature does not.

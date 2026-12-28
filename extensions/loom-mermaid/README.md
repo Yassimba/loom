@@ -2,7 +2,7 @@
 
 Draws the Mermaid diagrams in a reply as colored character art, in the
 terminal. It also tells the agent to use a diagram when one is clearer than
-text. It works in Pi and Claude Code.
+text. It works in Pi, the Loom terminal client, Claude Code and OpenCode 2.
 
 ```
 ┌─────┐    ┌─────┐    ╔═══════╗
@@ -11,6 +11,10 @@ text. It works in Pi and Claude Code.
 ```
 
 ## Install
+
+### Loom terminal client
+
+Built in. The [Loom terminal client](../../tui/README.md) draws diagrams in streamed replies and history without changing the Roam agent prompt.
 
 ### Pi
 
@@ -43,6 +47,17 @@ claude plugin install loom-mermaid@loom
 
 While a reply streams, the diagram grows in a band above the prompt. It moves
 into the transcript when its block closes.
+
+### OpenCode 2
+
+```bash
+opencode plugin add @yassimba/pi-loom-mermaid
+```
+
+It replaces OpenCode's own Mermaid drawing. If you installed
+[Loom](https://github.com/Yassimba/loom) in OpenCode 2, you already have it.
+
+OpenCode 1 has no way for a plugin to draw in a reply, so it shows the code.
 
 ## Use
 

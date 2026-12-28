@@ -1,4 +1,4 @@
-# Extras
+# Extras and updates
 
 Pi gets all of these with Loom. In the other agents, each one is its own
 install.
@@ -8,7 +8,7 @@ install.
 [loom-mermaid](https://github.com/Yassimba/loom/tree/main/extensions/loom-mermaid)
 draws the Mermaid diagrams in a reply as colored character art. Mermaid is a
 way to write a diagram as text. It also tells the agent to use a diagram when
-one is clearer than text. It works in Pi and Claude Code.
+one is clearer than text. It works in Pi, Claude Code and OpenCode 2.
 
 ```
 ┌─────┐    ┌─────┐    ╔═══════╗
@@ -32,6 +32,37 @@ To get only the diagrams in Pi, without the rest of Loom:
 pi install npm:@yassimba/pi-loom-mermaid
 ```
 
+**OpenCode 2** gets it with Loom. To get only the diagrams:
+
+```bash
+opencode plugin add @yassimba/pi-loom-mermaid
+```
+
+### How it differs from Pi's own drawing
+
+Pi and `loom-mermaid` draw the same flowchart like this:
+
+|                                                                         Pi built-in                                                                          |                                                                     loom-mermaid                                                                      |
+| :----------------------------------------------------------------------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------------------------------------------------------------: |
+| ![Pi's own drawing: gray boxes, lines between neighbors, and four lines stacked around the outside](assets/mermaid-pi-builtin.png) | ![The loom-mermaid drawing: colored borders and short lines between the boxes](assets/mermaid-loom.png) |
+| Gray boxes. Lines pass through neighbors, and four lines stack around the outside                                                                            | Colored borders. Lines run between the boxes and share a trunk                                                                                        |
+
+The difference comes from the router, the part that decides where each line
+runs:
+
+- **Short lines.** A line that skips a row runs between the boxes. Pi sends
+  it around the outside of the diagram.
+- **Few crossings.** The router orders the boxes in each row, and the lines
+  that run side by side, so that as few lines cross as possible.
+- **Shared trunks.** Lines that leave one box, or arrive at one box, run
+  together and branch at the end.
+- **Clear crossings.** Where two lines must cross, one hops over the other
+  (`╫`). A crossing and a join look different.
+
+Red, orange and green borders mark what a change removes, changes and adds.
+[More about loom-mermaid](https://github.com/Yassimba/loom/tree/main/extensions/loom-mermaid):
+install, use, and the 17 kinds of diagram it draws.
+
 ## Logo and update notice
 
 `loom-banner` shows the Loom logo when a session starts. It works in Pi and
@@ -49,6 +80,21 @@ auto-update for `loom`.
 
 **Pi** gets the logo with Loom. Pi itself lists Loom under "Package Updates
 Available" when there is an update.
+
+## Update Loom
+
+**Claude Code**
+
+```bash
+claude plugin marketplace update loom
+claude plugin update loom@loom
+```
+
+**Pi**
+
+```bash
+pi update
+```
 
 ## Skills that are always on
 
@@ -94,3 +140,5 @@ In Pi, Loom also loads these packages, each at an exact version:
 | [`pi-rewind-hook`](https://github.com/nicobailon/pi-rewind-hook)               | Restores files when you go back to an earlier message             |
 | [`pi-autoresearch`](https://github.com/davebcn87/pi-autoresearch)              | `/autoresearch`: change, measure, keep or revert, repeat          |
 | [`@gotgenes/pi-anthropic-auth`](https://github.com/gotgenes/pi-anthropic-auth) | Bills a Claude subscription login to the plan, not to extra usage |
+
+Pi Roam gets `pi-web-access` too, as an MCP server named `web` in Global. It needs Node 22.19 or newer. To turn it off, disable the server; if you delete it, Loom adds it again.

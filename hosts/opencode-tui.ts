@@ -1,6 +1,7 @@
+import mermaid, { type TuiContext as MermaidContext } from "../extensions/loom-mermaid/opencode-tui.ts";
 import { roles as allRoles, rolesRpc } from "./roles";
 
-type TuiContext = {
+type TuiContext = MermaidContext & {
   client: { rpc(contract: typeof rolesRpc): { get(input: null): Promise<string[]>; set(picked: string[]): Promise<string[]> } };
   keymap: { layer(build: () => unknown): void };
   ui: {
@@ -29,6 +30,7 @@ async function pickUntilDone(context: TuiContext, on: Set<string>): Promise<"don
 export default {
   id: "loom",
   setup(context: TuiContext) {
+    mermaid.setup(context);
     const roles = context.client.rpc(rolesRpc);
     context.keymap.layer(() => ({
       mode: "global",

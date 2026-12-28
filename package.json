@@ -1,7 +1,8 @@
 {
-  "name": "loom",
-  "version": "2.1.0",
-  "private": true,
+  "name": "@yassimba/loom",
+  "version": "3.0.0",
+  "description": "Skills, subagents, MCP servers and Mermaid diagrams for OpenCode",
+  "license": "Apache-2.0",
   "type": "module",
   "workspaces": [
     ".",
@@ -17,8 +18,30 @@
     "update-skills": "node scripts/update-skills.mjs"
   },
   "keywords": [
-    "pi-package"
+    "opencode",
+    "opencode-plugin",
+    "skills"
   ],
+  "files": [
+    ".claude-plugin/marketplace.json",
+    ".mcp.json",
+    "agents",
+    "extensions/loom-mermaid/opencode.ts",
+    "extensions/loom-mermaid/opencode-tui.ts",
+    "extensions/loom-mermaid/src",
+    "hooks",
+    "hosts",
+    "skills",
+    "!**/node_modules",
+    "!**/__pycache__"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Yassimba/loom.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "main": "./hosts/opencode.ts",
   "exports": {
     ".": "./hosts/opencode.ts",

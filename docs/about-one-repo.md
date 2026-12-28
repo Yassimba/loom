@@ -44,6 +44,16 @@ Many skills in Loom come from other authors. Loom installs each one with a tool 
 
 When Loom needs a skill to behave differently, it keeps its own version in place of the installed one. The [skills reference](reference/skills.md) says which is which.
 
+## What works where
+
+|             | Claude Code | Copilot | Codex | Pi  | Pi Roam | OpenCode |
+| ----------- | :---------: | :-----: | :---: | :-: | :-----: | :------: |
+| Skills      |      ✓      |    ✓    |   ✓   |  ✓  |    ✓    |    ✓     |
+| MCP servers |      ✓      |    ✓    |   ✓   |  ✓  |         |    ✓     |
+| Subagents   |      ✓      |    ✓    |       |  ✓  |         |    ✓     |
+| Hooks       |      ✓      |    ✓    |       |  ✓  |         |    ✓     |
+| Extensions  |      ✓      |    ✓    |       |  ✓  |    ✓    |    ✓     |
+
 ## What the choice costs
 
 One set of files cannot use everything that each agent offers:

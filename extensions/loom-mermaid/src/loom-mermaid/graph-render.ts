@@ -363,6 +363,8 @@ function layoutCanvas(graph: Graph, extras: NodeExtra[], limits: Limits): Canvas
 
 /** Other starting orders tried when the author's order draws a crossing. */
 const VARIANTS = 8
+/** Free sources tried on the far side, two layouts each. */
+const MAX_TURNS = 8
 
 /** Boxes a route runs through on its way between two others. */
 function pierced(graph: Graph, lay: Layout): number {
@@ -397,6 +399,85 @@ function bends(lay: Layout): number {
 }
 
 /**
+ * Places where one edge's line runs straight across another's. Counted
+ * from the routes, not the glyphs: where a line crosses a trunk that a
+ * third edge joins, the canvas shows one `┼` and cannot tell the crossing
+ * from the join. Edges that ride one trunk run along each other and cross
+ * nothing.
+ */
+function crossed(lay: Layout): number {
+  type Run = [number, number, number]
+  const runs = lay.routes.map((route) => {
+    const across: Run[] = []
+    const along: Run[] = []
+    const points = route?.points ?? []
+    for (let k = 1; k < points.length; k++) {
+      const [[px, py], [x, y]] = [points[k - 1], points[k]]
+      if (py === y) across.push([y, Math.min(px, x), Math.max(px, x)])
+      else along.push([x, Math.min(py, y), Math.max(py, y)])
+    }
+    return { across, along }
+  })
+  const cells = new Set<string>()
+  runs.forEach((a, i) => {
+    runs.forEach((b, k) => {
+      if (i === k) return
+      for (const [y, x0, x1] of a.across) for (const [x, y0, y1] of b.along) if (x0 < x && x < x1 && y0 < y && y < y1) cells.add(`${x},${y}`)
+    })
+  })
+  return cells.size
+}
+
+/**
+ * Pairs of edges between the same two ranks whose ends are in opposite
+ * order, where at least one carries a label. Such a pair must cross, or
+ * else merge into lines that hide the crossing; merged, the reader cannot
+ * tell which line a label names. Unlabelled pairs are left out: they either
+ * share a trunk honestly or show a crossing the canvas already counts.
+ */
+function tangled(graph: Graph, lay: Layout): number {
+  const axis = graph.dir === 'down' || graph.dir === 'up' ? 0 : 1
+  const ends = graph.edges.map((e, i) => {
+    const points = lay.routes[i]?.points ?? []
+    if (points.length < 2) return null
+    return { band: `${lay.placed[e.from].rank}>${lay.placed[e.to].rank}`, from: points[0][axis], to: points[points.length - 1][axis], named: e.label !== null }
+  })
+  let count = 0
+  for (let i = 0; i < ends.length; i++) {
+    for (let k = i + 1; k < ends.length; k++) {
+      const [a, b] = [ends[i], ends[k]]
+      if (a === null || b === null || a.band !== b.band || !(a.named || b.named)) continue
+      if ((a.from - b.from) * (a.to - b.to) < 0) count++
+    }
+  }
+  return count
+}
+
+/**
+ * Sources that may sit on either side of what they point at. Flow runs
+ * from step to step, and a box nothing leaves has no onward flow: the far
+ * side of it is free, and a source that feeds only such boxes can stand
+ * there with its arrows still pointing at them.
+ */
+function freeSources(graph: Graph): number[] {
+  const leaves = (v: number): boolean => graph.edges.some((e) => e.from === v && e.to !== v)
+  return graph.nodes
+    .map((_, v) => v)
+    .filter((v) => leaves(v) && graph.edges.every((e) => e.to !== v && (e.from !== v || !leaves(e.to))))
+}
+
+/** Turn every edge of `v` round, heads and all: `v` then ranks on the other side of its neighbours. */
+function turn(graph: Graph, v: number): void {
+  for (const e of graph.edges) {
+    if (e.from !== v && e.to !== v) continue
+    ;[e.from, e.to] = [e.to, e.from]
+    ;[e.fromAnchor, e.toAnchor] = [e.toAnchor, e.fromAnchor]
+    ;[e.headFrom, e.headTo] = [e.headTo, e.headFrom]
+    ;[e.cardFrom, e.cardTo] = [e.cardTo, e.cardFrom]
+  }
+}
+
+/**
  * Lay out and paint, keeping the drawing that reads best. The ordering
  * counts crossings in the layered model; ports, bus rows and lanes add
  * ones only the drawing shows, so the drawing is what is scored: a line
@@ -411,7 +492,19 @@ function drawBest(graph: Graph, extras: NodeExtra[], limits: Limits): { lay: Lay
     const canvas = paint(graph, extras, lay)
     let crossings = 0
     for (let i = 0; i < canvas.ch.length; i++) if (canvas.mask[i] !== 0 && canvas.ch[i] === '╫') crossings++
-    return { lay, canvas, cost: 1000 * pierced(graph, lay) + crossings, bends: bends(lay) }
+    return { lay, canvas, cost: 1000 * pierced(graph, lay) + Math.max(crossings, crossed(lay)) + tangled(graph, lay), bends: bends(lay) }
+  }
+  // A free source moves to the far side when the drawing then crosses less.
+  // The author's side wins ties.
+  // shortcut: greedy, one source at a time in source order; try sets of sources if a diagram needs two moved together.
+  const free = freeSources(graph)
+  // Last declared first: the first source keeps the side the reader starts on.
+  for (const v of free.reverse().slice(0, MAX_TURNS)) {
+    const here = draw(0)
+    if (here === null || here.cost === 0) break
+    turn(graph, v)
+    const there = draw(0)
+    if (there === null || there.cost >= here.cost) turn(graph, v)
   }
   let best = draw(0)
   // Each order is drawn twice: lanes on the side their direction names,

@@ -35,9 +35,31 @@ jobs:
         with:
           path: site
 
+  tui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tui
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: tui/package-lock.json
+      # The postinstall script needs the Pi Roam desktop app, so link the npm release closest to 1.10.0.
+      # It gets its own folder, as in the app: beside the client's older Pi packages its contracts fail to load.
+      - run: npm ci --ignore-scripts
+      - run: |
+          npm install --ignore-scripts --prefix "$RUNNER_TEMP/roam" @earendil-works/pi-roam@1.11.0
+          ln -s "$RUNNER_TEMP"/roam/node_modules/@earendil-works/pi-{roam,durable} node_modules/@earendil-works/
+      - run: npm run check
+      - run: npm test
+
   docs:
     if: github.event_name == 'push'
-    needs: check
+    needs: [check, tui]
     runs-on: ubuntu-latest
     permissions:
       pages: write

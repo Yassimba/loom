@@ -301,7 +301,10 @@ function readShapeAt(chars: string[], i: number): Shaped {
     return readShape(chars, i + 1, ']', 'rect')
   }
   if (c === '(') {
-    if (n === '(') return readShape(chars, i + 2, '))', 'round')
+    // A circle with no text is a start or end marker, drawn as the state diagram draws `[*]`.
+    const marker = (shaped: Shaped, dot: string): Shaped => (shaped.label === '' ? { ...shaped, label: dot } : shaped)
+    if (n === '(' && chars[i + 2] === '(') return marker(readShape(chars, i + 3, ')))', 'round'), '◉')
+    if (n === '(') return marker(readShape(chars, i + 2, '))', 'round'), '●')
     if (n === '[') return readShape(chars, i + 2, '])', 'round')
     return readShape(chars, i + 1, ')', 'round')
   }

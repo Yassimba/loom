@@ -56,6 +56,7 @@ interface. It lives in `extensions/<name>/`.
 | `pi.ts`                                | Pi          | nothing                           |
 | `extension.mjs`                        | Copilot     | nothing                           |
 | `opencode.ts`                          | OpenCode    | an import in `hosts/opencode.ts`  |
+| `opencode-tui.ts`                      | OpenCode 2 interface | an import in `hosts/opencode-tui.ts` |
 | `hooks/`                               | Claude Code | `.claude-plugin/marketplace.json` |
 
 Put the logic in `src/` with no host or npm imports, as plain `.mjs`, or as
@@ -80,13 +81,13 @@ Releases are made by [Changesets](https://changesets.dev). Never edit a
 
    ```md
    ---
-   "loom": patch
+   "@yassimba/loom": patch
    ---
 
    One line for users; it becomes the changelog entry.
    ```
 
-   - The name is `loom` or the `name` in the extension's `package.json`. List
+   - The name is `@yassimba/loom` or the `name` in the extension's `package.json`. List
      several packages one per line.
    - `patch` is a fix, `minor` adds something, `major` makes users change
      something.
@@ -96,6 +97,13 @@ Releases are made by [Changesets](https://changesets.dev). Never edit a
    holds the new versions and changelogs.
 3. Merge that pull request to release. Each package gets a GitHub release, and
    each extension is published to npm.
+
+OpenCode gets Loom from npm as `@yassimba/loom`. It cannot install from
+GitHub: npm prepares a git package that has `workspaces` by running itself, and
+inside OpenCode that starts `opencode`. When OpenCode needs a new file or
+folder, add it to `files` in `package.json`. Pi installs Loom from GitHub, so
+never tell people to install the npm package in Pi: its paths into
+`node_modules` do not exist there.
 
 Do not rename `release.yml`: npm trusts the workflow by its file name.
 
