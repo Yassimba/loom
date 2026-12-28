@@ -1,0 +1,30 @@
+.changeset/loom-terminal.md
+  h_f4f8b47c8af6c2 5
+tui/README.md
+  h_f4f8b47c8af6c2 37,115-116
+tui/src/app.ts
+  h_f4f8b47c8af6c2 13,46,312-341,465
+tui/src/roam/session-actions.ts
+  h_f4f8b47c8af6c2 1-13,22-25,27-33,35-55,57-67,69-70
+tui/src/roam/sessions.ts
+  h_f4f8b47c8af6c2 90
+tui/src/tui/completion.ts
+  h_f4f8b47c8af6c2 24
+tui/src/tui/session-picker.ts
+  h_f4f8b47c8af6c2 78-80,114
+tui/test/roundtrip.ts
+  h_f4f8b47c8af6c2 15,415-425
+tui/test/session-picker.test.ts
+  h_f4f8b47c8af6c2 133-146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c7cb5d0ae69aaf66e62ceb63e9385ea81109168b",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
