@@ -26,25 +26,35 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { connect } from '../src/roam/connection.ts';
 import { openChat } from '../src/roam/conversation.ts';
 import { parseLink } from '../src/roam/auth.ts';
+import { findRoam } from '../src/roam/install.ts';
 import { followSpend, type Spend } from '../src/roam/spend.ts';
 
 test(
   'a passive terminal renders another client’s message, live thinking, streamed text and final reply',
   { timeout: 90000 },
   async (t) => {
-    const home = realpathSync(mkdtempSync(join(tmpdir(), 'pir-test-')));
-    const pkg = realpathSync('node_modules/@earendil-works/pi-roam');
+    // The native one also spells out a short Windows name such as RUNNER~1, as Roam does.
+    const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'pir-test-')));
+    const roam = findRoam();
+    assert.ok(roam);
     const server = (action: string, ...args: string[]) =>
       execFileSync(
-        resolve(pkg, '../../../../node/bin/node'),
-        [join(pkg, 'dist/pi-roam.js'), action, '--dir', join(home, 'server'), ...args],
+        roam.node,
+        [join(roam.pkg, 'dist/pi-roam.js'), action, '--dir', join(home, 'server'), ...args],
         {
-          env: { HOME: home, PATH: process.env.PATH, TMPDIR: home },
+          env: {
+            ...(process.platform === 'win32' && process.env),
+            HOME: home,
+            USERPROFILE: home,
+            LOCALAPPDATA: join(home, 'AppData', 'Local'),
+            PATH: process.env.PATH,
+            TMPDIR: home,
+          },
           encoding: 'utf8',
           timeout: 45000,
           stdio: ['ignore', 'pipe', 'pipe'],

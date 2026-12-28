@@ -105,6 +105,11 @@ folder, add it to `files` in `package.json`. Pi installs Loom from GitHub, so
 never tell people to install the npm package in Pi: its paths into
 `node_modules` do not exist there.
 
+The terminal client in `tui/` is `@yassimba/loom-tui` on npm. It is no
+workspace, because Pi installs the dependencies of every workspace with Loom.
+It has no version of its own: the Release workflow publishes it with the
+version of `@yassimba/loom`, so its changesets name that package.
+
 Do not rename `release.yml`: npm trusts the workflow by its file name.
 
 ## Role

@@ -1,10 +1,28 @@
 {
-  "name": "loom-tui",
-  "version": "0.1.0",
-  "private": true,
+  "name": "@yassimba/loom-tui",
+  "version": "0.0.0",
+  "description": "Pi Roam in your terminal",
+  "license": "Apache-2.0",
   "type": "module",
+  "keywords": [
+    "pi",
+    "pi-roam",
+    "terminal",
+    "tui"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Yassimba/loom.git",
+    "directory": "tui"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist"
+  ],
   "bin": {
-    "loom": "bin/loom"
+    "loom": "dist/main.js"
   },
   "engines": {
     "node": ">=24.12"
@@ -14,15 +32,18 @@
     "@earendil-works/pi-tui": "1.12.0"
   },
   "devDependencies": {
+    "@earendil-works/pi-roam": "1.12.0",
     "@types/node": "^26.0.0",
     "fast-check": "^4.3.0",
     "prettier": "^3.6.2",
-    "typescript": "~7.1.0"
+    "typescript": "~7.1.0",
+    "esbuild": "^0.28.2"
   },
   "scripts": {
-    "postinstall": "node setup.mjs || true",
+    "prepack": "node build.mjs",
     "test": "node --test test/*.test.ts",
     "check": "tsc --noEmit",
-    "integration": "node --test test/roundtrip.ts"
+    "integration": "node --test test/roundtrip.ts",
+    "installed": "node test/installed.mjs"
   }
 }

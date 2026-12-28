@@ -110,6 +110,21 @@ test('@ and a path that exists becomes a file mention, keeping the words as type
   await parts('@Override '.repeat(500), { skills, file });
   assert.ok(asked.length <= 100, 'pasted code does not ask for every @');
 });
+test('@ completes files through Roam when fd is not installed', async (t) => {
+  const { PATH, PI_CODING_AGENT_DIR } = process.env;
+  t.after(() => Object.assign(process.env, { PATH, PI_CODING_AGENT_DIR: PI_CODING_AGENT_DIR ?? '' }));
+  process.env.PATH = '';
+  process.env.PI_CODING_AGENT_DIR = import.meta.dirname;
+  const provider = completion([], {
+    directory: import.meta.dirname,
+    find: async () => [{ path: 'notes.md', kind: 'file' }],
+  });
+  const found = await provider.getSuggestions(['@no'], 0, 3, { signal: new AbortController().signal });
+  assert.deepEqual(
+    found?.items.map((item) => item.value),
+    ['@notes.md'],
+  );
+});
 test('@ completes files on another machine through Roam, after the skills that match', async () => {
   const provider = completion(commands, {
     skills,

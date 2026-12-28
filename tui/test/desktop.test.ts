@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import test from 'node:test';
 import { bash, external, paste } from '../src/tui/desktop.ts';
 import { SettingsManager } from '../src/tui/pi.ts';
 
+const windows = process.platform === 'win32';
 const folder = mkdtempSync(join(tmpdir(), 'loom-desktop-'));
 test.after(() => rmSync(folder, { recursive: true, force: true }));
 
@@ -34,7 +35,9 @@ test('pastes in Pi’s order: copied files, an image as a private file, else the
   images.push(image);
   assert.match(image, /loom-.*\.webp$/);
   assert.deepEqual(new Uint8Array(readFileSync(image)), bytes);
-  assert.equal(statSync(image).mode & 0o777, 0o600, 'only the person can read the pasted image');
+  // Windows has no such modes, and its temporary folder is the person's own.
+  if (!windows)
+    assert.equal(statSync(image).mode & 0o777, 0o600, 'only the person can read the pasted image');
 });
 
 test('for a session on another machine, pasted files and images are copied there', async () => {
@@ -56,13 +59,18 @@ test('for a session on another machine, pasted files and images are copied there
 });
 
 test('the external editor gets the draft in a private file that is removed afterwards', async () => {
-  const editor = join(folder, 'editor.sh');
+  const editor = join(folder, 'editor.mjs');
   const seen = join(folder, 'seen');
-  writeFileSync(editor, `#!/bin/sh\nprintf '%s' "$2" > '${seen}'\nprintf ' %s\\n' "$1" >> "$2"\n`);
-  chmodSync(editor, 0o700);
-  assert.equal(await external('draft', `${editor} appended`), 'draft appended');
+  writeFileSync(
+    editor,
+    `import { appendFileSync, writeFileSync } from 'node:fs';
+     const [word, draft] = process.argv.slice(2);
+     writeFileSync(${JSON.stringify(seen)}, draft);
+     appendFileSync(draft, ' ' + word + '\\n');`,
+  );
+  assert.equal(await external('draft', `node ${editor} appended`), 'draft appended');
   assert.equal(existsSync(readFileSync(seen, 'utf8')), false);
-  await assert.rejects(external('draft', 'false'), /exited with code 1/);
+  await assert.rejects(external('draft', 'node -e process.exit(1)'), /exited with code 1/);
 });
 
 test('a command runs in the session’s folder, with Pi’s prefix, until it is stopped', async () => {
@@ -84,28 +92,32 @@ test('a command runs in the session’s folder, with Pi’s prefix, until it is 
   assert.equal((await slow).cancelled, true);
 });
 
-test('suspend stops this process alone and repaints once the shell continues it', async () => {
-  const child = spawn(
-    process.execPath,
-    [
-      '--input-type=module',
-      '-e',
-      `import { suspend } from ${JSON.stringify(new URL('../src/tui/desktop.ts', import.meta.url).href)};
+test(
+  'suspend stops this process alone and repaints once the shell continues it',
+  { skip: windows },
+  async () => {
+    const child = spawn(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `import { suspend } from ${JSON.stringify(new URL('../src/tui/desktop.ts', import.meta.url).href)};
        console.log('stopping');
        suspend(() => console.log('back'));`,
-    ],
-    { stdio: ['ignore', 'pipe', 'inherit'] },
-  );
-  let out = '';
-  child.stdout.on('data', (chunk) => (out += chunk));
-  await once(child.stdout, 'data');
-  const state = () =>
-    execFileSync('/bin/ps', ['-o', 'state=', '-p', String(child.pid)], { encoding: 'utf8' });
-  for (let i = 0; i < 50 && !state().startsWith('T'); i++) await new Promise((r) => setTimeout(r, 20));
-  assert.match(state(), /^T/, 'the child is stopped, as a shell job would be');
-  assert.equal(out, 'stopping\n');
-  child.kill('SIGCONT');
-  const [code] = await once(child, 'exit');
-  assert.equal(code, 0);
-  assert.equal(out, 'stopping\nback\n');
-});
+      ],
+      { stdio: ['ignore', 'pipe', 'inherit'] },
+    );
+    let out = '';
+    child.stdout.on('data', (chunk) => (out += chunk));
+    await once(child.stdout, 'data');
+    const state = () =>
+      execFileSync('/bin/ps', ['-o', 'state=', '-p', String(child.pid)], { encoding: 'utf8' });
+    for (let i = 0; i < 50 && !state().startsWith('T'); i++) await new Promise((r) => setTimeout(r, 20));
+    assert.match(state(), /^T/, 'the child is stopped, as a shell job would be');
+    assert.equal(out, 'stopping\n');
+    child.kill('SIGCONT');
+    const [code] = await once(child, 'exit');
+    assert.equal(code, 0);
+    assert.equal(out, 'stopping\nback\n');
+  },
+);

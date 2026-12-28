@@ -69,7 +69,7 @@ type Actions = {
   /** What copies pasted files to the machine of the session on screen, whichever is on screen when they arrive. */
   upload?: () => system.Upload;
 };
-/** The Mac around the terminal: clipboard, $EDITOR, browser, shell and job control. */
+/** The computer around the terminal: clipboard, $EDITOR, browser, shell and job control. */
 export type Desktop = Pick<typeof system, 'paste' | 'copy' | 'external' | 'suspend' | 'open' | 'bash'>;
 const shortcuts: [Keybinding, Action][] = [
   ['app.model.select', 'model'],
@@ -189,7 +189,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
     },
     invalidate: () => foot.component.invalidate(),
   };
-  /** Where the session works on this Mac: nothing when it works elsewhere, and unknown while it opens. */
+  /** Where the session works on this computer: nothing when it works elsewhere, and unknown while it opens. */
   let work: { directory?: string } | undefined;
   let closed = false;
   /** The panel open in place of the editor. */
@@ -268,7 +268,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
   async function runCommand(command: string, hidden: boolean) {
     if (running) throw Error(`A command is already running. ${keyDisplayText('app.interrupt')} stops it.`);
     const { directory } = whereItWorks();
-    if (!directory) throw Error('! runs on this Mac, and this session does not work here.');
+    if (!directory) throw Error('! runs on this computer, and this session does not work here.');
     const block = new BashExecutionComponent(command, tui, hidden, settings.getOutputPad());
     block.setExpanded(transcript.expanded);
     running = new AbortController();
@@ -485,7 +485,9 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
           back();
         }
       });
-    else if (keys.matches(data, 'app.suspend')) attempt(() => desktop.suspend(release()));
+    // Windows has no job control, and Pi gives this action no key there.
+    else if (process.platform !== 'win32' && keys.matches(data, 'app.suspend'))
+      attempt(() => desktop.suspend(release()));
     else if (!keys.matches(data, 'app.interrupt') || !escaped()) return;
     return { consume: true };
   });

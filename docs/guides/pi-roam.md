@@ -62,9 +62,16 @@ pi-roam plugin install git:github.com/dbachelder/pi-roam-threads
 
 ## Use Pi Roam in the terminal
 
-[Install the Loom terminal client](https://github.com/Yassimba/loom/blob/main/tui/README.md)
-to start a Roam session with `loom` or pick an existing one with `loom -r`. The
-client connects directly to your local Pi Roam desktop instance.
+The Loom terminal client is a separate install. It needs Pi Roam running on
+the same computer:
+
+```bash
+npm install -g @yassimba/loom-tui
+loom login
+```
+
+Then `loom` starts a session and `loom -r` picks an existing one. On Windows
+and Linux, [install Pi Roam itself first](https://github.com/Yassimba/loom/blob/main/tui/README.md#install).
 
 ## Add another folder
 

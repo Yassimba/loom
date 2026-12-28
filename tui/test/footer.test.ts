@@ -30,7 +30,7 @@ test('Pi’s two lines: where and what, then tokens, cost, context and the model
   });
   f.usage({ total: used(12_300, 4_560, 80_000, 900), last: used(2_000, 500, 30_000, 0) });
   const [where, stats, ...rest] = lines(f);
-  assert.equal(where.trimEnd(), '~/code/loom (main) • Fix the footer');
+  assert.equal(where.trimEnd(), join('~', 'code', 'loom') + ' (main) • Fix the footer');
   assert.match(
     stats,
     /^↑12k ↓4\.6k R80k W900 CH93\.8% \$1\.234 16\.3%\/200k +\(anthropic\) claude-opus • high$/,
