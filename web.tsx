@@ -6,10 +6,12 @@ import { FolderPicker } from "@earendil-works/pi-roam/v1/web/files";
 import { useConversationLocation } from "@earendil-works/pi-roam/v1/web/sessions";
 import { type ComposerButtonProps, composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect, useState } from "react";
+import { splitChat } from "./extensions/split-chat/roam.tsx";
 import { loom } from "./plugin.ts";
 
 export default defineFacet((_host, self) => {
   composerPart(self, { slot: "below", part: loom.id("folders"), component: Folders });
+  splitChat(self);
 });
 function Folders({ where }: ComposerButtonProps) {
   return where.session ? <SessionFolders key={where.session} session={where.session} where={where} /> : null;
