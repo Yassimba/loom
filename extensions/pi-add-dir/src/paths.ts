@@ -38,7 +38,8 @@ export function completeDirectories(prefix: string, cwd: string) {
   try {
     const items = readdirSync(parent, { withFileTypes: true })
       .filter((e) => e.isDirectory() && e.name.startsWith(fragment))
-      .map((e) => ({ label: e.name + sep, value: parentText + e.name + sep }));
+      // Not `\\` on Windows: in Pi's editor, Enter after a backslash starts a new line. Windows takes `/` too.
+      .map((e) => ({ label: `${e.name}/`, value: `${parentText + e.name}/` }));
     return items.length ? items : null;
   } catch {
     return null;

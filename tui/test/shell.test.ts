@@ -2,7 +2,7 @@ import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, sep } from 'node:path';
+import { join } from 'node:path';
 import {
   ProcessTerminal,
   resetCapabilitiesCache,
@@ -226,18 +226,18 @@ test('Tab goes down one folder after another for /add-dir, and Enter keeps the o
   await settle();
   key('\t');
   await settle();
-  assert.match(read(), /\/add-dir team[\\/]\n[^]*→ \.\/\n\s+backend[\\/]/);
+  assert.match(read(), /\/add-dir team\/\n[^]*→ \.\/\n\s+backend\//);
   assert.doesNotMatch(read(), /notes\.txt/);
   key('\x1b[B');
   key('\t');
   await settle();
-  assert.match(read(), /\/add-dir team[\\/]backend[\\/]\n[^]*→ \.\/\n\s+src[\\/]/);
+  assert.match(read(), /\/add-dir team\/backend\/\n[^]*→ \.\/\n\s+src\//);
   key('\r');
   await settle();
   assert.deepEqual(sent, []);
   key('\r');
   await settle();
-  assert.deepEqual(sent, ['/add-dir ' + join('team', 'backend', sep)]);
+  assert.deepEqual(sent, ['/add-dir team/backend/']);
 });
 
 test('Loom Mermaid draws streamed and saved diagrams, preserving prose and ordinary code', (t) => {
