@@ -221,6 +221,10 @@ copilot plugin marketplace add . && copilot plugin install loom@loom
 codex plugin marketplace add . && codex plugin add loom@loom
 ```
 
+The terminal client runs from `tui/bin/loom` after `npm ci` in `tui/`. Its
+tests are the scripts in `tui/package.json`: `integration` and `installed`
+start a Pi Roam of their own and need Node 26.15.1.
+
 To try a role, use its name in place of `loom`, as in `loom-dev@loom`. In Pi
 and OpenCode 2, type `/roles` instead: it lists the roles from
 `.claude-plugin/marketplace.json`, and several can be on at once. `hosts/roles.ts`
