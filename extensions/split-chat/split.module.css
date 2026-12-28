@@ -1,0 +1,74 @@
+.pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.start {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  justify-content: safe center;
+}
+
+/* Native start blocks fill the height they get; here the list follows them. */
+.start > * {
+  flex: none;
+  block-size: auto;
+}
+
+.sessions {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 40rem;
+  margin-inline: auto;
+  padding: var(--semantic-dimension-space-padding-medium);
+}
+
+/*
+ * Over an open chat only the top of what shows takes a session, so the rest still takes it as a mention. The pane
+ * scrolls as a whole, so the strip sticks; its margin gives its room back.
+ */
+.drop {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  flex: none;
+  block-size: 5rem;
+  margin-block-end: -5rem;
+  padding: var(--semantic-dimension-space-padding-small);
+  background: var(--semantic-color-background-canvas);
+}
+
+.drop[data-whole] {
+  position: absolute;
+  inset: 0;
+  block-size: auto;
+  margin: 0;
+}
+
+.outline {
+  box-sizing: border-box;
+  block-size: 100%;
+  border: var(--semantic-dimension-border-width-default) dashed var(--semantic-color-border-information);
+  border-radius: var(--semantic-dimension-radius-large);
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-primary);
+  pointer-events: none;
+}
+
+.drop[data-over] .outline {
+  background: var(--semantic-color-background-fill-secondary-information);
+}
+
+.label {
+  position: sticky;
+  inset-block-start: 0;
+  display: flex;
+  block-size: 4rem;
+  align-items: center;
+  justify-content: center;
+  gap: var(--semantic-dimension-space-gap-small);
+}
