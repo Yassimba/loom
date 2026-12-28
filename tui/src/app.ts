@@ -212,6 +212,15 @@ export async function run(origin: string, opts: Options) {
     introduce(draft);
     ui.status('');
   }
+  /** Roam names a session after its first message. */
+  async function learnName() {
+    const unnamed = selected;
+    if (!unnamed || unnamed.name) return;
+    const found = (await listSessions(conn).catch(() => [])).find((s) => s.id === unnamed.id);
+    if (!found?.name || selected !== unnamed) return;
+    selected = found;
+    footer();
+  }
   async function attach(row: Session) {
     clear();
     const epoch = generation;
@@ -223,12 +232,15 @@ export async function run(origin: string, opts: Options) {
     if (epoch !== generation) return;
     details = d;
     introduce(d, keyOf(d));
+    let working = false;
     const session = await openChat(
       conn,
       d,
       (view) => {
         if (epoch !== generation) return;
         ui.render(view);
+        if (working && !view.busy) void learnName();
+        working = view.busy;
       },
       (e) => {
         if (epoch === generation) {
