@@ -1,5 +1,15 @@
 # loom
 
+## 3.2.0
+
+### Minor Changes
+
+- 3f76132: The terminal client shows subagents. While they work, a tree shows what each is doing, and a list opens one's conversation to follow, steer or stop it. `/agents` also opens the ones that have finished.
+
+### Patch Changes
+
+- 3f76132: The terminal client keeps working through slow and lost connections: folders, skills and queued messages survive, `/new` works after the session was archived elsewhere, and typing `@` no longer closes it when files cannot be searched. `/help` lists every command in a table.
+
 ## 3.1.0
 
 ### Minor Changes
