@@ -1,5 +1,12 @@
 # loom
 
+## 3.1.0
+
+### Minor Changes
+
+- cfcbc4e: New skill `feature-sliced-design`: organize a frontend project with Feature-Sliced Design v2.1, from deciding where code belongs to migrating an existing codebase. It is also in the `loom-frontend` role.
+- b9734a4: Skills from other authors are up to date again. `security-audit` can now review a single change, such as a branch or a pull request. `diagram-design` draws packet structures and procedure charts, and `impeccable` moves to engine 0.1.56.
+
 ## 3.0.0
 
 ### Major Changes
