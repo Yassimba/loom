@@ -64,6 +64,10 @@ and `~/.config/pi/prompts/loom-*.md` on the server machine. Other sessions
 and apps that read those folders can see them too. Disable or remove Loom
 in Plugins to remove the links. Remote machines do not get these files.
 
+While enabled, Loom also sends Claude subscription requests through
+[`@gotgenes/pi-anthropic-auth`](https://github.com/gotgenes/pi-anthropic-auth),
+so they bill to the plan, not to extra usage. Roam still handles sign-in.
+
 **OpenCode**
 
 ```bash
