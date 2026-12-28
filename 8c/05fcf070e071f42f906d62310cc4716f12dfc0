@@ -1,0 +1,38 @@
+.changeset/restore-add-dir.md
+  h_f4f8b47c8af6c2 5
+README.md
+  h_f4f8b47c8af6c2 106,115-119
+extensions/pi-add-dir/src/session-folders.ts
+  h_f4f8b47c8af6c2 1-17
+tui/README.md
+  h_f4f8b47c8af6c2 36
+tui/src/app.ts
+  h_f4f8b47c8af6c2 11,39,299-333,440-451
+tui/src/roam/folders.ts
+  h_f4f8b47c8af6c2 1-83
+tui/src/tui/completion.ts
+  h_f4f8b47c8af6c2 7,17-19,29-33,40-50,68-69
+tui/src/tui/editor.ts
+  h_f4f8b47c8af6c2 1-13
+tui/src/tui/shell.ts
+  h_f4f8b47c8af6c2 5,200
+tui/test/completion.test.ts
+  h_f4f8b47c8af6c2 26-35
+tui/test/roundtrip.ts
+  h_f4f8b47c8af6c2 8,144-158
+tui/test/shell.test.ts
+  h_f4f8b47c8af6c2 3-5,162-188
+web.tsx
+  h_f4f8b47c8af6c2 30,51,65-66,70,73,75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8c05fcf070e071f42f906d62310cc4716f12dfc0",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
