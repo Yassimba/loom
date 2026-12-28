@@ -17,20 +17,15 @@ import { SessionModels } from '@earendil-works/pi-roam/v1/providers';
 import { AgentKind, SessionDefaultsKind, SessionWorkspace } from '@earendil-works/pi-roam/v1/sessions';
 import type { Client } from '../src/types.ts';
 import {
-  createSession,
-  detail,
-  draftBeside,
-  draftHere,
-  latest,
-  listSessions,
-  models,
-  modelFacts,
-  setModel,
   cycleModel,
   cycleThinking,
+  modelFacts,
+  models,
   saveThinking,
+  setModel,
   setThinking,
-} from '../src/roam/sessions.ts';
+} from '../src/roam/models.ts';
+import { createSession, detail, draftBeside, draftHere, latest, listSessions } from '../src/roam/sessions.ts';
 import { preferences, saveScope } from '../src/roam/preferences.ts';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

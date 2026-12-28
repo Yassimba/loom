@@ -11,6 +11,7 @@ import {
   stripTerminalSequences,
   visibleWidth,
 } from '@earendil-works/pi-tui';
+import { commands } from '../src/commands.ts';
 import { shell } from '../src/tui/shell.ts';
 import { SettingsManager, theme } from '../src/tui/pi.ts';
 
@@ -41,7 +42,12 @@ function setup(
     resume: undefined as (() => void) | undefined,
   };
   const ui = shell(
-    { submit, run: (action) => calls.push(action), upload: async (name) => `/uploads/${name}` },
+    {
+      commands,
+      submit,
+      run: (action) => calls.push(action),
+      upload: () => async (name) => `/uploads/${name}`,
+    },
     {
       async paste(upload) {
         if (!mac.files) return { text: mac.clipboard };
@@ -382,6 +388,7 @@ test('Alt+Enter queues the draft as a follow-up and gives it back when Roam refu
 test('clipboard, copy, external editor and suspend go through the Mac and hand the terminal back', async (t) => {
   const { key, ui, read, mac, start, stop } = setup(t, undefined, { externalEditor: 'my-editor --wait' });
   mac.files = ['my notes.md', 'a.png'];
+  ui.target('remote', {});
   key('look');
   key('\x16');
   await settle();
@@ -491,7 +498,7 @@ test('the footer follows the branch of a folder on this Mac, and shows none for 
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
   assert.match(read(), /\/r \(second\)/);
-  ui.target('b');
+  ui.target('b', {});
   assert.doesNotMatch(read(), /second/);
 });
 
@@ -585,6 +592,10 @@ test('! runs a command here and keeps its output for the next message; !! keeps 
     key('\r');
     await settle();
   };
+  await type('!ls');
+  assert.match(read(), /still opening/, 'where it would run is not known yet');
+  key('\x03');
+  ui.target('remote', {});
   await type('!ls');
   assert.match(read(), /runs on this Mac[^]*!ls/, 'not for a session on another machine');
   key('\x03');
@@ -727,7 +738,7 @@ test('thinking starts unfolded when Pi’s settings say so', (t) => {
     screen = this;
   });
   const ui = shell(
-    { submit: async () => {}, run: () => {} },
+    { commands: [], submit: async () => {}, run: () => {} },
     undefined,
     SettingsManager.inMemory({ tuiMode: 'regular' }),
   );
@@ -752,7 +763,7 @@ test('fullscreen keeps the editor and footer in place while the conversation scr
   });
   const copied: string[] = [];
   const ui = shell(
-    { submit: async () => {}, run: () => {} },
+    { commands: [], submit: async () => {}, run: () => {} },
     {
       paste: async () => ({ text: '' }),
       copy: async (text) => void copied.push(text),
@@ -792,4 +803,27 @@ test('fullscreen keeps the editor and footer in place while the conversation scr
   assert.match(top[1], /┃$/, 'with Pi’s scrollbar at the edge');
   assert.match(top.at(-2)!, /^ \/work/, 'the footer has not moved');
   assert.doesNotMatch(top.join('\n'), /reply number 39/);
+
+  let left = '';
+  t.mock.method(ProcessTerminal.prototype, 'write', (text: string) => (left += text));
+  ui.close();
+  assert.match(left, /reply number 0\b[\s\S]*reply number 39/, 'the whole conversation stays in the shell');
+});
+
+test('a panel that cannot be drawn says why and gives the editor back', async (t) => {
+  const { ui, key, read } = setup(t);
+  const broken = ui.show(() => {
+    throw Error('no such panel');
+  });
+  await assert.rejects(broken, /no such panel/);
+  key('x');
+  assert.match(read(), /^x$/m);
+});
+
+test('an answer to a command leaves when something else is sent', async (t) => {
+  const { ui, read } = setup(t);
+  ui.tell('Commands', 'a long table');
+  assert.match(read(), /a long table/);
+  await ui.submit('hello');
+  assert.doesNotMatch(read(), /a long table/);
 });

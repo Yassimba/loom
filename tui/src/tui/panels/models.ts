@@ -1,8 +1,8 @@
 import { Text } from '@earendil-works/pi-tui';
 import { BUILT_IN_PROVIDERS } from '@earendil-works/pi-roam/v1/providers';
-import type { ModelEntry } from '../types.ts';
+import type { ModelEntry } from '../../types.ts';
 import type { Panel } from './panel.ts';
-import { line } from './text.ts';
+import { line } from '../text.ts';
 import {
   findExactModelReferenceMatch,
   ModelSelectorComponent,
@@ -10,7 +10,7 @@ import {
   ScopedModelsSelectorComponent,
   SettingsManager,
   theme,
-} from './pi.ts';
+} from '../pi.ts';
 
 type PiModel = ConstructorParameters<typeof ScopedModelsSelectorComponent>[0]['allModels'][number];
 

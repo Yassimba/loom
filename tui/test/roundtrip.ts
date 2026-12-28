@@ -4,19 +4,23 @@ import { shell } from '../src/tui/shell.ts';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
+import { cycleThinking, modelFacts, models, setModel, setThinking } from '../src/roam/models.ts';
 import {
-  cycleThinking,
-  modelFacts,
-  models,
+  createSession,
+  detail,
+  draftBeside,
+  draftHere,
+  latest,
+  listSessions,
+  searchSessions,
   setAutoCompact,
-  setModel,
-  setThinking,
 } from '../src/roam/sessions.ts';
 import { archiveSession, listArchived, renameSession, restoreSession } from '../src/roam/session-actions.ts';
 import { mention } from '../src/tui/completion.ts';
 import { fileAt, searchFiles, uploadFile } from '../src/roam/files.ts';
 import { findFolders, saveFolders, sessionFolders } from '../src/roam/folders.ts';
-import type { View } from '../src/types.ts';
+import { followSubagents } from '../src/roam/subagents.ts';
+import type { Subagent, View } from '../src/types.ts';
 import { listSkills, listTemplates } from '../src/roam/skills.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,15 +29,6 @@ import { mkdirSync, writeFileSync, mkdtempSync, realpathSync, rmSync } from 'nod
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { connect } from '../src/roam/connection.ts';
-import {
-  detail,
-  listSessions,
-  latest,
-  createSession,
-  draftBeside,
-  draftHere,
-  searchSessions,
-} from '../src/roam/sessions.ts';
 import { openChat } from '../src/roam/conversation.ts';
 import { parseLink } from '../src/roam/auth.ts';
 
@@ -55,16 +50,16 @@ test(
         },
       );
     let promptTokens = 1200;
-    let toRead: string | undefined;
+    let toCall: { name: string; args: object } | undefined;
     const asked: string[] = [];
     const model = createServer(async (req, res) => {
       let body = '';
       for await (const chunk of req) body += chunk;
       asked.push(body);
       res.writeHead(200, { 'Content-Type': 'text/event-stream' });
-      const path = toRead;
-      toRead = undefined;
-      const call = { name: 'read', arguments: JSON.stringify({ path }) };
+      const calling = toCall;
+      toCall = undefined;
+      const call = { name: calling?.name, arguments: JSON.stringify(calling?.args) };
       const script = [
         { role: 'assistant' },
         { tool_calls: [{ index: 0, id: 'call-1', type: 'function', function: call }] },
@@ -79,7 +74,7 @@ test(
         { content: 'A[Old]:::red --> B[New]:::green\n```' },
         {},
       ];
-      for (const delta of path ? script : reply) {
+      for (const delta of calling ? script : reply) {
         const chunk = {
           id: 'chatcmpl-demo',
           model: 'dummy',
@@ -89,7 +84,7 @@ test(
             {
               index: 0,
               delta,
-              finish_reason: Object.keys(delta).length ? null : path ? 'tool_calls' : 'stop',
+              finish_reason: Object.keys(delta).length ? null : calling ? 'tool_calls' : 'stop',
             },
           ],
         };
@@ -225,7 +220,7 @@ test(
       });
       const noop = () => {};
       const ui = shell(
-        { submit: async () => {}, run: noop },
+        { commands: [], submit: async () => {}, run: noop },
         undefined,
         SettingsManager.inMemory({ tuiMode: 'regular', hideThinkingBlock: true }),
       );
@@ -359,7 +354,7 @@ test(
         pictures.said().at(-1)!,
         /^Read @"my notes\.md" and @"?[^"]+pasted\.png"?, not @gone\.md$/,
       );
-      toRead = join(nested, 'dot.png');
+      toCall = { name: 'read', args: { path: join(nested, 'dot.png') } };
       await pictures.submit('Look at the dot', crypto.randomUUID());
       await until('the picture', () =>
         view.items.some((item) =>
@@ -367,6 +362,41 @@ test(
         ),
       );
       await until('the end of the picture run', () => !view.busy);
+      // A subagent: followed from its start to its report, and opened like any conversation.
+      const states = new Set<string>();
+      let subagents: Subagent[] = [];
+      const follower = followSubagents(
+        b,
+        row.id,
+        (all) => {
+          subagents = all;
+          for (const one of all) if (one.task) states.add(one.state);
+          assert.ok(!all.some((one) => one.endedAt && !one.task), 'it has not ended before it started');
+        },
+        seen.reject,
+      );
+      const code = `await tools.pi__subagents__tools__spawn({ name: 'scout', task: 'Scout marker' }); return 'started';`;
+      toCall = { name: 'codemode', args: { code } };
+      await pictures.submit('Send a scout', crypto.randomUUID());
+      await until('the subagent to answer', () => states.has('answered'));
+      assert.deepEqual([...states], ['running', 'answered']);
+      const [scout] = subagents;
+      assert.equal(scout.name, 'scout');
+      assert.equal(scout.task, 'Scout marker');
+      assert.ok(scout.usage!.input > 0);
+      await until('its report', () =>
+        view.items.some((item) => item.kind === 'user' && item.from?.kind === 'subagent'),
+      );
+      await until('the end of the report run', () => !view.busy);
+      const itsOwn = await detail(b, row.id, scout.conversation);
+      assert.equal(itsOwn.conversation, scout.conversation);
+      assert.equal(itsOwn.model, dummy);
+      let scouted: View | undefined;
+      const scoutChat = await openChat(b, itsOwn, (v) => (scouted = v), seen.reject);
+      assert.ok(scouted!.items.some((item) => item.text === 'Scout marker'));
+      scoutChat.close();
+      follower.close();
+
       const whole = await pictures.whole();
       assert.ok(whole.length > 5 && whole[0].type === 'message' && whole[0].message.role === 'user');
       assert.ok(JSON.stringify(whole).includes('"data":"iVBOR'), 'an export carries the pictures');

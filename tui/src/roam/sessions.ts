@@ -1,100 +1,36 @@
 import { basename, relative, sep } from 'node:path';
 import {
-  listOf,
-  obj,
-  plugin,
-  QUERY_MAX,
-  Server,
-  str,
-  type Contract,
-  type KindName,
-  type ParamsOf,
   PI_WORKSPACE,
-  type Reference,
-  RolePlaces,
+  QUERY_MAX,
   type SessionId,
   sessionOf,
-  ThingsList,
   until,
   Workspace,
   type WorkspaceId,
 } from '@earendil-works/pi-roam/v1';
 import { Project } from '@earendil-works/pi-roam/v1/coding';
-import { type MachineId, ThisDevice } from '@earendil-works/pi-roam/v1/environments';
-import { type Location, THINKING_LEVELS } from '@earendil-works/pi-roam/v1/harness';
-import {
-  ModelInfo,
-  ModelsRefreshedAt,
-  ProviderId,
-  SessionModels,
-} from '@earendil-works/pi-roam/v1/providers';
-import { AgentKind, SessionDefaultsKind, SessionWorkspace } from '@earendil-works/pi-roam/v1/sessions';
+import type { MachineId } from '@earendil-works/pi-roam/v1/environments';
+import type { ConversationKey, Location } from '@earendil-works/pi-roam/v1/harness';
+import { SessionDefaultsKind, SessionWorkspace } from '@earendil-works/pi-roam/v1/sessions';
 import { SessionSearch } from '../../node_modules/@earendil-works/pi-roam/dist/plugins/search/contract.js';
-import { preferences, savePreferences } from './preferences.ts';
-import type { Client, Detail, Draft, ModelEntry, ModelFacts, Session } from '../types.ts';
-
-// SessionModels.list is worker-only. This is the Roam 1.10 picker wire contract.
-const ModelProviderModels = plugin('pi.providers').remote('model-provider-models', {
-  version: 1,
-  params: { provider: ProviderId },
-  hostAddress: () => Server(),
-  admission: obj({}),
-  state: { providerName: str(), refreshedAt: ModelsRefreshedAt, defined: str(), models: listOf(ModelInfo) },
-});
-
-export async function read<C extends Contract, T>(
-  c: Client,
-  contract: C,
-  params: ParamsOf<C>,
-  use: (ref: Reference<C>) => Promise<T>,
-) {
-  const ref = await c.host.get(contract, params, c.ctx);
-  try {
-    return await use(ref);
-  } finally {
-    ref.release();
-  }
-}
-
-export const isDraft = (d: Detail | Draft): d is Draft => 'place' in d;
-export const placeOf = (d: Detail | Draft): WorkspaceId => (isDraft(d) ? d.place : d.session);
-
-/** Roam offers no machine and no models outside a project. */
-export function inProject(d: Detail | Draft) {
-  if (isDraft(d) && d.project === undefined)
-    throw Error('This folder is no Roam project yet. Send a first message, then try again.');
-}
-
-function places(c: Client, kind: KindName, under = PI_WORKSPACE) {
-  return read(
-    c,
-    RolePlaces,
-    { under, kind, containers: false, makes: '', activity: kind === SessionWorkspace.name },
-    async (ref) => (await until(ref.list, () => true, c.ctx)).rows,
-  );
-}
-
-async function thingHere(c: Client, workspace: WorkspaceId, kind: KindName) {
-  return read(c, ThingsList, { workspace, kind, from: 'here' }, async (ref) => {
-    const { rows } = await until(ref.list, () => true, c.ctx);
-    return rows.find((row) => row.letIn && !row.hidden)?.thing;
-  });
-}
+import type { Client, Detail, Draft, Session } from '../types.ts';
+import { agentOf, isDraft, nearestThing, places, read, thingHere, thisMac, valueOnce } from './things.ts';
 
 export async function localFolder(c: Client, d: Detail | Draft) {
-  if (d.location && d.location.machine === (await thingHere(c, PI_WORKSPACE, ThisDevice.name)))
-    return d.location.folder;
+  if (d.location && d.location.machine === (await thisMac(c))) return d.location.folder;
 }
 
-// What Roam calls a session until its first message names it. To Loom such a session has no name.
-export const UNNAMED = 'New session';
+// What Roam calls a session until its first message names it.
+const UNNAMED = 'New session';
+/** A session's name, or an empty one while Roam has not named it. */
+export const sessionName = (name: string) => (name === UNNAMED ? '' : name);
 
 export async function listSessions(c: Client): Promise<Session[]> {
   const rows = await places(c, SessionWorkspace.name);
   return rows
     .map((row) => ({
       id: sessionOf(row.workspace),
-      name: row.name === UNNAMED ? '' : row.name,
+      name: sessionName(row.name),
       project: row.path.at(-2)?.name ?? '',
       updated: row.activity?.touchedAt ?? 0,
     }))
@@ -110,7 +46,7 @@ export function searchSessions(c: Client, query: string): Promise<SessionId[]> {
 }
 
 async function projectAt(c: Client, cwd: string) {
-  const machine = await thingHere(c, PI_WORKSPACE, ThisDevice.name);
+  const machine = await thisMac(c);
   if (!machine) return;
   const projects = await places(c, Project.name);
   const matches = await Promise.all(
@@ -119,7 +55,7 @@ async function projectAt(c: Client, cwd: string) {
       if (!thing) return;
       return read(c, SessionDefaultsKind.contract, { workspace, thing }, async (ref) => {
         if (!ref.defaults) return;
-        const choice = (await until(ref.defaults, () => true, c.ctx)).location;
+        const choice = (await valueOnce(c, ref.defaults)).location;
         if (choice?.kind !== 'folder' || choice.location.machine !== machine) return;
         const { folder } = choice.location;
         const sub = relative(folder, cwd);
@@ -145,13 +81,10 @@ export async function latest(c: Client, rows: Session[], cwd: string): Promise<S
 }
 
 async function startsWith(c: Client, workspace: WorkspaceId) {
-  const kind = SessionDefaultsKind.name;
-  const nearest = await read(c, ThingsList, { workspace, kind, from: '' }, async (ref) =>
-    (await until(ref.list, () => true, c.ctx)).rows.findLast((row) => row.letIn && !row.hidden),
-  );
-  const choice = nearest
-    ? await read(c, SessionDefaultsKind.contract, { workspace, thing: nearest.thing }, async (ref) =>
-        ref.defaults ? (await until(ref.defaults, () => true, c.ctx)).model : null,
+  const thing = await nearestThing(c, workspace, SessionDefaultsKind.name);
+  const choice = thing
+    ? await read(c, SessionDefaultsKind.contract, { workspace, thing }, async (ref) =>
+        ref.defaults ? (await valueOnce(c, ref.defaults)).model : null,
       )
     : null;
   return {
@@ -164,7 +97,7 @@ async function startsWith(c: Client, workspace: WorkspaceId) {
 
 /** A new session in `cwd`, not made yet. */
 export async function draftHere(c: Client, cwd: string): Promise<Draft> {
-  const machine = await thingHere(c, PI_WORKSPACE, ThisDevice.name);
+  const machine = await thisMac(c);
   if (!machine) throw Error('Roam does not offer this Mac.');
   const project = await projectAt(c, cwd);
   const place = project?.workspace ?? PI_WORKSPACE;
@@ -231,25 +164,17 @@ function makeSession(
   });
 }
 
-async function agent<T>(
-  c: Client,
-  workspace: SessionId,
-  use: (ref: Reference<typeof AgentKind.contract>) => Promise<T>,
-) {
-  const thing = await thingHere(c, workspace, AgentKind.name);
-  if (!thing) throw Error('No accessible agent in this session.');
-  return read(c, AgentKind.contract, { workspace, thing }, use);
-}
-
-export async function detail(c: Client, session: SessionId): Promise<Detail> {
-  return agent(c, session, async (ref) => {
-    const conversation = await until(ref.main, (key) => key !== null, c.ctx);
+/** A conversation of a session: the subagent's asked for, or its main one. */
+export async function detail(c: Client, session: SessionId, subagent?: ConversationKey): Promise<Detail> {
+  return agentOf(c, session, async (ref) => {
+    const conversation = subagent ?? (await until(ref.main, (key) => key !== null, c.ctx));
     if (!conversation) throw Error('Session has no main conversation.');
-    const own = (await until(ref.settings, () => true, c.ctx)).rows.find(
-      (s) => s.conversation === conversation,
-    );
-    const choice = own?.model ?? (await until(ref.model, () => true, c.ctx));
-    const location = own?.location ?? (await until(ref.location, () => true, c.ctx));
+    const own = (await valueOnce(c, ref.settings)).rows.find((s) => s.conversation === conversation);
+    // What a subagent took over from the agent that started it, which is not always what the session starts with.
+    const used =
+      subagent && (await valueOnce(c, ref.conversations)).rows.find((row) => row.conversation === subagent);
+    const choice = own?.model ?? used?.model ?? (await valueOnce(c, ref.model));
+    const location = own?.location ?? used?.location ?? (await valueOnce(c, ref.location));
     const model = choice ? `${choice.provider}/${choice.model}` : '';
     return {
       session,
@@ -262,136 +187,15 @@ export async function detail(c: Client, session: SessionId): Promise<Detail> {
   });
 }
 
-/** The models this session may use. */
-export async function models(c: Client, d: Detail | Draft): Promise<ModelEntry[]> {
-  inProject(d);
-  return read(
-    c,
-    SessionModels,
-    { workspace: placeOf(d), agents: isDraft(d) ? 'new' : 'own' },
-    async (ref) => {
-      await until(ref.complete, Boolean, c.ctx);
-      const providers = await until(ref.providers, () => true, c.ctx);
-      const groups = await Promise.all(
-        providers.map((provider) =>
-          read(c, ModelProviderModels, { provider }, async (source) => {
-            const { rows } = await until(source.models, () => true, c.ctx);
-            const providerName = await until(source.providerName, () => true, c.ctx);
-            return rows.map(({ model, name, reasoning, contextWindow }) => ({
-              key: `${provider}/${model}`,
-              provider,
-              providerName,
-              model,
-              name,
-              reasoning,
-              contextWindow,
-            }));
-          }),
-        ),
-      );
-      return groups.flat();
-    },
-  );
-}
-
-/** What the footer shows of the session's model, or nothing while it has none or it is no longer offered. */
-export async function modelFacts(c: Client, d: Detail | Draft): Promise<ModelFacts | undefined> {
-  const entries = await models(c, d);
-  const entry = entries.find((row) => row.key === d.model);
-  if (!entry) return;
-  return {
-    model: entry.model,
-    provider: entry.providerName,
-    providers: new Set(entries.map((row) => row.provider)).size,
-    reasoning: entry.reasoning,
-    contextWindow: entry.contextWindow,
-  };
-}
-
-async function offered(c: Client, d: Detail | Draft, key: string) {
-  const entry = (await models(c, d)).find((row) => row.key === key);
-  if (!entry) throw Error(`Model not offered: ${key}`);
-  return entry;
-}
-
-export async function setModel(c: Client, d: Detail | Draft, model: string): Promise<void> {
-  await select(c, d, await offered(c, d, model));
-}
-
-/** Moves to the next of `entries` in `scope`, or of all of them when the scope is empty or none of it is offered. */
-export async function cycleModel(
-  c: Client,
-  d: Detail | Draft,
-  entries: ModelEntry[],
-  step: 1 | -1,
-  scope: string[],
-): Promise<void> {
-  const byKey = new Map(entries.map((row) => [row.key, row]));
-  const scoped = scope.map((key) => byKey.get(key)).filter((row) => row !== undefined);
-  const choices = scoped.length ? scoped : entries;
-  if (!choices.length) throw Error('No models available to cycle.');
-  const index = choices.findIndex((row) => row.key === d.model);
-  const start = index < 0 && step === -1 ? 0 : index;
-  const next = choices[(start + step + choices.length) % choices.length];
-  if (next.key !== d.model) await select(c, d, next);
-}
-
-// Roam exposes only the reasoning flag to clients, so follow its picker's level list.
-async function thinkingModel(c: Client, d: Detail | Draft) {
-  const entry = await offered(c, d, d.model);
-  if (!entry.reasoning) throw Error(`${d.model} does not support thinking.`);
-  return entry;
-}
-
-export async function cycleThinking(c: Client, d: Detail | Draft): Promise<void> {
-  const entry = await thinkingModel(c, d);
-  const index = THINKING_LEVELS.findIndex((level) => level === d.thinking);
-  await select(c, d, entry, THINKING_LEVELS[(index + 1) % THINKING_LEVELS.length]);
-}
-
-export async function setThinking(c: Client, d: Detail | Draft, level: string): Promise<void> {
-  if (!THINKING_LEVELS.some((known) => known === level)) throw Error(`Unknown thinking level: ${level}`);
-  await select(c, d, await thinkingModel(c, d), level);
-}
-
-export async function saveThinking(c: Client, d: Detail | Draft): Promise<void> {
-  await thinkingModel(c, d);
-  const data = preferences();
-  data.thinking[d.model] = d.thinking;
-  savePreferences(data);
-}
-
 /** Turns automatic compaction on or off for the session, keeping its own limits. */
 export async function setAutoCompact(c: Client, d: Detail | Draft, enabled: boolean): Promise<void> {
   if (!isDraft(d))
-    await agent(c, d.session, async (ref) => {
+    await agentOf(c, d.session, async (ref) => {
       if (!ref.setCompaction) throw Error('You cannot change this session’s compaction.');
-      const { rows } = await until(ref.settings, () => true, c.ctx);
+      const { rows } = await valueOnce(c, ref.settings);
       const own = rows.find((s) => s.conversation === d.conversation)?.compaction;
       const compaction = { ...own, enabled };
       await ref.setCompaction({ conversation: d.conversation, compaction }, c.ctx);
     });
   d.autoCompact = enabled;
-}
-
-async function select(
-  c: Client,
-  d: Detail | Draft,
-  entry: ModelEntry,
-  requested = preferences().thinking[entry.key] ?? d.thinking,
-) {
-  const thinking = entry.reasoning ? (THINKING_LEVELS.find((level) => level === requested) ?? 'off') : 'off';
-  if (isDraft(d)) {
-    d.picked = { provider: entry.provider, model: entry.model, thinking };
-    d.model = entry.key;
-    d.thinking = thinking;
-    return;
-  }
-  await agent(c, d.session, async (ref) => {
-    if (!ref.setModel) throw Error('You cannot change this session’s model.');
-    await ref.setModel(
-      { conversation: d.conversation, model: { provider: entry.provider, model: entry.model, thinking } },
-      c.ctx,
-    );
-  });
 }

@@ -1,8 +1,8 @@
-import { until, type Context, type Reference } from '@earendil-works/pi-roam/v1';
+import type { Reference } from '@earendil-works/pi-roam/v1';
 import type { MachineId } from '@earendil-works/pi-roam/v1/environments';
 import { Files } from '../../node_modules/@earendil-works/pi-roam/dist/plugins/files/contract.js';
 import type { Client, Detail, Draft } from '../types.ts';
-import { inProject, placeOf, read } from './sessions.ts';
+import { inProject, placeOf, read, valueOnce } from './things.ts';
 
 /** What a file mention names. Its `path` is the machine's own spelling. */
 export type FileSubject = { machine: MachineId; path: string };
@@ -20,8 +20,8 @@ export async function onMachine<T>(
   return read(c, Files, { workspace: placeOf(d), machine }, (ref) => use(ref, folder, machine));
 }
 
-export async function homeOf(files: Reference<typeof Files>, ctx: Context) {
-  const home = await until(files.home, () => true, ctx);
+export async function homeOf(c: Client, files: Reference<typeof Files>) {
+  const home = await valueOnce(c, files.home);
   return home.kind === 'found' ? home.home : undefined;
 }
 
@@ -35,7 +35,7 @@ export function fullPath(input: string, folder: string, home: string | undefined
 /** The file or folder at `input`, or nothing when there is none. */
 export function fileAt(c: Client, d: Detail | Draft, input: string): Promise<FileSubject | undefined> {
   return onMachine(c, d, async (files, folder, machine) => {
-    const home = input.startsWith('~') ? await homeOf(files, c.ctx) : undefined;
+    const home = input.startsWith('~') ? await homeOf(c, files) : undefined;
     const path = fullPath(input, folder, home).replace(/(.)[\\/]+$/, '$1');
     return { machine, path: (await files.info({ path }, c.ctx)).path };
   }).catch(() => undefined);

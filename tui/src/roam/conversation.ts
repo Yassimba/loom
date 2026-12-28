@@ -1,4 +1,4 @@
-import { parts } from './skills.ts';
+import { type Known, parts } from './skills.ts';
 import {
   ConversationTranscript,
   type ConversationView,
@@ -11,7 +11,7 @@ import {
 } from '@earendil-works/pi-durable';
 import { inputAuthor, saidParts } from '@earendil-works/pi-roam/v1/harness';
 import { AgentConversation, ChatEntry, type ImageRef } from '@earendil-works/pi-roam/v1/sessions';
-import type { Chat, Client, Item, Outline, Target, Usage, View } from '../types.ts';
+import type { Client, Item, Outline, Target, ToolResult, Usage, View } from '../types.ts';
 
 function words(content: UserInput, entry?: Pick<EntryRecord, 'kind' | 'data'>) {
   if (typeof content === 'string') return content;
@@ -45,7 +45,6 @@ function assistant(
   if (message.errorMessage) items.push({ kind: 'error', text: message.errorMessage });
 }
 
-type ToolResult = Extract<NonNullable<EntryRecord['model']>[number], { role: 'toolResult' }>;
 /** A tool result with its images' bytes, once they are here. */
 type Pictured = (message: ToolResult, key: string) => ToolResult;
 const imageRef = (part: object) => ('ref' in part ? (part.ref as ImageRef) : undefined);
@@ -82,9 +81,15 @@ function rows(items: Item[], entry: EntryRecord, pictured: Pictured) {
   }
   for (const [i, message] of (entry.model ?? []).entries()) {
     switch (message.role) {
-      case 'user':
-        items.push({ kind: 'user', text: words(message.content, entry) });
+      case 'user': {
+        const from = inputAuthor(entry);
+        items.push({
+          kind: 'user',
+          text: words(message.content, entry),
+          ...(from && from.kind !== 'person' && { from }),
+        });
         break;
+      }
       case 'assistant':
         assistant(items, message);
         break;
@@ -104,9 +109,17 @@ function rows(items: Item[], entry: EntryRecord, pictured: Pictured) {
   }
 }
 
-function activity(items: Item[], docs: TranscriptView['docs']) {
-  const live: LiveState = docs['pi.live'] ?? {};
-  const inbox = docs['pi.inbox'] as InboxState | undefined;
+/** Roam's documents about a conversation, which its view leaves untyped. */
+function docsOf(view: TranscriptView | undefined) {
+  const docs = view?.docs ?? {};
+  return {
+    live: (docs['pi.live'] ?? {}) as LiveState,
+    inbox: ((docs['pi.inbox'] as InboxState | undefined)?.items ?? []) as InboxState['items'],
+    usage: docs['pi.usage'] as UsageState | undefined,
+  };
+}
+
+function activity(items: Item[], { live, inbox }: ReturnType<typeof docsOf>) {
   assistant(items, live.generation?.message, true);
   if (live.generation?.retry) items.push({ kind: 'error', text: 'Retrying: ' + live.generation.retry.error });
   for (const slot of [...(live.tools ?? []), ...(live.nestedTools ?? [])]) {
@@ -128,7 +141,7 @@ function activity(items: Item[], docs: TranscriptView['docs']) {
     const text = live.runFailure.detail || live.runFailure.reason;
     if (items.at(-1)?.text !== text) items.push({ kind: 'error', text });
   }
-  const queued = (inbox?.items ?? []).flatMap((item) =>
+  const queued = inbox.flatMap((item) =>
     item.mode === 'write' ? [] : [{ mode: item.mode, text: words(item.content, item.entry) }],
   );
   return {
@@ -197,6 +210,36 @@ function outline(entries: EntryRecord[]): Outline[] {
   return nodes;
 }
 
+/** An open conversation: what a person can do in it. */
+export type Chat = {
+  submit(
+    text: string,
+    id: string,
+    known?: Known,
+    whenBusy?: 'steer' | 'followUp',
+    /** Goes first, as it is: an `@` in it names nothing. */
+    commandOutput?: string,
+  ): Promise<void>;
+  /** The loaded conversation as Pi's session tree reads one: its messages in order, oldest first. */
+  outline(): Outline[];
+  /** The whole conversation, with the pictures tools read, straight from Roam. */
+  whole(): Promise<Outline[]>;
+  /** What the conversation has used. */
+  usage(): Usage;
+  /** Draws again, for a setting that says more or less of what is loaded. */
+  redraw(): void;
+  /** Takes the caller's own queued messages back out of the queue and returns their text. */
+  dequeue(): Promise<string>;
+  /** Stops the agent. Answers the text of the caller's queued messages, which Roam then takes out of the queue. */
+  abort(): Promise<string>;
+  /** Settles once the summary is made. `instructions` says what it should keep. */
+  compact(instructions?: string): Promise<void>;
+  /** What the caller said in the loaded conversation, oldest first. */
+  said(): string[];
+  earlier(): Promise<void>;
+  close(): void;
+};
+
 export async function openChat(
   { host, ctx, person }: Client,
   { session, conversation }: Target,
@@ -227,6 +270,11 @@ export async function openChat(
     },
     { pageSize: 100 },
   );
+
+  function isMine(entry: Parameters<typeof inputAuthor>[0]) {
+    const author = inputAuthor(entry);
+    return author?.kind === 'person' && author.person === person;
+  }
 
   let closed = false;
   let current: TranscriptView | undefined;
@@ -297,8 +345,9 @@ export async function openChat(
       const made = items.at(-1);
       if (made?.kind === 'compaction') made.tokens = tokensBeforeCompaction;
     }
-    const usage = { total: spent(current.docs['pi.usage'] as UsageState | undefined), ...(last && { last }) };
-    update({ items, ...activity(items, current.docs), canSend: !!feed.submit, canStop: !!feed.abort, usage });
+    const docs = docsOf(current);
+    const usage = { total: spent(docs.usage), ...(last && { last }) };
+    update({ items, ...activity(items, docs), canSend: !!feed.submit, canStop: !!feed.abort, usage });
   }
 
   try {
@@ -323,17 +372,26 @@ export async function openChat(
       if (!closed) fail('error' in end ? end.error : new Error('Conversation disconnected'));
     });
     /** Messages a Stop pulled out of the queue wait in Roam until a composer takes them. */
-    async function takeStopped() {
-      const taken = new Map<number, string>();
-      if (!feed.returned || !feed.take) return taken;
+    async function takeStopped(taken: Map<number, string>) {
+      if (!feed.returned || !feed.take) return;
       const returned = await feed.returned.watch(ctx);
       try {
         for (const row of returned.value ?? [])
-          if (await feed.take({ item: row.item }, ctx)) taken.set(row.item, row.said);
+          if ((await feed.take({ item: row.item }, ctx)) && !taken.has(row.item))
+            taken.set(row.item, row.said);
       } finally {
         await returned.stop();
       }
-      return taken;
+    }
+    /** The text of the messages `take` takes out of Roam. Those are nowhere else, so a failure after one keeps it. */
+    async function textTaken(take: (taken: Map<number, string>) => Promise<void>) {
+      const taken = new Map<number, string>();
+      try {
+        await take(taken);
+      } catch (error) {
+        if (!taken.size) throw error;
+      }
+      return [...taken.values()].join('\n\n');
     }
     return {
       async submit(text, requestId, known = { skills: [] }, whenBusy = 'steer', commandOutput = '') {
@@ -362,41 +420,37 @@ export async function openChat(
             node.message = await withBytes(node.message).catch(() => node.message);
         return nodes;
       },
-      usage: () => spent(current?.docs['pi.usage'] as UsageState | undefined),
+      usage: () => spent(docsOf(current).usage),
       redraw: () => redraw(),
       async dequeue() {
         if (!feed.withdraw) throw new Error('Cannot edit queued messages');
-        const queued = (current?.docs['pi.inbox'] as InboxState | undefined)?.items ?? [];
-        const taken = new Map<number, string>();
-        // Roam refuses to withdraw another person's message, so ask only for our own.
-        for (const mode of ['steer', 'followUp'] as const)
-          for (const item of queued) {
-            if (item.mode !== mode) continue;
-            const author = inputAuthor(item.entry);
-            if (author?.kind !== 'person' || author.person !== person) continue;
-            const id = Number(item.id);
-            if ((await feed.withdraw({ item: id }, ctx)) === 'withdrawn')
-              taken.set(id, words(item.content, item.entry));
-          }
-        for (const [item, said] of await takeStopped()) if (!taken.has(item)) taken.set(item, said);
-        return [...taken.values()].join('\n\n');
+        return textTaken(async (taken) => {
+          // Roam refuses to withdraw another person's message, so ask only for our own.
+          for (const mode of ['steer', 'followUp'] as const)
+            for (const item of docsOf(current).inbox) {
+              if (item.mode !== mode || !isMine(item.entry)) continue;
+              const id = Number(item.id);
+              if ((await feed.withdraw!({ item: id }, ctx)) === 'withdrawn')
+                taken.set(id, words(item.content, item.entry));
+            }
+          await takeStopped(taken);
+        });
       },
       async abort() {
         if (!feed.abort) throw new Error('Cannot stop this run');
-        const live = (current?.docs['pi.live'] ?? {}) as LiveState;
+        const { live } = docsOf(current);
         if (!live.run && live.compactions?.length && feed.cancelCompaction)
           for (const { taskId } of live.compactions)
             await feed.cancelCompaction({ task: Number(taskId) }, ctx);
         else await feed.abort(ctx);
-        return [...(await takeStopped()).values()].join('\n\n');
+        return textTaken(takeStopped);
       },
       said() {
         return (current?.items ?? []).flatMap((row) => {
           if (row.kind !== 'entry') return [];
           const { entry } = row;
           if (ChatEntry.is(entry)) return entry.data.author.person === person ? [entry.data.said] : [];
-          const author = inputAuthor(entry);
-          if (author?.kind !== 'person' || author.person !== person) return [];
+          if (!isMine(entry)) return [];
           return (entry.model ?? []).flatMap((m) => (m.role === 'user' ? [words(m.content, entry)] : []));
         });
       },

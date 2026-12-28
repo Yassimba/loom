@@ -1,11 +1,13 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempDisposableSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { CURRENT_SESSION_VERSION, exportFromFile, theme } from './tui/pi.ts';
 import type { Outline } from './types.ts';
 
+type Exported = { id: string; name: string; folder: string };
+
 /** A conversation as one of Pi's session files, which `/import` in Pi reads. */
-export function sessionFile(entries: Outline[], session: { id: string; name: string; folder: string }) {
+function sessionFile(entries: Outline[], session: Exported) {
   const started = entries[0]?.timestamp ?? new Date().toISOString();
   const lines: object[] = [
     {
@@ -35,23 +37,15 @@ export function sessionFile(entries: Outline[], session: { id: string; name: str
 }
 
 /** Pi's `/export`: a page to read, or with a `.jsonl` name a session file. Answers where it is. */
-export async function exportSession(
-  entries: Outline[],
-  session: { id: string; name: string; folder: string },
-  to = '',
-): Promise<string> {
+export async function exportSession(entries: Outline[], session: Exported, to = ''): Promise<string> {
   const path = resolve(to.replace(/^~(?=\/|$)/, homedir()) || `loom-session-${session.id}.html`);
   const content = sessionFile(entries, session);
   if (path.endsWith('.jsonl')) {
     writeFileSync(path, content);
     return path;
   }
-  const folder = mkdtempSync(join(tmpdir(), 'loom-export-'));
-  try {
-    const file = join(folder, 'session.jsonl');
-    writeFileSync(file, content, { mode: 0o600 });
-    return await exportFromFile(file, { outputPath: path, themeName: theme.name });
-  } finally {
-    rmSync(folder, { recursive: true, force: true });
-  }
+  using folder = mkdtempDisposableSync(join(tmpdir(), 'loom-export-'));
+  const file = join(folder.path, 'session.jsonl');
+  writeFileSync(file, content, { mode: 0o600 });
+  return await exportFromFile(file, { outputPath: path, themeName: theme.name });
 }

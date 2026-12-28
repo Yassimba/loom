@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { commands } from '../src/commands.ts';
 import { completion } from '../src/tui/completion.ts';
 import { parts } from '../src/roam/skills.ts';
 const skills = [{ name: 'blueprint', description: 'Draw a diagram' }];
@@ -10,7 +11,7 @@ const mention = {
   label: 'blueprint',
 };
 test('Pi command and skill completion, including inline Roam mentions', async () => {
-  const provider = completion({ skills });
+  const provider = completion(commands, { skills });
   for (const [text, value] of [
     ['/ne', 'new'],
     ['/blue', 'skill:blueprint'],
@@ -30,7 +31,7 @@ test('prompt templates complete by name with their argument hint, unless a comma
   ];
   const suggest = async (text: string) =>
     (
-      await completion({ templates }).getSuggestions([text], 0, text.length, {
+      await completion(commands, { templates }).getSuggestions([text], 0, text.length, {
         signal: new AbortController().signal,
       })
     )?.items ?? [];
@@ -42,7 +43,7 @@ test('prompt templates complete by name with their argument hint, unless a comma
 test('/model and /thinking complete what follows them, by any part of its name', async () => {
   const entry = (provider: string, providerName: string, model: string) =>
     ({ key: `${provider}/${model}`, provider, providerName, model, name: model }) as never;
-  const provider = completion({
+  const provider = completion(commands, {
     models: async () => [entry('id-1', 'Anthropic', 'claude-opus'), entry('id-2', 'My proxy', 'gpt-6')],
   });
   const suggest = async (text: string) => {
@@ -56,9 +57,14 @@ test('/model and /thinking complete what follows them, by any part of its name',
 });
 test('/add-dir completes folders, not files', async () => {
   const text = '/add-dir s';
-  const result = await completion({ directory: process.cwd() }).getSuggestions([text], 0, text.length, {
-    signal: new AbortController().signal,
-  });
+  const result = await completion(commands, { directory: process.cwd() }).getSuggestions(
+    [text],
+    0,
+    text.length,
+    {
+      signal: new AbortController().signal,
+    },
+  );
   assert.deepEqual(
     result?.items.map((item) => item.value),
     ['src/'],
@@ -104,7 +110,7 @@ test('@ and a path that exists becomes a file mention, keeping the words as type
   assert.ok(asked.length <= 100, 'pasted code does not ask for every @');
 });
 test('@ completes files on another machine through Roam, after the skills that match', async () => {
-  const provider = completion({
+  const provider = completion(commands, {
     skills,
     find: async (query) => {
       assert.equal(query, 'blu');

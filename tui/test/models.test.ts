@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { type Component, stripTerminalSequences, type TUI } from '@earendil-works/pi-tui';
-import type { Panel } from '../src/tui/panel.ts';
+import type { Panel } from '../src/tui/panels/panel.ts';
 import type { ModelEntry } from '../src/types.ts';
-import { chooseModel, piScope, scopeModels } from '../src/tui/models.ts';
+import { chooseModel, piScope, scopeModels } from '../src/tui/panels/models.ts';
 
 const entry = (provider: string, providerName: string, model: string) =>
   ({

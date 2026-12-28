@@ -1,6 +1,14 @@
-import type { Context, Host, PiRoamPrincipal, SessionId, WorkspaceId } from '@earendil-works/pi-roam/v1';
-import type { ConversationKey, Location } from '@earendil-works/pi-roam/v1/harness';
+import type {
+  Context,
+  Host,
+  PiRoamPrincipal,
+  SessionId,
+  Static,
+  WorkspaceId,
+} from '@earendil-works/pi-roam/v1';
+import type { ConversationKey, InputAuthor, Location } from '@earendil-works/pi-roam/v1/harness';
 import type { ModelId, ProviderId } from '@earendil-works/pi-roam/v1/providers';
+import type { Step } from '@earendil-works/pi-roam/v1/sessions';
 import type { EntryRecord, NestedToolSlot, ToolSlot } from '@earendil-works/pi-durable';
 export type Client = { host: Host<PiRoamPrincipal>; ctx: Context; person?: string };
 export type Target = { session: SessionId; conversation: ConversationKey };
@@ -21,11 +29,12 @@ export type Draft = Omit<Detail, keyof Target> & {
   folders: string[];
 };
 type Message = NonNullable<EntryRecord['model']>[number];
+export type ToolResult = Extract<Message, { role: 'toolResult' }>;
 export type ToolCall = {
   id: string;
   args: unknown;
   /** Set once the call has ended. */
-  result?: Extract<Message, { role: 'toolResult' }>;
+  result?: ToolResult;
   /** Progress while the call runs. */
   live?: ToolSlot | NestedToolSlot;
 };
@@ -43,7 +52,9 @@ type Row = {
   tool?: undefined;
 };
 export type Item =
-  | (Row & { kind: 'user' | 'assistant' | 'thinking' | 'error' })
+  | (Row & { kind: 'assistant' | 'thinking' | 'error' })
+  /** `from` is who sent it, when it was not a person. */
+  | (Row & { kind: 'user'; from?: Exclude<InputAuthor, { kind: 'person' }> })
   /** Something Loom says about the conversation itself, such as a context reset. */
   | (Row & { kind: 'note' })
   /** `text` is the summary Roam kept, `tokens` how full the context was before it, when Loom can tell. */
@@ -58,6 +69,24 @@ export type Usage = {
   cacheWrite: number;
   totalTokens: number;
   cost: { total: number };
+};
+/** A helper the session's agent started, in a conversation of its own. */
+export type Subagent = {
+  conversation: ConversationKey;
+  name: string;
+  /** What it was last asked, once its conversation is read. */
+  task: string;
+  state: 'running' | 'answered' | 'failed' | 'stopped';
+  /** Why it failed. */
+  reason?: string;
+  startedAt: number;
+  /** Unknown for one that was not seen running. */
+  endedAt?: number;
+  /** How many times it has gone to its tools in this run. */
+  rounds: number;
+  /** What it is doing now, while it runs. */
+  step?: Static<typeof Step>;
+  usage?: Usage;
 };
 export type View = {
   items: Item[];
@@ -88,32 +117,4 @@ export type ModelFacts = {
   providers: number;
   reasoning: boolean;
   contextWindow: number;
-};
-export type Chat = {
-  submit(
-    text: string,
-    id: string,
-    known?: import('./roam/skills.ts').Known,
-    whenBusy?: 'steer' | 'followUp',
-    /** Goes first, as it is: an `@` in it names nothing. */
-    commandOutput?: string,
-  ): Promise<void>;
-  /** The loaded conversation as Pi's session tree reads one: its messages in order, oldest first. */
-  outline(): Outline[];
-  /** The whole conversation, with the pictures tools read, straight from Roam. */
-  whole(): Promise<Outline[]>;
-  /** What the conversation has used. */
-  usage(): Usage;
-  /** Draws again, for a setting that says more or less of what is loaded. */
-  redraw(): void;
-  /** Takes the caller's own queued messages back out of the queue and returns their text. */
-  dequeue(): Promise<string>;
-  /** Stops the agent. Answers the text of the caller's queued messages, which Roam then takes out of the queue. */
-  abort(): Promise<string>;
-  /** Settles once the summary is made. `instructions` says what it should keep. */
-  compact(instructions?: string): Promise<void>;
-  /** What the caller said in the loaded conversation, oldest first. */
-  said(): string[];
-  earlier(): Promise<void>;
-  close(): void;
 };
