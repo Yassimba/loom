@@ -1,6 +1,17 @@
 import { checkValue, type FacetSelf, SessionId, Translations } from "@earendil-works/pi-roam/v1";
 import { SessionView } from "@earendil-works/pi-roam/v1/transcript";
-import { ChatBubbleIcon, CommandScope, command, HostedView, plugin, type RouteShape, useCommand, useWorkspace } from "@earendil-works/pi-roam/v1/web";
+import {
+  ChatBubbleIcon,
+  CommandScope,
+  command,
+  ErrorLine,
+  HostedView,
+  NotAvailable,
+  plugin,
+  type RouteShape,
+  useCommand,
+  useWorkspace,
+} from "@earendil-works/pi-roam/v1/web";
 import { StartComposer } from "@earendil-works/pi-roam/v1/web/coding";
 import { SessionParts, SessionSideProvider, type SidePartProps, type SideTabNameProps, sidePart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect, useRef } from "react";
@@ -66,7 +77,9 @@ function SplitChat({ session, route }: SidePartProps<Chat>) {
       </SessionSideProvider>
     );
   }
-  if (!place) return own.kind === "loading" ? null : <p>Cannot open the current workspace.</p>;
+  if (own.kind === "loading") return null;
+  if (own.kind === "failed") return <ErrorLine text={own.error} />;
+  if (!place) return <NotAvailable />;
   return (
     <CommandScope>
       <div ref={start} style={{ height: "100%", overflow: "auto", display: "grid", alignItems: "safe center", gridTemplateColumns: "minmax(0, 1fr)" }}>

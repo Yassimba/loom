@@ -1,7 +1,28 @@
+import { Button, IconButton, Input, Stack } from "@earendil-works/elanor-react";
 import { appendedPath, defineFacet, idOf, type SessionId } from "@earendil-works/pi-roam/v1";
+import type { MachineId } from "@earendil-works/pi-roam/v1/environments";
 import { Files } from "@earendil-works/pi-roam/v1/files";
 import { InstructionsKind } from "@earendil-works/pi-roam/v1/prompt";
-import { SheetFrame, useAction, useComponent, useHeld, useThing, useThings, useWorkspace } from "@earendil-works/pi-roam/v1/web";
+import {
+  ActionRow,
+  AddIcon,
+  CheckIcon,
+  ChoiceRow,
+  CloseIcon,
+  ErrorLine,
+  FolderIcon,
+  FolderOpenIcon,
+  type Held,
+  PickerShell,
+  RowList,
+  RowNote,
+  useAction,
+  useComponent,
+  useHeld,
+  useThing,
+  useThings,
+  useWorkspace,
+} from "@earendil-works/pi-roam/v1/web";
 import { FolderPicker } from "@earendil-works/pi-roam/v1/web/files";
 import { useConversationLocation } from "@earendil-works/pi-roam/v1/web/sessions";
 import { type ComposerButtonProps, composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
@@ -22,6 +43,8 @@ const header =
 const read = ["text"] as const;
 const homeRead = ["home"] as const;
 const info = ["info"] as const;
+// Rows cut long text off; a path must stay whole.
+const whole = { whiteSpace: "normal", overflowWrap: "anywhere" } as const;
 function SessionFolders({ session, where }: { session: SessionId; where: ComposerButtonProps["where"] }) {
   const location = useConversationLocation(session, where.conversation);
   const at = location.kind === "ready" ? location.chosen : null;
@@ -38,9 +61,79 @@ function SessionFolders({ session, where }: { session: SessionId; where: Compose
   const edit = instructions.kind === "ready" ? instructions.held.can.edit : undefined;
   const text = instructions.kind === "ready" ? instructions.held.data.text : "";
   const action = useAction();
+  // Adding the first folder makes the row, whose text then loads: stay mounted, or the open picker closes.
+  const loading = row !== undefined && instructions.kind === "loading";
+  if (!machine || list.kind !== "ready" || (row ? !loading && instructions.kind !== "ready" : !make)) return null;
+  let paths: string[] = [];
+  if (text) {
+    if (!text.startsWith(header)) return null;
+    try {
+      paths = JSON.parse(text.slice(header.length));
+    } catch {
+      return null;
+    }
+    if (!Array.isArray(paths) || !paths.every((v) => typeof v === "string")) return null;
+  }
+  const blocked = !files || action.pending || !(row ? edit : make);
+  // Lives here, not in the picker: reopening it while a change is out must not start a second one from old paths.
+  async function change(path: string, remove = false) {
+    if (blocked || !files) return false;
+    const result = await action.run(async (ctx) => {
+      const next = remove ? paths.filter((p) => p !== path) : [...new Set([...paths, await files.folder({ path }, ctx)])];
+      const text = next.length ? header + JSON.stringify(next) : "";
+      if (row) await edit?.set({ text }, ctx);
+      else await make?.makeThing({ kind: InstructionsKind.name, name, input: { text } }, ctx);
+    });
+    return result.kind === "done";
+  }
+  return (
+    <PickerShell
+      title="Session folders"
+      trigger={
+        <Button density="compact" hierarchy="secondary" iconStart={<FolderIcon />} title={paths.join("\n")}>
+          Folders {loading ? "" : paths.length || "+"}
+        </Button>
+      }
+    >
+      {() => (
+        <FolderChoices
+          session={session}
+          machine={machine}
+          folder={at?.folder}
+          files={files}
+          root={root}
+          paths={paths}
+          blocked={blocked}
+          error={action.error}
+          change={change}
+        />
+      )}
+    </PickerShell>
+  );
+}
+function FolderChoices({
+  session,
+  machine,
+  folder,
+  files,
+  root,
+  paths,
+  blocked,
+  error,
+  change,
+}: {
+  session: SessionId;
+  machine: MachineId;
+  folder: string | undefined;
+  files: Held<typeof Files>["plain"] | undefined;
+  root: string | undefined;
+  paths: string[];
+  blocked: boolean;
+  error: string | undefined;
+  change: (path: string, remove?: boolean) => Promise<boolean>;
+}) {
   const search = useAction();
   const Picker = useComponent(FolderPicker);
-  const [open, setOpen] = useState(false);
   const [browse, setBrowse] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<string[]>([]);
@@ -49,7 +142,7 @@ function SessionFolders({ session, where }: { session: SessionId; where: Compose
   const overlap = search.overlap;
   useEffect(() => {
     setResults([]);
-    if (!open || !files || !root || !q || pathLike) return;
+    if (!files || !root || !q || pathLike) return;
     let current = true;
     const timer = setTimeout(
       () =>
@@ -68,102 +161,61 @@ function SessionFolders({ session, where }: { session: SessionId; where: Compose
       current = false;
       clearTimeout(timer);
     };
-  }, [open, files, root, q, pathLike, overlap]);
-  if (!machine || list.kind !== "ready" || (row ? instructions.kind !== "ready" : !make)) return null;
-  let paths: string[] = [];
-  if (text) {
-    if (!text.startsWith(header)) return null;
-    try {
-      paths = JSON.parse(text.slice(header.length));
-    } catch {
-      return null;
-    }
-    if (!Array.isArray(paths) || !paths.every((v) => typeof v === "string")) return null;
-  }
-  const blocked = !files || action.pending || !(row ? edit : make);
-  function change(path: string, remove = false) {
-    if (blocked || !files) return;
-    void action.run(async (ctx) => {
-      const next = remove ? paths.filter((p) => p !== path) : [...new Set([...paths, await files.folder({ path }, ctx)])];
-      const text = next.length ? header + JSON.stringify(next) : "";
-      if (row) await edit?.set({ text }, ctx);
-      else await make?.makeThing({ kind: InstructionsKind.name, name, input: { text } }, ctx);
-      setQuery("");
-      setBrowse(false);
-    });
-  }
-  const close = () => {
-    setOpen(false);
-    setBrowse(false);
+  }, [files, root, q, pathLike, overlap]);
+  const typed = q.startsWith("~/") && root ? root + q.slice(1) : q.startsWith(".") && folder ? `${folder}/${q}` : q;
+  async function add(path: string) {
+    if (!(await change(path))) return;
     setQuery("");
-  };
-  const typed = q.startsWith("~/") && root ? root + q.slice(1) : q.startsWith(".") && at?.folder ? `${at.folder}/${q}` : q;
+    setBrowse(false);
+  }
   return (
-    <>
-      <button
-        type="button"
-        style={{ borderRadius: 18, padding: "4px 12px", background: "transparent", color: "inherit", border: "1px solid currentColor", cursor: "pointer" }}
-        title={paths.join("\n")}
-        onClick={() => setOpen(true)}
-      >
-        Folders {paths.length || "+"}
-      </button>
-      {open && (
-        <SheetFrame title="Session folders" onClose={close}>
-          <div style={{ display: "grid", gap: 12, padding: 12, overflowWrap: "anywhere" }}>
-            {paths.map((path) => (
-              <div key={path}>
-                {path}{" "}
-                <button type="button" disabled={blocked} onClick={() => change(path, true)}>
-                  Remove
-                </button>
-              </div>
-            ))}
-            <input
-              aria-label="Find folder"
-              style={{ font: "inherit", padding: 10, borderRadius: 8, minWidth: 0 }}
-              placeholder="Search projects or enter a full path"
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  if (pathLike) change(typed);
-                  else if (results[0]) change(results[0]);
-                }
-              }}
-              value={query}
-              maxLength={200}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            {pathLike && (
-              <button type="button" disabled={blocked} onClick={() => change(typed)}>
-                Add {typed}
-              </button>
-            )}
-            {results.map((path) => (
-              <button
-                type="button"
-                style={{ textAlign: "left", padding: 8, overflowWrap: "anywhere" }}
-                key={path}
-                disabled={blocked || paths.includes(path)}
-                onClick={() => change(path)}
-              >
-                {path}
-              </button>
-            ))}
-            {q && !pathLike && !results.length && !search.pending && <span>No matches yet. Try Browse or a full path.</span>}
-            {Picker && (
-              <button type="button" disabled={blocked} onClick={() => setBrowse(true)}>
-                Browse folders…
-              </button>
-            )}
-            {browse && Picker && (
-              <Picker frame="inline" workspace={session} machine={machine} onClose={() => setBrowse(false)} onPick={(path) => change(path)} />
-            )}
-            {action.error && <span role="alert">{action.error}</span>}
-          </div>
-        </SheetFrame>
-      )}
-    </>
+    <Stack align="stretch" gap="xxSmall">
+      {paths.map((path) => (
+        <RowNote
+          key={path}
+          Icon={FolderIcon}
+          end={
+            <IconButton aria-label={`Remove ${path}`} density="compact" hierarchy="tertiary" disabled={blocked} onClick={() => void change(path, true)}>
+              <CloseIcon />
+            </IconButton>
+          }
+        >
+          <span style={whole}>{path}</span>
+        </RowNote>
+      ))}
+      <Input
+        aria-label="Find folder"
+        placeholder="Search projects or enter a full path"
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            e.stopPropagation();
+            if (pathLike) void add(typed);
+            else if (results[0]) void add(results[0]);
+          }
+        }}
+        value={query}
+        maxLength={200}
+        onChange={(e) => setQuery(e.currentTarget.value)}
+      />
+      <RowList>
+        {pathLike && <ActionRow Icon={AddIcon} label={<span style={whole}>Add {typed}</span>} disabled={blocked} onChoose={() => void add(typed)} />}
+        {results.map((path) => (
+          <ChoiceRow
+            key={path}
+            Icon={FolderIcon}
+            name={path.split(/[\\/]/).at(-1) || path}
+            description={<span style={whole}>{path}</span>}
+            end={paths.includes(path) ? <CheckIcon /> : undefined}
+            disabled={blocked || paths.includes(path)}
+            onChoose={() => void add(path)}
+          />
+        ))}
+        {Picker && <ActionRow Icon={FolderOpenIcon} label="Browse folders…" disabled={blocked} onChoose={() => setBrowse(true)} />}
+      </RowList>
+      {q && !pathLike && !results.length && !search.pending && <RowNote>No matches yet. Try Browse or a full path.</RowNote>}
+      {browse && Picker && <Picker frame="inline" workspace={session} machine={machine} onClose={() => setBrowse(false)} onPick={(path) => void add(path)} />}
+      <ErrorLine text={error} />
+    </Stack>
   );
 }
