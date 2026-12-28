@@ -1,0 +1,14 @@
+tui/README.md
+  h_f4f8b47c8af6c2 76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6a0e6af8f813124686532d4512a8bf9ae7319bd6",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
