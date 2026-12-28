@@ -73,7 +73,7 @@ Tool calls show in stock Pi’s boxes, in the theme from your Pi settings: the c
 
 ## What is Pi’s own
 
-The screen is built from stock Pi’s components: its editor with the working spinner, message and tool blocks, compaction block, pending-messages lines, footer, question box, and the model, thinking, session and tree pickers; its key manager, theme, settings and clipboard. Loom’s own code is what talks to Roam and what stands in for a local Pi session where a component expects one. Pi’s package exports most of these; the theme, the spinner, the key manager, the clipboard readers and the scoped-models picker are reached inside the package, which is why Pi stays pinned at 1.7.0.
+The screen is built from stock Pi’s components: its editor with the working spinner, message and tool blocks, compaction block, pending-messages lines, footer, question box, and the model, thinking, session and tree pickers; its key manager, theme, settings and clipboard. Loom’s own code is what talks to Roam and what stands in for a local Pi session where a component expects one. Pi’s package exports most of these; the theme, the spinner, the key manager, the clipboard readers and the scoped-models picker are reached inside the package, which is why Pi stays pinned to one exact version.
 
 ## Shortcuts
 
