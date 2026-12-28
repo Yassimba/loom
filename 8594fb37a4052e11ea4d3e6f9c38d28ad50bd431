@@ -1,0 +1,40 @@
+.github/workflows/release.yml
+  h_f4f8b47c8af6c2 29,31
+CHANGELOG.md
+  h_f4f8b47c8af6c2 3-9
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 44-51
+extensions/split-chat/roam.tsx
+  h_f4f8b47c8af6c2 1-2,5,7,15-16,18-19,23-24,26-27,34-47,62-149,162,165,183-186,191-202,204-207
+extensions/split-chat/split.module.css
+  h_f4f8b47c8af6c2 1-74
+package.json
+  h_f4f8b47c8af6c2 3
+tui/README.md
+  h_f4f8b47c8af6c2 103,114,120
+tui/package-lock.json
+  h_f4f8b47c8af6c2 24,2021-2377,3681-3683,3687,3690-3713
+tui/package.json
+  h_f4f8b47c8af6c2 39
+tui/test/completion.test.ts
+  h_f4f8b47c8af6c2 1,72
+tui/test/desktop.test.ts
+  h_f4f8b47c8af6c2 4,11,38-40,62,64-71,73,95-104,107-123
+tui/test/footer.test.ts
+  h_f4f8b47c8af6c2 33
+tui/test/keys.test.ts
+  h_f4f8b47c8af6c2 40-43
+tui/test/shell.test.ts
+  h_f4f8b47c8af6c2 5,229,234,240,350-355,358,368,375,378,389,436,672
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8594fb37a4052e11ea4d3e6f9c38d28ad50bd431",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}

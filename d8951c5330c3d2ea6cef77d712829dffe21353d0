@@ -1,0 +1,18 @@
+extensions/pi-add-dir/src/paths.ts
+  h_f4f8b47c8af6c2 41
+tui/test/installed.mjs
+  h_f4f8b47c8af6c2 10
+tui/test/roundtrip.ts
+  h_f4f8b47c8af6c2 41-42,50-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d8951c5330c3d2ea6cef77d712829dffe21353d0",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
