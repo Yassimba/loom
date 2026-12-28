@@ -35,12 +35,17 @@ While enabled, Loom also sends Claude subscription requests through
 [`@gotgenes/pi-anthropic-auth`](https://github.com/gotgenes/pi-anthropic-auth),
 so they bill to the plan, not to extra usage. Roam still handles sign-in.
 
-## Open a second chat
+## Open more chats
 
-**Split chat** opens a second chat in the same session view. Press
+**Split chat** opens another chat in the same session view. Press
 `Ctrl+Space` then `"` to open it below, or `Ctrl+Space` then `%` to open it on
 the right. Both are also in the command menu. Zooming a pane hides the sidebar
 and title bar.
+
+Each press opens one more pane. The first goes beside or below the main chat.
+Later ones on the right share the space of the first right pane, and later ones
+below share the space of the main chat. Drag a tab or a divider to rearrange
+them.
 
 The new pane starts a new session, or opens an existing one:
 

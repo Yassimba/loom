@@ -17,9 +17,11 @@ import {
   useCommand,
   useErrorText,
   useMessages,
+  usePageSlot,
   useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
 import { StartComposer } from "@earendil-works/pi-roam/v1/web/coding";
+import { commandsAt, runCommand } from "@earendil-works/pi-roam/v1/web/kit";
 import { droppedMentions } from "@earendil-works/pi-roam/v1/web/mentions";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { SessionParts, SessionSideProvider, type SidePartProps, type SideTabNameProps, sidePart } from "@earendil-works/pi-roam/v1/web/transcript";
@@ -37,6 +39,8 @@ const labels = loom.messages({
     existing: "Or open a session",
     all: (count: number) => `Show all ${count}`,
     drop: "Open here",
+    chat: "Chat",
+    new: "New chat",
   },
   de: {
     below: "Chat unten teilen",
@@ -44,19 +48,30 @@ const labels = loom.messages({
     existing: "Oder eine Sitzung öffnen",
     all: (count: number) => `Alle ${count} anzeigen`,
     drop: "Hier öffnen",
+    chat: "Chat",
+    new: "Neuer Chat",
   },
 });
 
-// Keep the new session attached to this pane across navigation and reloads.
+type Direction = "below" | "right";
 type Chat = SessionId | undefined;
-const chatRoute: RouteShape<Chat> = {
-  parse(segments) {
-    const [id] = segments;
-    if (segments.length > 1 || (id !== undefined && checkValue(SessionId, id) !== undefined)) return undefined;
-    return { value: id as Chat, inner: [] };
-  },
-  format: (id) => (id === undefined ? [] : [id]),
+
+// Pi names a tab by its address, so the address holds the pane's own id: with the chat's, starting one would open a
+// second pane. The pane added from the "+" menu has no id.
+const paneRoute: RouteShape<string> = {
+  parse: (segments) => (segments.length > 1 ? undefined : { value: segments[0] ?? "", inner: [] }),
+  format: (id) => (id === "" ? [] : [id]),
 };
+
+/** The chat each pane shows, kept across navigation and reloads. */
+const chats = loom.pageSlot<SessionId | null>("split-chat", {
+  initial: null,
+  stored: {
+    version: 1,
+    parse: (value) => (value === null || checkValue(SessionId, value) === undefined ? (value as SessionId | null) : undefined),
+  },
+});
+const useChat = (session: SessionId, direction: Direction, id: string) => usePageSlot(chats, `${session}/${direction}/${id}`);
 
 const info = ["info"] as const;
 const children = ["children"] as const;
@@ -148,18 +163,50 @@ function SessionDrop({ own, target, onDrop }: { own: SessionId; target: Chat; on
   );
 }
 
-function ChatName({ value, onName }: SideTabNameProps<Chat>) {
-  const held = useWorkspace(value, info);
+/** The sessions on this page, by which a closed pane is told from a page left. */
+const onPage = new Set<SessionId>();
+
+function ChatName({ session, value: id, onName, direction }: SideTabNameProps<string> & { direction: Direction }) {
+  const { t } = useMessages(labels);
+  const [chat, setChat] = useChat(session, direction, id);
+  const held = useWorkspace(chat ?? undefined, info);
   const name = held.kind === "ready" ? held.held.data.info.name : undefined;
-  useEffect(() => onName(name || undefined), [name, onName]);
+  useEffect(() => onName(name || t(chat ? "chat" : "new")), [name, chat, onName, t]);
+  // The "+" menu always opens the same address, so that pane starts empty again once closed.
+  useEffect(() => {
+    if (id !== "") return;
+    return () => void setTimeout(() => onPage.has(session) && setChat(null));
+  }, [id, session, setChat]);
   return null;
 }
 
-function SplitChat({ session, route }: SidePartProps<Chat>) {
+/** The pane to split off from the tabs it opened among. */
+let splitting: string | undefined;
+
+function SplitChat({ session, route, direction }: SidePartProps<string> & { direction: Direction }) {
   const own = useWorkspace(session, info);
   const place = own.kind === "ready" ? own.held.data.info.parent : undefined;
-  const target = route.value;
+  const id = route.value;
+  const [chat, open] = useChat(session, direction, id);
+  const target = chat ?? undefined;
   const pane = useRef<HTMLDivElement>(null);
+
+  // Pi opens a second pane as a tab beside the first, and its split command acts on the focused pane.
+  useEffect(() => {
+    if (id === "" || splitting !== id) return;
+    let frame = requestAnimationFrame(function split() {
+      const group = pane.current?.closest("[data-pane-group]");
+      // A phone shows one pane at a time, without groups.
+      if (group && !group.hasAttribute("data-focused")) {
+        frame = requestAnimationFrame(split);
+        return;
+      }
+      splitting = undefined;
+      const native = commandsAt(pane.current).find(({ command }) => command === "pi.layout.split-right");
+      if (native) runCommand(native.command, () => native.handler.run(undefined), undefined);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [id]);
 
   useEffect(() => {
     const root = pane.current;
@@ -180,7 +227,6 @@ function SplitChat({ session, route }: SidePartProps<Chat>) {
     };
   }, [place, target]);
 
-  const open = (id: SessionId) => route.replace(id);
   let content: ReactNode;
   if (target !== undefined)
     content = (
@@ -208,7 +254,7 @@ function SplitChat({ session, route }: SidePartProps<Chat>) {
   );
 }
 
-/** Adds the two "Split chat" panes and their commands to a session. */
+/** Adds the "Split chat" panes and their commands to a session. */
 export function splitChat(self: FacetSelf) {
   self.contribute(Translations, labels.translations);
   const parts = [];
@@ -221,17 +267,25 @@ export function splitChat(self: FacetSelf) {
     command(self, action);
     parts.push(
       sidePart({
-        token: loom.sidePart<Chat>(`split-${direction}`),
-        route: chatRoute,
+        token: loom.sidePart<string>(`chat-${direction}`),
+        route: paneRoute,
         title,
         placement,
+        tabs: "each",
         icon: ChatBubbleIcon,
-        tabName: ChatName,
-        tabTitle: (id) => (id ? "Chat" : "New chat"),
-        component: SplitChat,
+        tabName: (props) => <ChatName {...props} direction={direction} />,
+        component: (props) => <SplitChat {...props} direction={direction} />,
         keepMounted: true,
-        commands: function SplitCommand({ open }) {
-          useCommand(action, () => open());
+        commands: function SplitCommand({ session, open }) {
+          useCommand(action, () => {
+            const id = Date.now().toString(36);
+            if (direction === "right") splitting = id;
+            open(id);
+          });
+          useEffect(() => {
+            onPage.add(session);
+            return () => void onPage.delete(session);
+          }, [session]);
           return null;
         },
       }),
