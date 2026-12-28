@@ -1,7 +1,8 @@
 # How to use Loom in Pi Roam
 
 Pi Roam is an app where people and agents work together in sessions. Loom adds
-skills, agent prompts, a second chat, and a button that adds folders.
+skills, agent prompts, a second chat, Inbox items for messages that tag you,
+and a button that adds folders.
 
 ## Install it
 
@@ -48,6 +49,30 @@ The new pane starts a new session, or opens an existing one:
 - Drag any session from the sidebar onto the pane. If a chat is already open
   there, drop it on **Open here** at the top to replace that chat. Dropped
   lower down, it becomes a mention in your message.
+
+## See who tagged you
+
+When someone tags you with `@` in a session, the message appears in your
+Inbox. Select **Open message** to go to it, or **Done** to clear it. It also
+goes away after 30 days, or when the session is archived.
+
+You get an item only for sessions you have access to. Tags by agents don't
+count.
+
+### Get notifications
+
+On Windows, Linux, or a Mac that opens Roam from another machine, open an item
+in your Inbox and select **Turn on notifications**. You then get one for each
+new tag while Roam is open. Select it to open the item. In a browser, Roam's
+address must start with `https://` or be on your own machine.
+
+On the Mac that Roam runs on, notifications for its owner are on already, also
+while Roam's window is closed. macOS shows them as coming from Script Editor,
+and selecting one does not open Roam. During a Focus such as Do Not Disturb,
+they go to Notification Center without popping up.
+
+Phones, and the Mac app when Roam runs on another machine, show only the Inbox
+item.
 
 ## Group your sessions
 

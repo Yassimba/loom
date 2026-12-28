@@ -3,10 +3,12 @@ import { pluginFile } from "@earendil-works/chord/plugins";
 import { contribute, defineFacet, reportError, untilAborted } from "@earendil-works/pi-roam/v1";
 import { McpServerKind } from "@earendil-works/pi-roam/v1/mcp";
 import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
+import { serveTags } from "./extensions/person-tags/server.ts";
 import { linkLoom, webAccess } from "./hosts/pi-roam.mjs";
 import { loom } from "./plugin.ts";
 
-export default defineFacet((host) => {
+export default defineFacet((host, self) => {
+  serveTags(host, self);
   contribute(host, loom.id("links"), (self) => {
     const things = self.get(Things, {});
     self.onLive(async (ctx) => {
