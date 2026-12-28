@@ -2,6 +2,7 @@ import { transformMermaid } from '../../../extensions/loom-mermaid/src/markdown.
 import { banner } from '../../../extensions/loom-banner/src/banner.ts';
 import { completion } from './completion.ts';
 import * as system from './desktop.ts';
+import { Editor } from './editor.ts';
 import { type Binding, keyName, manager, pressed } from './keys.ts';
 import type { Panel } from './dialog.ts';
 import type { Skill } from '../roam/skills.ts';
@@ -196,7 +197,7 @@ export function shell(actions: Actions, desktop: Desktop = system, look: Look = 
   let border = theme.getThinkingBorderColor('off');
   const makeEditor = () => {
     // Pi's own editor: it carries the working spinner in its top border.
-    const made = new CustomEditor(tui, getEditorTheme(), manager as never, {
+    const made = new Editor(tui, getEditorTheme(), manager as never, {
       paddingX: 1,
       embedWorkingStatus: true,
     });

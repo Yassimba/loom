@@ -103,7 +103,7 @@ sends a chat message. Roam stores the paths in the session's **Loom · Session
 folders** instructions. These instructions remain if you uninstall Loom;
 remove the paths first if you no longer want them in context.
 
-**Pi CLI:** Use the following commands:
+**Pi CLI and the Loom terminal client:** Use the following commands:
 
 ```text
 /add-dir ../backend
@@ -112,9 +112,11 @@ remove the paths first if you no longer want them in context.
 /rm-dir backend
 ```
 
-Pi suggests local folders, projects up to two levels below `~/Projects`,
-and recent folders from zoxide if installed. Pi saves the selected paths on
-the session branch. Both hosts keep the working directory and permissions
+The terminal client keeps the folders in the same instructions as Pi Roam.
+
+Pi CLI suggests local folders, projects up to two levels below `~/Projects`,
+and recent folders from zoxide if installed. Pi CLI saves the selected paths on
+the session branch. All of them keep the working directory and permissions
 unchanged. Removing a folder from context never deletes files.
 
 ## Build a feature with it

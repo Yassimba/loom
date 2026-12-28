@@ -8,6 +8,7 @@ import { SettingsManager, ThinkingSelectorComponent } from '@earendil-works/pi-c
 import { realpathSync } from 'node:fs';
 import { discover, saved } from './roam/auth.ts';
 import { openChat } from './roam/conversation.ts';
+import { findFolders, placeFolder, saveFolders, sessionFolders } from './roam/folders.ts';
 import {
   listSessions,
   detail,
@@ -35,7 +36,7 @@ import type { Chat, Session, Detail, ModelEntry, ModelFacts } from './types.ts';
 
 export type Options = { resume?: boolean; continue?: boolean; session?: string; prompt: string };
 const help =
-  '/hotkeys lists every shortcut  ·  /new  /resume  /tree  /model  /thinking  /scoped-models  /name  /compact  /quit';
+  '/hotkeys lists every shortcut  ·  /new  /resume  /tree  /model  /thinking  /scoped-models  /name  /add-dir  /compact  /quit';
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 export async function run(origin: string, opts: Options) {
   const cwd = realpathSync.native(process.cwd());
@@ -295,6 +296,41 @@ export async function run(origin: string, opts: Options) {
     await refresh();
     if (keep && details) await saveThinking(conn, details);
   }
+  async function addDirectory(current: Detail, input: string) {
+    let { path, matches = [] } = await findFolders(conn, current, input);
+    if (!path) {
+      if (!matches.length) throw Error(`No folder found for “${input}”`);
+      const picked = await ui.choose('Add folder', matches);
+      if (picked === undefined || current !== details || offline || stopped) return;
+      path = await placeFolder(conn, current, matches[picked]);
+    }
+    const paths = await sessionFolders(conn, current);
+    if (paths.includes(path) || path === current.location?.folder)
+      return ui.status(`Already in context: ${path}`);
+    await saveFolders(conn, current, [...paths, path]);
+    ui.status(`Added ${path}`);
+  }
+  async function removeDirectory(current: Detail, input: string) {
+    const paths = await sessionFolders(conn, current);
+    if (!paths.length) return ui.status('No folders added · /add-dir');
+    let path: string | undefined;
+    if (input) {
+      const wanted = input.replace(/(.)[\\/]+$/, '$1');
+      const named = paths.filter((p) => p.split(/[\\/]/).at(-1) === wanted);
+      path = paths.find((p) => p === wanted) ?? (named.length === 1 ? named[0] : undefined);
+      if (!path) throw Error('No single match. Use the full path from /dirs');
+    } else {
+      const picked = await ui.choose('Remove from context', paths);
+      if (picked === undefined || current !== details || offline || stopped) return;
+      path = paths[picked];
+    }
+    await saveFolders(
+      conn,
+      current,
+      (await sessionFolders(conn, current)).filter((p) => p !== path),
+    );
+    ui.status(`Removed ${path} from context`);
+  }
   async function startHere() {
     const row = await createSession(conn, cwd, async (name) => {
       const answer = await ui.choose(`Create Roam project “${name}” for ${cwd}?`, [
@@ -400,6 +436,18 @@ export async function run(origin: string, opts: Options) {
         await renameSession(conn, selected.id, name);
         selected = { ...selected, name };
         return footer();
+      }
+      const [, command, argument = ''] = text.match(/^\/(add-dir|rm-dir)(?:\s+(.*))?$/) ?? [];
+      const folder = argument.replace(/^(["'])(.*)\1$/, '$2');
+      if (command === 'add-dir') {
+        if (folder) return await addDirectory(details, folder);
+        ui.restore('/add-dir ');
+        return ui.status('Type a path or a project’s name · Tab opens a folder, Enter picks it');
+      }
+      if (command === 'rm-dir') return await removeDirectory(details, folder);
+      if (text === '/dirs') {
+        const paths = await sessionFolders(conn, details);
+        return ui.status(paths.join(' · ') || 'No folders added · /add-dir');
       }
       if (text === '/model' || text.startsWith('/model ')) {
         const current = details;
