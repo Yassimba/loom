@@ -1,0 +1,16 @@
+extensions/split-chat/roam.tsx
+  h_f4f8b47c8af6c2 3-14,80-82
+web.tsx
+  h_f4f8b47c8af6c2 1,3,6-25,46-47,64-134,145,164-167,169-170,172-219
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "26fb5f82e3d925699b0031fc121b0a92e7b6a8b5",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
