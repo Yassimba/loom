@@ -1,0 +1,14 @@
+.gitignore
+  h_f4f8b47c8af6c2 8-9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9ba4fc07a61fc4e4aaeb0dec938d0e50cacb0329",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
