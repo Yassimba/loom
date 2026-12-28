@@ -1,5 +1,8 @@
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   ProcessTerminal,
   TuiAltScreen,
@@ -154,6 +157,33 @@ test('typing a skill prefix shows a menu and Tab completes in the actual Pi edit
     assert.match(read(), prefix.startsWith('/') ? /\/skill:blueprint/ : /@blueprint/);
     key('\x03');
   }
+});
+
+test('Tab goes down one folder after another for /add-dir, and Enter keeps the one reached', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'loom-folders-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'team/backend/src'), { recursive: true });
+  writeFileSync(join(root, 'team/notes.txt'), '');
+  const sent: string[] = [];
+  const { key, ui, read } = setup(t, async (text) => void sent.push(text));
+  ui.target('one', [], root);
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+  for (const char of '/add-dir te') key(char);
+  await settle();
+  key('\t');
+  await settle();
+  assert.match(read(), /\/add-dir team\/\n[^]*→ \.\/\n\s+backend\//);
+  assert.doesNotMatch(read(), /notes\.txt/);
+  key('\x1b[B');
+  key('\t');
+  await settle();
+  assert.match(read(), /\/add-dir team\/backend\/\n[^]*→ \.\/\n\s+src\//);
+  key('\r');
+  await settle();
+  assert.deepEqual(sent, []);
+  key('\r');
+  await settle();
+  assert.deepEqual(sent, ['/add-dir team/backend/']);
 });
 
 test('Loom Mermaid draws streamed and saved diagrams, preserving prose and ordinary code', (t) => {

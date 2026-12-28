@@ -5,6 +5,7 @@ import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { cycleThinking, modelFacts, models, setModel, setThinking } from '../src/roam/sessions.ts';
 import { archiveSession, renameSession } from '../src/roam/session-actions.ts';
+import { findFolders, saveFolders, sessionFolders } from '../src/roam/folders.ts';
 import type { View } from '../src/types.ts';
 import { listSkills } from '../src/roam/skills.ts';
 // Run separately: boots a disposable Roam process with no provider credentials.
@@ -140,6 +141,21 @@ test(
       assert.equal(row.project, first.project);
       assert.equal((await latest(b, await listSessions(b), home))?.id, row.id);
       const target = await detail(a, row.id);
+
+      assert.deepEqual(await sessionFolders(a, target), []);
+      const extra = join(home, 'Projects', 'extra project');
+      mkdirSync(extra, { recursive: true });
+      for (const input of [extra, extra + '/', '~/Projects/extra project', '../Projects/extra project'])
+        assert.deepEqual(await findFolders(a, target, input), { path: extra }, input);
+      assert.ok(
+        (await findFolders(a, target, 'extra')).matches?.includes(extra),
+        'a project is found by name',
+      );
+      await assert.rejects(findFolders(a, target, './missing'));
+      await saveFolders(a, target, [extra]);
+      assert.deepEqual(await sessionFolders(b, target), [extra], 'every client sees the folder');
+      await saveFolders(b, target, []);
+      assert.deepEqual(await sessionFolders(a, target), []);
       const name = (await models(a, target)).find((m) => m.model === 'dummy')?.key;
       assert.ok(name);
       await setModel(a, target, name);
