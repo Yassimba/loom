@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
-import { parseArgs, stripVTControlCharacters } from 'node:util';
+import { parseArgs } from 'node:util';
 import { discover, login, logout, saved } from './roam/auth.ts';
 import { connect } from './roam/connection.ts';
 import { listSessions } from './roam/sessions.ts';
 import { run } from './app.ts';
+import { line } from './tui/text.ts';
 
-const clean = (text: string) => stripVTControlCharacters(text).replace(/[\x00-\x1f\x7f-\x9f]/g, ' ');
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -54,8 +54,8 @@ async function main() {
     try {
       const rows = await listSessions(c);
       if (action === 'sessions')
-        for (const s of rows) console.log(clean(`${s.id}  ${s.project || 'Global'}  ${s.name}`));
-      else console.log(`Chord connected · ${clean(c.name)} · ${rows.length} sessions`);
+        for (const s of rows) console.log(line(`${s.id}  ${s.project || 'Global'}  ${s.name}`));
+      else console.log(`Chord connected · ${line(c.name)} · ${rows.length} sessions`);
     } finally {
       c.close();
     }
@@ -65,6 +65,6 @@ async function main() {
   await run(origin, { ...values, prompt: positionals.join(' ') });
 }
 main().catch((e) => {
-  console.error('loom:', clean(e.message ?? String(e)));
+  console.error('loom:', line(e.message ?? String(e)));
   process.exitCode = 1;
 });

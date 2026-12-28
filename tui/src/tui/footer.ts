@@ -1,8 +1,7 @@
-import { FooterComponent } from '@earendil-works/pi-coding-agent';
+import { FooterComponent } from './pi.ts';
 import type { Component } from '@earendil-works/pi-tui';
 import type { View } from '../types.ts';
 import { line } from './text.ts';
-import './tool.ts'; // sets Pi's theme, which the footer's colours come from
 
 /** What the footer says about the session. Roam's words are made safe to print here. */
 export type FooterInfo = {
@@ -64,7 +63,6 @@ export function footer() {
       const contextWindow = info.contextWindow ?? 0;
       if (contextWindow <= 0) return undefined;
       const { last } = usage ?? {};
-      // Without a reply since the last compaction nobody knows how full the context is.
       if (!last) return { tokens: null, contextWindow, percent: null };
       const tokens = last.totalTokens || last.input + last.output + last.cacheRead + last.cacheWrite;
       return { tokens, contextWindow, percent: (tokens / contextWindow) * 100 };
@@ -77,7 +75,7 @@ export function footer() {
     getExtensionStatuses: () => new Map(info.status ? [['roam', info.status]] : []),
     onBranchChange: () => () => {},
   };
-  // The casts: Pi's footer reads only the members above of its session and data provider.
+  // Pi's footer takes a whole local session and data provider, and reads only the members given above.
   const component = new FooterComponent(session as never, data as never);
   // Roam decides when to compact, so Pi's "(auto)" would claim something Loom does not know.
   component.setAutoCompactEnabled(false);
@@ -99,7 +97,6 @@ export function footer() {
       changed();
     },
     usage(next: View['usage']) {
-      if (next === usage) return;
       usage = next;
       changed();
     },

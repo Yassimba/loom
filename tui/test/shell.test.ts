@@ -11,7 +11,7 @@ import {
   visibleWidth,
 } from '@earendil-works/pi-tui';
 import { shell } from '../src/tui/shell.ts';
-import { theme } from '../src/tui/theme.ts';
+import { theme } from '../src/tui/pi.ts';
 
 function setup(t: TestContext, submit = async (_text: string, _mode?: string) => {}) {
   let key!: (data: string) => void;
@@ -26,7 +26,6 @@ function setup(t: TestContext, submit = async (_text: string, _mode?: string) =>
     screen = this;
   });
   const calls: string[] = [];
-  // Stands in for the Mac: the real clipboard, editor and job control stay untouched.
   const mac = {
     clipboard: 'from clipboard',
     copied: [] as string[],
@@ -71,16 +70,28 @@ test('disclosure keys, safe message and footer text, and shortcuts', (t) => {
       { kind: 'user', text: 'Question' },
       { kind: 'assistant', text: '**Answer**\x1b[2J' },
       { kind: 'thinking', text: 'Reasoning' },
-      { kind: 'tool', title: 'Read', text: 'Contents' },
+      {
+        kind: 'tool',
+        title: 'read',
+        text: '',
+        tool: {
+          id: 'c1',
+          args: { path: 'a' },
+          result: {
+            content: [{ type: 'text', text: Array.from({ length: 30 }, (_, i) => `row ${i}`).join('\n') }],
+            isError: false,
+          } as never,
+        },
+      },
     ],
   });
   ui.footer({ folder: '/work', model: 'model\x1b]0;title\x07' });
   assert.match(read(), /Answer \[2J/);
   assert.match(read(), /model \]0;title/);
-  assert.doesNotMatch(read(), /Reasoning|Contents/);
+  assert.doesNotMatch(read(), /Reasoning|row 29/);
   key('\x0f');
   key('\x14');
-  assert.match(read(26), /Reasoning[\s\S]*Contents/);
+  assert.match(read(26), /Reasoning[\s\S]*row 29/);
   for (const k of ['\x1b', '\x0c', '\x12', '\x04', 'x', '\x03', '\x03', '\x03']) key(k);
   assert.deepEqual(calls, ['abort', 'model', 'resume', 'quit', 'quit']);
 });
@@ -280,15 +291,14 @@ test('a running call counts up, keeps its time when expanded, and stops counting
 
   show();
   show({ live });
-  show(); // another session opened
+  show();
   assert.equal(cleared.mock.callCount(), 2);
   show({ live });
-  show({}); // the run ended without a result
+  show({});
   assert.equal(cleared.mock.callCount(), 3);
   assert.doesNotMatch(read(), /Elapsed|Took/);
   show({ live });
   ui.close();
-  // The box's timer, and the working spinner's: the agent was busy throughout.
   assert.equal(cleared.mock.callCount(), 5);
 });
 
@@ -379,7 +389,6 @@ test('messages taken back from the queue join the draft without replacing it', (
   assert.match(read(), /queued one[\s\S]*queued two[\s\S]*typing/);
 });
 
-/** The escape codes a themed span opens with. */
 const opens = (styled: (text: string) => string) => styled('\0').split('\0')[0];
 
 test('messages are Pi’s own blocks in the Pi theme: yours on its background, thinking folded, errors in red', (t) => {
@@ -396,7 +405,7 @@ test('messages are Pi’s own blocks in the Pi theme: yours on its background, t
       { kind: 'error', text: 'model fell over' },
       { kind: 'compaction', text: 'The summary Roam kept.', tokens: 41_500 },
       { kind: 'compaction', text: 'An older one.' },
-      { kind: 'tool', title: 'Context', text: 'Reset' },
+      { kind: 'note', title: 'Context', text: 'Reset' },
     ],
     queued: [
       { mode: 'steer', text: 'do this first' },

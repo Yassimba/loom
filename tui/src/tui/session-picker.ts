@@ -1,9 +1,9 @@
-import { SessionSelectorComponent } from '@earendil-works/pi-coding-agent';
+import { SessionSelectorComponent } from './pi.ts';
 import type { SessionId } from '@earendil-works/pi-roam/v1';
 import type { Session } from '../types.ts';
-import type { Panel } from './dialog.ts';
-import { manager } from './keys.ts';
-import './tool.ts'; // sets Pi's theme
+import type { Panel } from './panel.ts';
+import { keys } from './keys.ts';
+import { reason } from './text.ts';
 
 /** What the picker needs of Roam: the sessions, and the two changes it offers. */
 export type Sessions = {
@@ -37,8 +37,8 @@ export async function pickSession(
           path: session.id,
           id: session.id,
           cwd: session.project || 'Global',
-          // Roam's placeholder is no name: Pi's named-only filter should leave it out.
-          ...(session.name && session.name !== 'New session' && { name: session.name }),
+          // Pi's named-only filter leaves out a session without one.
+          ...(session.name && { name: session.name }),
           created: new Date(session.updated),
           modified: new Date(session.updated),
           // Roam does not say how many messages a session holds, and Pi prints this number: print nothing.
@@ -57,7 +57,7 @@ export async function pickSession(
         () => tui.requestRender(),
         {
           renameSession: (id, name) => roam.rename(id as SessionId, (name ?? '').trim()),
-          keybindings: manager,
+          keybindings: keys,
         },
         current,
       );
@@ -68,7 +68,7 @@ export async function pickSession(
           say('Archived · restore it from Roam’s Archive');
           finish('again');
         } catch (error) {
-          say(error instanceof Error ? error.message : String(error));
+          say(reason(error));
           tui.requestRender();
         }
       };

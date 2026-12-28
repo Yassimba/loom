@@ -1,65 +1,63 @@
-import { listSkills, type Skill } from './roam/skills.ts';
-import { localFolder } from './roam/sessions.ts';
-import { randomUUID } from 'node:crypto';
-import { setTimeout as delay } from 'node:timers/promises';
-import { connect, SignInRequired } from './roam/connection.ts';
 import { execFile } from 'node:child_process';
-import { SettingsManager, ThinkingSelectorComponent } from '@earendil-works/pi-coding-agent';
+import { randomUUID } from 'node:crypto';
 import { realpathSync } from 'node:fs';
+import { setTimeout as delay } from 'node:timers/promises';
+import { SettingsManager, ThinkingSelectorComponent } from '@earendil-works/pi-coding-agent';
+import { THINKING_LEVELS } from '@earendil-works/pi-roam/v1/harness';
 import { discover, saved } from './roam/auth.ts';
+import { connect, SignInRequired } from './roam/connection.ts';
 import { openChat } from './roam/conversation.ts';
 import { findFolders, placeFolder, saveFolders, sessionFolders } from './roam/folders.ts';
+import { preferences, saveScope } from './roam/preferences.ts';
+import { archiveSession, renameSession } from './roam/session-actions.ts';
 import {
-  listSessions,
-  detail,
-  latest,
-  createSibling,
   createSession,
-  models,
-  setModel,
+  createSibling,
   cycleModel,
   cycleThinking,
-  readScope,
-  saveScope,
-  saveThinking,
-  setThinking,
-  thinkingLevels,
+  detail,
+  latest,
+  listSessions,
+  localFolder,
   modelFacts,
+  models,
+  saveThinking,
+  setModel,
+  setThinking,
 } from './roam/sessions.ts';
-import { archiveSession, renameSession } from './roam/session-actions.ts';
-import { hotkeys, keyName, loadKeys } from './tui/keys.ts';
+import { listSkills, type Skill } from './roam/skills.ts';
+import { hotkeys, loadKeys } from './tui/keys.ts';
 import { chooseModel, piScope, scopeModels } from './tui/models.ts';
+import { keyDisplayText } from './tui/pi.ts';
 import { pickSession } from './tui/session-picker.ts';
 import { shell } from './tui/shell.ts';
+import { reason } from './tui/text.ts';
 import { browse } from './tui/tree.ts';
-import type { Chat, Session, Detail, ModelEntry, ModelFacts } from './types.ts';
+import type { Chat, Detail, ModelEntry, ModelFacts, Session } from './types.ts';
 
 export type Options = { resume?: boolean; continue?: boolean; session?: string; prompt: string };
 const help =
   '/hotkeys lists every shortcut  ·  /new  /resume  /tree  /model  /thinking  /scoped-models  /name  /add-dir  /compact  /quit';
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const keyOf = (d: Detail) => d.session + ':' + d.conversation;
+
 export async function run(origin: string, opts: Options) {
   const cwd = realpathSync.native(process.cwd());
   const keyWarning = loadKeys();
-  // Set once connected. The screen comes first, so keys typed while Roam answers are not lost to the shell.
   let conn!: Awaited<ReturnType<typeof connect>>;
   let selected: Session | undefined, details: Detail | undefined, chat: Chat | undefined;
   let skills: Promise<Skill[]> = Promise.resolve([]);
   let facts: ModelFacts | undefined;
-  // The session's folder when it is on this Mac, and the branch checked out there.
   let here: string | undefined, branch: string | undefined;
   let working = false;
-  // What Ctrl+P cycles through in this run; undefined until changed here.
   let scope: string[] | undefined;
-  const scopeOf = (entries: ModelEntry[]) => scope ?? readScope() ?? piScope(entries);
+  const scopeOf = (entries: ModelEntry[]) => scope ?? preferences().scope ?? piScope(entries);
   let reconnecting = false;
   let generation = 0,
     stopped = false,
     offline = false,
-    occupied = true; // until the first session is open
+    occupied = true;
   let pending: { text: string; id: string; target: string } | undefined;
   const settings = SettingsManager.create(cwd);
-  // Pi's `fullscreenExitOutput`: print the conversation into the shell on exit, or only how to get back to it.
   const hint = settings.getTuiMode() === 'fullscreen' && settings.getFullscreenExitOutput() === 'resume-hint';
   const ui = shell(
     {
@@ -71,7 +69,6 @@ export async function run(origin: string, opts: Options) {
       },
     },
     undefined,
-    // The screen behaves as the person's Pi does: fullscreen or not, thinking folded or not.
     {
       thinking: !settings.getHideThinkingBlock(),
       ...(settings.getTuiMode() === 'fullscreen' && {
@@ -85,7 +82,7 @@ export async function run(origin: string, opts: Options) {
     },
   );
   function report(error: unknown) {
-    if (!stopped) ui.status(message(error));
+    if (!stopped) ui.status(reason(error));
   }
   function quit() {
     if (stopped) return;
@@ -103,8 +100,7 @@ export async function run(origin: string, opts: Options) {
     ui.footer({
       folder: details?.location?.folder ?? cwd,
       branch,
-      // Roam's placeholder until the first message names the session.
-      name: selected?.name === 'New session' ? '' : selected?.name,
+      name: selected?.name,
       model: facts?.model ?? details?.model.split('/').slice(1).join('/'),
       provider: facts?.provider,
       providers: facts?.providers,
@@ -114,7 +110,6 @@ export async function run(origin: string, opts: Options) {
       status: offline ? 'Reconnecting to Roam…' : '',
     });
   }
-  /** Fills in what the footer shows of the model, without holding up the conversation. */
   function describeModel() {
     const d = details;
     if (!d) return;
@@ -126,7 +121,6 @@ export async function run(origin: string, opts: Options) {
         footer();
       });
   }
-  /** Reads the git branch of a session folder on this Mac; the agent may have switched it. */
   function readBranch() {
     const folder = here;
     if (!folder) return;
@@ -200,12 +194,11 @@ export async function run(origin: string, opts: Options) {
     const d = await detail(conn, row.id);
     if (epoch !== generation) return;
     details = d;
-    const key = d.session + ':' + d.conversation;
+    const key = keyOf(d);
     ui.target(key);
     footer();
-    // Conversation updates must never wait for the machine's skill or file catalog.
     skills = listSkills(conn, d).catch((e) => {
-      if (epoch === generation) report('Skills unavailable: ' + message(e));
+      if (epoch === generation) report('Skills unavailable: ' + reason(e));
       return [];
     });
     describeModel();
@@ -227,7 +220,7 @@ export async function run(origin: string, opts: Options) {
       (e) => {
         if (epoch === generation) {
           lost();
-          ui.status('Live updates interrupted · reconnecting · ' + message(e));
+          ui.status('Live updates interrupted · reconnecting · ' + reason(e));
         }
       },
     );
@@ -243,7 +236,6 @@ export async function run(origin: string, opts: Options) {
     const choices = rows ?? (await listSessions(conn));
     if (!choices.length) throw Error('No sessions. Use /new in a Roam project.');
     ui.status('');
-    // "This project" is the open session's, or else the one the terminal is in.
     const project = selected?.project ?? (await latest(conn, choices, cwd))?.project;
     const picked = await pickSession(
       {
@@ -262,7 +254,6 @@ export async function run(origin: string, opts: Options) {
     if (picked === 'exit') return quit();
     if (stopped || offline) return;
     if (picked) return await attach(picked.open);
-    // Nothing opened, but the picker may have renamed the session on screen.
     const current = selected && (await listSessions(conn)).find((s) => s.id === selected?.id);
     if (current) selected = current;
     footer();
@@ -270,7 +261,7 @@ export async function run(origin: string, opts: Options) {
   async function refresh() {
     const before = details?.model;
     if (selected) details = await detail(conn, selected.id);
-    if (details?.model !== before) facts = undefined; // the old model's context size would mislead
+    if (details?.model !== before) facts = undefined;
     footer();
     describeModel();
   }
@@ -281,10 +272,9 @@ export async function run(origin: string, opts: Options) {
       (_, finish) =>
         new ThinkingSelectorComponent(
           current.thinking as never,
-          (reasoning ? thinkingLevels : ['off']) as never,
+          (reasoning ? THINKING_LEVELS : ['off']) as never,
           finish,
           () => finish(),
-          // Pi's "set as default": Loom remembers the level for this model.
           (chosen) => {
             keep = true;
             finish(chosen);
@@ -373,7 +363,7 @@ export async function run(origin: string, opts: Options) {
     try {
       if (text === '/refresh' && selected) return await attach(selected);
       if (text === '/resume') return await resume();
-      if (text.trim() === '/new') {
+      if (text === '/new') {
         if (!selected) return await startHere();
         return await attach(await createSibling(conn, selected.id));
       }
@@ -413,13 +403,7 @@ export async function run(origin: string, opts: Options) {
         return;
       }
       if (text === '/tree') {
-        const entry = await browse(
-          chat.outline(),
-          details.session + ':' + details.conversation,
-          ui.show,
-          ui.rows(),
-        );
-        // Pi would branch here. Roam keeps one line of conversation, so a message of yours comes back to edit.
+        const entry = await browse(chat.outline(), keyOf(details), ui.show, ui.rows());
         if (
           entry?.type === 'message' &&
           entry.message.role === 'user' &&
@@ -459,7 +443,7 @@ export async function run(origin: string, opts: Options) {
         return await refresh();
       }
       if (text.startsWith('/') && !text.startsWith('/skill:')) throw Error('Unknown command · /help');
-      const target = details.session + ':' + details.conversation;
+      const target = keyOf(details);
       if (!pending || pending.target !== target || pending.text !== text)
         pending = { target, text, id: randomUUID() };
       const active = chat;
@@ -477,13 +461,12 @@ export async function run(origin: string, opts: Options) {
   try {
     conn = await connect(origin, saved(origin), lost);
   } catch (error) {
-    quit(); // hand the terminal back before the command line reports why
+    quit();
     throw error;
   }
   if (stopped) return conn.close();
   try {
     ui.status('Opening…');
-    occupied = true;
     if (opts.resume || opts.session || opts.continue) {
       const rows = await listSessions(conn);
       const row = opts.session
@@ -498,7 +481,7 @@ export async function run(origin: string, opts: Options) {
     occupied = false;
     if (keyWarning && !stopped) ui.status(keyWarning);
     else if (!chat && !stopped && (opts.resume || opts.continue))
-      ui.status(`/resume to choose a session · ${keyName('app.exit')} to exit`);
+      ui.status(`/resume to choose a session · ${keyDisplayText('app.exit')} to exit`);
     if (opts.prompt) {
       if (chat) await ui.submit(opts.prompt);
       else ui.draft(opts.prompt);

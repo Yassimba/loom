@@ -8,7 +8,6 @@ import { archiveSession, renameSession } from '../src/roam/session-actions.ts';
 import { findFolders, saveFolders, sessionFolders } from '../src/roam/folders.ts';
 import type { View } from '../src/types.ts';
 import { listSkills } from '../src/roam/skills.ts';
-// Run separately: boots a disposable Roam process with no provider credentials.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -176,7 +175,7 @@ test(
       const noop = () => {};
       const ui = shell({ submit: async () => {}, run: noop });
       t.after(() => ui.close());
-      key('\x14'); // show provider-supplied thinking
+      key('\x14');
       const reader = await openChat(
         b,
         target,
@@ -226,7 +225,6 @@ test(
       assert.equal(count, 1);
       reopened.close();
 
-      // The footer's numbers, from the real server: what was spent, how full the context is, and the model.
       assert.match(frames, /↑1\.2k ↓40 \$0\.004/, 'Pi’s footer shows what the reply cost');
       const facts = await modelFacts(b, await detail(b, row.id));
       assert.deepEqual(
@@ -234,7 +232,6 @@ test(
         { model: 'dummy', provider: 'string', providers: 1, reasoning: true, contextWindow: 64000 },
       );
 
-      // The shortcuts, against the real server: a follow-up waits in the queue and comes back out of it.
       let view: View = { items: [], busy: false, canSend: false, canStop: false };
       const until = async (what: string, met: () => boolean) => {
         for (let i = 0; i < 400 && !met(); i++) await delay(20);
