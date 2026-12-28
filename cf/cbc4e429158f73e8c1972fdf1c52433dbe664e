@@ -1,0 +1,44 @@
+.changeset/feature-sliced-design.md
+  h_f4f8b47c8af6c2 1-5
+.claude-plugin/marketplace.json
+  h_f4f8b47c8af6c2 26
+skills-lock.json
+  h_f4f8b47c8af6c2 36-43
+skills/feature-sliced-design/LICENSE.md
+  h_f4f8b47c8af6c2 1-21
+skills/feature-sliced-design/SKILL.md
+  h_f4f8b47c8af6c2 1-511
+skills/feature-sliced-design/evals/README.md
+  h_f4f8b47c8af6c2 1-105
+skills/feature-sliced-design/evals/evals.json
+  h_f4f8b47c8af6c2 1-255
+skills/feature-sliced-design/references/asset-handling.md
+  h_f4f8b47c8af6c2 1-181
+skills/feature-sliced-design/references/auth-and-api.md
+  h_f4f8b47c8af6c2 1-427
+skills/feature-sliced-design/references/cross-import-patterns.md
+  h_f4f8b47c8af6c2 1-405
+skills/feature-sliced-design/references/excessive-entities.md
+  h_f4f8b47c8af6c2 1-242
+skills/feature-sliced-design/references/framework-integration.md
+  h_f4f8b47c8af6c2 1-531
+skills/feature-sliced-design/references/growth-walkthrough.md
+  h_f4f8b47c8af6c2 1-194
+skills/feature-sliced-design/references/layer-structure.md
+  h_f4f8b47c8af6c2 1-571
+skills/feature-sliced-design/references/migration-guide.md
+  h_f4f8b47c8af6c2 1-351
+skills/feature-sliced-design/references/state-management.md
+  h_f4f8b47c8af6c2 1-386
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "cfcbc4e429158f73e8c1972fdf1c52433dbe664e",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
