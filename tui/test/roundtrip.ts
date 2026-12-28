@@ -12,7 +12,7 @@ import {
   setModel,
   setThinking,
 } from '../src/roam/sessions.ts';
-import { archiveSession, renameSession } from '../src/roam/session-actions.ts';
+import { archiveSession, listArchived, renameSession, restoreSession } from '../src/roam/session-actions.ts';
 import { mention } from '../src/tui/completion.ts';
 import { fileAt, searchFiles, uploadFile } from '../src/roam/files.ts';
 import { findFolders, saveFolders, sessionFolders } from '../src/roam/folders.ts';
@@ -411,6 +411,17 @@ test(
       assert.ok(
         (await listSessions(b)).some((s) => s.id === sub.id),
         'its sibling stays',
+      );
+      const [archived, ...others] = await listArchived(b);
+      assert.equal(others.length, 0);
+      assert.equal(archived.id, row.id);
+      assert.equal(archived.name, 'Renamed in the picker');
+      assert.equal(archived.project, row.project);
+      await restoreSession(b, archived);
+      assert.deepEqual(await listArchived(b), []);
+      assert.ok(
+        (await listSessions(b)).some((s) => s.id === row.id),
+        'a restored session is back in the list',
       );
     } finally {
       a.close();

@@ -10,7 +10,7 @@ import { openChat } from './roam/conversation.ts';
 import { fileAt, searchFiles, uploadFile } from './roam/files.ts';
 import { findFolders, placeFolder, saveFolders, sessionFolders } from './roam/folders.ts';
 import { preferences, saveScope } from './roam/preferences.ts';
-import { archiveSession, renameSession } from './roam/session-actions.ts';
+import { archiveSession, listArchived, renameSession, restoreSession } from './roam/session-actions.ts';
 import {
   createSession,
   cycleModel,
@@ -43,7 +43,7 @@ import type { Chat, Detail, Draft, ModelEntry, ModelFacts, Session } from './typ
 
 export type Options = { resume?: boolean; continue?: boolean; session?: string; prompt: string };
 const help =
-  '/hotkeys lists every shortcut  ·  /new  /resume  /tree  /model  /thinking  /scoped-models  /name  /archive  /add-dir  /compact  /copy  /session  /export  /settings  /quit';
+  '/hotkeys lists every shortcut  ·  /new  /resume  /tree  /model  /thinking  /scoped-models  /name  /archive  /restore  /add-dir  /compact  /copy  /session  /export  /settings  /quit';
 const noSession = 'No session yet · your first message starts one';
 const keyOf = (d: Detail) => d.session + ':' + d.conversation;
 
@@ -309,7 +309,36 @@ export async function run(origin: string, opts: Options) {
       if (!offline && !stopped) await attach(row);
       throw e;
     }
-    ui.status(`Archived ${row.name ? `“${row.name}”` : 'the session'} · restore it from Roam’s Archive`);
+    ui.status(`Archived ${row.name ? `“${row.name}”` : 'the session'} · /restore brings it back`);
+  }
+  /** Brings a session back from Roam's Archive and opens it. */
+  async function restore() {
+    const archived = await listArchived(conn);
+    if (!archived.length) return ui.status('No archived sessions');
+    const project = selected?.project ?? (details && isDraft(details) ? details.project : undefined);
+    const here = (session: Session) => project === undefined || session.project === project;
+    const only = async () => {
+      throw Error('Restore the session first: Enter');
+    };
+    ui.status('Archived sessions · Enter restores one and opens it');
+    const picked = await pickSession(
+      {
+        list: async () => archived.map((session) => ({ session, here: here(session) })),
+        search: async () => [],
+        rename: only,
+        archive: only,
+      },
+      ui.show,
+      undefined,
+      ui.status,
+    );
+    if (picked === 'exit') return quit();
+    if (stopped || offline) return;
+    ui.status('');
+    const row = picked && archived.find(({ id }) => id === picked.open.id);
+    if (!row) return;
+    await restoreSession(conn, row);
+    await attach(row);
   }
   async function refresh() {
     const before = details?.model;
@@ -433,6 +462,7 @@ export async function run(origin: string, opts: Options) {
     try {
       if (text === '/refresh' && selected) return await attach(selected);
       if (text === '/resume') return await resume();
+      if (text === '/restore') return await restore();
       if (text === '/new') {
         if (!selected && details) return ui.status(noSession);
         return prepare(await (selected ? draftBeside(conn, selected.id) : draftHere(conn, cwd)));

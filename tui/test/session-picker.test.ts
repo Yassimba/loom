@@ -130,3 +130,17 @@ test('a session the person may not archive stays, with Roam’s reason', async (
   screen.key(press.escape);
   await picked;
 });
+
+test('a refused rename says why and leaves the picker open', async () => {
+  const { sessions, said } = roam(false);
+  const screen = panel();
+  const picked = pickSession(sessions, screen.show, undefined, (text) => said.push(text));
+  await settle();
+  screen.key(press.ctrlR);
+  screen.key(...'zz', press.enter);
+  await settle();
+  assert.match(said.join(), /cannot rename/);
+  assert.match(screen.read(), /Zebra crossing/);
+  screen.key(press.escape);
+  assert.equal(await picked, undefined);
+});
