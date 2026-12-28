@@ -1,0 +1,40 @@
+.changeset/loom-terminal.md
+  h_f4f8b47c8af6c2 5
+tui/README.md
+  h_f4f8b47c8af6c2 42-44,59,95,101
+tui/src/app.ts
+  h_f4f8b47c8af6c2 72,167,404-410
+tui/src/tui/desktop.ts
+  h_f4f8b47c8af6c2 3,8,49-53
+tui/src/tui/footer.ts
+  h_f4f8b47c8af6c2 28,72
+tui/src/tui/pi.ts
+  h_f4f8b47c8af6c2 49-51
+tui/src/tui/shell.ts
+  h_f4f8b47c8af6c2 35-37,65,68,76,79-80,88,97,99,104-107,110,113-123,131,163,165-168,178-179,189-192,195-196,199,206-207,242,256-257,259-260,264,343,358,365,449-451,453,459-467,522-527,529-532,539-552,563-567,596-597,605-607,611-615
+tui/src/tui/tool.ts
+  h_f4f8b47c8af6c2 29-36,44
+tui/src/tui/tree.ts
+  h_f4f8b47c8af6c2 1,16,49-50
+tui/test/desktop.test.ts
+  h_f4f8b47c8af6c2 43,48,50
+tui/test/footer.test.ts
+  h_f4f8b47c8af6c2 20,63
+tui/test/keys.test.ts
+  h_f4f8b47c8af6c2 9,98-102
+tui/test/roundtrip.ts
+  h_f4f8b47c8af6c2 2,189-193
+tui/test/shell.test.ts
+  h_f4f8b47c8af6c2 14,16-20,49,55,365,393-394,405-471,580-584,610,614
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ba3dd20bab5fb81c1ce7f30172c7f4ff0524be45",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
