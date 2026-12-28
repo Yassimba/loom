@@ -1,0 +1,18 @@
+.changeset/more-split-chats.md
+  h_f4f8b47c8af6c2 1-5
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 38,40,45-49
+extensions/split-chat/roam.tsx
+  h_f4f8b47c8af6c2 20,24,42-43,51-52,56,58-63,66-75,166-172,174-179,183-186,189-191,194-210,257,270-271,274,276-277,279-288
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "59941c8adedcecd0445eabd05a0e73d81f6cce6f",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
