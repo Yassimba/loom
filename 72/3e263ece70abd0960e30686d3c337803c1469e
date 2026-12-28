@@ -1,0 +1,26 @@
+.changeset/loom-claude.md
+  h_f4f8b47c8af6c2 1-5
+README.md
+  h_f4f8b47c8af6c2 67-70
+extensions/loom-claude/roam.ts
+  h_f4f8b47c8af6c2 1-17
+package-lock.json
+  h_f4f8b47c8af6c2 16,2560-2562
+package.json
+  h_f4f8b47c8af6c2 50
+plugin.json
+  h_f4f8b47c8af6c2 6-7
+worker.ts
+  h_f4f8b47c8af6c2 1-9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "723e263ece70abd0960e30686d3c337803c1469e",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
