@@ -7,6 +7,7 @@ import {
   createPowerShellToolDefinition,
   createReadToolDefinition,
   createWriteToolDefinition,
+  type SettingsManager,
   type ToolDefinition,
   ToolExecutionComponent,
 } from './pi.ts';
@@ -32,7 +33,7 @@ export function toolBox(
   expanded: boolean,
   tui: TUI,
   cwd: string,
-  outputPad: number,
+  settings: SettingsManager,
 ) {
   const name = item.title ?? '';
   // An empty definition gives other tools the generic preview; none at all would print their full output.
@@ -41,7 +42,11 @@ export function toolBox(
     line(name),
     tool.id,
     clean(tool.args),
-    { showImages: false, outputPad },
+    {
+      showImages: settings.getShowImages(),
+      imageWidthCells: settings.getImageWidthCells(),
+      outputPad: settings.getOutputPad(),
+    },
     definition,
     tui,
     cwd,

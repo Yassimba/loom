@@ -24,6 +24,7 @@ export {
   createPowerShellToolDefinition,
   createReadToolDefinition,
   createWriteToolDefinition,
+  CURRENT_SESSION_VERSION,
   CustomEditor,
   ExtensionSelectorComponent,
   FooterComponent,
@@ -31,6 +32,7 @@ export {
   ModelSelectorComponent,
   SessionSelectorComponent,
   SettingsManager,
+  SettingsSelectorComponent,
   ThinkingSelectorComponent,
   type ToolDefinition,
   ToolExecutionComponent,
@@ -39,6 +41,7 @@ export {
 } from '@earendil-works/pi-coding-agent';
 export { KeybindingsManager };
 export {
+  getAvailableThemes,
   getEditorTheme,
   theme,
 } from '../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/theme/theme.js';
@@ -49,6 +52,7 @@ export {
 export { InteractiveThemeController } from '../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/theme/theme-controller.js';
 export { editInExternalEditor } from '../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/external-editor.js';
 export { FooterDataProvider } from '../../node_modules/@earendil-works/pi-coding-agent/dist/core/footer-data-provider.js';
+export { exportFromFile } from '../../node_modules/@earendil-works/pi-coding-agent/dist/core/export-html/index.js';
 export { DynamicBorder } from '../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/components/dynamic-border.js';
 export { keyDisplayText } from '../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/components/keybinding-hints.js';
 export { ScopedModelsSelectorComponent } from '../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/components/scoped-models-selector.js';

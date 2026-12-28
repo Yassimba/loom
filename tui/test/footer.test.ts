@@ -55,6 +55,9 @@ test('says what it does not know and leaves out what does not apply', () => {
   [where, stats] = lines(f);
   assert.match(stats, /93\.8%\/64k/, 'a new reply is counted without a new session');
 
+  f.info({ folder: '/srv/app', contextWindow: 64_000, autoCompact: true });
+  assert.match(lines(f)[1], /\/64k \(auto\)/, 'Roam compacts by itself');
+
   f.info({ folder: '/srv/app' });
   assert.match(lines(f)[1], /no-model$/);
 });

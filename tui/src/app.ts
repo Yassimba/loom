@@ -2,10 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import { SettingsManager, ThinkingSelectorComponent } from '@earendil-works/pi-coding-agent';
+import { getCapabilities } from '@earendil-works/pi-tui';
 import { THINKING_LEVELS } from '@earendil-works/pi-roam/v1/harness';
 import { discover, saved } from './roam/auth.ts';
 import { connect, SignInRequired } from './roam/connection.ts';
 import { openChat } from './roam/conversation.ts';
+import { fileAt, searchFiles, uploadFile } from './roam/files.ts';
 import { findFolders, placeFolder, saveFolders, sessionFolders } from './roam/folders.ts';
 import { preferences, saveScope } from './roam/preferences.ts';
 import { archiveSession, renameSession } from './roam/session-actions.ts';
@@ -23,10 +25,12 @@ import {
   modelFacts,
   models,
   saveThinking,
+  setAutoCompact,
   setModel,
   setThinking,
 } from './roam/sessions.ts';
-import { listSkills, parts, type Skill } from './roam/skills.ts';
+import { exportSession } from './export.ts';
+import { listSkills, listTemplates, parts, type Skill, type Template } from './roam/skills.ts';
 import { hotkeys, loadKeys } from './tui/keys.ts';
 import { chooseModel, piScope, scopeModels } from './tui/models.ts';
 import { keyDisplayText } from './tui/pi.ts';
@@ -38,7 +42,7 @@ import type { Chat, Detail, Draft, ModelEntry, ModelFacts, Session } from './typ
 
 export type Options = { resume?: boolean; continue?: boolean; session?: string; prompt: string };
 const help =
-  '/hotkeys lists every shortcut  ·  /new  /resume  /tree  /model  /thinking  /scoped-models  /name  /add-dir  /compact  /quit';
+  '/hotkeys lists every shortcut  ·  /new  /resume  /tree  /model  /thinking  /scoped-models  /name  /add-dir  /compact  /copy  /session  /export  /settings  /quit';
 const noSession = 'No session yet · your first message starts one';
 const keyOf = (d: Detail) => d.session + ':' + d.conversation;
 
@@ -48,6 +52,7 @@ export async function run(origin: string, opts: Options) {
   let conn!: Awaited<ReturnType<typeof connect>>;
   let selected: Session | undefined, details: Detail | Draft | undefined, chat: Chat | undefined;
   let skills: Promise<Skill[]> = Promise.resolve([]);
+  let templates: Promise<Template[]> = Promise.resolve([]);
   let facts: ModelFacts | undefined;
   let scope: string[] | undefined;
   const scopeOf = (entries: ModelEntry[]) => scope ?? preferences().scope ?? piScope(entries);
@@ -62,9 +67,14 @@ export async function run(origin: string, opts: Options) {
   const ui = shell(
     {
       submit: execute,
+      async upload(name, body) {
+        if (!details || offline) throw Error('Please wait for the connection.');
+        return uploadFile(conn, details, origin, name, body);
+      },
       run(action) {
         if (action === 'quit') quit();
-        else if (action === 'abort') void chat?.abort().catch(report);
+        else if (action === 'abort')
+          void chat?.abort().then((queued) => queued && ui.restore(queued), report);
         else void execute('/' + action).catch(report);
       },
     },
@@ -96,6 +106,7 @@ export async function run(origin: string, opts: Options) {
       reasoning: facts?.reasoning,
       thinking: details?.thinking,
       contextWindow: facts?.contextWindow,
+      autoCompact: details?.autoCompact,
       status: offline ? 'Reconnecting to Roam…' : '',
     });
   }
@@ -175,10 +186,22 @@ export async function run(origin: string, opts: Options) {
       if (epoch === generation) report('Skills unavailable: ' + reason(e));
       return [];
     });
+    templates = listTemplates(conn, d).catch((e) => {
+      if (epoch === generation) report('Prompt templates unavailable: ' + reason(e));
+      return [];
+    });
     describeModel();
-    void Promise.all([skills, localFolder(conn, d).catch(() => undefined)]).then(([available, folder]) => {
+    const folder = localFolder(conn, d).catch(() => undefined);
+    let offered: Promise<ModelEntry[]> | undefined;
+    void Promise.all([skills, templates, folder]).then(([skills, templates, directory]) => {
       if (epoch !== generation) return;
-      ui.target(key, available, folder);
+      ui.target(key, {
+        skills,
+        templates,
+        directory,
+        find: (query) => searchFiles(conn, d, query),
+        models: () => (offered ??= models(conn, d).catch(() => [])),
+      });
     });
   }
   /** Shows a session that is only made at its first message. */
@@ -213,12 +236,14 @@ export async function run(origin: string, opts: Options) {
           ui.status('Live updates interrupted · reconnecting · ' + reason(e));
         }
       },
+      () => settings.getShowImages() && !!getCapabilities().images,
     );
     if (epoch !== generation) {
       session.close();
       return;
     }
     chat = session;
+    ui.recall(session.said());
     footer();
     ui.status('');
   }
@@ -324,6 +349,7 @@ export async function run(origin: string, opts: Options) {
     });
     if (!row) throw Error('No project created · nothing was sent');
     await attach(row);
+    if (!draft.autoCompact && details) await setAutoCompact(conn, details, false);
     if (draft.folders.length && details) await saveFolders(conn, details, draft.folders);
   }
   async function execute(text: string, mode?: 'steer' | 'followUp') {
@@ -348,6 +374,19 @@ export async function run(origin: string, opts: Options) {
     }
     if (text === '/reload') {
       ui.status(loadKeys() || 'Reloaded keybindings.json');
+      return;
+    }
+    if (text === '/copy') return ui.status(await ui.copyReply());
+    if (text === '/settings') {
+      const current = details;
+      await ui.settings({
+        on: current?.autoCompact ?? true,
+        change(on) {
+          if (!current) return ui.status('Auto-compact belongs to a session · /resume or /new');
+          void setAutoCompact(conn, current, on).then(footer, report);
+        },
+      });
+      chat?.redraw();
       return;
     }
     if (text === '/hotkeys') {
@@ -376,6 +415,11 @@ export async function run(origin: string, opts: Options) {
         return await refresh();
       }
       if (text === '/thinking') return await chooseThinking(details);
+      const level = text.match(/^\/thinking\s+(\S+)$/)?.[1];
+      if (level) {
+        await setThinking(conn, details, level);
+        return await refresh();
+      }
       if (text === '/scoped-models') {
         const entries = await models(conn, details);
         await scopeModels(
@@ -390,10 +434,20 @@ export async function run(origin: string, opts: Options) {
         );
         return;
       }
-      if (/^\/(?:refresh|earlier|compact|dequeue|tree|name .*)$/.test(text) && isDraft(details))
+      if (
+        /^\/(?:refresh|earlier|compact(?:\s.*)?|dequeue|tree|session|export(?:\s.*)?|name(?:\s.*)?)$/s.test(
+          text,
+        ) &&
+        isDraft(details)
+      )
         throw Error(noSession);
       if (text === '/earlier') return await chat?.earlier();
-      if (text === '/compact') return await chat?.compact();
+      const compact = text.match(/^\/compact(?:\s+(.*))?$/s);
+      if (compact) {
+        // A summary takes a while, and messages may queue meanwhile.
+        void chat?.compact(compact[1]).catch(report);
+        return;
+      }
       if (text === '/dequeue') {
         const queued = await chat?.dequeue();
         if (queued) ui.restore(queued);
@@ -418,15 +472,51 @@ export async function run(origin: string, opts: Options) {
           ui.status('Roam keeps one line of conversation: pick one of your messages to reuse it');
         return;
       }
-      if (text.startsWith('/name ') && selected) {
+      if (text === '/session' && chat && selected && !isDraft(details)) {
+        const said = (await chat.whole()).flatMap((entry) =>
+          entry.type === 'message' ? [entry.message] : [],
+        );
+        const count = (role: string) => said.filter((message) => message.role === role).length;
+        const { input, cacheRead, cacheWrite, output, cost } = chat.usage();
+        const rows = {
+          Name: selected.name || 'None yet',
+          ID: selected.id,
+          Project: selected.project || 'Global',
+          Folder: details.location?.folder ?? 'None',
+          Model: `${facts?.model ?? 'None'} · ${details.thinking}`,
+          Messages: `${count('user')} to the agent, ${count('assistant')} replies, ${count('toolResult')} tool results`,
+          Input: `${(input + cacheRead + cacheWrite).toLocaleString('en')} tokens, ${cacheRead.toLocaleString('en')} from the cache`,
+          Output: `${output.toLocaleString('en')} tokens`,
+          Cost: `$${cost.total.toFixed(3)}`,
+        };
+        const list = Object.entries(rows).map(
+          ([name, value]) => `- **${name}:** \`${value.replaceAll('`', "'")}\``,
+        );
+        return ui.tell('Session', list.join('\n'));
+      }
+      if (/^\/export(?:\s|$)/.test(text) && chat && selected && !isDraft(details)) {
+        const to = text
+          .slice(7)
+          .trim()
+          .replace(/^@/, '')
+          .replace(/^(["'])(.*)\1$/, '$2');
+        ui.status('Exporting…');
+        const { id, name } = selected;
+        const folder = details.location?.folder ?? cwd;
+        return ui.status(
+          'Exported to ' + (await exportSession(await chat.whole(), { id, name, folder }, to)),
+        );
+      }
+      if (/^\/name(?:\s|$)/.test(text) && selected) {
         const name = text.slice(6).trim();
-        if (!name) throw Error('Usage: /name <new name>');
+        if (!name)
+          return ui.status(selected.name ? `Session name: ${selected.name}` : 'Usage: /name <new name>');
         await renameSession(conn, selected.id, name);
         selected = { ...selected, name };
         return footer();
       }
       const [, command, argument = ''] = text.match(/^\/(add-dir|rm-dir)(?:\s+(.*))?$/) ?? [];
-      const folder = argument.replace(/^(["'])(.*)\1$/, '$2');
+      const folder = argument.replace(/^@/, '').replace(/^(["'])(.*)\1$/, '$2');
       if (command === 'add-dir') {
         if (folder) return await addDirectory(details, folder);
         ui.restore('/add-dir ');
@@ -446,9 +536,12 @@ export async function run(origin: string, opts: Options) {
         await setModel(conn, current, key);
         return await refresh();
       }
-      if (text.startsWith('/') && !text.startsWith('/skill:')) throw Error('Unknown command · /help');
+      const name = text.match(/^\/(\S*)/)?.[1];
+      if (name !== undefined && !name.startsWith('skill:') && !(await templates).some((t) => t.name === name))
+        throw Error('Unknown command · /help');
       if (isDraft(details)) {
-        if (text.startsWith('/') && details.project !== undefined) parts(text, await skills);
+        if (text.startsWith('/') && details.project !== undefined)
+          await parts(text, { skills: await skills });
         await begin(details);
       }
       if (!chat || !details || isDraft(details))
@@ -456,11 +549,17 @@ export async function run(origin: string, opts: Options) {
       const target = keyOf(details);
       if (!pending || pending.target !== target || pending.text !== text)
         pending = { target, text, id: randomUUID() };
-      const active = chat;
+      const active = chat,
+        current = details;
       const available = text.includes('@') || text.startsWith('/skill:') ? await skills : [];
       if (chat !== active || offline || stopped)
         throw Error('Connection changed. Check the conversation before sending again.');
-      await active.submit(text, pending.id, available, mode);
+      await active.submit(
+        text,
+        pending.id,
+        { skills: available, file: (path) => fileAt(conn, current, path) },
+        mode,
+      );
       pending = undefined;
     } finally {
       occupied = false;

@@ -1,16 +1,17 @@
 import { transformMermaid } from '../../../extensions/loom-mermaid/src/markdown.ts';
 import { banner } from '../../../extensions/loom-banner/src/banner.ts';
-import { completion } from './completion.ts';
+import { basename } from 'node:path';
+import { completion, mention, type Sources } from './completion.ts';
 import * as system from './desktop.ts';
 import { Editor } from './editor.ts';
 import { keys } from './keys.ts';
 import type { Panel } from './panel.ts';
-import type { Skill } from '../roam/skills.ts';
 import {
   Container,
   Markdown,
   Spacer,
   isKeyRelease,
+  setCapabilityOverrides,
   type Keybinding,
   ProcessTerminal,
   Text,
@@ -44,6 +45,7 @@ import {
   UserMessageComponent,
   WorkingStatusIndicator,
 } from './pi.ts';
+import { settingsPanel } from './settings.ts';
 import { line, reason } from './text.ts';
 import { stopToolBox, toolBox, updateToolBox } from './tool.ts';
 
@@ -146,6 +148,8 @@ export type Action =
 type Actions = {
   submit: (text: string, mode?: 'steer' | 'followUp') => Promise<void>;
   run: (action: Action) => void;
+  /** Copies a pasted file to the machine of a session that is not on this Mac. */
+  upload?: system.Upload;
 };
 /** The Mac around the terminal: clipboard, $EDITOR and job control. */
 export type Desktop = Pick<typeof system, 'paste' | 'copy' | 'external' | 'suspend' | 'open'>;
@@ -162,6 +166,7 @@ const shortcuts: [Keybinding, Action][] = [
 
 export function shell(actions: Actions, desktop: Desktop = system, settings: SettingsManager) {
   const found = (text: string) => theme.bg('searchMatchBg', theme.fg('searchMatchText', text));
+  setCapabilityOverrides(settings.getTerminalCapabilityOverrides());
   const fullscreen = settings.getTuiMode() === 'fullscreen';
   const cursor = settings.getShowHardwareCursor();
   const tui = fullscreen
@@ -188,11 +193,10 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
       })
     : new TuiMainScreen(new ProcessTerminal(), cursor);
   tui.setClearOnShrink(settings.getClearOnShrink());
-  const pad = settings.getEditorPaddingX();
   let level = 'off';
   const makeEditor = () => {
     const made = new Editor(tui, getEditorTheme(), keys, {
-      paddingX: pad,
+      paddingX: settings.getEditorPaddingX(),
       autocompleteMaxVisible: settings.getAutocompleteMaxVisible(),
       embedWorkingStatus: true,
     });
@@ -201,7 +205,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
     return made;
   };
   let editor = makeEditor();
-  editor.setAutocompleteProvider(completion([]));
+  editor.setAutocompleteProvider(completion({}));
   const editors = new Map<string, CustomEditor>();
   let lastInterrupt = 0,
     lastEscape = 0;
@@ -231,33 +235,31 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
   page.addChild(said);
   tui.addChild(page);
   tui.addChild(bottom);
+  const scroll = new ScrollView(page, {
+    follow: 'end',
+    primary: true,
+    overscroll: 'chain',
+    scrollbar: settings.getFullscreenScrollbar(),
+    scrollbarTrackStyle: (text) => theme.fg('scrollbarTrack', text),
+    scrollbarThumbStyle: (text) => theme.fg('scrollbarThumb', text),
+  });
   if (isViewportTUI(tui))
     tui.setLayoutRoot(
       new VStack([
-        {
-          component: new ScrollView(page, {
-            follow: 'end',
-            primary: true,
-            overscroll: 'chain',
-            scrollbar: settings.getFullscreenScrollbar(),
-            scrollbarTrackStyle: (text) => theme.fg('scrollbarTrack', text),
-            scrollbarThumbStyle: (text) => theme.fg('scrollbarThumb', text),
-          }),
-          basis: 0,
-          grow: 1,
-          shrink: 1,
-          minSize: 1,
-        },
+        { component: scroll, basis: 0, grow: 1, shrink: 1, minSize: 1 },
         { component: bottom, basis: 'auto', grow: 0, shrink: 1, minSize: 1 },
       ]),
     );
   let view: View = { items: [], busy: false, canSend: false, canStop: false };
   let notice = '';
+  let title = '';
   let git: FooterDataProvider | undefined;
   const foot = footer(() => (local && git?.getGitBranch()) || null);
   const footLines: Component = {
-    render: (width) =>
-      foot.component.render(Math.max(1, width - 2 * pad)).map((row) => ' '.repeat(pad) + row),
+    render(width) {
+      const pad = settings.getEditorPaddingX();
+      return foot.component.render(Math.max(1, width - 2 * pad)).map((row) => ' '.repeat(pad) + row);
+    },
     invalidate: () => foot.component.invalidate(),
   };
   let tools = false,
@@ -267,6 +269,8 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
     closed = false;
   let cancel: (() => void) | undefined;
   let working: WorkingStatusIndicator | CompactionStatusIndicator | undefined;
+  let shownDoing: View['compacting'] | 'working';
+  const recalled = new WeakSet<CustomEditor>();
 
   function redraw() {
     if (closed) return;
@@ -274,14 +278,15 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
       tui.requestRender();
       return;
     }
-    const kind = !view.busy ? undefined : view.compacting ? 'compaction' : 'working';
-    if (working?.kind !== kind) {
+    const doing = view.busy ? (view.compacting ?? 'working') : undefined;
+    if (shownDoing !== doing) {
+      shownDoing = doing;
       working?.dispose();
       const colour = (text: string) => editor.borderColor(text);
       working =
-        kind === 'working'
+        doing === 'working'
           ? new WorkingStatusIndicator(tui, 'Working', undefined, colour)
-          : kind && new CompactionStatusIndicator(tui, 'manual', colour);
+          : doing && new CompactionStatusIndicator(tui, doing, colour);
     }
     for (const each of new Set([editor, ...editors.values()]))
       each.setWorkingStatusIndicator(each === editor ? working : undefined);
@@ -355,7 +360,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
         updateToolBox(box, item.tool);
         return box;
       }
-      return toolBox(item, item.tool, tools, tui, cwd, settings.getOutputPad());
+      return toolBox(item, item.tool, tools, tui, cwd, settings);
     });
     const kept = new Set(children);
     view.items.forEach((item, i) => {
@@ -446,6 +451,34 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
     );
   }
 
+  async function copyReply() {
+    const reply = view.items.findLast((item) => item.kind === 'assistant' && !item.streaming);
+    if (!reply) return 'No reply to copy yet';
+    await desktop.copy(reply.text);
+    return 'Copied the last reply';
+  }
+
+  /** Puts changed settings to work, all but `tuiMode`, which picks the kind of screen at the start. */
+  let hidden = settings.getHideThinkingBlock();
+  function applySettings() {
+    tui.setShowHardwareCursor(settings.getShowHardwareCursor());
+    tui.setClearOnShrink(settings.getClearOnShrink());
+    scroll.setScrollbar(settings.getFullscreenScrollbar());
+    if (tui instanceof TuiAltScreen) {
+      tui.setCopyOnSelect(settings.getFullscreenCopyOnSelect());
+      tui.setWheelScrollLines(settings.getFullscreenWheelScrollLines());
+    }
+    for (const each of [editor, ...editors.values()]) {
+      each.setPaddingX(settings.getEditorPaddingX());
+      each.setAutocompleteMaxVisible(settings.getAutocompleteMaxVisible());
+    }
+    if (hidden !== settings.getHideThinkingBlock()) thinking = hidden;
+    hidden = settings.getHideThinkingBlock();
+    remakeToolBoxes();
+    if (settings.getTuiMode() !== (fullscreen ? 'fullscreen' : 'regular'))
+      say('Restart Loom for the other screen mode');
+  }
+
   /** Gives the terminal to another program. Answers how to take it back. */
   function release() {
     tui.stop();
@@ -504,8 +537,18 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
     } else if (keys.matches(data, 'app.clipboard.pasteImage'))
       attempt(async () => {
         const into = editor;
-        into.insertTextAtCursor(await desktop.paste(local));
-        tui.requestRender();
+        const { upload } = actions;
+        if (!local && upload) say('Pasting…');
+        const pasted = await desktop.paste(local ? undefined : upload);
+        if ('text' in pasted) into.insertTextAtCursor(pasted.text);
+        else {
+          const { line: row, col } = into.getCursor();
+          const before = into.getLines()[row].slice(0, col);
+          into.insertTextAtCursor(
+            (/\S$/.test(before) ? ' ' : '') + pasted.files.map(mention).join(' ') + ' ',
+          );
+        }
+        say('');
       });
     else if (keys.matches(data, 'app.message.copy'))
       attempt(async () => {
@@ -513,10 +556,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
           await tui.copyActiveSelectionToClipboard();
           return;
         }
-        const reply = view.items.findLast((item) => item.kind === 'assistant' && !item.streaming);
-        if (!reply) return 'No reply to copy yet';
-        await desktop.copy(reply.text);
-        return 'Copied the last reply';
+        return copyReply();
       });
     else if (keys.matches(data, 'app.editor.external'))
       attempt(async () => {
@@ -552,13 +592,14 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
 
   return {
     /** Shows a conversation's own editor. An editor used before there was one goes to the first conversation shown. */
-    target(id: string | undefined, skills: Skill[] = [], directory?: string) {
+    target(id: string | undefined, sources: Sources = {}) {
+      const { directory } = sources;
       const taken = [...editors.values()].includes(editor);
       const next = (id !== undefined && editors.get(id)) || (taken ? makeEditor() : editor);
       if (next !== editor) said.children = [];
       editor = next;
       if (id !== undefined) editors.set(id, editor);
-      editor.setAutocompleteProvider(completion(skills, directory));
+      editor.setAutocompleteProvider(completion(sources));
       local = directory !== undefined;
       if (directory && git) git.setCwd(directory);
       else if (directory) {
@@ -578,11 +619,24 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
       else editor.addToHistory(text);
       redraw();
     },
+    /** Gives the editor on screen what was said in its conversation before, once, for the Up key. */
+    recall(said: string[]) {
+      if (recalled.has(editor)) return;
+      recalled.add(editor);
+      for (const text of said) editor.addToHistory(text);
+    },
     /** Puts text back in front of whatever is being typed, losing neither. */
     restore(text: string) {
       editor.setText([text, editor.getExpandedText()].filter(Boolean).join('\n\n'));
       redraw();
     },
+    /** Copies the last reply. Answers what to say about it. */
+    copyReply,
+    /** Pi's settings screen. Settles when it closes. */
+    settings: (autoCompact: { on: boolean; change: (on: boolean) => void }) =>
+      show<void>((_, finish) =>
+        settingsPanel(settings, themes, autoCompact, applySettings, () => finish(undefined)),
+      ),
     submit,
     render,
     choose,
@@ -593,6 +647,8 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
     status: say,
     footer(info: FooterInfo) {
       foot.info(info);
+      const now = line(['loom', info.name, basename(info.folder)].filter(Boolean).join(' - '));
+      if (now !== title) tui.terminal.setTitle((title = now));
       level = (info.reasoning && info.thinking) || 'off';
       paintBorders();
       redraw();

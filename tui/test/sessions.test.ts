@@ -181,6 +181,7 @@ test('model picker disambiguates providers and configures the actual main conver
 
 test('declining project creation makes no changes', async () => {
   const { c, writes } = fixture();
+  await assert.rejects(models(c, await draftHere(c, '/outside')), /no Roam project yet/);
   assert.equal(await createSession(c, await draftHere(c, '/outside'), async () => false), undefined);
   assert.deepEqual(writes, []);
 });

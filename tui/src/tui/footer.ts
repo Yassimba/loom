@@ -15,6 +15,8 @@ export type FooterInfo = {
   reasoning?: boolean;
   thinking?: string;
   contextWindow?: number;
+  /** Whether the agent compacts by itself when the context fills up. */
+  autoCompact?: boolean;
   /** Shown on a third line when there is something to say, such as a lost connection. */
   status?: string;
 };
@@ -76,10 +78,9 @@ export function footer(branch: () => string | null = () => null) {
   };
   // Pi's footer takes a whole local session and data provider, and reads only the members given above.
   const component = new FooterComponent(session as never, data as never);
-  // Roam decides when to compact, so Pi's "(auto)" would claim something Loom does not know.
-  component.setAutoCompactEnabled(false);
   function changed() {
     version++;
+    component.setAutoCompactEnabled(info.autoCompact ?? false);
     model = info.model
       ? {
           id: line(info.model),
@@ -89,6 +90,7 @@ export function footer(branch: () => string | null = () => null) {
         }
       : undefined;
   }
+  changed();
   return {
     component: component as Component,
     info(next: FooterInfo) {
