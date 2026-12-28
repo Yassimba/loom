@@ -1,0 +1,44 @@
+package-lock.json
+  h_f4f8b47c8af6c2 54,6664-6667
+.changeset/person-tags.md
+  h_f4f8b47c8af6c2 1-5
+plugin.json
+  h_f4f8b47c8af6c2 6-7
+web.tsx
+  h_f4f8b47c8af6c2 30,38
+  h_f4f8b47c8af6c2 35
+extensions/person-tags/worker.ts
+  h_f4f8b47c8af6c2 1-81
+extensions/person-tags/package.json
+  h_f4f8b47c8af6c2 1-8
+extensions/person-tags/server.ts
+  h_f4f8b47c8af6c2 1-54
+extensions/person-tags/test/tags.test.ts
+  h_f4f8b47c8af6c2 1-28,30-31,34-62,64-79,81-164,200-242
+  h_f4f8b47c8af6c2 29,32-33,63,80,165-199
+extensions/person-tags/contract.ts
+  h_f4f8b47c8af6c2 1-34
+extensions/person-tags/web.tsx
+  h_f4f8b47c8af6c2 1-4,6,8-10,12-15,17-20,26-41
+  h_f4f8b47c8af6c2 5,7,11,16,21-25
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 4-5,45-53,56-58,62-63,65-67
+  h_f4f8b47c8af6c2 54-55,59-61,64
+server.ts
+  h_f4f8b47c8af6c2 6,10-11
+worker.ts
+  h_f4f8b47c8af6c2 4,8-9
+extensions/person-tags/notifications.ts
+  h_f4f8b47c8af6c2 1-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ad9a5eaf45cb5066444397b2603371950289254b",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
