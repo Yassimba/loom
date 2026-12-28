@@ -100,7 +100,7 @@ The keys are stock Pi’s, and Loom reads Pi’s own `keybindings.json` (`~/.pi/
 
 A value replaces the default, a list gives several keys and an empty list switches the action off. `tui.*` names remap the editor and the lists, as in Pi. Loom reads and migrates the file with Pi’s own key manager, so a file that is not valid JSON is ignored without a word, as in Pi; Loom does say at startup when one key is given to two actions. An action only Pi has, such as `app.session.fork`, is ignored. `app.session.new` and `app.session.tree` have no default key, as in Pi.
 
-The defaults:
+The defaults on macOS and Linux. Pi binds some keys differently on Windows, so look at `/hotkeys` there:
 
 | Key | Does |
 | --- | --- |
@@ -111,13 +111,13 @@ The defaults:
 | Ctrl+C | Clear the editor; twice to exit |
 | Ctrl+D | Exit when the editor is empty. The agent keeps working |
 | Esc twice | Open `/tree`, when the editor is empty |
-| Ctrl+Z | Suspend to the shell; `fg` returns. Not on Windows |
+| Ctrl+Z | Suspend to the shell; `fg` returns |
 | Ctrl+L | Choose the model (`/model`, or `/model sonnet` to search) |
 | Ctrl+P, Shift+Ctrl+P | Next and previous model |
 | Shift+Tab | Next thinking level |
 | Ctrl+O, Ctrl+T | Show or hide tool output, thinking |
 | Ctrl+G | Write the message in Pi’s `externalEditor`, else `$VISUAL` or `$EDITOR` |
-| Ctrl+V, on Windows also Alt+V | Paste text, or attach copied files or an image. For a session on another machine, Loom first copies them to Roam’s uploads folder there |
+| Ctrl+V | Paste text, or attach copied files or an image. For a session on another machine, Loom first copies them to Roam’s uploads folder there |
 | Ctrl+X | Copy the last finished reply |
 | Ctrl+R | Pick a session (`/resume`). Loom’s own: stock Pi has no key for it |
 

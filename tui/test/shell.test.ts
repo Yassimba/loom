@@ -2,7 +2,7 @@ import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import {
   ProcessTerminal,
   resetCapabilitiesCache,
@@ -226,18 +226,18 @@ test('Tab goes down one folder after another for /add-dir, and Enter keeps the o
   await settle();
   key('\t');
   await settle();
-  assert.match(read(), /\/add-dir team\/\n[^]*→ \.\/\n\s+backend\//);
+  assert.match(read(), /\/add-dir team[\\/]\n[^]*→ \.\/\n\s+backend[\\/]/);
   assert.doesNotMatch(read(), /notes\.txt/);
   key('\x1b[B');
   key('\t');
   await settle();
-  assert.match(read(), /\/add-dir team\/backend\/\n[^]*→ \.\/\n\s+src\//);
+  assert.match(read(), /\/add-dir team[\\/]backend[\\/]\n[^]*→ \.\/\n\s+src[\\/]/);
   key('\r');
   await settle();
   assert.deepEqual(sent, []);
   key('\r');
   await settle();
-  assert.deepEqual(sent, ['/add-dir team/backend/']);
+  assert.deepEqual(sent, ['/add-dir ' + join('team', 'backend', sep)]);
 });
 
 test('Loom Mermaid draws streamed and saved diagrams, preserving prose and ordinary code', (t) => {
@@ -347,9 +347,15 @@ test('a running call counts up, keeps its time when expanded, and stops counting
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
+const windows = process.platform === 'win32';
+/** The keys that Pi binds differently on Windows. */
+const stock = windows
+  ? { previousModel: '\x1bp', followUp: '\x11', dequeue: '\x1bq' }
+  : { previousModel: '\x1b[112;6u', followUp: '\x1b\r', dequeue: '\x1b[1;3A' };
+
 test('stock shortcuts for models, thinking and the queue reach the session, but not through a picker', async (t) => {
   const { key, ui, calls } = setup(t);
-  for (const k of ['\x1b[Z', '\x10', '\x1b[112;6u', '\x1b[1;3A']) key(k);
+  for (const k of ['\x1b[Z', '\x10', stock.previousModel, stock.dequeue]) key(k);
   assert.deepEqual(calls, ['cycle-thinking', 'next-model', 'previous-model', 'dequeue']);
   const open = ui.choose('Models', ['a', 'b']);
   key('\x10');
@@ -359,17 +365,17 @@ test('stock shortcuts for models, thinking and the queue reach the session, but 
   assert.equal(await open, undefined);
 });
 
-test('Alt+Enter queues the draft as a follow-up and gives it back when Roam refuses it', async (t) => {
+test('the follow-up key queues the draft as a follow-up and gives it back when Roam refuses it', async (t) => {
   const sent: unknown[] = [];
   let refuse = false;
   const { key, read } = setup(t, async (text, mode) => {
     sent.push([text, mode]);
     if (refuse) throw Error('offline');
   });
-  key('\x1b\r');
+  key(stock.followUp);
   assert.deepEqual(sent, [], 'an empty editor queues nothing');
   key('after this');
-  key('\x1b\r');
+  key(stock.followUp);
   key('now');
   key('\r');
   await settle();
@@ -380,7 +386,7 @@ test('Alt+Enter queues the draft as a follow-up and gives it back when Roam refu
   assert.doesNotMatch(read(), /after this|now/);
   refuse = true;
   key('keep me');
-  key('\x1b\r');
+  key(stock.followUp);
   await settle();
   assert.match(read(), /offline[\s\S]*keep me/);
 });
@@ -427,6 +433,7 @@ test('clipboard, copy, external editor and suspend go through the computer and h
   assert.match(read(), /see from clipboard \(edited in my-editor --wait\)/);
   assert.deepEqual([start.mock.callCount(), stop.mock.callCount()], [before[0] + 1, before[1] + 1]);
 
+  if (windows) return;
   key('\x1a');
   assert.equal(stop.mock.callCount(), before[1] + 2);
   assert.equal(start.mock.callCount(), before[0] + 1, 'the terminal stays released while suspended');
@@ -662,7 +669,7 @@ test('messages are Pi’s own blocks in the Pi theme: yours on its background, t
   const screen = read();
   assert.match(
     screen,
-    /my question[\s\S]*Sam: from a colleague[\s\S]*Thinking\.\.\. \(Ctrl\+T to expand\)[\s\S]*a bold answer[\s\S]*Error: model fell over[\s\S]*\[compaction\][\s\S]*Compacted from 41,500 tokens \(.* to expand\)[\s\S]*Context compacted[\s\S]*Context · Reset[\s\S]*Steering: do this first\n Follow-up: then \[2J this\n ↳ (?:Option|Alt)\+Up to edit all queued messages/,
+    /my question[\s\S]*Sam: from a colleague[\s\S]*Thinking\.\.\. \(Ctrl\+T to expand\)[\s\S]*a bold answer[\s\S]*Error: model fell over[\s\S]*\[compaction\][\s\S]*Compacted from 41,500 tokens \(.* to expand\)[\s\S]*Context compacted[\s\S]*Context · Reset[\s\S]*Steering: do this first\n Follow-up: then \[2J this\n ↳ (?:(?:Option|Alt)\+Up|Alt\+Q) to edit all queued messages/,
   );
   assert.doesNotMatch(screen, /weighing it/);
   const frame = raw();

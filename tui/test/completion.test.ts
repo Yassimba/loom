@@ -1,3 +1,4 @@
+import { sep } from 'node:path';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { commands } from '../src/commands.ts';
@@ -68,7 +69,7 @@ test('/add-dir completes folders, not files', async () => {
   );
   assert.deepEqual(
     result?.items.map((item) => item.value),
-    ['src/'],
+    ['src' + sep],
   );
 });
 test('only known skills become Roam mentions, ordinary text stays intact', async () => {

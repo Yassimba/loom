@@ -41,6 +41,14 @@ so they bill to the plan, not to extra usage. Roam still handles sign-in.
 the right. Both are also in the command menu. Zooming a pane hides the sidebar
 and title bar.
 
+The new pane starts a new session, or opens an existing one:
+
+- Pick a session from the list below the message box. It shows the named
+  sessions of the same project, the newest first.
+- Drag any session from the sidebar onto the pane. If a chat is already open
+  there, drop it on **Open here** at the top to replace that chat. Dropped
+  lower down, it becomes a mention in your message.
+
 ## Group your sessions
 
 Loom works well with
