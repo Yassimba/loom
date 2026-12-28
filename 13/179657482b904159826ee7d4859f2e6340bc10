@@ -1,0 +1,38 @@
+.changeset/loom-terminal.md
+  h_f4f8b47c8af6c2 5
+tui/README.md
+  h_f4f8b47c8af6c2 36
+tui/src/app.ts
+  h_f4f8b47c8af6c2 605-606,623-624,630,632
+tui/src/roam/conversation.ts
+  h_f4f8b47c8af6c2 339,341-343
+tui/src/tui/commands.ts
+  h_f4f8b47c8af6c2 1-73
+tui/src/tui/desktop.ts
+  h_f4f8b47c8af6c2 7,9,11,16,56-67
+tui/src/tui/editor.ts
+  h_f4f8b47c8af6c2 3,5,7-13
+tui/src/tui/pi.ts
+  h_f4f8b47c8af6c2 17,24,42,59-63
+tui/src/tui/shell.ts
+  h_f4f8b47c8af6c2 4,33,155-156,198-199,206-207,213-215,242-244,282,300,391-411,417,419-420,502,553,559,580-581,612,633,654-655,694
+tui/src/types.ts
+  h_f4f8b47c8af6c2 98-99
+tui/test/conversation.test.ts
+  h_f4f8b47c8af6c2 243-254
+tui/test/desktop.test.ts
+  h_f4f8b47c8af6c2 6,8-9,68-86
+tui/test/shell.test.ts
+  h_f4f8b47c8af6c2 38,54-67,580-620,760
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "13179657482b904159826ee7d4859f2e6340bc10",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
