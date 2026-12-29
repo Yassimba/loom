@@ -72,6 +72,8 @@ Type a message and press Enter. In a new folder, `loom` first asks to create a P
 | See all keyboard shortcuts         | `/hotkeys`        |
 | Close `loom`                       | `/quit`           |
 
+In a pane of [herdr](https://herdr.dev) 0.9.2 or newer, `loom` shows in the list of agents, so herdr can tell you when the agent finishes. After herdr restarts, it opens the same session again.
+
 ## Fix a problem
 
 | `loom` says                         | Do this                                                    |

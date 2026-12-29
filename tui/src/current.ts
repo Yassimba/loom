@@ -10,7 +10,7 @@ import { modelFacts, models, runsAt } from './roam/models.ts';
 import { createSession, detail, listSessions, localFolder, setAutoCompact } from './roam/sessions.ts';
 import { listSkills, listTemplates, parts, type Skill, type Template } from './roam/skills.ts';
 import { followSpend, type Spend } from './roam/spend.ts';
-import { followSubagents } from './roam/subagents.ts';
+import { followSubagents, followWork } from './roam/subagents.ts';
 import { isDraft } from './roam/things.ts';
 import type { Upload } from './tui/desktop.ts';
 import type { Shell } from './tui/shell.ts';
@@ -23,6 +23,7 @@ type Followed = ReturnType<typeof followSubagents> & {
   all: Subagent[];
   spend?: Spend;
   unspend(): void;
+  unwork(): void;
 };
 /** How Loom finds and reaches Roam. */
 export type Roam = {
@@ -78,13 +79,23 @@ export class Current {
   readonly #ui: Shell;
   readonly #roam: Roam;
   readonly #images: () => boolean;
+  readonly #working: (busy: boolean, session?: SessionId) => void;
 
-  constructor(origin: string, cwd: string, ui: Shell, roam: Roam, images: () => boolean) {
+  constructor(
+    origin: string,
+    cwd: string,
+    ui: Shell,
+    roam: Roam,
+    images: () => boolean,
+    /** Told whether the main agent of the session on screen works. There is no session yet for a draft. */
+    working: (busy: boolean, session?: SessionId) => void,
+  ) {
     this.#origin = origin;
     this.#cwd = cwd;
     this.#ui = ui;
     this.#roam = roam;
     this.#images = images;
+    this.#working = working;
   }
 
   /** The connection. Throws while there is none. */
@@ -241,6 +252,7 @@ export class Current {
     this.#follow(session?.id, visit.subagent);
     this.#ui.render({ busy: false, canSend: !session, canStop: false, items: [] });
     if (!session) {
+      this.#working(false);
       this.#introduce(visit, client, live);
       this.#ui.status('');
       return;
@@ -292,6 +304,9 @@ export class Current {
         session,
         all: [],
         unspend: followSpend(this.client, session, spent),
+        unwork: followWork(this.client, session, (busy) => {
+          if (this.#followed === followed) this.#working(busy, session);
+        }),
         ...followSubagents(this.client, session, update, (error) => this.report(error)),
       };
       this.#followed = followed;
@@ -303,6 +318,7 @@ export class Current {
     if (!this.#followed) return;
     this.#followed.close();
     this.#followed.unspend();
+    this.#followed.unwork();
     this.#followed = undefined;
     this.#ui.subagents([]);
   }
