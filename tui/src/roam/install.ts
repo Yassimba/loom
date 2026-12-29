@@ -13,7 +13,8 @@ const inRuntime = (runtime: string): Install => ({
   pkg: join(runtime, 'pi-roam/node_modules', NAME),
   node: join(runtime, 'node/bin/node'),
 });
-const isThere = ({ pkg }: Install) => existsSync(join(pkg, 'package.json'));
+// npm gives a Node that is too old an empty package of the same name, without a word.
+const isThere = ({ pkg }: Install) => existsSync(join(pkg, 'dist/pi-roam.js'));
 
 function builtAt(runtime: string) {
   try {
@@ -48,6 +49,14 @@ function fromNpm(): Install | undefined {
     return packages;
   });
   return [...beside, ...onPath].map((pkg) => ({ pkg, node: process.execPath })).find(isThere);
+}
+
+/** The Node that a Roam from npm asks for, when the one running now is older. */
+export function newerNodeFor({ pkg, node }: Install): string | undefined {
+  if (node !== process.execPath) return;
+  const { engines } = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8'));
+  const needed = engines?.node?.match(/^>=\s*([\d.]+)$/)?.[1];
+  if (needed && process.versions.node.localeCompare(needed, 'en', { numeric: true }) < 0) return needed;
 }
 
 /** The Pi Roam on this computer, or nothing when there is none. `PIR_RUNTIME` names another runtime folder. */

@@ -4,7 +4,7 @@
 import module from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { findRoam } from './roam/install.ts';
+import { findRoam, newerNodeFor } from './roam/install.ts';
 
 function stop(message: string): never {
   console.error(`loom: ${message}`);
@@ -20,7 +20,13 @@ if (!roam)
   stop(
     process.platform === 'darwin'
       ? 'Pi Roam is not here yet. Install its app and open it once.'
-      : 'Pi Roam is not here yet. Run: npm install -g @earendil-works/pi-roam',
+      : `Pi Roam is not here yet. With Node 26.15.1 or newer (this is ${process.versions.node}), run: npm install -g @earendil-works/pi-roam@latest`,
+  );
+
+const needed = newerNodeFor(roam);
+if (needed)
+  stop(
+    `Pi Roam needs Node ${needed} or newer; this is ${process.versions.node}. Update it from https://nodejs.org.`,
   );
 
 const inRoam = pathToFileURL(join(roam.pkg, 'package.json')).href;
