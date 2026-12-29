@@ -182,6 +182,9 @@ Never copy it in. Reference it at an exact version; Renovate updates it.
   `./node_modules/<package>/` in front: extensions into `pi.extensions`,
   skills into `pi.skills`. Name the extension file, not its folder. Leave out
   skills that `skills/` already has.
+- **Pi Roam:** it cannot take a plugin from `node_modules`, so
+  `extensions/loom/threads.ts` installs Threads as a plugin source of its own.
+  It follows that repository, not an exact version, so people get its updates.
 - **Claude Code, Copilot, Codex:** add an entry to
   `.claude-plugin/marketplace.json`. Keep `repo`, `ref`, `sha` in this order,
   or Renovate cannot find them:

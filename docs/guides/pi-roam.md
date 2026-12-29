@@ -2,7 +2,8 @@
 
 Pi Roam is an app where people and agents work together in sessions. Loom adds
 skills, agent prompts, a second chat, Inbox items for messages that tag you, a
-button that adds folders, and the sessions other people share with you.
+button that adds folders, and the sessions other people share with you. It also
+installs [Threads](#group-your-sessions), which groups your sessions.
 
 ## Install it
 
@@ -159,14 +160,15 @@ meanwhile; at the budget it waits for the summary.
 
 ## Group your sessions
 
-Loom works well with
-[Threads](https://github.com/dbachelder/pi-roam-threads) by Dan Bachelder,
-which groups the sidebar's sessions by what they need from you. It is a
-separate plugin, so install it too if you want it:
+Loom also installs [Threads](https://github.com/dbachelder/pi-roam-threads) by
+Dan Bachelder. It groups the sidebar's sessions by what they need from you.
 
-```bash
-pi-roam plugin install git:github.com/dbachelder/pi-roam-threads
-```
+Threads is a plugin of its own under **Plugins**, with its own updates. Loom
+installs it once: if you remove it, it stays away, and if you had it already,
+Loom leaves yours alone. It comes from GitHub, so without a connection Loom
+tries again the next time Pi Roam starts.
+
+If you remove Loom, Threads stays. Remove it under **Plugins** too.
 
 ## Use Pi Roam in the terminal
 

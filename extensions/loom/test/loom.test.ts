@@ -1,12 +1,13 @@
 // All of Loom's plugins in one Pi Roam, as people install them: a part may work alone and still break beside another.
 import assert from "node:assert/strict";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { BACKGROUND_CONTEXT as context, PI_WORKSPACE, sessionOf, ThingsList, until } from "@earendil-works/pi-roam/v1";
+import { BACKGROUND_CONTEXT as context, PI_WORKSPACE, type PluginName, sessionOf, ThingsList, until } from "@earendil-works/pi-roam/v1";
 import { McpServerKind } from "@earendil-works/pi-roam/v1/mcp";
-import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
+import { makeWorkspace, ServerRuntime, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { DESKTOP, owner as machineOwner, type OpenedPage, openPage, TEST_MODEL_PROVIDER, within } from "@earendil-works/pi-roam/v1/testing";
 
@@ -19,6 +20,22 @@ const PACKAGES = ["node_modules/@gotgenes/pi-anthropic-auth", "node_modules/pi-w
 for (const path of ["package.json", "agents", "hosts", "skills/cleanup", ...TUI, ...PACKAGES, ...chord.plugins])
   cpSync(join(root, path), join(loom, path), { recursive: true });
 
+/** Has git in `home` fetch a stand-in for Threads, so that no test needs the network. */
+function standInForThreads(home: string) {
+  const repository = join(home, "github/dbachelder/pi-roam-threads");
+  mkdirSync(repository, { recursive: true });
+  writeFileSync(
+    join(repository, "plugin.json"),
+    JSON.stringify({ name: "dbachelder.threads", version: "1.0.0", title: "Threads", description: "A stand-in." }),
+  );
+  writeFileSync(join(repository, "server.ts"), 'import { defineFacet } from "@earendil-works/pi-roam/v1";\nexport default defineFacet(() => {});\n');
+  const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: repository });
+  git("init", "-q");
+  git("add", ".");
+  git("commit", "-qm", "Threads");
+  writeFileSync(join(home, ".gitconfig"), `[url "file://${home}/github/"]\n  insteadOf = https://github.com/\n[protocol "file"]\n  allow = always\n`);
+}
+
 const node = Number(process.versions.node.split(".")[0]);
 describe("all of Loom", { skip: node < 26 && "Roam's session workers need Node 26" }, () => {
   let page: OpenedPage;
@@ -28,6 +45,7 @@ describe("all of Loom", { skip: node < 26 && "Roam's session workers need Node 2
   before(async () => {
     // Loom links its skills into the home folder: never the one of whoever runs this.
     process.env.HOME = process.env.USERPROFILE = home;
+    standInForThreads(home);
     page = await openPage({ plugins: [loom, TEST_MODEL_PROVIDER], as: machineOwner, viewport: DESKTOP }, context);
   });
 
@@ -49,6 +67,13 @@ describe("all of Loom", { skip: node < 26 && "Roam's session workers need Node 2
     }, context);
     assert.ok(linked("skills/loom/cleanup/SKILL.md"));
     assert.ok(linked("loom-web-access.js"));
+  });
+
+  it("installs Threads", async () => {
+    const { plugins } = (await page.server.host.registry(ServerRuntime, context)).value;
+    const installed = () => plugins.rows().byName("dbachelder.threads" as PluginName) !== undefined;
+    for (let tries = 0; tries < 150 && !installed(); tries++) await new Promise((done) => setTimeout(done, 200));
+    assert.ok(installed());
   });
 
   it("shows every part on a session's page", async () => {
