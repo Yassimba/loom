@@ -1,0 +1,89 @@
+/* The footer's folder icon, sized and coloured like Pi's location icon. It widens for the number of added folders. */
+.folders {
+  --side: calc((var(--semantic-dimension-size-small) - var(--semantic-dimension-size-icon)) / 2);
+
+  flex: none;
+  align-self: center;
+  gap: var(--semantic-dimension-space-gap-xx-small);
+  inline-size: auto;
+  padding-inline: var(--side);
+  overflow: visible;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.folders:has(> span) {
+  padding-inline-end: calc(2 * var(--side));
+}
+
+.folders:has(> span)::before {
+  inline-size: 100%;
+}
+
+.tip {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* The folder panel: one line per folder, grouped by space alone. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.panel :is(ul, li) {
+  border: 0;
+}
+
+.panel section > h3 {
+  padding-block-start: var(--semantic-dimension-space-padding-medium);
+}
+
+.panel section + section > h3 {
+  padding-block-start: var(--semantic-dimension-space-padding-x-large);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.head > h3 {
+  min-inline-size: 0;
+  margin: 0;
+  overflow: hidden;
+  font: var(--semantic-typography-heading-app-6);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.added {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.added > span {
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.added > small {
+  flex: none;
+  font: inherit;
+}
+
+.place {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -79,6 +79,9 @@ function cell<T>(read: () => T) {
   };
 }
 
+const folderList = (workspace: string) =>
+  workspace === 'project' ? 'Loom · Project folders' : 'Loom · Session folders';
+
 /** Roam in memory: one project in this folder, whose sessions live here. The second adapter of `Roam`. */
 class FakeRoam implements Roam {
   sessions: Made[] = [];
@@ -105,6 +108,8 @@ class FakeRoam implements Roam {
     return this.#agents.get(session)!;
   }
   folders = new Map<string, string>();
+  /** The places whose folders this person may only read. */
+  readOnly = new Set<string>();
   /** What the session has cost: its main conversation and one subagent. */
   spend = cell(() => ({
     main: '1',
@@ -187,7 +192,9 @@ class FakeRoam implements Roam {
           return answer(list([{ thing: 'thing', letIn: true }]));
         if (/skills|templates/.test(p.kind)) return answer(list([{ thing: 'switches', letIn: true }]));
         const text = this.folders.get(p.workspace);
-        return answer(list(text === undefined ? [] : [{ thing: 'folders', letIn: true }]));
+        return answer(
+          list(text === undefined ? [] : [{ thing: 'folders', name: folderList(p.workspace), letIn: true }]),
+        );
       }
       const location = { machine: this.machine, folder: here };
       const model = { provider: 'a', model: 'opus', thinking: 'off' };
@@ -214,10 +221,13 @@ class FakeRoam implements Roam {
           makeWorkspace: async () => ({
             workspace: this.add(`made${this.sessions.length + 1}`, 'New session').id,
           }),
-          makeThing: async ({ input }: { input: { text: string } }) => {
-            await call('folders', p.workspace);
-            this.folders.set(p.workspace, input.text);
-          },
+          ...(!this.readOnly.has(p.workspace) && {
+            makeThing: async ({ name, input }: { name: string; input: { text: string } }) => {
+              await call('folders', p.workspace);
+              assert.equal(name, folderList(p.workspace));
+              this.folders.set(p.workspace, input.text);
+            },
+          }),
           setName: async ({ name }: { name: string }) => {
             this.sessions.find(({ id }) => id === p.workspace)!.name = name;
           },
@@ -282,7 +292,12 @@ class FakeRoam implements Roam {
       if (/skills|templates/i.test(type.name))
         return answer({ user: cell(() => true), project: cell(() => true) });
       if (/instructions/i.test(type.name))
-        return answer({ text: cell(() => this.folders.get(p.workspace) ?? '') });
+        return answer({
+          text: cell(() => this.folders.get(p.workspace) ?? ''),
+          ...(!this.readOnly.has(p.workspace) && {
+            set: async ({ text }: { text: string }) => void this.folders.set(p.workspace, text),
+          }),
+        });
       if (/files/i.test(type.name))
         return answer({
           home: cell(() => ({ kind: 'found', home: '/home/me' })),
@@ -410,8 +425,11 @@ test('quitting while Loom looks for Roam gives up the search', async (t) => {
 
 test('folders and settings chosen before the first message survive a connection lost while it is sent', async (t) => {
   const roam = new FakeRoam();
-  const { enter } = await start(t, roam);
+  const { enter, see, key } = await start(t, roam);
   await enter('/add-dir /work/backend');
+  await see(/Add \/work\/backend for/);
+  key(press.enter);
+  await see(/Added \/work\/backend · This session/);
   roam.hold = async (what) => {
     if (what === 'folders') roam.drop();
   };
@@ -428,10 +446,75 @@ test('folders and settings chosen before the first message survive a connection 
   );
 });
 
+test('/add-dir asks whether a folder is for the session or its whole project', async (t) => {
+  const roam = new FakeRoam();
+  roam.add('s1');
+  const { enter, see, key } = await start(t, roam, { session: 's1' });
+  const kept = (place: string) => roam.folders.get(place)?.split('\n')[1];
+  await enter('/add-dir /work/api');
+  await see(/Add \/work\/api for[^]*This session[^]*Every session in loom/);
+  key(press.escape);
+  await delay(20);
+  assert.equal(roam.folders.size, 0, 'Escape adds nothing');
+
+  await enter('/add-dir /work/api');
+  await see(/Add \/work\/api for/);
+  key(press.enter);
+  await see(/Added \/work\/api · This session/);
+  assert.equal(kept('s1'), '["/work/api"]');
+  assert.equal(kept('project'), undefined);
+
+  await enter('/add-dir /work/api');
+  await see(/This session \(already added\)/);
+  key(press.down);
+  key(press.enter);
+  await see(/Added \/work\/api · Every session in loom/);
+  assert.equal(kept('project'), '["/work/api"]');
+  assert.equal(kept('s1'), undefined, 'it moved to the project');
+  await enter('/add-dir /work/api');
+  await see(/Already in context: \/work\/api/);
+
+  await enter('/add-dir /work/web');
+  await see(/Add \/work\/web for/);
+  key(press.enter);
+  await see(/Added \/work\/web · This session/);
+  await enter('/dirs');
+  await see(/This session: \/work\/web · Every session in loom: \/work\/api/);
+  await enter('/rm-dir api');
+  await see(/Removed \/work\/api · Every session in loom/);
+  assert.equal(kept('project'), undefined);
+  assert.equal(kept('s1'), '["/work/web"]');
+});
+
+test('a new session can add a folder for its whole project before its first message', async (t) => {
+  const roam = new FakeRoam();
+  const { enter, see, key } = await start(t, roam);
+  await enter('/add-dir /work/api');
+  await see(/Add \/work\/api for/);
+  key(press.down);
+  key(press.enter);
+  await see(/Added \/work\/api · Every session in loom/);
+  assert.match(roam.folders.get('project') ?? '', /\/work\/api/);
+  assert.equal(roam.sessions.length, 0);
+});
+
+test('/add-dir does not ask in a project whose folders you may not change', async (t) => {
+  const roam = new FakeRoam();
+  roam.add('s1');
+  roam.readOnly.add('project');
+  const { enter, see } = await start(t, roam, { session: 's1' });
+  await enter('/add-dir /work/api');
+  await see(/Added \/work\/api · This session/);
+  assert.match(roam.folders.get('s1') ?? '', /\/work\/api/);
+});
+
 test('a retry while the reconnect finishes a new session joins it', async (t) => {
   const roam = new FakeRoam();
-  const { enter } = await start(t, roam);
+  const { enter, see, key } = await start(t, roam);
   await enter('/add-dir /work/backend');
+  await see(/Add \/work\/backend for/);
+  key(press.enter);
+  await see(/Added \/work\/backend · This session/);
   let drops = 1;
   let saves = 0;
   const saving = gate();

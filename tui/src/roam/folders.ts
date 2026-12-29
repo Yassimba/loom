@@ -1,17 +1,19 @@
-import { appendedPath, ThingsList, Workspace } from '@earendil-works/pi-roam/v1';
+import { appendedPath, ThingsList, Workspace, type WorkspaceId } from '@earendil-works/pi-roam/v1';
+import { Project } from '@earendil-works/pi-roam/v1/coding';
 import {
   FOLDERS_NAME,
   formatFolders,
   parseFolders,
+  PROJECT_FOLDERS_NAME,
 } from '../../../extensions/pi-add-dir/src/session-folders.ts';
 import { InstructionsKind } from '@earendil-works/pi-roam/v1/prompt';
 import type { Client, Detail, Draft } from '../types.ts';
 import { fullPath, homeOf, onMachine } from './files.ts';
-import { isDraft, read, valueOnce } from './things.ts';
+import { isDraft, places, read, valueOnce } from './things.ts';
 
-async function instructions(c: Client, workspace: Detail['session']) {
+async function instructions(c: Client, workspace: WorkspaceId, name = FOLDERS_NAME) {
   return read(c, ThingsList, { workspace, kind: InstructionsKind.name, from: 'here' }, async (ref) =>
-    (await valueOnce(c, ref.list)).rows.find((row) => row.name === FOLDERS_NAME),
+    (await valueOnce(c, ref.list)).rows.find((row) => row.name === name),
   );
 }
 
@@ -35,18 +37,63 @@ export async function saveFolders(c: Client, d: Detail | Draft, paths: string[])
     d.folders = paths;
     return;
   }
-  const workspace = d.session;
+  await keep(c, d.session, FOLDERS_NAME, paths);
+}
+
+async function keep(c: Client, workspace: WorkspaceId, name: string, paths: string[]) {
   const text = formatFolders(paths);
-  const row = await instructions(c, workspace);
+  const row = await instructions(c, workspace, name);
   if (row)
     return read(c, InstructionsKind.contract, { workspace, thing: row.thing }, async (ref) => {
-      if (!ref.set) throw Error('You cannot change this session’s folders.');
+      if (!ref.set) throw Error('You cannot change these folders.');
       await ref.set({ text }, c.ctx);
     });
   await read(c, Workspace, { workspace }, async (ref) => {
-    if (!ref.makeThing) throw Error('You cannot add folders to this session.');
-    await ref.makeThing({ kind: InstructionsKind.name, name: FOLDERS_NAME, input: { text } }, c.ctx);
+    if (!ref.makeThing) throw Error('You cannot add folders here.');
+    await ref.makeThing({ kind: InstructionsKind.name, name, input: { text } }, c.ctx);
   });
+}
+
+/** Who has some folders: this session alone, or every session of its project. */
+export type FolderScope = {
+  label: string;
+  paths: string[];
+  /** Replaces them. Missing when you may not. */
+  save?: (paths: string[]) => Promise<void>;
+};
+
+/** The session's own folders, then its project's when it is in one. */
+export async function folderScopes(c: Client, d: Detail | Draft): Promise<[FolderScope, FolderScope?]> {
+  const own: FolderScope = {
+    label: 'This session',
+    paths: await sessionFolders(c, d),
+    save: (paths) => saveFolders(c, d, paths),
+  };
+  const place = isDraft(d)
+    ? d.place
+    : await read(
+        c,
+        Workspace,
+        { workspace: d.session },
+        async (ref) => (await valueOnce(c, ref.info)).parent,
+      );
+  const project = (await places(c, Project.name)).find(({ workspace }) => workspace === place);
+  if (!project) return [own];
+  const { workspace } = project;
+  const row = await instructions(c, workspace, PROJECT_FOLDERS_NAME);
+  const { paths, editable } = row
+    ? await read(c, InstructionsKind.contract, { workspace, thing: row.thing }, async (ref) => ({
+        paths: ref.text && parseFolders(await valueOnce(c, ref.text)),
+        editable: ref.set !== undefined,
+      }))
+    : await read(c, Workspace, { workspace }, async (ref) => ({
+        paths: [],
+        editable: ref.makeThing !== undefined,
+      }));
+  // Edited by hand or not for this person to read: leave it alone.
+  if (!paths) return [own];
+  const save = (next: string[]) => keep(c, workspace, PROJECT_FOLDERS_NAME, next);
+  return [own, { label: `Every session in ${project.name}`, paths, ...(editable && { save }) }];
 }
 
 /**
