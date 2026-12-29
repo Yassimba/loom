@@ -148,12 +148,12 @@ export default defineFacet((host) => {
             host,
             Promise.race([connection.closed, stopped]),
             (rows) => {
-              shown = shown.then(() => show(rows)).catch((error) => reportError("shared-pis: a list of sessions", error, ctx));
+              shown = shown.then(() => show(rows)).catch((error) => reportError("shared-pis: can't read the list of sessions", error, ctx));
             },
             ctx,
           );
         } catch (error) {
-          if (!over()) console.warn(`shared-pis: ${pi.name ?? pi.server} is not connected: ${reason(error)}`);
+          if (!over()) console.warn(`shared-pis: can't connect to ${pi.name ?? pi.server}: ${reason(error)}`);
           // The sign-in may be what failed.
           if (!over()) await end();
         } finally {
@@ -191,7 +191,7 @@ export default defineFacet((host) => {
         if (pi.status === "offline" || known.has(pi.server)) continue;
         const stop = new AbortController();
         known.set(pi.server, { stop });
-        void keep(pi, stop.signal, ctx).catch((error) => reportError("shared-pis: a shared Pi", error, ctx));
+        void keep(pi, stop.signal, ctx).catch((error) => reportError("shared-pis: lost a connection", error, ctx));
       }
     }
 
@@ -199,7 +199,7 @@ export default defineFacet((host) => {
       try {
         for (;;) {
           await look(ctx).catch((error) => {
-            if (!ctx.abortSignal?.aborted) console.warn(`shared-pis: the shared Pis were not listed: ${reason(error)}`);
+            if (!ctx.abortSignal?.aborted) console.warn(`shared-pis: can't get the shared Pis from Radius: ${reason(error)}`);
           });
           looked = true;
           await sleep(LOOK_AGAIN, ctx);
@@ -232,7 +232,7 @@ export default defineFacet((host) => {
       },
       async search({ query, pi, limit = 20 }, ctx) {
         await settled(ctx);
-        if (pi !== undefined && !found.value.some((row) => row.pi === pi)) throw forbidden(`shared-pis: no shared Pi ${pi}; list them first`);
+        if (pi !== undefined && !found.value.some((row) => row.pi === pi)) throw unknownPi(pi);
         const { hits, failed }: Static<typeof SearchAnswer> = { hits: [], failed: [] };
         await Promise.all(
           named(found.value, names.value)
@@ -264,12 +264,12 @@ export default defineFacet((host) => {
       async read({ pi, ...args }, ctx) {
         await settled(ctx);
         const open = live.get(pi);
-        if (!open) throw forbidden(`shared-pis: no shared Pi ${pi} is connected; list them first`);
+        if (!open) throw forbidden(`Pi "${pi}" is not online. Call the list tool to see which Pis are.`);
         return readSession(open.connection.host, args, open.mains, ctx);
       },
       async rename({ pi, name }, ctx) {
         await settled(ctx);
-        if (!found.value.some((row) => row.pi === pi)) throw forbidden(`shared-pis: no shared Pi ${pi}; list them first`);
+        if (!found.value.some((row) => row.pi === pi)) throw unknownPi(pi);
         await names.change((draft) => {
           draft[pi] = name;
         }, ctx);
@@ -308,9 +308,10 @@ export default defineFacet((host) => {
     AgentSharedPis,
     (_params, _principal, _admitted, self) => {
       const connections = self.get(Connections, {});
+      // The shared Pis open with the owner's sign-in, so nobody else may have them read.
       const ownersOnly = async (person: PersonId, ctx: Ctx<PiRoamPrincipal>) => {
         const access = await ctx.get(OwnerAccess, { callerKey: callerKey({ kind: "person", person, name: "" }) });
-        if (!access.owner.value) throw forbidden("shared-pis: only this Pi's owner may have an agent read the Pis shared with them");
+        if (!access.owner.value) throw forbidden("Only this Pi's owner can use shared sessions.");
       };
       return {
         async list({ by }, ctx) {
@@ -332,9 +333,10 @@ export default defineFacet((host) => {
       };
     },
     {
-      admit: (_params: object, principal: PiRoamPrincipal) => constant(principal.kind === "worker" ? allow({}) : deny("shared-pis: a session's worker only")),
+      admit: (_params: object, principal: PiRoamPrincipal) => constant(principal.kind === "worker" ? allow({}) : deny("Only agents can use this.")),
     },
   );
 });
 
+const unknownPi = (pi: string) => forbidden(`No shared Pi has the id "${pi}". Call the list tool to see the ids.`);
 const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));

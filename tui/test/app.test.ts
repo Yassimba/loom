@@ -365,7 +365,12 @@ class FakeRoam implements Roam {
   }
 }
 
-async function start(t: TestContext, roam: FakeRoam, opts: Partial<Parameters<typeof run>[1]> = {}) {
+async function start(
+  t: TestContext,
+  roam: FakeRoam,
+  opts: Partial<Parameters<typeof run>[1]> = {},
+  check: Parameters<typeof run>[3] = async () => undefined,
+) {
   let key!: (data: string) => void;
   let screen!: TuiMainScreen;
   t.mock.method(ProcessTerminal.prototype, 'start', (input: typeof key) => (key = input));
@@ -374,7 +379,7 @@ async function start(t: TestContext, roam: FakeRoam, opts: Partial<Parameters<ty
   t.mock.method(TuiMainScreen.prototype, 'requestRender', function (this: TuiMainScreen) {
     screen ??= this;
   });
-  const running = run('http://roam', { prompt: '', ...opts }, roam);
+  const running = run('http://roam', { prompt: '', ...opts }, roam, check);
   const read = () => screen.render(140).map(stripTerminalSequences).join('\n');
   const see = async (what: RegExp) => {
     for (let i = 0; i < 300 && !what.test(read()); i++) await delay(10);
@@ -888,4 +893,10 @@ test('/exit leaves as /quit does', async (t) => {
   const { enter } = await start(t, new FakeRoam());
   await enter('/exit');
   assert.equal(stopped.mock.callCount(), 1);
+});
+
+test('a newer Loom is told on screen, and stays there after a message and a command', async (t) => {
+  const { see, enter } = await start(t, new FakeRoam(), { prompt: 'fix it' }, async () => '3.11.0');
+  await enter('/help');
+  await see(/Update Available\s+New version 3\.11\.0 is available\. Run loom update\s+Changelog: https:/);
 });

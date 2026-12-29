@@ -8,6 +8,8 @@ import { keys } from './keys.ts';
 import type { Panel } from './panels/panel.ts';
 import {
   Container,
+  getCapabilities,
+  hyperlink,
   Markdown,
   Spacer,
   isKeyRelease,
@@ -40,12 +42,15 @@ import {
   getMarkdownTheme,
   keyDisplayText,
   theme,
+  ThemedText,
   WorkingStatusIndicator,
 } from './pi.ts';
 import { settingsPanel } from './panels/settings.ts';
 import { Subagents } from './subagents.ts';
 import { line, reason } from './text.ts';
 import { Transcript } from './transcript.ts';
+
+const CHANGELOG = 'https://github.com/Yassimba/loom/blob/main/CHANGELOG.md';
 
 export type Action =
   | 'abort'
@@ -155,6 +160,8 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
     invalidate() {},
   });
   page.addChild(transcript);
+  const updateBox = new Container();
+  page.addChild(updateBox);
   const said = new Container();
   page.addChild(said);
   const commandsOnScreen = new Container();
@@ -358,6 +365,21 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
       new Markdown(markdown, 1, 1, getMarkdownTheme()),
       new DynamicBorder(),
     ];
+    tui.requestRender();
+  }
+
+  function tellUpdate(version: string) {
+    const border = () => new DynamicBorder((text) => theme.fg('warning', text));
+    const muted = (text: string) => theme.fg('muted', text);
+    const words = () => {
+      const url = theme.fg('accent', CHANGELOG);
+      return [
+        theme.bold(theme.fg('warning', 'Update Available')),
+        muted(`New version ${version} is available. Run `) + theme.fg('accent', 'loom update'),
+        muted('Changelog: ') + (getCapabilities().hyperlinks ? hyperlink(url, CHANGELOG) : url),
+      ].join('\n');
+    };
+    updateBox.children = [new Spacer(1), border(), new ThemedText(words, 1, 0), border()];
     tui.requestRender();
   }
 
@@ -567,6 +589,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
     render,
     choose,
     tell,
+    tellUpdate,
     show,
     /** How many rows the screen has, for Pi's pickers that size themselves. */
     rows: () => tui.terminal.rows,

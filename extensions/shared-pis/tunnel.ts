@@ -58,7 +58,7 @@ export function tunnel(self: { onLive(run: (ctx: Ctx<PiRoamPrincipal>) => Promis
   });
   return {
     async send(data: Uint8Array) {
-      if (over) throw forbidden("shared-pis: this Pi is not connected any more");
+      if (over) throw forbidden("Connection lost.");
       // Before the way is known, the only messages are the link's own greeting: they name no place.
       if (way && way.socket.readyState === 1) way.socket.send(toTheirs(data, way));
       else waiting.push(way ? toTheirs(data, way) : data);
@@ -66,7 +66,7 @@ export function tunnel(self: { onLive(run: (ctx: Ctx<PiRoamPrincipal>) => Promis
     },
     async receive() {
       while (!arrived.length) {
-        if (over) throw forbidden("shared-pis: this Pi is not connected any more");
+        if (over) throw forbidden("Connection lost.");
         await new Promise<void>((next) => {
           wake = next;
         });

@@ -3,12 +3,12 @@ import { sharedPis as plugin } from "./plugin.ts";
 export const messages = plugin.messages({
   en: {
     title: "Shared sessions",
-    note: "Agents can read the sessions on Pis other people share with you. They can do so only while they answer a message of yours.",
-    hidden: "Disabled here: agents here and below can't read the Pis shared with you.",
-    list: "List shared Pis and their sessions",
+    note: "Agents can read sessions shared with you, but only while they answer your message.",
+    hidden: "Disabled here: agents here and below can't read sessions shared with you.",
+    list: "List shared sessions",
     search: "Search messages",
-    read: "Read conversations",
-    rename: "Rename the people behind them",
+    read: "Read messages",
+    rename: "Rename people",
     sessions: "Shared sessions",
     session: "shared session",
     connecting: "Connecting…",

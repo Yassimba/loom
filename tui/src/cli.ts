@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { discover, login, logout, saved } from './roam/auth.ts';
 import { connect } from './roam/connection.ts';
 import { listSessions } from './roam/sessions.ts';
 import { run } from './app.ts';
 import { line, reason } from './tui/text.ts';
+import { version } from './update.ts';
 
 async function main() {
   const { values, positionals } = parseArgs({
@@ -20,8 +20,7 @@ async function main() {
     },
   });
   if (values.version) {
-    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-    console.log(`loom ${pkg.version} · Pi Roam terminal`);
+    console.log(`loom ${version()} · Pi Roam terminal`);
     return;
   }
   if (values.help) {
@@ -35,6 +34,7 @@ async function main() {
   loom --session ID   Open a specific session
   loom [prompt]       New chat in this folder, and in its project if it has one
   loom --scratch      New chat in a new empty folder, without a project
+  loom update         Install the newest loom
   loom logout         Revoke this client's sign-in
 
   /help for commands · Ctrl+D exits without stopping the agent`);

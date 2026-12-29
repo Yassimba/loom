@@ -3,7 +3,7 @@
   "name": "yassimba.shared-pis",
   "title": "Shared sessions",
   "version": "3.10.0",
-  "description": "Shows the sessions that other people share with you through Radius. Open them from your sidebar, or let your agent read them.",
+  "description": "Shows sessions that people share with you through Radius. Open them from the sidebar, or let your agent read them.",
   "icon": "group",
   "default": "off",
   "requires": ["pi.coding", "pi.commands", "pi.harness", "pi.mentions", "pi.radius", "pi.search", "pi.sessions", "pi.transcript"]

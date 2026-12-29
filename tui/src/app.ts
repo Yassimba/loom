@@ -9,6 +9,7 @@ import { herdr } from './tui/herdr.ts';
 import { loadKeys } from './tui/keys.ts';
 import { keyDisplayText, SettingsManager } from './tui/pi.ts';
 import { shell } from './tui/shell.ts';
+import { checkForUpdate } from './update.ts';
 
 type Options = { resume?: boolean; continue?: boolean; scratch?: boolean; session?: string; prompt: string };
 const local: Roam = {
@@ -17,7 +18,7 @@ const local: Roam = {
 };
 
 /** Runs Loom on the terminal. Settles once the first session or draft is open. */
-export async function run(origin: string, opts: Options, roam = local) {
+export async function run(origin: string, opts: Options, roam = local, check = checkForUpdate) {
   const cwd = realpathSync.native(process.cwd());
   const keyWarning = loadKeys();
   const settings = SettingsManager.create(cwd);
@@ -89,6 +90,7 @@ export async function run(origin: string, opts: Options, roam = local) {
   pane.report(false);
   ui.footer({ folder: cwd });
   ui.status('Connecting to Roam…');
+  void check(current.closing).then((version) => version && ui.tellUpdate(version));
   let connected = false;
   try {
     await current.start(async () => {

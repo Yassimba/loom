@@ -17,6 +17,6 @@
       ],
       "outputs": ["site/**"]
     },
-    "test": {}
+    "test": { "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/hosts/**"] }
   }
 }

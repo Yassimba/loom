@@ -109,8 +109,12 @@ export class Current {
     return this.#visit;
   }
 
+  get closing(): AbortSignal {
+    return this.#closing.signal;
+  }
+
   get closed() {
-    return this.#closing.signal.aborted;
+    return this.closing.aborted;
   }
 
   /** Connects, then runs `opening`. Until it settles `alone` refuses. */
@@ -439,7 +443,7 @@ export class Current {
         await delay(wait, undefined, { ref: false });
         if (this.closed) return;
         try {
-          const origin = await this.#roam.discover(this.#closing.signal);
+          const origin = await this.#roam.discover(this.closing);
           if (this.closed) return;
           if (origin !== this.#origin) return this.#ui.status('Roam instance changed · restart loom');
           const client = await this.#roam.connect(this.#origin, () => this.#lost());

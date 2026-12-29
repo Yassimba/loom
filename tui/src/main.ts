@@ -16,6 +16,28 @@ if (major < 24 || (major === 24 && minor < 12))
   stop(`Node ${process.versions.node} is too old. Install Node 26 from https://nodejs.org.`);
 
 const roam = findRoam();
+const inRoam = roam && pathToFileURL(join(roam.pkg, 'package.json')).href;
+module.registerHooks({
+  resolve(specifier, context, next) {
+    if (inRoam && /^@earendil-works\/pi-(roam|durable)(\/|$)/.test(specifier))
+      return next(specifier, { ...context, parentURL: inRoam });
+    // What build.mjs writes for the files of Pi that its package does not export.
+    if (specifier.startsWith('pi-file:'))
+      return next(
+        new URL(specifier.slice(8), import.meta.resolve('@earendil-works/pi-coding-agent')).href,
+        context,
+      );
+    return next(specifier, context);
+  },
+});
+
+async function updateWithoutRoam(): Promise<never> {
+  const { update } = await import('./update.ts');
+  await update().catch((error) => stop(error.message));
+  process.exit();
+}
+if (process.argv.length === 3 && process.argv[2] === 'update') await updateWithoutRoam();
+
 if (!roam)
   stop(
     process.platform === 'darwin'
@@ -29,18 +51,4 @@ if (needed)
     `Pi Roam needs Node ${needed} or newer; this is ${process.versions.node}. Update it from https://nodejs.org.`,
   );
 
-const inRoam = pathToFileURL(join(roam.pkg, 'package.json')).href;
-module.registerHooks({
-  resolve(specifier, context, next) {
-    if (/^@earendil-works\/pi-(roam|durable)(\/|$)/.test(specifier))
-      return next(specifier, { ...context, parentURL: inRoam });
-    // What build.mjs writes for the files of Pi that its package does not export.
-    if (specifier.startsWith('pi-file:'))
-      return next(
-        new URL(specifier.slice(8), import.meta.resolve('@earendil-works/pi-coding-agent')).href,
-        context,
-      );
-    return next(specifier, context);
-  },
-});
 await import('./cli.ts');

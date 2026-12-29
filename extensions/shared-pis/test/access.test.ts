@@ -13,13 +13,16 @@ import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi
 
 // Roam builds no plugin whose folder holds the running Roam, as node_modules here does: test a copy.
 const home = mkdtempSync(join(tmpdir(), "shared-pis-"));
-const plugin = join(home, "shared-pis");
+const loom = join(home, "loom");
+const plugin = join(loom, "extensions/shared-pis");
 const radius = join(home, "fake-radius");
 const root = resolve(import.meta.dirname, "..");
-mkdirSync(plugin);
+mkdirSync(plugin, { recursive: true });
+cpSync(resolve(root, "../../hosts/asker.ts"), join(loom, "hosts/asker.ts"));
 mkdirSync(radius);
 for (const file of readdirSync(root).filter((name) => /\.(tsx?|css)$|^plugin\.json$/.test(name))) cpSync(join(root, file), join(plugin, file));
-for (const folder of [plugin, radius]) writeFileSync(join(folder, "package.json"), JSON.stringify({ type: "module" }));
+writeFileSync(join(loom, "package.json"), JSON.stringify({ type: "module", chord: { plugins: ["extensions/shared-pis"] } }));
+writeFileSync(join(radius, "package.json"), JSON.stringify({ type: "module" }));
 // Lets you sign in, but takes no connection, and can't end a sign-in the first time.
 const asked: string[] = [];
 const broken = createServer((request, response) => {
@@ -57,8 +60,8 @@ describe("who may read the shared Pis", { skip: node < 26 && "Roam's session wor
   let server: TestServer;
   let harness: TestHarness;
   before(async () => {
-    server = await testServer({ plugins: [plugin, radius, TEST_MODEL_PROVIDER] }, ctx);
-    harness = await testHarness(server, { plugins: [plugin] }, ctx);
+    server = await testServer({ plugins: [loom, radius, TEST_MODEL_PROVIDER] }, ctx);
+    harness = await testHarness(server, { plugins: [loom] }, ctx);
   });
   after(async () => {
     try {
@@ -91,7 +94,7 @@ describe("who may read the shared Pis", { skip: node < 26 && "Roam's session wor
   test("someone else's message gets nothing, also right after the owner's", async () => {
     const rob = await person(server, { name: "Rob", in: [harness.workspace], role: "participant" }, ctx);
     const text = await askAs({ kind: "person", person: rob.person, name: "Rob" });
-    assert.match(text, /only this Pi's owner/);
+    assert.match(text, /Only this Pi's owner/);
     assert.doesNotMatch(text, /Orson/);
   });
 
