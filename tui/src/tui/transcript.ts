@@ -6,6 +6,7 @@ import {
   CompactionSummaryMessageComponent,
   getMarkdownTheme,
   keyDisplayText,
+  type MarkdownTransformer,
   type SettingsManager,
   theme,
   ToolExecutionComponent,
@@ -13,23 +14,30 @@ import {
 } from './pi.ts';
 import { report } from './subagents.ts';
 import { line } from './text.ts';
-import { stopToolBox, toolBox, updateToolBox } from './tool.ts';
+import { type DrawTool, stopToolBox, toolBox, updateToolBox } from './tool.ts';
 
 /** Pi draws a turn's text, thinking and errors from one message; Loom has them as separate rows. */
 const reply = (content: object, extra: object = {}) =>
   ({ role: 'assistant', content: [content], stopReason: 'stop', ...extra }) as never;
 // Pi trims a reply before drawing it, which hides whether a diagram's newest line is finished. This remembers.
 const ended = new WeakMap<AssistantMessageComponent, boolean>();
-const mermaid = (block: () => AssistantMessageComponent) => [
-  (source: string, context: { availableWidth: number; isStreaming?: boolean; messageType: string }) =>
+const mermaid =
+  (block: () => AssistantMessageComponent): MarkdownTransformer =>
+  (source, context) =>
     context.messageType === 'assistant'
       ? transformMermaid(
           source + (context.isStreaming && ended.get(block()) ? '\n' : ''),
           context.availableWidth,
           context.isStreaming === true,
         )
-      : source,
-];
+      : source;
+/** What extensions change about how the conversation is drawn. */
+export type Drawing = {
+  markdown: readonly MarkdownTransformer[];
+  tool: DrawTool;
+  /** The words in place of hidden thinking. */
+  thinkingLabel?: string;
+};
 function note(text: string, pad: number): Component {
   const block = new Container();
   block.addChild(new Spacer(1));
@@ -42,6 +50,7 @@ function message(
   expanded: boolean,
   thinking: boolean,
   settings: SettingsManager,
+  drawing: Drawing,
   lastFramesBlock?: Component,
 ): Component {
   const pad = settings.getOutputPad();
@@ -53,7 +62,10 @@ function message(
       const block: AssistantMessageComponent =
         lastFramesBlock instanceof AssistantMessageComponent
           ? lastFramesBlock
-          : new AssistantMessageComponent(undefined, false, markdown, '', pad, mermaid(() => block) as never);
+          : new AssistantMessageComponent(undefined, false, markdown, '', pad, [
+              mermaid(() => block),
+              ...drawing.markdown,
+            ]);
       ended.set(block, /\n\s*$/.test(text));
       block.updateContent(reply({ type: 'text', text }), item.streaming === true);
       return block;
@@ -63,8 +75,9 @@ function message(
         reply({ type: 'thinking', thinking: text }),
         !thinking,
         markdown,
-        `Thinking... (${keyDisplayText('app.thinking.toggle')} to expand)`,
+        drawing.thinkingLabel ?? `Thinking... (${keyDisplayText('app.thinking.toggle')} to expand)`,
         pad,
+        drawing.markdown,
       );
     case 'error':
       return new AssistantMessageComponent(
@@ -81,7 +94,7 @@ function message(
         block.addChild(new Text(report(item.from.name, item.from.outcome, item.text, expanded), pad, 0));
         return block;
       }
-      return new UserMessageComponent(title ? `${title}: ${text}` : text, markdown, pad);
+      return new UserMessageComponent(title ? `${title}: ${text}` : text, markdown, pad, drawing.markdown);
     case 'compaction': {
       // Pi's block names how much was compacted; without that number it would claim zero.
       if (!item.tokens) return note('Context compacted', pad);
@@ -124,6 +137,7 @@ export class Transcript extends Container {
   #expanded = false;
   #thinking: boolean;
   #hideThinking: boolean;
+  #drawing: Drawing = { markdown: [], tool: (_name, base) => base() };
   readonly #tui: TUI;
   readonly #settings: SettingsManager;
 
@@ -167,6 +181,14 @@ export class Transcript extends Container {
     this.#remake();
   }
 
+  /** Draws the conversation as extensions want it from now on. */
+  setDrawing(drawing: Partial<Drawing>) {
+    const before = this.#drawing;
+    this.#drawing = { ...before, ...drawing };
+    const parts = Object.keys(drawing) as (keyof Drawing)[];
+    if (parts.some((part) => before[part] !== drawing[part])) this.#remake();
+  }
+
   /** The folder tool boxes show and link their paths from. */
   setFolder(folder: string) {
     if (folder === this.#folder) return;
@@ -205,7 +227,7 @@ export class Transcript extends Container {
   #block(item: Item, before: Item | undefined, block: Component | undefined, restyle: boolean): Component {
     if (item.kind !== 'tool') {
       const reused = !restyle && before?.kind === 'assistant' ? block : undefined;
-      return message(item, this.#expanded, this.#thinking, this.#settings, reused);
+      return message(item, this.#expanded, this.#thinking, this.#settings, this.#drawing, reused);
     }
     const lost = before?.tool?.live && !item.tool.live && !item.tool.result;
     if (
@@ -218,6 +240,14 @@ export class Transcript extends Container {
       updateToolBox(block, item.tool);
       return block;
     }
-    return toolBox(item, item.tool, this.#expanded, this.#tui, this.#folder, this.#settings);
+    return toolBox(
+      item,
+      item.tool,
+      this.#expanded,
+      this.#tui,
+      this.#folder,
+      this.#settings,
+      this.#drawing.tool,
+    );
   }
 }

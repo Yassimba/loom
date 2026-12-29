@@ -42,7 +42,7 @@
     "prepack": "node build.mjs",
     "test": "node --test test/*.test.ts",
     "check": "tsc --noEmit",
-    "integration": "node --test test/roundtrip.ts",
+    "integration": "node --test test/roundtrip.ts test/roam-plugin.ts",
     "installed": "node test/installed.mjs"
   }
 }

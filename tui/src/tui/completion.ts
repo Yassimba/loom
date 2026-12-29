@@ -21,7 +21,7 @@ export type Listed = {
   /** What may follow the name, as Pi shows it. A command without it takes nothing. */
   argument?: string;
   /** What Tab completes after the name. */
-  completes?: 'folder' | 'model' | 'thinking';
+  completes?: 'folder' | 'model' | 'thinking' | SlashCommand['getArgumentCompletions'];
 };
 
 /** The folders `prefix` may go on to, led by the one it already names in full, so that Enter keeps that one. */
@@ -80,7 +80,7 @@ export function completion(
               name,
               description,
               ...(argument && { argumentHint: argument }),
-              getArgumentCompletions: completes && completers[completes],
+              getArgumentCompletions: typeof completes === 'string' ? completers[completes] : completes,
             }
           : [],
       ),

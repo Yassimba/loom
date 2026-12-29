@@ -4,6 +4,7 @@ import { exportSession } from './export.ts';
 import { budget, setBudget } from './roam/autocompact.ts';
 import { parseBudget } from './roam/autocompact-kind.ts';
 import { findFolders, type FolderScope, folderScopes, placeFolder } from './roam/folders.ts';
+import type { Extensions } from './extensions.ts';
 import type { Chat } from './roam/conversation.ts';
 import {
   cycleModel,
@@ -43,6 +44,9 @@ export type App = {
   current: Current;
   ui: Shell;
   settings: SettingsManager;
+  /** Loom's own, which win over an extension's of the same name. */
+  commands: readonly Command[];
+  extensions: Extensions;
   /** The folder Loom was started in. */
   cwd: string;
   quit(): void;
@@ -200,12 +204,18 @@ export const commands: readonly Command[] = [
   {
     name: 'hotkeys',
     description: 'List every shortcut',
-    run: ({ ui }) => ui.tell('Keyboard Shortcuts', hotkeys()),
+    run: ({ ui, extensions }) => ui.tell('Keyboard Shortcuts', hotkeys(extensions.shortcuts)),
   },
   {
     name: 'reload',
-    description: 'Read keybindings.json again',
-    run: ({ ui }) => ui.status(loadKeys() || 'Reloaded keybindings.json'),
+    description: 'Load extensions and keybindings.json again',
+    async run({ ui, extensions }) {
+      const warning = loadKeys();
+      // Before the session starts again for the extensions, which may have something to say.
+      await extensions.load(() =>
+        ui.status(warning || `Reloaded ${extensions.loaded ? 'extensions and ' : ''}keybindings.json`),
+      );
+    },
   },
   { name: 'status', description: 'Show the session and connection', run: status },
   {
@@ -218,7 +228,11 @@ export const commands: readonly Command[] = [
       await current.open(session, subagent);
     },
   },
-  { name: 'help', description: 'List commands', run: ({ ui }) => ui.tell('Commands', help()) },
+  {
+    name: 'help',
+    description: 'List commands',
+    run: ({ ui, extensions }) => ui.tell('Commands', help(extensions.commands)),
+  },
   { name: 'quit', description: 'Leave without stopping the agent', run: ({ quit }) => quit() },
   { name: 'exit', description: 'Same as /quit', run: ({ quit }) => quit() },
   { name: 'next-model', needs: 'place', run: (app, _, visit) => stepModel(app, visit, 1) },
@@ -250,6 +264,7 @@ export async function execute(app: App, text: string, mode?: 'steer' | 'followUp
   const command = name === undefined ? undefined : byName.get(name);
   if (command && argument && !command.argument) throw Error(`/${name} takes nothing after it`);
   if (command && !command.needs) return command.run(app, argument);
+  if (!command && name && (await app.extensions.run(name, argument))) return;
   const { current } = app;
   await current.alone(async () => {
     if (command?.needs === 'roam') return command.run(app, argument);
@@ -269,8 +284,8 @@ export async function execute(app: App, text: string, mode?: 'steer' | 'followUp
   });
 }
 
-function help() {
-  const rows = commands.flatMap(({ name, argument, description }) =>
+function help(added: readonly Listed[]) {
+  const rows = [...commands, ...added].flatMap(({ name, argument, description }) =>
     description ? [`| \`/${[name, argument].filter(Boolean).join(' ')}\` | ${description} |`] : [],
   );
   return ['| Command | What it does |', '|---|---|', ...rows].join('\n');

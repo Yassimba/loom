@@ -51,3 +51,90 @@ Type a message and press Enter.
 | See every command                             | `/help`          |
 | Leave                                         | `/exit`          |
 | Get the newest `loom`                         | `loom update`    |
+
+## Extend
+
+`loom` runs [Pi extensions](https://pi.dev/docs/latest/extensions). They can add
+commands, shortcuts, widgets and dialogs, and change how messages and tools are
+drawn.
+
+**With a Pi Roam plugin.** Put a `tui.ts` beside the plugin's `plugin.json`. It
+loads while the plugin is on, for the owner of the Pi Roam. `ctx.roam` reaches
+the plugin's own server code.
+
+As an example, this plugin asks its server a question. Make a folder with a
+`README.md` that starts with `# Polls`, and these files:
+
+```json
+// plugin.json, without this line
+{
+  "name": "acme.polls",
+  "title": "Polls",
+  "version": "1.0.0",
+  "description": "Asks everyone a question."
+}
+```
+
+```ts
+// contract.ts: what the server offers
+import { method, obj, plugin, Server, str } from '@earendil-works/pi-roam/v1';
+
+export const Polls = plugin('acme.polls').remote('polls', {
+  version: 1,
+  params: {},
+  hostAddress: () => Server(),
+  admission: obj({}),
+  methods: { ask: method(obj({ about: str() }), obj({ question: str() })) },
+});
+```
+
+```ts
+// server.ts: runs in Pi Roam
+import { allow, constant, defineFacet, deny } from '@earendil-works/pi-roam/v1';
+import { Polls } from './contract.ts';
+
+export default defineFacet((host) => {
+  host.serve(Polls, () => ({ ask: async ({ about }) => ({ question: `Who wants ${about}?` }) }), {
+    admit: (_params, who) => constant(who.kind === 'person' ? allow({}) : deny('people only')),
+  });
+});
+```
+
+```ts
+// tui.ts: runs in loom
+import { Polls } from './contract.ts';
+
+export default function (pi) {
+  pi.registerCommand('poll', {
+    description: 'Ask everyone a question',
+    async handler(about, ctx) {
+      const { host, context } = ctx.roam;
+      const polls = await host.get(Polls, {}, context);
+      try {
+        const { question } = await polls.ask({ about }, context);
+        ctx.ui.setWidget('poll', [question]);
+      } finally {
+        polls.release();
+      }
+    },
+  });
+}
+```
+
+Add it with `pi-roam plugin install <folder>` and type `/reload` in `loom`. Then
+`/poll lunch` shows the answer of the server.
+
+After a change in `tui.ts`, type `/reload`. After a change in the other files, run
+`pi-roam apply` first.
+
+**Without a plugin.** Put a `.ts` file, or a folder with an `index.ts`, in
+`~/.pi/agent/loom-extensions`. To use an extension you already have, make a file
+that holds `export { default } from '/path/to/extension.ts'`.
+
+An extension here cannot change the agent, because the agent runs in Pi Roam.
+Tools, prompts and hooks on model requests belong in the plugin's `worker.ts` or
+`server.ts`. `loom` lists the parts of an extension that do nothing. An
+extension starts anew for every session, as in Pi, so begin its work in
+`session_start`. The events
+it sends are `session_start`, `session_shutdown`, `agent_start` and
+`agent_settled`.

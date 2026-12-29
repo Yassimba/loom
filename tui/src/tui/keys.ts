@@ -43,10 +43,11 @@ const shown: [binding: Keybinding, loomsWordsForIt?: string][] = [
 ];
 
 /** `/hotkeys`: every action with its keys now and its name for keybindings.json, as a Markdown table. */
-export function hotkeys(): string {
+export function hotkeys(added: readonly { key: string; description: string }[] = []): string {
   const rows = shown.map(([binding, words]) => {
     const bound = keys.getKeys(binding).join(', ') || 'unbound';
     return `| \`${bound}\` | ${words ?? keys.getDefinition(binding).description} | \`${binding}\` |`;
   });
+  for (const { key, description } of added) rows.push(`| \`${key}\` | ${description} | |`);
   return ['| Key | Action | Name in keybindings.json |', '|---|---|---|', ...rows].join('\n');
 }

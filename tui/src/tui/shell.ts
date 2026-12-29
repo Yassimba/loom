@@ -4,6 +4,7 @@ import { parseCommand, shellQuoted } from './bash.ts';
 import { completion, type Listed, mention, type Sources } from './completion.ts';
 import * as system from './desktop.ts';
 import { Editor } from './editor.ts';
+import { extensionUI } from './extension-ui.ts';
 import { keys } from './keys.ts';
 import type { Panel } from './panels/panel.ts';
 import {
@@ -15,6 +16,8 @@ import {
   isKeyRelease,
   setCapabilityOverrides,
   type Keybinding,
+  type KeyId,
+  matchesKey,
   ProcessTerminal,
   Text,
   TruncatedText,
@@ -48,7 +51,7 @@ import {
 import { settingsPanel } from './panels/settings.ts';
 import { Subagents } from './subagents.ts';
 import { line, reason } from './text.ts';
-import { Transcript } from './transcript.ts';
+import { type Drawing, Transcript } from './transcript.ts';
 
 const CHANGELOG = 'https://github.com/Yassimba/loom/blob/main/CHANGELOG.md';
 
@@ -73,6 +76,13 @@ type Actions = {
   stopSubagent?: (subagent: Subagent) => void;
   /** What copies pasted files to the machine of the session on screen, whichever is on screen when they arrive. */
   upload?: () => system.Upload;
+};
+/** What extensions add to the shell. */
+export type Additions = Pick<Drawing, 'markdown' | 'tool'> & {
+  commands: readonly Listed[];
+  shortcuts: ReadonlyMap<KeyId, () => void>;
+  /** An error with the name of the extension it came from. */
+  named(error: unknown): Error;
 };
 /** The computer around the terminal: clipboard, $EDITOR, browser, shell and job control. */
 export type Desktop = Pick<typeof system, 'paste' | 'copy' | 'external' | 'suspend' | 'open' | 'bash'>;
@@ -132,7 +142,6 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
     return made;
   };
   let editor = makeEditor();
-  editor.setAutocompleteProvider(completion(actions.commands));
   const editors = new Map<string, Editor>();
   /** The one on screen joins the others only once its session is made. */
   const allEditors = () => new Set([editor, ...editors.values()]);
@@ -141,7 +150,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
   const transcript = new Transcript(tui, settings);
   const bottom = new Container();
   const page = new Container();
-  page.addChild({
+  const banners: Component = {
     render: (width) => [
       '',
       ...banner(
@@ -158,7 +167,10 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
       '',
     ],
     invalidate() {},
-  });
+  };
+  const head = new Container();
+  head.addChild(banners);
+  page.addChild(head);
   page.addChild(transcript);
   const updateBox = new Container();
   page.addChild(updateBox);
@@ -200,9 +212,9 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
   let work: { directory?: string } | undefined;
   let closed = false;
   /** The panel open in place of the editor. */
-  let panel: { component?: Component; close: () => void } | undefined;
+  let panel: { component?: Component; close: () => void; below?: typeof panel } | undefined;
   let working: WorkingStatusIndicator | CompactionStatusIndicator | undefined;
-  let shownDoing: View['compacting'] | 'working';
+  let shownDoing: unknown[] = [];
   const recalled = new WeakSet<Editor>();
   const subagents = new Subagents({
     open: (conversation) => actions.openSubagent?.(conversation),
@@ -213,6 +225,9 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
   const statusLines = (text: string) => (text ? [new TruncatedText(theme.fg('dim', text), 1)] : []);
   function redraw() {
     if (closed) return;
+    // An overlay that closes gives the keys back to the editor it took them from, whose session may be gone.
+    const focused = tui.getFocusedComponent();
+    if (!panel && focused !== editor && focused instanceof Editor) tui.setFocus(editor);
     if (panel) {
       const { component } = panel;
       if (component) bottom.children = [...statusLines(notice), component];
@@ -220,16 +235,21 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
       return;
     }
     const doing = view.busy ? (view.compacting ?? 'working') : undefined;
-    if (shownDoing !== doing) {
-      shownDoing = doing;
+    const { message, indicator, visible } = added.working;
+    const look = doing === 'working' ? [doing, message, indicator] : [doing];
+    if (look.length !== shownDoing.length || look.some((part, i) => part !== shownDoing[i])) {
+      shownDoing = look;
       working?.dispose();
       const colour = (text: string) => editor.borderColor(text);
       working =
         doing === 'working'
-          ? new WorkingStatusIndicator(tui, 'Working', undefined, colour)
+          ? new WorkingStatusIndicator(tui, message ?? 'Working', indicator, colour)
           : doing && new CompactionStatusIndicator(tui, doing, colour);
     }
-    for (const each of allEditors()) each.setWorkingStatusIndicator(each === editor ? working : undefined);
+    for (const each of allEditors())
+      each.setWorkingStatusIndicator(
+        each === editor && (visible || doing !== 'working') ? working : undefined,
+      );
     const status = [notice, !view.canSend && !view.busy && 'Read only'].filter(Boolean).join(' · ');
     const waiting = view.queued?.length
       ? [
@@ -249,7 +269,17 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
           ),
         ]
       : [];
-    bottom.children = [...waiting, ...statusLines(status), subagents.tree, editor, subagents.list, footLines];
+    head.children = [added.header() ?? banners];
+    bottom.children = [
+      ...waiting,
+      ...statusLines(status),
+      ...added.above(),
+      subagents.tree,
+      editor,
+      ...added.below(),
+      subagents.list,
+      added.footer() ?? footLines,
+    ];
     tui.requestRender();
   }
 
@@ -316,17 +346,26 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
   }
 
   /** Shows one of Pi's panels in place of the editor until it finishes. One at a time: a second answers nothing. */
-  const show: Panel = (make) => {
-    if (closed || panel) return Promise.resolve(undefined);
+  const show: Panel = (make) => (panel ? Promise.resolve(undefined) : showOver(make));
+  /** Shows a panel, over the open one when there is one, which comes back after it. */
+  const showOver: Panel = (make) => {
+    if (closed) return Promise.resolve(undefined);
     return new Promise((resolve, reject) => {
+      let finished = false;
+      const from = tui.getFocusedComponent();
       const finish = (result?: Parameters<typeof resolve>[0]) => {
-        if (panel !== mine) return;
-        panel = undefined;
-        tui.setFocus(editor);
+        if (finished) return;
+        finished = true;
+        if (panel === mine) {
+          panel = mine.below;
+          const overlay = from && !(from instanceof Editor) && tui.hasOverlay() ? from : undefined;
+          tui.setFocus(panel?.component ?? overlay ?? editor);
+        } else
+          for (let each = panel; each; each = each.below) if (each.below === mine) each.below = mine.below;
         redraw();
         resolve(result);
       };
-      const mine: NonNullable<typeof panel> = { close: () => finish() };
+      const mine: NonNullable<typeof panel> = { close: () => finish(), below: panel };
       panel = mine;
       try {
         mine.component = make(tui, finish as never);
@@ -380,6 +419,12 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
       ].join('\n');
     };
     updateBox.children = [new Spacer(1), border(), new ThemedText(words, 1, 0), border()];
+    tui.requestRender();
+  }
+
+  function toggleTools() {
+    transcript.toggleTools();
+    for (const each of allEditors()) each.commands.setExpanded(transcript.expanded);
     tui.requestRender();
   }
 
@@ -442,9 +487,17 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
       const paste = data.slice(6, -6).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/g, '');
       return { data: '\x1b[200~' + paste + '\x1b[201~' };
     }
+    // An overlay of an extension has the keyboard to itself, as a panel has.
+    const focused = tui.getFocusedComponent();
+    if (focused && focused !== editor) return;
     if (panel || (editor.isShowingAutocomplete() && keys.matches(data, 'tui.select.cancel'))) return;
     if (!editor.isShowingAutocomplete() && subagents.handleKey(data, !editor.getText()))
       return { consume: true };
+    const extra = [...additions.shortcuts].find(([key]) => matchesKey(data, key))?.[1];
+    if (extra) {
+      extra();
+      return { consume: true };
+    }
     const action = shortcuts.find(([binding]) => keys.matches(data, binding))?.[1];
     if (keys.matches(data, 'app.clear')) {
       if (editor.getText()) {
@@ -462,9 +515,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
       notice = '';
       actions.run(action);
     } else if (keys.matches(data, 'app.tools.expand')) {
-      transcript.toggleTools();
-      for (const each of allEditors()) each.commands.setExpanded(transcript.expanded);
-      tui.requestRender();
+      toggleTools();
     } else if (keys.matches(data, 'app.thinking.toggle')) {
       transcript.toggleThinking();
       tui.requestRender();
@@ -513,9 +564,6 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
     else if (!keys.matches(data, 'app.interrupt') || !escaped()) return;
     return { consume: true };
   });
-  tui.setFocus(editor);
-  redraw();
-  tui.start();
 
   function paintBorders() {
     for (const each of allEditors()) each.borderColor = borderOf(each);
@@ -531,21 +579,71 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
       redraw();
     },
   });
+  /** What the editor on screen completes to. */
+  let completes: Sources | undefined;
+  let additions: Additions = {
+    commands: [],
+    shortcuts: new Map(),
+    named: (error) => Error(reason(error)),
+    markdown: [],
+    tool: (_name, base) => base(),
+  };
+  const complete = () =>
+    editor.setAutocompleteProvider(
+      added.complete(completion([...actions.commands, ...additions.commands], completes)),
+    );
+  const added = extensionUI({
+    tui,
+    settings,
+    themes,
+    footer: foot,
+    editor: () => editor,
+    show: showOver,
+    say,
+    broke: (error) => say(reason(additions.named(error))),
+    tell,
+    thinkingLabel: (thinkingLabel) => transcript.setDrawing({ thinkingLabel }),
+    toolsExpanded(expanded = transcript.expanded) {
+      if (expanded !== transcript.expanded) toggleTools();
+      return expanded;
+    },
+    changed: redraw,
+    completionsChanged: complete,
+    retitle: () => tui.terminal.setTitle(title),
+  });
+  complete();
+  tui.setFocus(editor);
+  redraw();
+  tui.start();
   themes.applyFromSettings();
 
   return {
+    extensions: {
+      context: added.context,
+      reset: added.reset,
+      add(next: Additions) {
+        additions = next;
+        transcript.setDrawing({ markdown: next.markdown, tool: next.tool });
+        complete();
+        redraw();
+      },
+      contextUsage: foot.contextUsage,
+      queued: () => !!view.queued?.length,
+    },
     /**
      * Shows a conversation's own editor. An editor used before there was one goes to the first conversation shown.
      * Without `sources` the session is still opening.
      */
     target(id: string | undefined, sources?: Sources) {
       const taken = [...editors.values()].includes(editor);
+      const typing = !tui.getFocusedComponent() || tui.getFocusedComponent() === editor;
       const next = (id !== undefined && editors.get(id)) || (taken ? makeEditor() : editor);
       if (next !== editor) said.children = [];
       editor = next;
       if (id !== undefined) editors.set(id, editor);
       commandsOnScreen.children = [editor.commands];
-      editor.setAutocompleteProvider(completion(actions.commands, sources));
+      completes = sources;
+      complete();
       work = sources && { directory: sources.directory };
       const directory = sources?.directory;
       if (directory && git) git.setCwd(directory);
@@ -554,7 +652,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
         git.onBranchChange(redraw);
       }
       if (sources) transcript.setFolder(directory ?? process.cwd());
-      if (!panel) tui.setFocus(editor);
+      if (!panel && typing) tui.setFocus(editor);
       redraw();
     },
     draft(text: string) {
@@ -605,7 +703,8 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
     close() {
       if (closed) return;
       closed = true;
-      panel?.close();
+      added.reset();
+      while (panel) panel.close();
       running?.abort();
       subagents.close();
       working?.dispose();

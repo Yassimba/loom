@@ -17,6 +17,7 @@ export {
   BashExecutionComponent,
   CompactionSummaryMessageComponent,
   copyToClipboard,
+  createEventBus,
   createBashToolDefinition,
   createEditToolDefinition,
   createFindToolDefinition,
@@ -28,24 +29,41 @@ export {
   createWriteToolDefinition,
   CURRENT_SESSION_VERSION,
   CustomEditor,
+  type AutocompleteProviderFactory,
+  ExtensionEditorComponent,
+  type Extension,
+  type ExtensionFactory,
+  type ExtensionShortcut,
+  ExtensionInputComponent,
+  ExtensionRunner,
   ExtensionSelectorComponent,
+  type ExtensionUIContext,
+  type ExtensionUIDialogOptions,
   FooterComponent,
+  getAgentDir,
   getMarkdownTheme,
+  type MarkdownTransformer,
   ModelSelectorComponent,
+  SessionManager,
   SessionSelectorComponent,
   SettingsManager,
   SettingsSelectorComponent,
   ThinkingSelectorComponent,
+  Theme,
   type ToolDefinition,
   ToolExecutionComponent,
   TreeSelectorComponent,
+  type ToolRenderers,
   type TruncationResult,
   UserMessageComponent,
+  type WorkingIndicatorOptions,
 } from '@earendil-works/pi-coding-agent';
 export { KeybindingsManager };
 export {
   getAvailableThemes,
+  getAvailableThemesWithPaths,
   getEditorTheme,
+  getThemeByName,
   theme,
 } from '../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/theme/theme.js';
 export {
@@ -53,6 +71,16 @@ export {
   WorkingStatusIndicator,
 } from '../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/components/status-indicator.js';
 export { InteractiveThemeController } from '../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/theme/theme-controller.js';
+export type { ReplacedSessionContext } from '../../node_modules/@earendil-works/pi-coding-agent/dist/core/extensions/types.js';
+export { createJiti } from '../../node_modules/@earendil-works/pi-coding-agent/dist/core/extensions/jiti-loader.js';
+/** What Pi gives extensions to import. It brings every provider, so it loads only when there is an extension. */
+export const modulesOfPi = async (): Promise<Record<string, unknown>> =>
+  (await import('../../node_modules/@earendil-works/pi-coding-agent/dist/core/extensions/virtual-modules.js'))
+    .VIRTUAL_MODULES;
+export {
+  createExtensionRuntime,
+  loadExtensionFromFactory,
+} from '../../node_modules/@earendil-works/pi-coding-agent/dist/core/extensions/loader.js';
 export { editInExternalEditor } from '../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/external-editor.js';
 export { getToolPath } from '../../node_modules/@earendil-works/pi-coding-agent/dist/utils/tools-manager.js';
 export { openBrowser } from '../../node_modules/@earendil-works/pi-coding-agent/dist/utils/open-browser.js';

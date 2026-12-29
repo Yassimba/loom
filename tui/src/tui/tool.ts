@@ -9,6 +9,7 @@ import {
   createWriteToolDefinition,
   type SettingsManager,
   type ToolDefinition,
+  type ToolRenderers,
   ToolExecutionComponent,
 } from './pi.ts';
 import type { Component, TUI } from '@earendil-works/pi-tui';
@@ -26,6 +27,9 @@ const renderers = new Map<string, (cwd: string) => ToolDefinition<any, any, any>
   ['ls', createLsToolDefinition],
 ]);
 
+/** Lets an extension choose how a tool is drawn. `base` answers how it would be without. */
+export type DrawTool = (name: string, base: () => ToolRenderers | undefined) => ToolRenderers | undefined;
+
 /** Stock Pi's box for one tool call. */
 export function toolBox(
   item: Item,
@@ -34,10 +38,11 @@ export function toolBox(
   tui: TUI,
   cwd: string,
   settings: SettingsManager,
+  draw: DrawTool,
 ) {
   const name = item.title ?? '';
   // An empty definition gives other tools the generic preview; none at all would print their full output.
-  const definition = renderers.get(name)?.(cwd) ?? {};
+  const definition = draw(name, () => renderers.get(name)?.(cwd)) ?? {};
   const box = new ToolExecutionComponent(
     line(name),
     tool.id,

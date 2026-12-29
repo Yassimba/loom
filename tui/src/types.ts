@@ -123,6 +123,8 @@ export type ModelEntry = {
 export type ModelFacts = {
   model: string;
   provider: string;
+  /** What Pi calls that provider. */
+  piProvider: string;
   providers: number;
   thinkingLevels: ModelEntry['thinkingLevels'];
   contextWindow: number;

@@ -1,6 +1,7 @@
 import { until } from '@earendil-works/pi-roam/v1';
 import { THINKING_LEVELS } from '@earendil-works/pi-roam/v1/harness';
-import { SessionModels } from '@earendil-works/pi-roam/v1/providers';
+import { BUILT_IN_PROVIDERS, SessionModels } from '@earendil-works/pi-roam/v1/providers';
+import { line } from '../tui/text.ts';
 import type { Client, Detail, Draft, ModelEntry, ModelFacts } from '../types.ts';
 import { preferences, rememberThinking } from './preferences.ts';
 import { agentOf, isDraft, placeOf, read, valueOnce } from './things.ts';
@@ -44,6 +45,26 @@ export async function models(c: Client, d: Detail | Draft): Promise<ModelEntry[]
   );
 }
 
+/** What Pi calls the providers of these models, by Roam's ids for them. */
+export function piProviders(entries: ModelEntry[]) {
+  const names = new Map<string, string>();
+  for (const { provider, providerName } of entries) {
+    if (names.has(provider)) continue;
+    const known = BUILT_IN_PROVIDERS.find(({ name }) => name === providerName)?.providerType;
+    const base =
+      known ??
+      line(providerName)
+        .trim()
+        .toLowerCase()
+        .replace(/[\s/]+/g, '-');
+    const taken = new Set(names.values());
+    let name = base;
+    for (let n = 2; taken.has(name); n++) name = `${base}-${n}`;
+    names.set(provider, name);
+  }
+  return names;
+}
+
 /** The level Roam runs a choice of `level` at: the next higher one the model has, else its highest. */
 export function runsAt(level: string, levels: ModelEntry['thinkingLevels']) {
   const asked = THINKING_LEVELS.findIndex((each) => each === level);
@@ -58,6 +79,7 @@ export async function modelFacts(c: Client, d: Detail | Draft): Promise<ModelFac
   return {
     model: entry.model,
     provider: entry.providerName,
+    piProvider: piProviders(entries).get(entry.provider)!,
     providers: new Set(entries.map((row) => row.provider)).size,
     thinkingLevels: entry.thinkingLevels,
     contextWindow: entry.contextWindow,

@@ -2,6 +2,7 @@ import { realpathSync } from 'node:fs';
 import { getCapabilities } from '@earendil-works/pi-tui';
 import { type App, commands, execute, resume } from './commands.ts';
 import { Current, type Roam } from './current.ts';
+import { Extensions } from './extensions.ts';
 import { discover, saved } from './roam/auth.ts';
 import { connect } from './roam/connection.ts';
 import { draftHere, draftScratch, latest, listSessions } from './roam/sessions.ts';
@@ -18,7 +19,13 @@ const local: Roam = {
 };
 
 /** Runs Loom on the terminal. Settles once the first session or draft is open. */
-export async function run(origin: string, opts: Options, roam = local, check = checkForUpdate) {
+export async function run(
+  origin: string,
+  opts: Options,
+  roam = local,
+  check = checkForUpdate,
+  exit = () => process.exit(),
+) {
   const cwd = realpathSync.native(process.cwd());
   const keyWarning = loadKeys();
   const settings = SettingsManager.create(cwd);
@@ -51,9 +58,13 @@ export async function run(origin: string, opts: Options, roam = local, check = c
     ui,
     roam,
     () => settings.getShowImages() && !!getCapabilities().images,
-    pane.report,
+    (busy, session) => {
+      pane.report(busy, session);
+      void extensions.working(busy, session).catch((error) => current.report(error));
+    },
   );
-  const app: App = { current, ui, settings, cwd, quit };
+  const app = { current, ui, settings, cwd, quit, commands } as App;
+  const extensions = (app.extensions = new Extensions(app));
   const signals = ['SIGTERM', 'SIGHUP', 'SIGINT'] as const;
   function quit() {
     if (current.closed) return;
@@ -61,6 +72,14 @@ export async function run(origin: string, opts: Options, roam = local, check = c
     ui.close();
     pane.release();
     for (const signal of signals) process.off(signal, quit);
+    // An extension may leave something running, such as a timer. That must not keep Loom from ending.
+    if (extensions.loaded)
+      void extensions.close().finally(() =>
+        setTimeout(() => {
+          extensions.forget();
+          exit();
+        }, 500).unref(),
+      );
     if (hint && session) console.log(`Resume this session with: loom --session ${session.id}`);
   }
   for (const signal of signals) process.once(signal, quit);
@@ -97,6 +116,7 @@ export async function run(origin: string, opts: Options, roam = local, check = c
       connected = true;
       await open();
     });
+    void extensions.load().catch((error) => current.report(error));
   } catch (error) {
     if (!connected) {
       quit();

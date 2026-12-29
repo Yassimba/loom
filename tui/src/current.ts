@@ -129,6 +129,11 @@ export class Current {
     }
   }
 
+  /** Settles once `alone` takes an action again. */
+  async free() {
+    while (this.#occupied && !this.closed) await delay(20, undefined, { ref: false });
+  }
+
   /** Runs one action at a time. Throws while another runs or Roam is out of reach. */
   async alone(action: () => Promise<void>) {
     if (this.#occupied || !this.#client) throw Error(NOT_READY);

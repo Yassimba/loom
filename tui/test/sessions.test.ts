@@ -187,6 +187,7 @@ test('model picker disambiguates providers and configures the actual main conver
   assert.deepEqual(await modelFacts(c, { ...d, model: 'b/org/id' }), {
     model: 'org/id',
     provider: 'Provider b',
+    piProvider: 'provider-b',
     providers: 2,
     thinkingLevels,
     contextWindow: 200000,

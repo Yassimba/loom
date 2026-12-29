@@ -1,5 +1,5 @@
 import { Text } from '@earendil-works/pi-tui';
-import { BUILT_IN_PROVIDERS } from '@earendil-works/pi-roam/v1/providers';
+import { piProviders } from '../../roam/models.ts';
 import type { ModelEntry } from '../../types.ts';
 import type { Panel } from './panel.ts';
 import { line } from '../text.ts';
@@ -15,21 +15,7 @@ import {
 type PiModel = ConstructorParameters<typeof ScopedModelsSelectorComponent>[0]['allModels'][number];
 
 function piModels(entries: ModelEntry[]) {
-  const names = new Map<string, string>();
-  for (const { provider, providerName } of entries) {
-    if (names.has(provider)) continue;
-    const known = BUILT_IN_PROVIDERS.find(({ name }) => name === providerName)?.providerType;
-    const base =
-      known ??
-      line(providerName)
-        .trim()
-        .toLowerCase()
-        .replace(/[\s/]+/g, '-');
-    const taken = new Set(names.values());
-    let name = base;
-    for (let n = 2; taken.has(name); n++) name = `${base}-${n}`;
-    names.set(provider, name);
-  }
+  const names = piProviders(entries);
   const models = entries.map(
     (entry) =>
       // Pi's pickers and resolver take whole Pi models and read only these members.

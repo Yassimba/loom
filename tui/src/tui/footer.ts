@@ -1,4 +1,4 @@
-import { FooterComponent } from './pi.ts';
+import { type ExtensionUIContext, FooterComponent } from './pi.ts';
 import type { Component } from '@earendil-works/pi-tui';
 import type { View } from '../types.ts';
 import { line } from './text.ts';
@@ -23,6 +23,9 @@ export type FooterInfo = {
   status?: string;
 };
 
+type FooterData = Parameters<NonNullable<Parameters<ExtensionUIContext['setFooter']>[0]>>[2];
+export type Footer = ReturnType<typeof footer>;
+
 const none = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0 };
 
 /**
@@ -32,6 +35,8 @@ const none = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0 
 export function footer(branch: () => string | null = () => null) {
   let info: FooterInfo = { folder: process.cwd() };
   let usage: View['usage'];
+  /** What extensions say, by their own keys. */
+  const statuses = new Map<string, string>();
   let version = 0;
   let model: object | undefined;
   const session = {
@@ -74,10 +79,11 @@ export function footer(branch: () => string | null = () => null) {
     },
     modelRuntime: { isUsingSubscription: () => false },
   };
-  const data = {
+  const data: FooterData = {
     getGitBranch: () => line(branch() ?? '') || null,
     getAvailableProviderCount: () => info.providers ?? 1,
-    getExtensionStatuses: () => new Map(info.status ? [['roam', info.status]] : []),
+    getExtensionStatuses: () =>
+      new Map([...(info.status ? [['roam', info.status] as const] : []), ...statuses]),
     onBranchChange: () => () => {},
   };
   // Pi's footer takes a whole local session and data provider, and reads only the members given above.
@@ -97,6 +103,13 @@ export function footer(branch: () => string | null = () => null) {
   changed();
   return {
     component: component as Component,
+    data,
+    contextUsage: session.getContextUsage,
+    status(key: string, text: string | undefined) {
+      if (text === undefined) statuses.delete(key);
+      else statuses.set(key, text);
+    },
+    clearStatus: () => statuses.clear(),
     info(next: FooterInfo) {
       info = next;
       changed();

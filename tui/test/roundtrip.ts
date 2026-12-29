@@ -322,10 +322,11 @@ test(
       assert.match(frames, /↑1\.2k ↓40/, 'Pi’s footer shows what the reply used');
       const facts = await modelFacts(b, await detail(b, row.id));
       assert.deepEqual(
-        { ...facts, provider: typeof facts?.provider },
+        { ...facts, provider: typeof facts?.provider, piProvider: typeof facts?.piProvider },
         {
           model: 'dummy',
           provider: 'string',
+          piProvider: 'string',
           providers: 1,
           thinkingLevels: ['off', 'minimal', 'low', 'medium', 'high'],
           contextWindow: 64000,
