@@ -1,0 +1,38 @@
+tui/src/app.ts
+  h_f4f8b47c8af6c2 45,108
+tui/src/extensions.ts
+  h_f4f8b47c8af6c2 4,90-92,114-124
+tui/src/loom.ts
+  h_f4f8b47c8af6c2 275-276
+tui/src/mentions.ts
+  h_f4f8b47c8af6c2 38-41
+tui/src/pi.ts
+  h_f4f8b47c8af6c2 57,109-112
+tui/src/roam/conversation.ts
+  h_f4f8b47c8af6c2 129,227
+tui/src/runtime.ts
+  h_f4f8b47c8af6c2 160-162
+tui/src/screen.ts
+  h_f4f8b47c8af6c2 11,190-194
+tui/src/session.ts
+  h_f4f8b47c8af6c2 2,26-27,146,165-177,208-218,224-231,238-245,274-275,338-340,398,427,430,479
+tui/test/app.test.ts
+  h_f4f8b47c8af6c2 615-616,632-682
+tui/test/extensions.test.ts
+  h_f4f8b47c8af6c2 368-398
+tui/test/fake-roam.ts
+  h_f4f8b47c8af6c2 51-52,70,152-153,179-180,214-223,368
+tui/test/mentions.test.ts
+  h_f4f8b47c8af6c2 60,95-101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "42ba2815b16ba9d790195aaa0b68d14fe8a20ced",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
