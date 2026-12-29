@@ -20,19 +20,20 @@ const PACKAGES = ["@gotgenes/pi-anthropic-auth", "cron-parser", "luxon", "openwo
 for (const path of ["package.json", "agents", "hosts", "skills/cleanup", ...TUI, ...PACKAGES, ...chord.plugins])
   cpSync(join(root, path), join(loom, path), { recursive: true });
 
-/** Has git in `home` fetch a stand-in for Threads, so that no test needs the network. */
-function standInForThreads(home: string) {
-  const repository = join(home, "github/dbachelder/pi-roam-threads");
-  mkdirSync(repository, { recursive: true });
-  writeFileSync(
-    join(repository, "plugin.json"),
-    JSON.stringify({ name: "dbachelder.threads", version: "1.0.0", title: "Threads", description: "A stand-in." }),
-  );
-  writeFileSync(join(repository, "server.ts"), 'import { defineFacet } from "@earendil-works/pi-roam/v1";\nexport default defineFacet(() => {});\n');
-  const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: repository });
-  git("init", "-q");
-  git("add", ".");
-  git("commit", "-qm", "Threads");
+const COMMUNITY = { "dbachelder.threads": "dbachelder/pi-roam-threads", "aisroilov.pager": "IsroilovA/pi-roam-pager" };
+
+/** Has git in `home` fetch stand-ins for the plugins of others, so that no test needs the network. */
+function standInForCommunity(home: string) {
+  for (const [name, path] of Object.entries(COMMUNITY)) {
+    const repository = join(home, "github", path);
+    mkdirSync(repository, { recursive: true });
+    writeFileSync(join(repository, "plugin.json"), JSON.stringify({ name, version: "1.0.0", title: name, description: "A stand-in." }));
+    writeFileSync(join(repository, "server.ts"), 'import { defineFacet } from "@earendil-works/pi-roam/v1";\nexport default defineFacet(() => {});\n');
+    const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: repository });
+    git("init", "-q");
+    git("add", ".");
+    git("commit", "-qm", name);
+  }
   writeFileSync(join(home, ".gitconfig"), `[url "file://${home}/github/"]\n  insteadOf = https://github.com/\n[protocol "file"]\n  allow = always\n`);
 }
 
@@ -45,7 +46,7 @@ describe("all of Loom", { skip: node < 26 && "Roam's session workers need Node 2
   before(async () => {
     // Loom links its skills into the home folder: never the one of whoever runs this.
     process.env.HOME = process.env.USERPROFILE = home;
-    standInForThreads(home);
+    standInForCommunity(home);
     page = await openPage({ plugins: [loom, TEST_MODEL_PROVIDER], as: machineOwner, viewport: DESKTOP }, context);
   });
 
@@ -69,11 +70,11 @@ describe("all of Loom", { skip: node < 26 && "Roam's session workers need Node 2
     assert.ok(linked("loom-web-access.js"));
   });
 
-  it("installs Threads", async () => {
+  it("installs Threads and Pager", async () => {
     const { plugins } = (await page.server.host.registry(ServerRuntime, context)).value;
-    const installed = () => plugins.rows().byName("dbachelder.threads" as PluginName) !== undefined;
-    for (let tries = 0; tries < 150 && !installed(); tries++) await new Promise((done) => setTimeout(done, 200));
-    assert.ok(installed());
+    const missing = () => Object.keys(COMMUNITY).filter((name) => plugins.rows().byName(name as PluginName) === undefined);
+    for (let tries = 0; tries < 150 && missing().length > 0; tries++) await new Promise((done) => setTimeout(done, 200));
+    assert.deepEqual(missing(), []);
   });
 
   it("shows every part on a session's page", async () => {

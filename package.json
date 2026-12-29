@@ -58,6 +58,7 @@
       "extensions/person-tags",
       "extensions/pi-add-dir",
       "extensions/private-sessions",
+      "extensions/radius-notifications",
       "extensions/session-search",
       "extensions/shared-pis",
       "extensions/split-chat",

@@ -1,4 +1,3 @@
-import { execFile } from "node:child_process";
 import { allow, constant, defineFacet, deny, isChordError, type PiRoamPrincipal } from "@earendil-works/pi-roam/v1";
 import { People, raiseAsServer, serveRequestTypes, Things } from "@earendil-works/pi-roam/v1/server";
 import { TagFeed, Tagged } from "./contract.ts";
@@ -13,11 +12,13 @@ export default defineFacet((host, self) => {
       const people = self.get(People, {});
       return {
         async tagged({ by, to, ...input }, ctx) {
+          const author = (await people.named({ person: by }, ctx))?.name ?? "Someone";
           for (const person of to) {
             const args = {
               workspace: session,
               input,
-              why: "Tagged you in a message.",
+              // Pager shows it under the message.
+              why: `${author} tagged you.`,
               by: { kind: "person", person: by } as const,
               key: `${input.conversation}:${input.entry}:${person}`,
               to: [person],
@@ -28,9 +29,6 @@ export default defineFacet((host, self) => {
               // Someone who may not see the session gets no item, and keeps nobody else from theirs.
               if (isChordError(error) && error.code === "invalid") continue;
               throw error;
-            }
-            if (process.platform === "darwin" && person === (await people.owner({}, ctx)).person) {
-              popup(`${(await people.named({ person: by }, ctx))?.name} tagged you`, input.text);
             }
           }
           return null;
@@ -43,12 +41,3 @@ export default defineFacet((host, self) => {
     },
   );
 });
-
-/** Shows a macOS notification. People choose the words: after `--` they are never options or script, and no argument may hold a null character. */
-function popup(title: string, text: string) {
-  const script = ["on run {heading, body}", "display notification body with title heading", "end run"].flatMap((line) => ["-e", line]);
-  const words = [title, text].map((word) => word.replaceAll("\0", ""));
-  execFile("osascript", [...script, "--", ...words], (error) => {
-    if (error) console.warn(`person-tags: the notification was not shown: ${error.message}`);
-  });
-}
