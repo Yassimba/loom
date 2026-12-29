@@ -1,0 +1,32 @@
+.changeset/faster-shared-sessions.md
+  h_f4f8b47c8af6c2 1-5
+extensions/shared-pis/own-repos.ts
+  h_f4f8b47c8af6c2 8,36
+extensions/shared-pis/rail.tsx
+  h_f4f8b47c8af6c2 4-5,12,15,24,27-28,39-40,42,48-49,51,57-59,67,73,83,113,125,128,134-135,138-146,151,156,210-211,221-222,225,228-230,241-262
+extensions/shared-pis/remote.ts
+  h_f4f8b47c8af6c2 127-132,134-135,144,153,165-168
+extensions/shared-pis/repo.ts
+  h_f4f8b47c8af6c2 56-58,62-64,66-69
+extensions/shared-pis/server.ts
+  h_f4f8b47c8af6c2 136-137,140-145
+extensions/shared-pis/session-row.tsx
+  h_f4f8b47c8af6c2 1-90
+extensions/shared-pis/shared-pis.module.css
+  h_f4f8b47c8af6c2 18,50,75-77,81-82,85-86,97
+extensions/shared-pis/test/native.test.ts
+  h_f4f8b47c8af6c2 190-201
+extensions/shared-pis/test/repo.test.ts
+  h_f4f8b47c8af6c2 86,90,94-103,105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3bb914215c6ff9215cd1759ad930c60ed58be702",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
