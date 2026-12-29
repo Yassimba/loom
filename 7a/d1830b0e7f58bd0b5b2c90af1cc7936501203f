@@ -1,0 +1,52 @@
+.changeset/watch.md
+  h_f4f8b47c8af6c2 1-5
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 294-310
+extensions/automations/automation.tsx
+  h_f4f8b47c8af6c2 1-2,10-11,36-38,60-70,74-85,100,112,131-133,150,155-159,172-177
+extensions/automations/automations.module.css
+  h_f4f8b47c8af6c2 7-8,173,198,203,259-271,278-279,284-288,313-316,329-347,399,490,524-527
+extensions/automations/contract.ts
+  h_f4f8b47c8af6c2 33,57,132,146,153
+extensions/automations/days.tsx
+  h_f4f8b47c8af6c2 13-16,88-89,91
+extensions/automations/form.tsx
+  h_f4f8b47c8af6c2 11,118,120,235-240
+extensions/automations/messages.ts
+  h_f4f8b47c8af6c2 45-46,73
+extensions/automations/server.ts
+  h_f4f8b47c8af6c2 41,76,101,111-112,135,168,229-236,245
+extensions/automations/src/draft.ts
+  h_f4f8b47c8af6c2 21-22,27,35,48-49,55-56,60
+extensions/automations/src/engine.ts
+  h_f4f8b47c8af6c2 16-17,40,42,47
+extensions/automations/src/when.ts
+  h_f4f8b47c8af6c2 3-8,38,40-45,48-53
+extensions/automations/store.ts
+  h_f4f8b47c8af6c2 11,19,36,47,62-68,72,81,167-172,191,202,217,222,224-225,255,260,404,416,429-433,441-443,520
+extensions/automations/test/automations.test.ts
+  h_f4f8b47c8af6c2 387-419
+extensions/automations/test/engine.test.ts
+  h_f4f8b47c8af6c2 55-57,118,137,141
+extensions/automations/test/store.test.ts
+  h_f4f8b47c8af6c2 1-77
+extensions/automations/webhook.tsx
+  h_f4f8b47c8af6c2 15-16,18,38-49,52-54,148-152,154,156-157
+extensions/automations/words.ts
+  h_f4f8b47c8af6c2 13
+skills/watch/SKILL.md
+  h_f4f8b47c8af6c2 1-76
+skills/watch/WEBHOOKS.md
+  h_f4f8b47c8af6c2 1-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7ad1830b0e7f58bd0b5b2c90af1cc7936501203f",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
