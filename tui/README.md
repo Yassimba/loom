@@ -65,6 +65,10 @@ Loom follows `tuiMode` in your Pi settings. With `fullscreen` it uses Pi’s ful
 
 The screen opens with the [Loom banner](../extensions/loom-banner), the same logo Loom shows in Pi. A terminal narrower than 48 columns gets its name alone.
 
+## In herdr
+
+In a pane of [herdr](https://herdr.dev), Loom shows in the list of agents as `loom`, working or idle, so herdr can tell you when the agent finishes. This follows the main agent of the session on screen, also while you look at a subagent. After herdr restarts, it opens the same session again; for that, `loom` has to be on your `PATH` and herdr 0.9.2 or newer. There is nothing to install.
+
 ## Footer
 
 The footer is stock Pi’s, fed from Roam:
