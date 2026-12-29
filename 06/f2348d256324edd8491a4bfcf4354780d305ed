@@ -1,0 +1,26 @@
+.changeset/loom-in-herdr.md
+  h_f4f8b47c8af6c2 1-5
+tui/README.md
+  h_f4f8b47c8af6c2 68-71
+tui/src/app.ts
+  h_f4f8b47c8af6c2 8,46,53,61,86
+tui/src/current.ts
+  h_f4f8b47c8af6c2 13,26,82,84-92,98,255,307-309,321
+tui/src/roam/subagents.ts
+  h_f4f8b47c8af6c2 3,9-24
+tui/src/tui/herdr.ts
+  h_f4f8b47c8af6c2 1-51
+tui/test/app.test.ts
+  h_f4f8b47c8af6c2 2,36-37,52-53,252-254,730-784
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "06f2348d256324edd8491a4bfcf4354780d305ed",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
