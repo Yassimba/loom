@@ -89,12 +89,14 @@ describe("another Pi's session in this one's page", { skip: node < 26 && "Roam's
 
     // Roam builds no plugin whose folder holds the running Roam, as node_modules here does: test a copy.
     const root = resolve(import.meta.dirname, "..");
-    const plugin = join(home, "shared-pis");
+    const loom = join(home, "loom");
+    const plugin = join(loom, "extensions/shared-pis");
     const fake = join(home, "fake-radius");
-    for (const folder of [plugin, fake]) {
-      mkdirSync(folder);
-      writeFileSync(join(folder, "package.json"), JSON.stringify({ type: "module" }));
-    }
+    mkdirSync(plugin, { recursive: true });
+    mkdirSync(fake);
+    cpSync(resolve(root, "../../hosts/asker.ts"), join(loom, "hosts/asker.ts"));
+    writeFileSync(join(loom, "package.json"), JSON.stringify({ type: "module", chord: { plugins: ["extensions/shared-pis"] } }));
+    writeFileSync(join(fake, "package.json"), JSON.stringify({ type: "module" }));
     for (const file of readdirSync(root).filter((name) => /\.(tsx?|css)$|^plugin\.json$/.test(name))) cpSync(join(root, file), join(plugin, file));
     writeFileSync(join(fake, "plugin.json"), JSON.stringify({ name: "acme.radius", version: "0.0.0", title: "Radius", description: "Test" }));
     const answers = {
@@ -111,7 +113,7 @@ export default defineFacet((host) => {
 });
 `,
     );
-    mine = await openPage({ plugins: [plugin, fake, TEST_MODEL_PROVIDER], as: owner, viewport: DESKTOP, ownServer: "it is connected to another Pi" }, ctx);
+    mine = await openPage({ plugins: [loom, fake, TEST_MODEL_PROVIDER], as: owner, viewport: DESKTOP, ownServer: "it is connected to another Pi" }, ctx);
     await mine.open("/-/?app=pi.coding.app");
   });
 
@@ -162,7 +164,7 @@ export default defineFacet((host) => {
   });
 
   it("goes on after an update of the plugin", async () => {
-    const file = join(home, "shared-pis", "other-pis.ts");
+    const file = join(home, "loom/extensions/shared-pis", "other-pis.ts");
     writeFileSync(file, `${readFileSync(file, "utf8")}\n// Updated.\n`);
     await mine.server.apply(ctx);
     await delay(7_000);

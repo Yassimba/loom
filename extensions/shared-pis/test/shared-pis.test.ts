@@ -3,11 +3,12 @@ import { test } from "node:test";
 import { checkValue } from "@earendil-works/pi-roam/v1";
 import { INPUT_ENTRY } from "@earendil-works/pi-roam/v1/harness";
 import type { EntryRecord } from "@earendil-works/pi-roam/v1/worker";
+import { askerIn } from "../../../hosts/asker.ts";
 import { type SharedPi, SharedSession } from "../contract.ts";
 import { quoted, READ_BUDGET, sessionsOf } from "../remote.ts";
 import { matching, piIn, placesNow, placesOf } from "../shared-session.ts";
 import { renamed } from "../tunnel.ts";
-import { askerIn, sharedSessionMention } from "../worker.ts";
+import { sharedSessionMention } from "../worker.ts";
 
 const input = (author: object) => ({ id: 1, kind: INPUT_ENTRY, data: { author } }) as unknown as EntryRecord;
 const said = (id: number, text: string) =>

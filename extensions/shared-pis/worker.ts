@@ -1,8 +1,8 @@
 import { agentTool, arr, type Context, defineFacet, described, forbidden, obj, opt, type PersonId, str } from "@earendil-works/pi-roam/v1";
-import { inputAuthor } from "@earendil-works/pi-roam/v1/harness";
-import { type ConversationId, chord, type EntryRecord } from "@earendil-works/pi-roam/v1/worker";
+import { chord } from "@earendil-works/pi-roam/v1/worker";
 import { answered, defineTool, switchedTools, switchesTools } from "@earendil-works/pi-roam/v1/worker/harness";
 import { type MentionTypeWorker, mentionExpander } from "@earendil-works/pi-roam/v1/worker/mentions";
+import { asker, type ConversationApi } from "../../hosts/asker.ts";
 import {
   AgentSharedPis,
   ReadAnswer,
@@ -33,7 +33,7 @@ export default defineFacet((_host, self) => {
       scope: "main",
       replay: "safe",
       execute: async (_args, api, context) => {
-        const by = await asker(api, context);
+        const by = await personAsking(api, context);
         return answered(await chord(async (ctx) => (await ctx.get(AgentSharedPis, {})).list({ by }, ctx), context));
       },
     }),
@@ -47,7 +47,7 @@ export default defineFacet((_host, self) => {
       scope: "main",
       replay: "safe",
       execute: async (args, api, context) => {
-        const by = await asker(api, context);
+        const by = await personAsking(api, context);
         return answered(await chord(async (ctx) => (await ctx.get(AgentSharedPis, {})).search({ by, ...args }, ctx), context));
       },
     }),
@@ -62,7 +62,7 @@ export default defineFacet((_host, self) => {
       scope: "main",
       replay: "safe",
       execute: async (args, api, context) => {
-        const by = await asker(api, context);
+        const by = await personAsking(api, context);
         return answered(await chord(async (ctx) => (await ctx.get(AgentSharedPis, {})).read({ by, ...args }, ctx), context));
       },
     }),
@@ -76,7 +76,7 @@ export default defineFacet((_host, self) => {
       scope: "main",
       replay: "safe",
       execute: async (args, api, context) => {
-        const by = await asker(api, context);
+        const by = await personAsking(api, context);
         return answered(await chord(async (ctx) => (await ctx.get(AgentSharedPis, {})).rename({ by, ...args }, ctx), context));
       },
     }),
@@ -106,33 +106,8 @@ export const sharedSessionMention: MentionTypeWorker<SharedSession> = {
   }),
 };
 
-type Api = { readonly conversationId: ConversationId; commit<T>(run: (tx: Scan) => Promise<T>, context: Context): Promise<T> };
-type Scan = {
-  scanEntries(query: { conversationId: ConversationId; maxEntryId?: EntryRecord["id"] }, limit: number): Promise<{ items: readonly EntryRecord[] }>;
-};
-
-/** Whose message the agent works on: the shared Pis open with the owner's sign-in, so nobody else may have them read. */
-async function asker(api: Api, context: Context): Promise<PersonId> {
-  const person = await api.commit(async (tx) => {
-    let maxEntryId: EntryRecord["id"] | undefined;
-    for (;;) {
-      const { items } = await tx.scanEntries({ conversationId: api.conversationId, ...(maxEntryId === undefined ? {} : { maxEntryId }) }, 100);
-      const found = askerIn(items);
-      if (found !== undefined) return found;
-      const last = items.at(-1);
-      if (!last) return null;
-      maxEntryId = (last.id - 1) as EntryRecord["id"];
-    }
-  }, context);
+async function personAsking(api: ConversationApi, context: Context): Promise<PersonId> {
+  const person = await asker(api, context);
   if (person === null) throw forbidden("shared-pis: only while you answer a message of this Pi's owner");
   return person;
-}
-
-/**
- * The person whose input is the newest in `entries` (newest first): `null` for an agent or a plugin, `undefined` without
- * an input. A subagent counts as an agent too, as anyone in the session can tell one what to say.
- */
-export function askerIn(entries: readonly EntryRecord[]): PersonId | null | undefined {
-  const author = entries.map(inputAuthor).find((found) => found !== undefined);
-  return author?.kind === "person" ? author.person : author && null;
 }

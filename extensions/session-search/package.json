@@ -1,0 +1,8 @@
+{
+  "name": "session-search",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=60000 --test-force-exit test/*.test.ts"
+  }
+}

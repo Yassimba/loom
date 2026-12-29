@@ -1,0 +1,10 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "yassimba.session-search",
+  "title": "Search sessions",
+  "version": "3.10.0",
+  "description": "Lets your agent search all your sessions, so you can ask what you decided or did before.",
+  "icon": "search",
+  "default": "off",
+  "requires": ["pi.harness", "pi.search", "pi.sessions", "pi.transcript"]
+}
