@@ -3,7 +3,8 @@ import test from 'node:test';
 import { INPUT_ENTRY } from '@earendil-works/pi-roam/v1/harness';
 import { AgentConversation } from '@earendil-works/pi-roam/v1/sessions';
 import { openChat } from '../src/roam/conversation.ts';
-import type { Client, Target, View } from '../src/types.ts';
+import type { Client, Conversation, Target } from '../src/types.ts';
+import { rows } from './rows.ts';
 
 const target = { session: 's', conversation: '1' } as Target;
 const user = (id: number) => ({ id, kind: 'pi.user', model: [{ role: 'user', content: String(id) }] });
@@ -11,7 +12,7 @@ const text = (text: string) => ({ type: 'text', text });
 
 function fixture(value: unknown) {
   const calls: unknown[] = [];
-  const views: View[] = [];
+  const views: Conversation[] = [];
   const errors: unknown[] = [];
   const ctx = {};
   let stop!: () => void;
@@ -86,13 +87,12 @@ function fixture(value: unknown) {
     errors,
     feed,
     latest: () => views.at(-1)!,
-    open: (images = false) =>
+    open: () =>
       openChat(
         client,
         target,
-        (view) => views.push(view),
+        (now) => views.push(now),
         (error) => errors.push(error),
-        () => images,
       ),
     async push(value: unknown) {
       watch.value = value;
@@ -128,24 +128,12 @@ test('replaces streaming work with committed messages, hiding sender and mention
       'pi.inbox': { items: [{ mode: 'steer', content: 'next' }] },
     },
   });
-  assert.deepEqual(f.latest(), {
-    busy: true,
-    canSend: true,
-    canStop: true,
-    usage: {
-      total: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0 },
-    },
-    compacting: undefined,
-    queued: [{ mode: 'steer', text: 'next' }],
-    items: [
-      { kind: 'user', text: 'hello', id: '1:0' },
-      { kind: 'thinking', text: 'plan' },
-      { kind: 'tool', title: 'read', text: '{"path":"a"}', tool: { id: 'c1', args } },
-    ],
-  });
+  const { items, busy, queued } = rows(f.latest());
+  assert.deepEqual([items, busy], [[{ kind: 'user', text: 'hello' }], true]);
+  assert.deepEqual(queued, { steer: ['next'], followUp: [] });
+  assert.deepEqual([f.latest().canSend, f.latest().canStop], [true, true]);
+  assert.deepEqual(f.latest().live.generation?.message, message);
   const call = { id: 2, kind: 'pi.assistant', model: [message] };
-  const slot = { callId: 'c1', name: 'read', status: 'running', output: 'partial' };
-  const nested = { callId: 'c1/1', name: 'bash', status: 'running', arguments: { command: 'ls' } };
   const result = {
     role: 'toolResult',
     toolCallId: 'c1',
@@ -158,19 +146,8 @@ test('replaces streaming work with committed messages, hiding sender and mention
   await f.push({
     before: 1,
     entries: [call],
-    docs: { 'pi.live': { run: {}, tools: [slot], nestedTools: [nested] } },
+    docs: { 'pi.live': { run: {} } },
   });
-  assert.deepEqual(
-    f
-      .latest()
-      .items.slice(2)
-      .map((i) => i.tool),
-    [
-      { id: 'c1', args, live: slot },
-      { id: 'c1/1', args: nested.arguments, live: nested },
-    ],
-    'progress joins its call; a nested call gets its own row while it runs',
-  );
   await f.push({
     before: 2,
     entries: [
@@ -183,33 +160,32 @@ test('replaces streaming work with committed messages, hiding sender and mention
     ],
     docs: {},
   });
-  assert.equal(f.latest().busy, false);
+  assert.equal(rows(f.latest()).busy, false);
   assert.deepEqual(
-    f.latest().items.map((i) => i.text),
-    ['hello', 'plan', '{"path":"a"}', 'result', 'done'],
-  );
-  assert.deepEqual(
-    f.latest().items.flatMap((i) => i.tool ?? []),
+    rows(f.latest()).items.map(({ kind, text }) => [kind, text]),
     [
-      { id: 'c1', args, result },
-      { id: 'older', args: {}, result: orphan },
+      ['user', 'hello'],
+      ['thinking', 'plan'],
+      ['thinking', 'hidden'],
+      ['call', 'read {"path":"a"}'],
+      ['result', 'result'],
+      ['result', 'result'],
+      ['assistant', 'done'],
     ],
   );
   chat.close();
 });
 
-test('pages in chronological order and repairs a skipped window', async () => {
+test('loads what came before when it opens, and what it missed since in its place', async () => {
   const f = fixture({ before: 2, entries: [user(3)], docs: {} });
   const chat = await f.open();
-  await chat.earlier();
   await f.push({ before: 4, entries: [user(5)], docs: {} });
-  await chat.earlier();
   assert.deepEqual(f.calls, [
     { maxEntry: 2, order: 'descending', limit: 100 },
     { minEntry: 4, maxEntry: 4, order: 'ascending', limit: 100 },
   ]);
   assert.deepEqual(
-    f.latest().items.map((i) => i.text),
+    rows(f.latest()).items.map((i) => i.text),
     ['1', '2', '3', '4', '5'],
   );
   chat.close();
@@ -298,7 +274,7 @@ test('a follow-up keeps its mode, and dequeue returns only my own messages that 
   chat.close();
 });
 
-test('a compaction shows while it is what the agent does, and Escape ends one that runs on its own', async () => {
+test('Escape ends the agent’s run, or a compaction that runs on its own', async () => {
   const doing = (live: object) => ({ entries: [], docs: { 'pi.live': live } });
   const background = { taskId: 4, trigger: 'threshold', blocking: false };
   const f = fixture(doing({ run: {}, compactions: [background] }));
@@ -306,17 +282,17 @@ test('a compaction shows while it is what the agent does, and Escape ends one th
     cancelCompaction: async (arg: unknown) => void f.calls.push(['cancel', arg]),
   });
   const chat = await f.open();
-  assert.equal(f.latest().compacting, undefined, 'the agent works on meanwhile');
+  const asked = () =>
+    f.calls.filter((call) => call === 'abort' || (Array.isArray(call) && call[0] === 'cancel'));
   await chat.abort();
-  assert.equal(f.calls[0], 'abort');
+  assert.deepEqual(asked(), ['abort']);
   await f.push(doing({ compactions: [background] }));
-  assert.equal(f.latest().compacting, 'threshold');
   await chat.abort();
-  assert.deepEqual(f.calls[3], ['cancel', { task: 4 }]);
+  assert.deepEqual(asked().at(-1), ['cancel', { task: 4 }]);
   chat.close();
 });
 
-test('a tool’s picture is fetched once its place in the conversation is known', async () => {
+test('a tool’s picture is fetched when it is to be drawn', async () => {
   const ref = { kind: 'entry', entry: 2, message: 0, part: 1 };
   const result = {
     role: 'toolResult',
@@ -325,31 +301,21 @@ test('a tool’s picture is fetched once its place in the conversation is known'
     content: [text('Read image'), { type: 'image', mimeType: 'image/png', ref, width: 1, height: 1 }],
     isError: false,
   };
-  const feed = () => ({ entries: [user(1), { id: 2, kind: 'pi.tool-result', model: [result] }], docs: {} });
+  const f = fixture({ entries: [user(1), { id: 2, kind: 'pi.tool-result', model: [result] }], docs: {} });
   const asked: unknown[] = [];
-  const picture = () => {
-    const f = fixture(feed());
-    const image = async (ref: unknown) => {
-      asked.push(ref);
-      return new Uint8Array([1, 2, 3]);
-    };
-    Object.assign(f.feed, { image });
-    return f;
+  const image = async (ref: unknown) => {
+    asked.push(ref);
+    return new Uint8Array([1, 2, 3]);
   };
-  const plain = await picture().open();
-  await new Promise((resolve) => setTimeout(resolve, 5));
-  assert.deepEqual(asked, [], 'a terminal without pictures asks for none');
-  plain.close();
-
-  const g = picture();
-  const chat = await g.open(true);
-  await new Promise((resolve) => setTimeout(resolve, 5));
-  const shown = () => g.latest().items.at(-1)!.tool!.result!;
-  assert.deepEqual(shown().content[1], { type: 'image', mimeType: 'image/png', data: 'AQID' });
-  const before = shown();
-  await g.push(feed());
-  assert.equal(shown(), before, 'an unchanged picture is not drawn again');
+  Object.assign(f.feed, { image });
+  const chat = await f.open();
+  const shown = rows(f.latest()).items.at(-1)!.result!;
+  assert.deepEqual(asked, [], 'opening asks for none');
+  const drawn = await chat.pictured(shown);
+  assert.deepEqual(drawn.content[1], { type: 'image', mimeType: 'image/png', data: 'AQID' });
   assert.deepEqual(asked, [ref]);
+  Object.assign(f.feed, { image: async () => Promise.reject(Error('gone')) });
+  assert.equal(await chat.pictured(shown), shown, 'without its bytes the picture stays a word');
   chat.close();
 });
 
@@ -364,51 +330,19 @@ test('what I said is recalled oldest first, without other people’s messages', 
   chat.close();
 });
 
-test('usage sums Roam’s ledger, and the context size is the newest reply’s until a compaction hides it', async () => {
-  const used = (input: number, cost: number) => ({
+test('usage sums Roam’s ledger', async () => {
+  const used = (input: number) => ({
     input,
     output: 10,
     cacheRead: 5,
     cacheWrite: 1,
     totalTokens: input + 16,
-    cost: { total: cost },
   });
-  const reply = (id: number, input: number) => ({
-    id,
-    kind: 'pi.assistant',
-    model: [{ role: 'assistant', content: [text('ok')], usage: used(input, 0.01) }],
-  });
-  const ledger = {
-    models: { 'a/one': used(300, 0.5), 'b/two': used(100, 0.25) },
-    tools: { search: used(7, 0.05) },
-  };
-  const f = fixture({ entries: [user(1), reply(2, 100), reply(3, 200)], docs: { 'pi.usage': ledger } });
+  const ledger = { models: { 'a/one': used(300), 'b/two': used(100) }, tools: { search: used(7) } };
+  const f = fixture({ entries: [user(1)], docs: { 'pi.usage': ledger } });
   const chat = await f.open();
-  const first = f.latest().usage!;
-  assert.deepEqual(first.total, {
-    input: 407,
-    output: 30,
-    cacheRead: 15,
-    cacheWrite: 3,
-    totalTokens: 455,
-  });
-  assert.equal(first.last?.totalTokens, 216, 'the newest reply says how full the context is');
-
-  await f.push({
-    before: 3,
-    entries: [{ id: 4, kind: 'pi.compaction', model: [] }],
-    docs: { 'pi.usage': ledger },
-  });
-  assert.equal(f.latest().usage?.last, undefined, 'after a compaction the size is unknown');
-  assert.equal(f.latest().usage?.total.input, 407);
-
-  await f.push({ before: 4, entries: [reply(5, 50)], docs: { 'pi.usage': { ...ledger, tools: {} } } });
-  assert.equal(f.latest().usage?.last?.totalTokens, 66);
-  assert.equal(f.latest().usage?.total.input, 400);
-
-  const stopped = { role: 'assistant', content: [], stopReason: 'aborted', usage: used(0, 0) };
-  await f.push({ before: 5, entries: [{ id: 6, kind: 'pi.assistant', model: [stopped] }], docs: {} });
-  assert.equal(f.latest().usage?.last?.totalTokens, 66, 'a stopped reply says nothing of the size');
+  const total = { input: 407, output: 30, cacheRead: 15, cacheWrite: 3, totalTokens: 455 };
+  assert.deepEqual(f.latest().usage, total);
   chat.close();
 });
 
@@ -439,29 +373,16 @@ test('queued messages wait apart from the conversation, a compaction keeps its s
     },
   });
   const chat = await f.open();
-  const view = f.latest();
-  assert.deepEqual(view.items.at(-1), {
-    kind: 'compaction',
-    text: 'What mattered.',
-    tokens: 52_000,
-    id: '3:0',
-  });
-  assert.deepEqual(view.queued, [
-    { mode: 'steer', text: 'now' },
-    { mode: 'followUp', text: 'after' },
-  ]);
-  assert.equal(view.compacting, 'threshold');
-  assert.ok(!view.items.some((item) => item.text === 'now' || item.text === 'after'));
-
+  const { items, queued } = rows(f.latest());
+  assert.deepEqual(items.at(-1), { kind: 'compaction', text: 'What mattered.' });
+  assert.deepEqual(queued, { steer: ['now'], followUp: ['after'] });
   assert.deepEqual(
-    chat
-      .outline()
-      .map((entry) =>
-        entry.type === 'message'
-          ? `${entry.id} ${entry.message.role}`
-          : `${entry.id} ${entry.type} ${entry.tokensBefore}`,
+    f
+      .latest()
+      .said.map(
+        (entry) => `${entry.id} ${entry.type === 'message' ? entry.message.role : entry.tokensBefore}`,
       ),
-    ['1.0 user', '2.0 assistant', '3 compaction 52000'],
+    ['1.0 user', '2.0 assistant', '3 52000'],
   );
   chat.close();
 });

@@ -1,14 +1,16 @@
 import type { ConversationKey } from '@earendil-works/pi-roam/v1/harness';
 import {
   type Component,
+  getKeybindings,
+  type Keybinding,
   type TuiMouseEvent,
   type TuiMouseEventResult,
   truncateToWidth,
   visibleWidth,
 } from '@earendil-works/pi-tui';
 import type { Subagent } from '../types.ts';
-import { keys, theme } from './pi.ts';
-import { line } from './text.ts';
+import { theme } from '../pi.ts';
+import { line } from '../text.ts';
 
 const SPINNER = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
 /** How many rows the list shows at once, and how many lines the tree may take. */
@@ -135,7 +137,7 @@ export class Subagents {
   /** Takes the keys that move in the list. They reach it from an empty editor. Answers whether it took this one. */
   handleKey(data: string, editorIsEmpty: boolean): boolean {
     const listed = this.#listed;
-    const pressed = (binding: Parameters<typeof keys.matches>[1]) => keys.matches(data, binding);
+    const pressed = (binding: Keybinding) => getKeybindings().matches(data, binding);
     if (this.#selected === undefined) {
       if (!editorIsEmpty) return false;
       if (this.#viewed !== undefined && pressed('app.interrupt')) {

@@ -1,10 +1,9 @@
 import { ProcessTerminal, stripTerminalSequences } from '@earendil-works/pi-tui';
-import { SettingsManager } from '../src/tui/pi.ts';
-import { shell } from '../src/tui/shell.ts';
+import { run } from '../src/app.ts';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
-import { cycleThinking, modelFacts, models, setModel, setThinking } from '../src/roam/models.ts';
+import { models, piModels, setModel } from '../src/roam/models.ts';
 import {
   createSession,
   detail,
@@ -19,11 +18,12 @@ import {
   setAutoCompact,
 } from '../src/roam/sessions.ts';
 import { archiveSession, listArchived, renameSession, restoreSession } from '../src/roam/session-actions.ts';
-import { mention } from '../src/tui/completion.ts';
+import { mention } from '../src/mentions.ts';
 import { fileAt, searchFiles, uploadFile } from '../src/roam/files.ts';
 import { findFolders, folderScopes, saveFolders, sessionFolders } from '../src/roam/folders.ts';
 import { followSubagents } from '../src/roam/subagents.ts';
-import type { Subagent, View } from '../src/types.ts';
+import type { Conversation, Subagent } from '../src/types.ts';
+import { rows } from './rows.ts';
 import { listSkills, listTemplates } from '../src/roam/skills.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -201,13 +201,20 @@ test(
         join(skillDir, 'SKILL.md'),
         '---\nname: example\ndescription: An example\ndisable-model-invocation: true\n---\nTest skill',
       );
+      const templates = join(nested, '.pi/prompts');
+      mkdirSync(templates, { recursive: true });
+      writeFileSync(
+        join(templates, 'greet.md'),
+        '---\ndescription: Greet\nargument-hint: <who>\n---\nTemplate marker for $1',
+      );
       const before = (await listSessions(a)).length;
       const draft = await draftHere(a, nested);
       assert.equal(draft.project, first.project);
       assert.ok((await listSkills(a, draft)).some((s) => s.name === 'example'));
       const dummy = (await models(a, draft)).find((m) => m.model === 'dummy')?.key;
       assert.ok(dummy, 'models are offered before there is a session');
-      await setModel(a, draft, dummy);
+      const offered = (await piModels(a, draft)).find(({ key }) => key === dummy)!;
+      await setModel(a, draft, offered, 'medium');
       await saveFolders(a, draft, (await findFolders(a, draft, home)).path ? [home] : []);
       assert.deepEqual(await sessionFolders(a, draft), [home]);
       assert.equal((await listSessions(a)).length, before, 'a draft makes no session');
@@ -246,7 +253,7 @@ test(
       assert.deepEqual(await sessionFolders(b, target), [], 'and keep their own apart');
       const name = (await models(a, target)).find((m) => m.model === 'dummy')?.key;
       assert.ok(name);
-      await setModel(a, target, name);
+      await setModel(a, target, offered, 'medium');
       const skills = await listSkills(a, target);
       assert.ok(skills.some((s) => s.name === 'example'));
       const seen = Promise.withResolvers<void>();
@@ -256,35 +263,30 @@ test(
       t.mock.method(terminal, 'start', (input: (s: string) => void) => {
         key = input;
       });
-      for (const method of ['stop', 'hideCursor', 'showCursor'] as const)
+      for (const method of ['stop', 'hideCursor', 'showCursor', 'setTitle', 'drainInput'] as const)
         t.mock.method(terminal, method, () => {});
       t.mock.method(terminal, 'write', (text: string) => {
         frames += stripTerminalSequences(text);
       });
-      const noop = () => {};
-      const ui = shell(
-        { commands: [], submit: async () => {}, run: noop },
-        undefined,
-        SettingsManager.inMemory({ tuiMode: 'regular', hideThinkingBlock: true }),
-      );
-      t.after(() => ui.close());
-      key('\x14');
+      t.mock.method(process, 'exit', (() => {}) as never);
+      process.env.HOME = process.env.USERPROFILE = home;
+      process.env.PI_CODING_AGENT_DIR = join(home, 'agent');
+      mkdirSync(join(home, 'agent'), { recursive: true });
+      writeFileSync(join(home, 'agent', 'settings.json'), JSON.stringify({ tuiMode: 'regular' }));
+      const reach = {
+        discover: async () => origin,
+        connect: (at: string, lost: () => void) => connect(at, token, lost),
+      };
+      await run(origin, { prompt: '', session: row.id }, reach, async () => undefined);
       const reader = await openChat(
         b,
         target,
-        (v) => {
-          ui.render(v);
-          if (v.items.some((i) => i.kind === 'error')) seen.reject(Error('model error'));
-          if (
-            !v.busy &&
-            v.items.some(
-              (i) =>
-                i.kind === 'assistant' &&
-                i.text.startsWith('First chunk and last chunk') &&
-                i.text.endsWith('```'),
-            )
-          )
-            seen.resolve();
+        (now) => {
+          const { items, busy } = rows(now);
+          const reply = items.some(
+            ({ kind, text }) => kind === 'assistant' && /^First chunk[^]*```$/.test(text),
+          );
+          if (!busy && reply) seen.resolve();
         },
         seen.reject,
       );
@@ -298,7 +300,7 @@ test(
           throw Error('missing reply');
         }),
       ]);
-      await delay(120);
+      await delay(300);
       assert.ok(asked.at(-1)!.includes('extra project'), 'the agent hears of the project’s folder');
       assert.match(frames, /Round trip/);
       assert.match(frames, /Thinking marker/);
@@ -311,8 +313,8 @@ test(
       const reopened = await openChat(
         b,
         target,
-        (v) => {
-          count = v.items.filter((i) => i.kind === 'user' && i.text === '@example Round trip').length;
+        (now) => {
+          count = rows(now).items.filter(({ text }) => text === '@example Round trip').length;
         },
         seen.reject,
       );
@@ -320,32 +322,25 @@ test(
       reopened.close();
 
       assert.match(frames, /↑1\.2k ↓40/, 'Pi’s footer shows what the reply used');
-      const facts = await modelFacts(b, await detail(b, row.id));
-      assert.deepEqual(
-        { ...facts, provider: typeof facts?.provider, piProvider: typeof facts?.piProvider },
-        {
-          model: 'dummy',
-          provider: 'string',
-          piProvider: 'string',
-          providers: 1,
-          thinkingLevels: ['off', 'minimal', 'low', 'medium', 'high'],
-          contextWindow: 64000,
-        },
-      );
+      key('\x15');
+      for (const char of '/exit') key(char);
+      key('\x1b');
+      await delay(100);
+      key('\r');
+      const facts = (await piModels(b, target)).find(({ key: each }) => each === dummy)!;
+      assert.deepEqual([facts.id, facts.levels.length, facts.contextWindow], ['dummy', 5, 64000]);
 
-      let view: View = { items: [], busy: false, canSend: false, canStop: false };
+      let view!: ReturnType<typeof rows>;
+      const see = (now: Conversation) => (view = rows(now));
       const until = async (what: string, met: () => boolean) => {
         for (let i = 0; i < 400 && !met(); i++) await delay(20);
         assert.ok(met(), `timed out waiting for ${what}`);
       };
-      const queue = await openChat(b, target, (v) => (view = v), seen.reject);
+      const queue = await openChat(b, target, see, seen.reject);
       await queue.submit('Start working', crypto.randomUUID());
       await until('the run to start', () => view.busy);
       await queue.submit('second thought', crypto.randomUUID(), undefined, 'followUp');
-      await until(
-        'the follow-up to queue',
-        () => view.queued?.some((q) => q.mode === 'followUp' && q.text === 'second thought') === true,
-      );
+      await until('the follow-up to queue', () => view.queued.followUp.includes('second thought'));
       assert.equal(await queue.dequeue(), 'second thought');
       await until('the run to finish', () => !view.busy);
       assert.equal(await queue.dequeue(), '', 'nothing of mine is left to take back');
@@ -353,16 +348,8 @@ test(
         !view.items.some((i) => i.text === 'second thought'),
         'a dequeued message never reaches the agent',
       );
-      assert.ok(
-        queue.outline().some((entry) => entry.type === 'message' && entry.message.role === 'assistant'),
-      );
+      assert.ok(view.items.some(({ kind }) => kind === 'assistant'));
 
-      const templates = join(nested, '.pi/prompts');
-      mkdirSync(templates, { recursive: true });
-      writeFileSync(
-        join(templates, 'greet.md'),
-        '---\ndescription: Greet\nargument-hint: <who>\n---\nTemplate marker for $1',
-      );
       assert.deepEqual(
         (await listTemplates(b, target)).find((each) => each.name === 'greet'),
         { name: 'greet', description: 'Greet', argumentHint: '<who>' },
@@ -370,7 +357,7 @@ test(
       await queue.submit('/greet Ada', crypto.randomUUID());
       await until('the template run', () => view.busy);
       await queue.submit('never sent', crypto.randomUUID(), undefined, 'followUp');
-      await until('the message to queue', () => view.queued?.length === 1);
+      await until('the message to queue', () => view.queued.followUp.length === 1);
       await until('the model to be asked', () => asked.at(-1)!.includes('Template marker for Ada'));
       assert.equal(await queue.abort(), 'never sent', 'a stop gives the queued message back');
       await until('the stop', () => !view.busy);
@@ -386,13 +373,7 @@ test(
       assert.match(copy, /pasted\.png$/);
       const file = (path: string) => fileAt(b, target, path);
       assert.equal(await file('gone.md'), undefined);
-      const pictures = await openChat(
-        b,
-        target,
-        (v) => (view = v),
-        seen.reject,
-        () => true,
-      );
+      const pictures = await openChat(b, target, see, seen.reject);
       await pictures.submit(`Read @"my notes.md" and ${mention(copy)}, not @gone.md`, crypto.randomUUID(), {
         skills: [],
         file,
@@ -408,10 +389,11 @@ test(
       toCall = { name: 'read', args: { path: join(nested, 'dot.png') } };
       await pictures.submit('Look at the dot', crypto.randomUUID());
       await until('the picture', () =>
-        view.items.some((item) =>
-          item.tool?.result?.content.some((part) => part.type === 'image' && part.data?.length > 20),
-        ),
+        view.items.some(({ kind, text }) => kind === 'result' && /image/.test(text)),
       );
+      const seenResult = view.items.findLast(({ kind }) => kind === 'result')!.result!;
+      const drawn = await pictures.pictured(seenResult);
+      assert.ok(drawn.content.some((part) => part.type === 'image' && part.data?.length > 20));
       await until('the end of the picture run', () => !view.busy);
       // A subagent: followed from its start to its report, and opened like any conversation.
       const states = new Set<string>();
@@ -435,23 +417,21 @@ test(
       assert.equal(scout.name, 'scout');
       assert.equal(scout.task, 'Scout marker');
       assert.ok(scout.usage!.input > 0);
-      await until('its report', () =>
-        view.items.some((item) => item.kind === 'user' && item.from?.kind === 'subagent'),
-      );
+      await until('its report', () => view.items.some((item) => item.from === 'subagent'));
       await until('the end of the report run', () => !view.busy);
       const itsOwn = await detail(b, row.id, scout.conversation);
       assert.equal(itsOwn.conversation, scout.conversation);
       assert.equal(itsOwn.model, dummy);
-      let scouted: View | undefined;
+      let scouted: Conversation | undefined;
       const scoutChat = await openChat(b, itsOwn, (v) => (scouted = v), seen.reject);
-      assert.ok(scouted!.items.some((item) => item.text === 'Scout marker'));
+      assert.ok(rows(scouted!).items.some((item) => item.text === 'Scout marker'));
       scoutChat.close();
       follower.close();
 
       const whole = await pictures.whole();
       assert.ok(whole.length > 5 && whole[0].type === 'message' && whole[0].message.role === 'user');
       assert.ok(JSON.stringify(whole).includes('"data":"iVBOR'), 'an export carries the pictures');
-      assert.ok(pictures.usage().input > 0);
+      assert.ok(view.usage!.input > 0);
       const cost = Promise.withResolvers<Spend>();
       const unspend = followSpend(b, target.session, (spend) => spend.total > 0 && cost.resolve(spend));
       assert.equal(
@@ -466,8 +446,13 @@ test(
       pictures.close();
 
       // A model that says its 64k context is nearly full makes Roam compact without being asked.
-      const doing = new Set<View['compacting']>();
-      const auto = await openChat(b, target, (v) => doing.add(v.compacting), seen.reject);
+      const doing = new Set<string | undefined>();
+      const auto = await openChat(
+        b,
+        target,
+        ({ live }) => live.compactions?.forEach(({ trigger }) => doing.add(trigger)),
+        seen.reject,
+      );
       assert.equal((await detail(b, row.id)).autoCompact, true);
       for (const [n, tokens] of [1200, 60_000, 1200].entries()) {
         promptTokens = tokens;
@@ -481,10 +466,8 @@ test(
       auto.close();
       queue.close();
 
-      await setThinking(b, await detail(b, row.id), 'low');
+      await setModel(b, await detail(b, row.id), offered, 'low');
       assert.equal((await detail(b, row.id)).thinking, 'low');
-      await cycleThinking(b, await detail(b, row.id));
-      assert.equal((await detail(b, row.id)).thinking, 'medium');
 
       let hits: string[] = [];
       for (let i = 0; i < 50 && !hits.includes(row.id); i++) {

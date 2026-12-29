@@ -12,7 +12,7 @@ import {
   SettingsManager,
   spawnProcess,
   waitForChildProcess,
-} from './tui/pi.ts';
+} from './pi.ts';
 
 const NAME = '@yassimba/loom-tui';
 const CHECKOUT = '0.0.0';

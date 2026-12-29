@@ -2,4 +2,4 @@
 "@yassimba/loom": minor
 ---
 
-Terminal client: you can extend `loom` again. A Pi Roam plugin can add a `tui.ts` with commands, widgets and dialogs for the terminal, and `loom` also runs Pi extensions you put in `~/.pi/agent/loom-extensions`.
+Terminal client: `loom` is now Pi's own screen on top of Pi Roam. It works like Pi in every detail and runs Pi extensions, also ones that replace the editor. Put them in `~/.pi/agent/loom-extensions`, or in the `tui.ts` of a Pi Roam plugin. `/refresh`, `/earlier` and `/status` are gone: long chats load by themselves, and `/session` says where you are.

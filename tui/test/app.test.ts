@@ -4,38 +4,34 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { run } from '../src/app.ts';
-import { commands } from '../src/commands.ts';
-import { Current, type Roam } from '../src/current.ts';
+import { preferences } from '../src/roam/preferences.ts';
 import { press } from './panel.ts';
 import { FakeRoam, gate, here, home, start } from './fake-roam.ts';
 
-test('every command says what it needs: on a draft, with a session and without Roam', async (t) => {
+test('Loom’s commands say what they need: on a draft, and without Roam', async (t) => {
   const roam = new FakeRoam();
-  const { enter, see, read, key } = await start(t, roam);
-  for (const { name, needs } of commands) {
-    if (needs !== 'session') continue;
+  const { enter, see, type, key } = await start(t, roam);
+  for (const name of ['archive', 'agents', 'resume']) {
     await enter('/' + name);
-    assert.match(read(), /No session yet/, `/${name} on a draft`);
+    await see(/No sessions? yet/);
+    await enter('/help');
   }
   assert.equal(roam.sessions.length, 0, 'looking around makes nothing');
   await enter('/nonsense');
-  await see(/Unknown command · \/help/);
-  await enter('/archive now');
-  await see(/\/archive takes nothing after it/);
-  await enter('/help');
-  for (const { name, description } of commands)
-    if (description) assert.ok(read().includes('/' + name), `/help lists /${name}`);
+  await see(/Unknown command: \/nonsense/);
+  key(press.ctrlC);
+  await enter('/login');
+  await see(/Sign in to AI providers in Pi Roam/);
+  await type('/log');
+  await delay(100);
+  key(press.escape);
   roam.discover = () => new Promise(() => {});
   roam.drop();
   await see(/Reconnecting to Roam/);
-  for (const { name, needs } of commands) {
-    if (!needs) continue;
+  for (const name of ['resume', 'dirs', 'restore']) {
     await enter('/' + name);
-    assert.match(read(), /Please wait for the connection/, `/${name} without Roam`);
+    await see(/Roam is out of reach/);
   }
-  key(press.ctrlU);
-  await enter('/status');
-  await see(/No session yet/);
 });
 
 test('/autocompact shows, sets and clears the budget', async (t) => {
@@ -354,8 +350,6 @@ test('a subagent opens in place of the main conversation, hears what is typed, a
   roam.drop();
   for (let i = 0; i < 300 && roam.connects < 2; i++) await delay(10);
   await see(/look around[^]*● scout/);
-  await enter('/refresh');
-  await see(/look around[^]*● scout/);
 
   key(press.escape);
   await see(/the main question[^]*● main/);
@@ -384,7 +378,7 @@ test('the footer and /session count what every agent of the session cost', async
   const { see, enter } = await start(t, roam, { session: 's1' });
   await see(/\$3\.500/);
   await enter('/session');
-  await see(/Cost: \$3\.500: scout \$2\.500, main \$1\.000/);
+  await see(/Cost\s+Total: \$3\.500/);
 });
 
 test(
@@ -487,14 +481,110 @@ test('--scratch leaves the project out, also inside its folder', async (t) => {
 });
 
 test('/exit leaves as /quit does', async (t) => {
-  const stopped = t.mock.method(Current.prototype, 'close');
-  const { enter } = await start(t, new FakeRoam());
+  const { enter, exit } = await start(t, new FakeRoam());
   await enter('/exit');
-  assert.equal(stopped.mock.callCount(), 1);
+  await delay(100);
+  assert.deepEqual(
+    exit.mock.calls.map((call) => call.arguments),
+    [[0]],
+  );
 });
 
 test('a newer Loom is told on screen, and stays there after a message and a command', async (t) => {
   const { see, enter } = await start(t, new FakeRoam(), { prompt: 'fix it' }, async () => '3.11.0');
   await enter('/help');
   await see(/Update Available\s+New version 3\.11\.0 is available\. Run loom update\s+Changelog: https:/);
+});
+
+test('! runs a command here and its output goes with the next message; !! keeps it from the agent', async (t) => {
+  const roam = new FakeRoam();
+  roam.add('one');
+  const { enter, see } = await start(t, roam, { session: 'one' });
+  await enter('!echo for the agent');
+  await see(/for the agent\s+[^]*for the agent/);
+  await delay(100);
+  await enter('!!echo a secret');
+  await see(/a secret\s+[^]*a secret/);
+  await delay(100);
+  await enter('what now');
+  for (let i = 0; i < 100 && !roam.submitted.length; i++) await delay(10);
+  const [output, words] = roam.submitted[0].parts as string[];
+  assert.match(output, /echo for the agent[^]*for the agent/);
+  assert.doesNotMatch(output, /secret/);
+  assert.equal(words, 'what now');
+  await enter('and now');
+  for (let i = 0; i < 100 && roam.submitted.length < 2; i++) await delay(10);
+  assert.deepEqual(roam.submitted[1].parts, ['and now'], 'once');
+});
+
+test('a message Roam refuses comes back to the editor, in front of what was typed since', async (t) => {
+  const roam = new FakeRoam();
+  roam.add('one');
+  const refused = gate();
+  roam.hold = async (what) => {
+    if (what !== 'submit') return;
+    await refused.promise;
+    throw Error('Not now');
+  };
+  const { enter, see, type } = await start(t, roam, { session: 'one' });
+  await enter('first words');
+  await type('typed since');
+  refused.open();
+  await see(/Not now[^]*first words\s+typed since/);
+});
+
+test('/settings has the settings of the screen, and auto-compact goes to the session', async (t) => {
+  const roam = new FakeRoam();
+  const session = roam.add('one');
+  const { enter, see, read, key } = await start(t, roam, { session: 'one' });
+  await enter('/settings');
+  await see(/Auto-compact/);
+  for (const each of ['Steering mode', 'Transport', 'telemetry', 'Quiet startup'])
+    assert.ok(!read().includes(each), each);
+  key(press.enter);
+  for (let i = 0; i < 100 && !session.compaction; i++) await delay(10);
+  assert.deepEqual(session.compaction, { enabled: false });
+});
+
+test('a model chosen as the default starts the chats for which Roam names none', async (t) => {
+  const roam = new FakeRoam();
+  const { enter, see, key } = await start(t, roam);
+  await enter('/model');
+  await see(/Showing the models this Roam session may use/);
+  key('\x13');
+  await see(/Default model: anthropic\/opus/);
+  assert.deepEqual(preferences().model, 'a/opus');
+});
+
+test('without Roam nothing a person does ends Loom, also while the agent worked', async (t) => {
+  const roam = new FakeRoam();
+  const session = roam.add('one', 'one', true);
+  const { enter, see, key, type } = await start(t, roam, { session: 'one' });
+  await see(/Working/);
+  roam.discover = () => new Promise(() => {});
+  roam.drop();
+  await see(/Reconnecting to Roam/);
+  await enter('said offline');
+  await see(/Roam is out of reach[^]*said offline/);
+  key(press.ctrlU);
+  await type('later');
+  key('\x1b\r');
+  await see(/Roam is out of reach[^]*later/);
+  key(press.ctrlU);
+  await enter('/settings');
+  await see(/Auto-compact/);
+  key(press.enter);
+  await delay(50);
+  key(press.escape);
+  await enter('/name Other');
+  await type('@no');
+  key(press.shiftTab);
+  key(press.escape);
+  await enter('/compact');
+  await enter('/tree');
+  await enter('/new');
+  await enter('/reload');
+  await enter('/hotkeys');
+  await see(/Keyboard Shortcuts/);
+  assert.equal(session.compaction, undefined);
 });

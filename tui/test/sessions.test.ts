@@ -18,15 +18,7 @@ import type { Location } from '@earendil-works/pi-roam/v1/harness';
 import { SessionModels } from '@earendil-works/pi-roam/v1/providers';
 import { AgentKind, SessionDefaultsKind, SessionWorkspace } from '@earendil-works/pi-roam/v1/sessions';
 import type { Client } from '../src/types.ts';
-import {
-  cycleModel,
-  cycleThinking,
-  modelFacts,
-  models,
-  saveThinking,
-  setModel,
-  setThinking,
-} from '../src/roam/models.ts';
+import { models, piModels, runsAt, setModel, thinkingOf } from '../src/roam/models.ts';
 import {
   createSession,
   detail,
@@ -37,7 +29,7 @@ import {
   listSessions,
   projectFor,
 } from '../src/roam/sessions.ts';
-import { preferences, saveScope } from '../src/roam/preferences.ts';
+import { prefer, preferences } from '../src/roam/preferences.ts';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -184,17 +176,16 @@ test('model picker disambiguates providers and configures the actual main conver
     (await models(c, d)).map((entry) => entry.key),
     ['a/org/id', 'b/org/id'],
   );
-  assert.deepEqual(await modelFacts(c, { ...d, model: 'b/org/id' }), {
-    model: 'org/id',
-    provider: 'Provider b',
-    piProvider: 'provider-b',
-    providers: 2,
-    thinkingLevels,
-    contextWindow: 200000,
-  });
-  assert.equal(await modelFacts(c, d), undefined, 'a model no longer offered has nothing to show');
-  await assert.rejects(setModel(c, d, 'org/id'), /not offered/);
-  await setModel(c, d, 'b/org/id');
+  const offered = await piModels(c, d);
+  assert.deepEqual(
+    offered.map(({ provider, id, levels, reasoning }) => [provider, id, levels, reasoning]),
+    [
+      ['provider-a', 'org/id', thinkingLevels, true],
+      ['provider-b', 'org/id', thinkingLevels, true],
+    ],
+    'Pi tells the two apart by the names of their providers',
+  );
+  await setModel(c, d, offered[1], 'high');
   assert.deepEqual(writes, [
     { conversation: '7', model: { provider: 'b', model: 'org/id', thinking: 'high' } },
   ]);
@@ -245,8 +236,7 @@ test('a model and thinking level chosen before the first message go into the ses
   const { c, writes } = fixture();
   const draft = await draftHere(c, '/work/app');
   assert.equal(draft.model, 'a/org/id', 'it starts with the project’s model');
-  await setModel(c, draft, 'b/org/id');
-  await setThinking(c, draft, 'low');
+  await setModel(c, draft, (await piModels(c, draft))[1], 'low');
   assert.deepEqual([draft.model, draft.thinking, writes], ['b/org/id', 'low', []]);
   await createSession(c, draft);
   const [, made] = writes[0] as [string, { input: { model: unknown } }];
@@ -272,37 +262,17 @@ test('/new uses the active parent and machine, not the launch directory', async 
   ]);
 });
 
-test('model and thinking shortcuts cycle, wrap, honour the saved scope and remember a level per model', async () => {
-  const { c, writes } = fixture();
+test('a level the model lacks runs at the nearest, and what a person prefers is kept apart', async () => {
+  const { c } = fixture();
   const d = await detail(c, 's' as SessionId);
-  const entries = await models(c, d);
-  const chosen = () => {
-    const { model } = writes.at(-1) as { model: { provider: string; model: string; thinking: string } };
-    return `${model.provider}/${model.model} ${model.thinking}`;
-  };
-  await cycleModel(c, { ...d, model: 'a/org/id' }, entries, 1, []);
-  assert.equal(chosen(), 'b/org/id high');
-  await cycleModel(c, { ...d, model: 'a/org/id' }, entries, -1, []);
-  assert.equal(chosen(), 'b/org/id high');
-  await cycleThinking(c, { ...d, model: 'a/org/id', thinking: 'max' });
-  assert.equal(chosen(), 'a/org/id off', 'it ran at its highest, so off is next');
-  await cycleThinking(c, { ...d, model: 'a/org/id', thinking: 'minimal' });
-  assert.equal(chosen(), 'a/org/id high', 'it ran at low');
-  await assert.rejects(
-    setThinking(c, { ...d, model: 'a/org/id' }, 'medium'),
-    /these thinking levels: off, low, high/,
-  );
-  saveThinking({ ...d, model: 'b/org/id', thinking: 'low' });
-  await cycleModel(c, { ...d, model: 'a/org/id' }, entries, 1, []);
-  assert.equal(chosen(), 'b/org/id low');
-  assert.equal(preferences().scope, undefined, 'remembering a level saves no scope');
-  saveScope(['a/org/id', 'gone/model']);
-  const scope = preferences().scope!;
-  const before = writes.length;
-  await cycleModel(c, { ...d, model: 'a/org/id' }, entries, 1, scope);
-  assert.equal(writes.length, before, 'a scope of one model has nowhere to cycle to');
-  await cycleModel(c, { ...d, model: 'b/org/id' }, entries, 1, []);
-  assert.equal(chosen(), 'a/org/id high');
-  await cycleModel(c, { ...d, model: 'a/org/id' }, entries, 1, ['gone/model']);
-  assert.equal(chosen(), 'b/org/id low', 'a scope with nothing on offer is no scope');
+  const [model] = await piModels(c, d);
+  assert.equal(thinkingOf({ ...d, thinking: 'minimal' }, model), 'low');
+  assert.equal(runsAt('max', model.levels), 'high');
+  prefer({ thinking: { 'b/org/id': 'low' } });
+  prefer({ scope: ['a/org/id'], model: 'b/org/id' });
+  assert.deepEqual(preferences(), {
+    thinking: { 'b/org/id': 'low' },
+    scope: ['a/org/id'],
+    model: 'b/org/id',
+  });
 });

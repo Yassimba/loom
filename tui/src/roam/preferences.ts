@@ -1,6 +1,14 @@
 import { privatePath, readPrivate, writePrivate } from './private-file.ts';
 
-type Preferences = { scope?: string[]; thinking: Record<string, string> };
+/** What a person chose for models in Loom, by Roam's keys for them. */
+export type Preferences = {
+  /** The models Ctrl+P cycles through, in order. */
+  scope?: string[];
+  /** The thinking level each model starts with. */
+  thinking: Record<string, string>;
+  /** The model of a new chat where Roam names none. */
+  model?: string;
+};
 
 const FILE = 'models.json';
 
@@ -13,6 +21,7 @@ export function preferences(): Preferences {
     typeof data.thinking !== 'object' ||
     Array.isArray(data.thinking) ||
     !Object.values(data.thinking).every((level) => typeof level === 'string') ||
+    (data.model !== undefined && typeof data.model !== 'string') ||
     (data.scope !== undefined &&
       !(Array.isArray(data.scope) && data.scope.every((key: unknown) => typeof key === 'string')))
   )
@@ -20,13 +29,5 @@ export function preferences(): Preferences {
   return data;
 }
 
-const save = (data: Preferences) => writePrivate(FILE, JSON.stringify(data));
-
-/** Keeps the models Ctrl+P cycles through, in order, for later runs. */
-export const saveScope = (scope: string[]) => save({ ...preferences(), scope });
-
-/** Keeps the thinking level a model starts with when it is chosen. */
-export function rememberThinking(model: string, level: string) {
-  const data = preferences();
-  save({ ...data, thinking: { ...data.thinking, [model]: level } });
-}
+export const prefer = (change: Partial<Preferences>) =>
+  writePrivate(FILE, JSON.stringify({ ...preferences(), ...change }));

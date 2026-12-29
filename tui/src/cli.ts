@@ -4,7 +4,7 @@ import { discover, login, logout, saved } from './roam/auth.ts';
 import { connect } from './roam/connection.ts';
 import { listSessions } from './roam/sessions.ts';
 import { run } from './app.ts';
-import { line, reason } from './tui/text.ts';
+import { line, reason } from './text.ts';
 import { version } from './update.ts';
 
 async function main() {

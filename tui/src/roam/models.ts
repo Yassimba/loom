@@ -1,9 +1,10 @@
 import { until } from '@earendil-works/pi-roam/v1';
-import { THINKING_LEVELS } from '@earendil-works/pi-roam/v1/harness';
+import type { Api, Model } from '@earendil-works/pi-ai';
+import { THINKING_LEVELS, type ThinkingLevel } from '@earendil-works/pi-roam/v1/harness';
 import { BUILT_IN_PROVIDERS, SessionModels } from '@earendil-works/pi-roam/v1/providers';
-import { line } from '../tui/text.ts';
-import type { Client, Detail, Draft, ModelEntry, ModelFacts } from '../types.ts';
-import { preferences, rememberThinking } from './preferences.ts';
+import { resolveModelScopeFromModels, SettingsManager } from '../pi.ts';
+import { line } from '../text.ts';
+import type { Client, Detail, Draft, ModelEntry } from '../types.ts';
 import { agentOf, isDraft, placeOf, read, valueOnce } from './things.ts';
 
 // Roam offers clients no public list of a provider's models, so use the one its own picker reads. Loaded when
@@ -65,78 +66,65 @@ export function piProviders(entries: ModelEntry[]) {
   return names;
 }
 
+/** A model as Pi's pickers, footer and extensions read one. Roam keeps the rest, such as its address, to itself. */
+export type LoomModel = Model<Api> & { key: string; levels: ModelEntry['thinkingLevels'] };
+
+/** The models this session may use, as Pi's own. */
+export async function piModels(c: Client, d: Detail | Draft): Promise<LoomModel[]> {
+  const entries = await models(c, d);
+  const names = piProviders(entries);
+  return entries.map((entry) => ({
+    key: entry.key,
+    levels: entry.thinkingLevels,
+    id: line(entry.model),
+    name: line(entry.name),
+    provider: names.get(entry.provider)!,
+    api: 'roam',
+    baseUrl: '',
+    input: ['text', 'image'],
+    reasoning: entry.thinkingLevels.length > 1,
+    contextWindow: entry.contextWindow,
+    maxTokens: 0,
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+  }));
+}
+
+/** The models scoped in Pi's own settings: Loom's scope until one is saved in Loom. */
+export function piScope(
+  models: LoomModel[],
+  patterns = SettingsManager.create(process.cwd()).getEnabledModels() ?? [],
+): LoomModel[] {
+  // Pi signs in to ChatGPT as `openai-codex`; in Roam that may be a sign-in of the OpenAI provider instead.
+  const codex = models.some((model) => model.provider === 'openai-codex');
+  const known = codex ? patterns : patterns.map((pattern) => pattern.replace(/^openai-codex\//, 'openai/'));
+  return resolveModelScopeFromModels(known, models).scopedModels.map(({ model }) => model as LoomModel);
+}
+
 /** The level Roam runs a choice of `level` at: the next higher one the model has, else its highest. */
-export function runsAt(level: string, levels: ModelEntry['thinkingLevels']) {
+export function runsAt(level: string, levels: ModelEntry['thinkingLevels']): ThinkingLevel {
   const asked = THINKING_LEVELS.findIndex((each) => each === level);
   return levels.find((each) => THINKING_LEVELS.indexOf(each) >= asked) ?? levels.at(-1) ?? 'off';
 }
 
-/** What the footer shows of the session's model, or nothing while it has none or it is no longer offered. */
-export async function modelFacts(c: Client, d: Detail | Draft): Promise<ModelFacts | undefined> {
-  const entries = await models(c, d);
-  const entry = entries.find((row) => row.key === d.model);
-  if (!entry) return;
-  return {
-    model: entry.model,
-    provider: entry.providerName,
-    piProvider: piProviders(entries).get(entry.provider)!,
-    providers: new Set(entries.map((row) => row.provider)).size,
-    thinkingLevels: entry.thinkingLevels,
-    contextWindow: entry.contextWindow,
-  };
-}
+/** The level a session runs at now. */
+export const thinkingOf = (d: Detail | Draft, model: LoomModel | undefined) =>
+  runsAt(d.thinking, model?.levels ?? ['off']);
 
-async function offered(c: Client, d: Detail | Draft, key: string) {
-  const entry = (await models(c, d)).find((row) => row.key === key);
-  if (!entry) throw Error(`Model not offered: ${key}`);
-  return entry;
-}
-
-export async function setModel(c: Client, d: Detail | Draft, model: string): Promise<void> {
-  await select(c, d, await offered(c, d, model));
-}
-
-/** Moves to the next of `entries` in `scope`, or of all of them when the scope is empty or none of it is offered. */
-export async function cycleModel(
-  c: Client,
-  d: Detail | Draft,
-  entries: ModelEntry[],
-  step: 1 | -1,
-  scope: string[],
-): Promise<void> {
-  const byKey = new Map(entries.map((row) => [row.key, row]));
-  const scoped = scope.map((key) => byKey.get(key)).filter((row) => row !== undefined);
-  const choices = scoped.length ? scoped : entries;
-  if (!choices.length) throw Error('No models available to cycle.');
-  const index = choices.findIndex((row) => row.key === d.model);
-  const start = index < 0 && step === -1 ? 0 : index;
-  const next = choices[(start + step + choices.length) % choices.length];
-  if (next.key !== d.model) await select(c, d, next);
-}
-
-export async function cycleThinking(c: Client, d: Detail | Draft): Promise<void> {
-  const entry = await offered(c, d, d.model);
-  const levels = entry.thinkingLevels;
-  if (levels.length < 2) throw Error(`${d.model} has no other thinking level.`);
-  await select(c, d, entry, levels[(levels.indexOf(runsAt(d.thinking, levels)) + 1) % levels.length]);
-}
-
-export async function setThinking(c: Client, d: Detail | Draft, level: string): Promise<void> {
-  const entry = await offered(c, d, d.model);
-  if (!entry.thinkingLevels.some((each) => each === level))
-    throw Error(`${entry.model} has these thinking levels: ${entry.thinkingLevels.join(', ')}`);
-  await select(c, d, entry, level);
-}
-
-export function saveThinking(d: Detail | Draft) {
-  rememberThinking(d.model, d.thinking);
+export async function setModel(c: Client, d: Detail | Draft, { key }: LoomModel, thinking: string) {
+  const [provider, ...model] = key.split('/');
+  await select(
+    c,
+    d,
+    { key, provider, model: model.join('/') } as Pick<ModelEntry, 'key' | 'provider' | 'model'>,
+    thinking,
+  );
 }
 
 async function select(
   c: Client,
   d: Detail | Draft,
-  entry: ModelEntry,
-  requested = preferences().thinking[entry.key] ?? d.thinking,
+  entry: Pick<ModelEntry, 'key' | 'provider' | 'model'>,
+  requested: string,
 ) {
   // Kept as chosen, for the next model that has it. Roam runs this one at the nearest level.
   const thinking = THINKING_LEVELS.find((level) => level === requested) ?? 'off';

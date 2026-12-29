@@ -1,7 +1,7 @@
 import type { ConversationKey } from '@earendil-works/pi-roam/v1/harness';
 import type { SubagentRow } from '@earendil-works/pi-roam/v1/sessions';
 import { type SessionId, until } from '@earendil-works/pi-roam/v1';
-import type { Client, Subagent, View } from '../types.ts';
+import type { Client, Conversation, Subagent } from '../types.ts';
 import { type Chat, openChat } from './conversation.ts';
 import { failure } from './failure.ts';
 import { agentOf, follow } from './things.ts';
@@ -40,12 +40,13 @@ export function followSubagents(
     if (!closed) update([...known.values()].sort((a, b) => a.startedAt - b.startedAt));
   };
 
-  function read(conversation: ConversationKey, view: View) {
+  function read(conversation: ConversationKey, { said, usage }: Conversation) {
     const subagent = known.get(conversation);
     if (!subagent) return;
-    const task = view.items.findLast((item) => item.kind === 'user' && item.from?.kind === 'conversation');
-    subagent.task = task?.text ?? subagent.task;
-    subagent.usage = view.usage?.total;
+    const task = said.findLast((entry) => entry.type === 'message' && entry.from?.kind === 'conversation');
+    if (task?.type === 'message' && typeof task.message.content === 'string')
+      subagent.task = task.message.content;
+    subagent.usage = usage ?? subagent.usage;
     changed();
   }
 

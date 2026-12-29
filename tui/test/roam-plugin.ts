@@ -103,19 +103,14 @@ test('a plugin of a real Pi Roam adds a command that asks its own server', { tim
     'write',
     (text: string) => void (frames += stripTerminalSequences(text)),
   );
-  for (const name of ['stop', 'hideCursor', 'showCursor', 'setTitle'] as const)
+  for (const name of ['stop', 'hideCursor', 'showCursor', 'setTitle', 'drainInput'] as const)
     t.mock.method(ProcessTerminal.prototype, name, () => {});
+  t.mock.method(process, 'exit', (() => {}) as never);
   const reach = {
     discover: async () => origin,
     connect: (at: string, lost: () => void) => connect(at, token, lost),
   };
-  await run(
-    origin,
-    { prompt: '' },
-    reach,
-    async () => undefined,
-    () => undefined as never,
-  );
+  await run(origin, { prompt: '' }, reach, async () => undefined);
   const send = async (text: string) => {
     key('\x15');
     key(`\x1b[200~${text}\x1b[201~`);

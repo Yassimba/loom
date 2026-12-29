@@ -48,15 +48,16 @@ Type a message and press Enter.
 | Start a chat in a new, empty folder           | `loom --scratch` |
 | Start another chat, while in `loom`           | `/new`           |
 | Turn this folder into a Pi Roam project       | `/project`       |
-| See every command                             | `/help`          |
+| See every command                             | `/`              |
 | Leave                                         | `/exit`          |
 | Get the newest `loom`                         | `loom update`    |
 
 ## Extend
 
-`loom` runs [Pi extensions](https://pi.dev/docs/latest/extensions). They can add
-commands, shortcuts, widgets and dialogs, and change how messages and tools are
-drawn.
+`loom` is Pi's own screen on top of Pi Roam, so it runs
+[Pi extensions](https://pi.dev/docs/latest/extensions). They can add commands,
+shortcuts, widgets and dialogs, replace the editor, and change how messages and
+tools are drawn.
 
 **With a Pi Roam plugin.** Put a `tui.ts` beside the plugin's `plugin.json`. It
 loads while the plugin is on, for the owner of the Pi Roam. `ctx.roam` reaches
@@ -127,16 +128,11 @@ Add it with `pi-roam plugin install <folder>` and type `/reload` in `loom`. Then
 After a change in `tui.ts`, type `/reload`. After a change in the other files, run
 `pi-roam apply` first.
 
-If a screen of an extension does not close, press Ctrl+C three times quickly.
-
 **Without a plugin.** Put a `.ts` file, or a folder with an `index.ts`, in
 `~/.pi/agent/loom-extensions`. To use an extension you already have, make a file
 that holds `export { default } from '/path/to/extension.ts'`.
 
 An extension here cannot change the agent, because the agent runs in Pi Roam.
 Tools, prompts and hooks on model requests belong in the plugin's `worker.ts` or
-`server.ts`. `loom` lists the parts of an extension that do nothing. An
-extension starts anew for every session, as in Pi, so begin its work in
-`session_start`. The events
-it sends are `session_start`, `session_shutdown`, `agent_start` and
-`agent_settled`.
+`server.ts`. `loom` names the parts of an extension that do nothing. What
+`pi.appendEntry` keeps lasts until you leave the session.

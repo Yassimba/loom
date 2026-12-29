@@ -1,5 +1,5 @@
 import { type SettingsManager, TreeSelectorComponent } from '../pi.ts';
-import type { Outline } from '../../types.ts';
+import type { Outline } from '../types.ts';
 import type { Panel } from './panel.ts';
 
 const labelsThisRun = new Map<string, { label: string; at: string }>();

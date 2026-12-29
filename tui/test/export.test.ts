@@ -5,8 +5,10 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { SessionManager } from '@earendil-works/pi-coding-agent';
 import { exportSession } from '../src/export.ts';
+import { initTheme } from '../src/pi.ts';
 import type { Outline } from '../src/types.ts';
 
+initTheme('dark');
 const timestamp = '2026-01-02T03:04:05.000Z';
 const said = (id: string, message: object): Outline => ({
   type: 'message',

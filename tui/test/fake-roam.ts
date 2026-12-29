@@ -28,7 +28,7 @@ import {
 import { ProcessTerminal, stripTerminalSequences, TuiMainScreen } from '@earendil-works/pi-tui';
 import { AutocompactKind } from '../src/roam/autocompact-kind.ts';
 import { run } from '../src/app.ts';
-import { type Roam } from '../src/current.ts';
+import { type Roam } from '../src/link.ts';
 import { press } from './panel.ts';
 
 export const home = mkdtempSync(join(tmpdir(), 'loom-app-'));
@@ -411,12 +411,22 @@ export async function start(
   let key!: (data: string) => void;
   let screen!: TuiMainScreen;
   t.mock.method(ProcessTerminal.prototype, 'start', (input: typeof key) => (key = input));
-  for (const name of ['write', 'hideCursor', 'showCursor', 'setTitle', 'stop', 'setProgress'] as const)
+  for (const name of [
+    'write',
+    'hideCursor',
+    'showCursor',
+    'setTitle',
+    'stop',
+    'setProgress',
+    'drainInput',
+  ] as const)
     t.mock.method(ProcessTerminal.prototype, name, () => {});
   t.mock.method(TuiMainScreen.prototype, 'requestRender', function (this: TuiMainScreen) {
     screen ??= this;
   });
-  const running = run('http://roam', { prompt: '', ...opts }, roam, check, () => undefined as never);
+  // Pi ends the process when it is told to quit.
+  const exit = t.mock.method(process, 'exit', (() => {}) as never);
+  const running = run('http://roam', { prompt: '', ...opts }, roam, check);
   const read = () => screen.render(140).map(stripTerminalSequences).join('\n');
   const see = async (what: RegExp) => {
     for (let i = 0; i < 300 && !what.test(read()); i++) await delay(10);
@@ -436,11 +446,15 @@ export async function start(
   t.after(async () => {
     roam.hold = async () => {};
     for (let i = 0; i < 5; i++) key(press.escape);
+    // Clears all of the editor, where Ctrl+U clears a line.
+    key(press.ctrlC);
     await enter('/quit');
+    for (let i = 0; i < 50 && !exit.mock.callCount(); i++) await delay(10);
+    assert.ok(exit.mock.callCount(), `it does not end:\n${read()}`);
   });
   await running;
   await delay(20);
-  return { key, read, see, type, enter };
+  return { key, read, see, type, enter, exit };
 }
 /** A wait the test ends itself. */
 export function gate() {

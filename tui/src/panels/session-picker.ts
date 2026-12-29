@@ -1,8 +1,8 @@
-import { SessionSelectorComponent } from '../pi.ts';
+import { getKeybindings } from '@earendil-works/pi-tui';
+import { type KeybindingsManager, SessionSelectorComponent } from '../pi.ts';
 import type { SessionId } from '@earendil-works/pi-roam/v1';
-import type { Session } from '../../types.ts';
+import type { Session } from '../types.ts';
 import type { Panel } from './panel.ts';
-import { keys } from '../keys.ts';
 import { reason } from '../text.ts';
 
 type Row = Awaited<ReturnType<ConstructorParameters<typeof SessionSelectorComponent>[0]>>[number];
@@ -78,7 +78,7 @@ export async function pickSession(
           // Pi does not catch what this throws, so a refusal would end Loom.
           renameSession: (id, name) =>
             roam.rename(id as SessionId, (name ?? '').trim()).catch((error) => say(reason(error))),
-          keybindings: keys,
+          keybindings: getKeybindings() as KeybindingsManager,
         },
         current,
       );
