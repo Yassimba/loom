@@ -2,7 +2,7 @@
   "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
   "name": "yassimba.person-tags",
   "title": "Tag notifications",
-  "version": "3.8.0",
+  "version": "3.9.0",
   "description": "Tells you when someone tags you with @ in a message. The message goes to your Inbox, and you get a notification.",
   "icon": "person",
   "requires": ["pi.coding", "pi.mentions", "pi.sessions", "pi.transcript"]
