@@ -122,9 +122,11 @@ Roam, it searches your archived sessions too. If someone else asks in a session
 you share, it searches the ones they may open. Everyone who can open your session
 can read what your agent finds there.
 
-It matches words, not meaning, so your agent tries a few wordings. If it finds
+Ask in any language. It matches words, not meaning, so your agent thinks of the
+words you may have used, in English and in your own language. If it finds
 nothing, give it a word you remember from that session. Pi Roam saves messages
-for search only while a session is open, so opening an old session once can help.
+for search only while a session is open, so opening an old session once can
+help.
 
 It reads Pi Roam's own saved messages. An update of Pi Roam can change how they
 are saved. Your agent then tells you that it can't search until Loom is updated.
