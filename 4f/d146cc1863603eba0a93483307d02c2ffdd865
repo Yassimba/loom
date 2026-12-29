@@ -1,0 +1,32 @@
+.changeset/shorter-shared-session-text.md
+  h_f4f8b47c8af6c2 1-5
+extensions/shared-pis/README.md
+  h_f4f8b47c8af6c2 3
+extensions/shared-pis/messages.ts
+  h_f4f8b47c8af6c2 6-8,10-11
+extensions/shared-pis/plugin.json
+  h_f4f8b47c8af6c2 6
+extensions/shared-pis/radius.ts
+  h_f4f8b47c8af6c2 59,66,81,83
+extensions/shared-pis/remote.ts
+  h_f4f8b47c8af6c2 111,115,139
+extensions/shared-pis/server.ts
+  h_f4f8b47c8af6c2 151,156,194,202,235,267,272,314,336,341
+extensions/shared-pis/test/access.test.ts
+  h_f4f8b47c8af6c2 97
+extensions/shared-pis/tunnel.ts
+  h_f4f8b47c8af6c2 61,69
+extensions/shared-pis/worker.ts
+  h_f4f8b47c8af6c2 29-30,43-44,57-59,71,85,87-88,103,109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4fd146cc1863603eba0a93483307d02c2ffdd865",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
