@@ -1,0 +1,70 @@
+hosts/asker.ts
+  h_f4f8b47c8af6c2 1-33
+extensions/session-search/src/search.ts
+  h_f4f8b47c8af6c2 1-88,90-94,96-104
+  h_f4f8b47c8af6c2 89,95
+.changeset/search-sessions.md
+  h_f4f8b47c8af6c2 1-5
+package-lock.json
+  h_f4f8b47c8af6c2 3,9,65,7217-7220
+extensions/session-search/test/search.test.ts
+  h_f4f8b47c8af6c2 1-98
+extensions/session-search/plugin.json
+  h_f4f8b47c8af6c2 1-10
+turbo.json
+  s_32fe00931bdc1f::t_c85c5389e5e19f 20
+extensions/session-search/plugin.ts
+  h_f4f8b47c8af6c2 1-3
+extensions/session-search/worker.ts
+  h_f4f8b47c8af6c2 1-37
+extensions/session-search/web.tsx
+  h_f4f8b47c8af6c2 1-12
+extensions/shared-pis/test/access.test.ts
+  h_f4f8b47c8af6c2 16-17,20-21,24-25,63-64
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 27-29,37,111-126
+extensions/shared-pis/worker.ts
+  h_f4f8b47c8af6c2 2,5,36,50,65,79,109-110
+extensions/session-search/contract.ts
+  h_f4f8b47c8af6c2 1-30
+extensions/shared-pis/test/shared-pis.test.ts
+  h_f4f8b47c8af6c2 6,11
+extensions/session-search/package.json
+  h_f4f8b47c8af6c2 1-8
+package.json
+  h_f4f8b47c8af6c2 58
+extensions/session-search/test/access.test.ts
+  h_f4f8b47c8af6c2 1-98
+extensions/session-search/server.ts
+  h_f4f8b47c8af6c2 1-33,35-75
+  h_f4f8b47c8af6c2 34
+extensions/session-search/README.md
+  h_f4f8b47c8af6c2 1-5
+extensions/session-search/messages.ts
+  h_f4f8b47c8af6c2 1-8
+extensions/shared-pis/test/native.test.ts
+  h_f4f8b47c8af6c2 92-93,95-99,116,167
+extensions/shared-pis/server.ts
+  h_f4f8b47c8af6c2 311
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0a2a4c5547098944251103a23ab1dac5be752e60",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_32fe00931bdc1f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bf728710-e7d5-4f9e-9b21-37820d9b8bc9",
+        "model": "unknown"
+      },
+      "human_author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
