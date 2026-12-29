@@ -25,6 +25,7 @@ import {
   SessionWorkspace,
 } from '@earendil-works/pi-roam/v1/sessions';
 import { ProcessTerminal, stripTerminalSequences, TuiMainScreen } from '@earendil-works/pi-tui';
+import { AutocompactKind } from '../src/roam/autocompact-kind.ts';
 import { run } from '../src/app.ts';
 import { commands } from '../src/commands.ts';
 import type { Roam } from '../src/current.ts';
@@ -123,6 +124,8 @@ class FakeRoam implements Roam {
     ],
   }));
   connects = 0;
+  /** The auto-compact budget. Nothing while Roam has no Loom plugin. */
+  budget: { tokens: number | null } | undefined;
   /** The machine its sessions work on. This one is `mac`. */
   machine = 'mac';
   /** What a call waits for before it answers. By default nothing. */
@@ -191,6 +194,8 @@ class FakeRoam implements Roam {
         );
       }
       if (type === ThingsList) {
+        if (p.kind === AutocompactKind.name)
+          return answer(list(this.budget ? [{ thing: 'budget', letIn: true }] : []));
         if (p.kind === ThisDevice.name) return answer(list([{ thing: 'mac', letIn: true }]));
         if (p.kind === AgentKind.name || p.kind === SessionDefaultsKind.name)
           return answer(list([{ thing: 'thing', letIn: true }]));
@@ -257,6 +262,11 @@ class FakeRoam implements Roam {
           },
         });
       }
+      if (type === AutocompactKind.contract)
+        return answer({
+          tokens: cell(() => this.budget!.tokens),
+          set: async (budget: { tokens: number | null }) => void (this.budget = budget),
+        });
       if (type === SessionModels) return answer({ complete: cell(() => true), providers: cell(() => ['a']) });
       if (type === SessionSpend) return answer({ spend: this.spend });
       if (type.name === 'pi.providers.model-provider-models')
@@ -395,6 +405,24 @@ test('every command says what it needs: on a draft, with a session and without R
   key(press.ctrlU);
   await enter('/status');
   await see(/No session yet/);
+});
+
+test('/autocompact shows, sets and clears the budget', async (t) => {
+  const roam = new FakeRoam();
+  const { enter, see } = await start(t, roam);
+  await enter('/autocompact 400k');
+  await see(/needs the Loom plugin/);
+  roam.budget = { tokens: null };
+  await enter('/autocompact');
+  await see(/when the context is almost full/);
+  await enter('/autocompact 400k');
+  await see(/Every session compacts at 400,000 tokens/);
+  assert.deepEqual(roam.budget, { tokens: 400_000 });
+  await enter('/autocompact 5k');
+  await see(/from 100k to 10m/);
+  await enter('/autocompact default');
+  await see(/when the context is almost full/);
+  assert.deepEqual(roam.budget, { tokens: null });
 });
 
 test('a dropped connection comes back to the same draft, with its skills', async (t) => {

@@ -86,6 +86,23 @@ they go to Notification Center without popping up.
 Phones, and the Mac app when Roam runs on another machine, show only the Inbox
 item.
 
+## Compact sooner
+
+Pi Roam summarises earlier messages when a model's context is almost full. On
+a model with a large context that is late, and long sessions cost more. You can
+set a budget instead:
+
+1. Press Cmd+K, or Ctrl+K on Windows and Linux.
+2. Type `autocompact` and choose **Set auto-compact budget…**.
+3. Type a number of tokens such as `400k` and press Enter.
+
+In the terminal client, type `/autocompact 400k`. `/autocompact` alone shows
+the budget, and `/autocompact default` removes it.
+
+The budget counts for every session and subagent. Models with a smaller context
+keep Pi's default. Pi starts the summary about 33k tokens early and works on
+meanwhile; at the budget it waits for the summary.
+
 ## Group your sessions
 
 Loom works well with
@@ -99,16 +116,13 @@ pi-roam plugin install git:github.com/dbachelder/pi-roam-threads
 
 ## Use Pi Roam in the terminal
 
-The Loom terminal client is a separate install. It needs Pi Roam running on
-the same computer:
+The Loom terminal client is a separate program. First
+[install it and sign in](https://github.com/Yassimba/loom/blob/main/tui/README.md#install).
+Then `loom` starts a session and `loom -r` picks an existing one.
 
-```bash
-npm install -g @yassimba/loom-tui
-loom login
-```
-
-Then `loom` starts a session and `loom -r` picks an existing one. On Windows
-and Linux, [install Pi Roam itself first](https://github.com/Yassimba/loom/blob/main/tui/README.md#install).
+In a pane of [herdr](https://herdr.dev) 0.9.2 or newer, `loom` shows in the list
+of agents, so herdr can tell you when the agent finishes. After herdr restarts,
+it opens the same session again.
 
 ## Add another folder
 
