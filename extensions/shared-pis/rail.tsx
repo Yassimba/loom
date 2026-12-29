@@ -22,7 +22,7 @@ type Place = "threads" | "projects";
 /** The group in Pi's own list, above its Archive. */
 export const InProjects = () => <Shared place="projects" />;
 
-/** The group among those of the Threads plugin, which has no place for others: it goes in above Archived by itself. */
+/** The group among those of the Threads plugin, which has no place for others: it goes in above Settled by itself. */
 export function InThreads() {
   const pis = useSharedPis();
   const here = useRef<HTMLSpanElement>(null);
@@ -33,9 +33,9 @@ export function InThreads() {
     if (!rail || !any) return;
     const own = document.createElement("div");
     const put = () => {
-      const archived = rail.querySelector('[data-threads-group="archived"]');
-      if (archived && own.nextSibling !== archived) archived.before(own);
-      setBox(archived ? own : undefined);
+      const settled = rail.querySelector('[data-threads-group="settled"]');
+      if (settled && own.nextSibling !== settled) settled.before(own);
+      setBox(settled ? own : undefined);
     };
     put();
     // Its other tab takes the groups away, and brings them back as new ones.
