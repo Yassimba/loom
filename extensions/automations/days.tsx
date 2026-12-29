@@ -10,9 +10,10 @@ import type { T } from "./words.ts";
 
 const PAST = 20;
 const COMING = 7;
-/** How far a big cell goes: wider ones only stand further apart. */
-const CELL_MAX = 26;
-const GAP = 3;
+/** Between two cells. The chart is this much wider than its place, so that the last cell ends where the place does: `--gap` in the styles. */
+const GAP = 4;
+/** Higher ones would outweigh the reports under them. */
+const HEIGHT_MAX = 20;
 const COLORS = {
   done: "var(--semantic-color-text-positive)",
   failed: "var(--semantic-color-text-negative)",
@@ -84,9 +85,10 @@ export function DaysChart({ days, planned, now, t, big = false }: DaysProps & { 
           renderItem: (_: unknown, api: DrawApi) => {
             const [middle = 0, center = 0] = api.coord([api.value(0), 0]);
             const [slot = 0] = api.size([1, 1]);
-            const size = Math.min(Math.max(slot - GAP, 2), CELL_MAX);
+            const width = Math.max(slot - GAP, 2);
+            const height = Math.min(width, HEIGHT_MAX);
             const cell = cells[api.value(0)];
-            return cell && draw(cell, most, { x: middle - slot / 2, y: center - size / 2, width: size, height: size });
+            return cell && draw(cell, most, { x: middle - slot / 2, y: center - height / 2, width, height });
           },
         },
       ],

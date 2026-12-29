@@ -8,6 +8,7 @@ import {
   EpochMs,
   epochNow,
   eq,
+  evolveTable,
   type FacetHost,
   gt,
   inArray,
@@ -15,6 +16,7 @@ import {
   invalid,
   isChordError,
   json,
+  lit,
   lt,
   method,
   nul,
@@ -31,6 +33,7 @@ import {
   str,
   ThingPlace,
   type Tx,
+  union,
   until,
   untilAborted,
 } from "@earendil-works/pi-roam/v1";
@@ -41,7 +44,7 @@ import { AutomationId, AutomationKind, type AutomationSummary, Day, Run, Session
 import { automations as plugin } from "./plugin.ts";
 import { dayOf } from "./src/draft.ts";
 import { type Engine, type Fire, openEngine, type Work } from "./src/engine.ts";
-import { checkCron, newsIn } from "./src/when.ts";
+import { checkCron, hasWebhook, newsIn } from "./src/when.ts";
 
 const RowFields = {
   automation: AutomationId,
@@ -56,11 +59,17 @@ const RowFields = {
 const Row = obj({ ...RowFields, when: When });
 export type Row = Static<typeof Row>;
 
-const Rows = plugin.table("automations", {
+/** Before a plan could have a webhook beside it. */
+const WhenV1 = union([
+  obj({ kind: lit("cron"), cron: str({ min: 1, max: 200 }), timezone: str({ min: 1, max: 100 }) }),
+  obj({ kind: lit("once"), at: EpochMs }),
+  obj({ kind: lit("webhook") }),
+]);
+export const RowsV1 = plugin.table("automations", {
   version: 1,
   columns: {
     ...RowFields,
-    when: json(When, { version: 1 }),
+    when: json(WhenV1, { version: 1 }),
     /** What its check found last time. */
     seen: str(),
     /** Whether its thing is there: a row is written before the commit that makes the thing. */
@@ -69,6 +78,7 @@ const Rows = plugin.table("automations", {
   key: ["automation"],
   indexes: { by_hook: ["hook"] },
 });
+export const Rows = evolveTable(RowsV1, (t) => t.json("when", json(When, { version: 2, migrate: (old) => old as Static<typeof When> })));
 const Runs = plugin.table("runs", {
   version: 1,
   // `from` and `state` are words of `Run`: only this file writes them.
@@ -154,6 +164,12 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
         tx.delete(days, { automation, day });
     };
 
+    /** Drops the runs before `run` that came to nothing as it did: a check every few minutes would push the reports out of the list. */
+    const dropOlder = async (tx: Tx, automation: AutomationId, state: "quiet" | "skipped", run: string) => {
+      for (const old of (await tx.page(runs, newest(automation), RUNS_KEPT + 1)).items)
+        if (old.state === state && old.run !== run) tx.delete(runs, { run: old.run });
+    };
+
     const work: Work = {
       begin: async (fire, run) => {
         const automation = fire.automation as AutomationId;
@@ -172,7 +188,7 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
             if (!row?.stands || (fire.from === "schedule" && row.paused)) return false;
             if (fire.from === "schedule") tx.update(rows, { automation }, { nextAt: row.when.kind === "once" ? NONE : (next as EpochMs) });
             const now = epochNow();
-            const busy = fire.from === "schedule" && (await tx.page(runs, underWay(automation, now), 1)).items.length > 0;
+            const busy = looks(fire) && (await tx.page(runs, underWay(automation, now), 1)).items.length > 0;
             tx.put(runs, {
               run,
               automation,
@@ -183,6 +199,7 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
               endedAt: homeless || busy ? now : NONE,
             });
             if (homeless || busy) await count(tx, automation, homeless ? "failed" : "skipped", now);
+            if (busy) await dropOlder(tx, automation, "skipped", run);
             const old = await tx.page(runs, newest(automation), 1000);
             for (const { run } of old.items.slice(RUNS_KEPT)) tx.delete(runs, { run });
             return !busy && !homeless;
@@ -197,15 +214,15 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
       check: async (fire) => {
         const row = await rowOf(fire.automation);
         if (!row) throw new Error("the automation was deleted");
-        if (row.check === "") return "";
+        if (row.check === "") return { news: "", seen: "" };
         return asServer(async (root) => {
           const session = await sessionFor(row.automation, root);
           const { code, output, error } = await (await root.get(SessionRuns, { session })).check({ command: row.check, event: fire.event }, root);
           // How grep says that it found nothing.
-          if (code === 1 && output === "" && error === "") return null;
+          if (code === 1 && output === "" && error === "") return { news: null, seen: "" };
           if (code !== 0) throw new Error(error.trim() || output.trim() || `exit code ${code}`);
-          // Every webhook call is news of its own, also when it finds the same.
-          return newsIn(output, fire.from === "schedule" ? row.seen : "") ?? null;
+          // A webhook call that brings data is news of its own, also when it finds the same.
+          return { news: newsIn(output, looks(fire) ? row.seen : "") ?? null, seen: output.trim() };
         });
       },
       agent: async (fire, run, news) => {
@@ -235,11 +252,12 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
             const now = epochNow();
             tx.update(runs, { run }, { state, text: text.slice(0, TEXT_KEPT), endedAt: now });
             await count(tx, known.automation, state, now);
+            if (state === "quiet" && looks(fire)) await dropOlder(tx, known.automation, "quiet", run);
           },
           await live.promise,
         );
         publish(fire.automation as AutomationId);
-        if (seen === undefined || fire.from === "webhook" || fire.from === "example") return;
+        if (seen === undefined || fire.event !== "") return;
         const automation = fire.automation as AutomationId;
         await self.tx(
           async (tx) => {
@@ -383,7 +401,7 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
       },
       hasWebhooks: async (_args, ctx) =>
         self.tx(async (tx) => {
-          for await (const row of tx.rows(rows, standing())) if (row.when.kind === "webhook") return true;
+          for await (const row of tx.rows(rows, standing())) if (hasWebhook(row.when)) return true;
           return false;
         }, ctx),
       called: async ({ hook, event, from, delivery }, ctx) => {
@@ -395,7 +413,7 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
           );
           return found.items[0];
         }, ctx);
-        if (!row?.stands || row.when.kind !== "webhook") return { answer: "unknown" };
+        if (!row?.stands || !hasWebhook(row.when)) return { answer: "unknown" };
         if (from === "ping") {
           const { automation } = row;
           const now = epochNow();
@@ -408,12 +426,20 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
         if (row.paused) return { answer: "paused" };
         const waiting = await self.tx((tx) => tx.page(runs, underWay(row.automation, epochNow()), WAITING_MAX), ctx);
         if (waiting.items.length >= WAITING_MAX) return { answer: "busy" };
+        // Beside a plan, a call only says to look now. While it looks or works already, the plan finds the rest.
+        if (row.when.kind !== "webhook") {
+          if (waiting.items.length === 0) await engine.value.fire({ automation: row.automation, from: "webhook", event: "" }, delivery);
+          return { answer: "accepted" };
+        }
         await engine.value.fire({ automation: row.automation, from, event }, delivery);
         return { answer: "accepted" };
       },
     };
   });
 }
+
+/** Whether it only looks what is new: by its plan, or because a call says to look now. */
+const looks = ({ from, event }: Fire) => from === "schedule" || (from === "webhook" && event === "");
 
 function standing() {
   return query(Rows).where((row) => eq(row.stands, true));
@@ -491,7 +517,7 @@ function taskText(name: string, row: Row, { from, event }: Fire, news: string): 
   return (
     `The automation "${name}" (${row.automation}) runs, because ${why}. Do its task now. Your final answer is what people read of this run, and nobody may be there to answer questions.\n\n` +
     row.task +
-    (news === "" ? "" : outside("Its check found this.", news)) +
+    (news === "" ? "" : outside("Its check found this, which is new.", news)) +
     (event === "" ? "" : outside("The webhook was called with this.", event))
   );
 }

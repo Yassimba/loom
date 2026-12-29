@@ -42,7 +42,8 @@ export const messages = plugin.messages({
     cron: "Cron",
     moreOptions: "More options",
     name: "Name",
-    checkHint: "A command. The agent starts only if it prints something new.",
+    checkHint: "A command. The agent starts only if it prints new lines.",
+    bell: "Also when its webhook is called",
     project: "Project",
     noProject: "None",
     mayNotMake: "You may not start chats there. Pick another project.",
@@ -69,6 +70,7 @@ export const messages = plugin.messages({
     onDays: (days: string, time: string) => `${days} at ${time}`,
     inZone: (plan: string, zone: string) => `${plan} (${zone})`,
     onWebhook: "By webhook",
+    orWebhook: (plan: string) => `${plan}, or by webhook`,
     next: (moment: string) => `Next run ${moment}`,
     paused: "Paused",
 

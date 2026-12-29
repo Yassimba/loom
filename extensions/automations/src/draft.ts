@@ -18,11 +18,13 @@ export type Draft = {
   readonly moment: string;
   readonly cron: string;
   readonly timezone: string;
+  /** Whether a webhook call makes it run before its plan does. */
+  readonly bell: boolean;
 };
 
 export function emptyDraft(now: Date, timezone: string): Draft {
   const later = new Date(now.getTime() + 3_600_000);
-  return { task: "", name: "", check: "", repeat: "day", time: "09:00", weekday: 1, moment: fieldMoment(later), cron: "0 9 * * *", timezone };
+  return { task: "", name: "", check: "", repeat: "day", time: "09:00", weekday: 1, moment: fieldMoment(later), cron: "0 9 * * *", timezone, bell: false };
 }
 
 export function draftOf(automation: { name: string; task: string; check: string; when: When }, now: Date, timezone: string): Draft {
@@ -30,7 +32,7 @@ export function draftOf(automation: { name: string; task: string; check: string;
   const draft = { ...emptyDraft(now, timezone), name, task, check };
   if (when.kind === "webhook") return { ...draft, repeat: "webhook" };
   if (when.kind === "once") return { ...draft, repeat: "once", moment: fieldMoment(new Date(when.at)) };
-  const known = { ...draft, cron: when.cron, timezone: when.timezone };
+  const known = { ...draft, cron: when.cron, timezone: when.timezone, bell: when.webhook === true };
   const plan = planOf(when.cron);
   if (plan.kind === "hourly" && plan.every === 1 && plan.minute === 0) return { ...known, repeat: "hour" };
   if (plan.kind !== "days") return { ...known, repeat: "custom" };
@@ -43,18 +45,19 @@ export function draftOf(automation: { name: string; task: string; check: string;
 
 /** The plan of `draft`; `undefined` while a field it needs is empty. */
 export function whenOf(draft: Draft): When | undefined {
-  const { repeat, time, weekday, moment, cron, timezone } = draft;
+  const { repeat, time, weekday, moment, cron, bell } = draft;
+  const plan = { kind: "cron", timezone: draft.timezone, ...(bell ? { webhook: true } : {}) } as const;
   if (repeat === "webhook") return { kind: "webhook" };
   if (repeat === "once") {
     const at = new Date(moment).getTime();
     return Number.isNaN(at) ? undefined : { kind: "once", at };
   }
-  if (repeat === "custom") return cron.trim() === "" ? undefined : { kind: "cron", cron: cron.trim(), timezone };
-  if (repeat === "hour") return { kind: "cron", cron: "0 * * * *", timezone };
+  if (repeat === "custom") return cron.trim() === "" ? undefined : { ...plan, cron: cron.trim() };
+  if (repeat === "hour") return { ...plan, cron: "0 * * * *" };
   const [hour, minute] = time.split(":").map(Number);
   if (hour === undefined || minute === undefined || Number.isNaN(hour + minute)) return undefined;
   const days = { day: "*", weekdays: "1-5", week: `${weekday}` }[repeat];
-  return { kind: "cron", cron: `${minute} ${hour} * * ${days}`, timezone };
+  return { ...plan, cron: `${minute} ${hour} * * ${days}` };
 }
 
 const NAME_LENGTH = 40;

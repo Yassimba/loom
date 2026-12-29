@@ -12,11 +12,11 @@ type Edit = Access<typeof AutomationKind.contract, "edit">;
 /** Whether a webhook brought `run` something. A hello brings nothing. */
 export const called = ({ from, state }: Static<typeof Run>) => (from === "webhook" || from === "example") && state !== "connected";
 
+export type Address = { readonly url: string; readonly public: boolean };
+
 /** Before its first call: where to send one, and a way to see it work now. */
-export function WebhookSetup({ edit, connected }: { readonly edit: Edit; readonly connected: boolean }) {
+export function WebhookSetup({ edit, address, connected }: { readonly edit: Edit; readonly address: Address | undefined; readonly connected: boolean }) {
   const { t } = useMessages(messages);
-  const action = useAction(edit);
-  const address = useAddress(edit, action);
   return (
     <section className={styles.setup}>
       <div>
@@ -26,7 +26,6 @@ export function WebhookSetup({ edit, connected }: { readonly edit: Edit; readonl
           <CopyButton aria-label={t("copyAddress")} disabled={!address} hierarchy="secondary" value={address?.url ?? ""} />
         </div>
         <p className={styles.quiet}>{address === undefined ? null : t(address.public ? "addressPublic" : "addressLocal")}</p>
-        <ErrorLine text={action.error} />
       </div>
       <Example edit={edit} url={address?.url} />
       <p className={styles.quiet} role="status">
@@ -36,28 +35,23 @@ export function WebhookSetup({ edit, connected }: { readonly edit: Edit; readonl
   );
 }
 
-/** Once it is in use: its address, and another example like the last call. */
-export function WebhookActions({ edit, last }: { readonly edit: Edit; readonly last: string | undefined }) {
+/** Once it is in use: another example, like what the run `last` got. */
+export function SendExample({
+  edit,
+  address,
+  last,
+  onClose,
+}: {
+  readonly edit: Edit;
+  readonly address: Address | undefined;
+  readonly last: string | undefined;
+  readonly onClose: () => void;
+}) {
   const { t } = useMessages(messages);
-  const action = useAction(edit);
-  const address = useAddress(edit, action);
-  const [open, setOpen] = useState(false);
   return (
-    <section className={styles.webhook}>
-      <CopyButton disabled={!address} hierarchy="secondary" value={address?.url ?? ""}>
-        {t("copyAddress")}
-      </CopyButton>
-      <Button hierarchy="secondary" onClick={() => setOpen(true)}>
-        {t("send")}
-      </Button>
-      {address?.public === false ? <p className={styles.quiet}>{t("addressLocal")}</p> : null}
-      <ErrorLine text={action.error} />
-      {open ? (
-        <SheetFrame onClose={() => setOpen(false)} title={t("send")}>
-          <Example edit={edit} last={last} onSent={() => setOpen(false)} url={address?.url} />
-        </SheetFrame>
-      ) : null}
-    </section>
+    <SheetFrame onClose={onClose} title={t("send")}>
+      <Example edit={edit} last={last} onSent={onClose} url={address?.url} />
+    </SheetFrame>
   );
 }
 
@@ -151,11 +145,14 @@ function useData(edit: Edit, run: string | undefined) {
   return { data, error, pending: run !== undefined && data === undefined && error === undefined };
 }
 
-/** Where it is called; `undefined` until it is known. */
-function useAddress(edit: Edit, { run: act }: ReturnType<typeof useAction>) {
-  const [address, setAddress] = useState<{ readonly url: string; readonly public: boolean }>();
+/** Where it is called; `undefined` until it is known, and without a webhook. */
+export function useAddress(edit: Edit | undefined, webhook: boolean) {
+  const { run: act, error } = useAction(edit);
+  const [address, setAddress] = useState<Address>();
+  const asks = webhook && edit !== undefined;
   useEffect(() => {
+    if (!asks) return;
     void act((ctx) => edit.address({}, ctx)).then((got) => got.kind === "done" && setAddress(got.value));
-  }, [act]);
-  return address;
+  }, [act, asks]);
+  return { address: webhook ? address : undefined, error };
 }

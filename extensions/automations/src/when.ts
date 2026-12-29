@@ -1,6 +1,11 @@
 // When an automation runs, and how that is said. No host imports, so both the server and the page can use it.
 export type When =
-  { readonly kind: "cron"; readonly cron: string; readonly timezone: string } | { readonly kind: "once"; readonly at: number } | { readonly kind: "webhook" };
+  /** With `webhook`, a call says to look now, before the plan does. */
+  | { readonly kind: "cron"; readonly cron: string; readonly timezone: string; readonly webhook?: boolean | undefined }
+  | { readonly kind: "once"; readonly at: number }
+  | { readonly kind: "webhook" };
+
+export const hasWebhook = (when: When) => when.kind === "webhook" || (when.kind === "cron" && when.webhook === true);
 
 const YEAR_MS = 365 * 24 * 60 * 60_000;
 
@@ -30,11 +35,21 @@ export function checkCron(cron: string): void {
   if (cron.trim().split(/\s+/).length !== 5) throw new Error('write `cron` with five fields, like "0 9 * * 1-5" for 09:00 on weekdays');
 }
 
-/** What a check found that is worth a run. The same words as last time are no news. */
+/** What a check found that is worth a run: the lines it did not say last time. */
 export function newsIn(output: string, seen: string): string | undefined {
-  const found = output.trim();
-  return found === "" || found === seen ? undefined : found;
+  const known = new Set(linesOf(seen));
+  return (
+    linesOf(output)
+      .filter((line) => !known.has(line))
+      .join("\n") || undefined
+  );
 }
+
+const linesOf = (text: string) =>
+  text
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .filter((line) => line !== "");
 
 /** A cron line people can read, as far as it is a common one. Days are 0 (Sunday) to 6. */
 export type Plan =

@@ -52,6 +52,9 @@ describe("when", () => {
     assert.equal(newsIn(" \n", ""), undefined);
     assert.equal(newsIn("a\n", "a"), undefined);
     assert.equal(newsIn("b\n", "a"), "b");
+    // Only what was added, in any order; what is gone is no news.
+    assert.equal(newsIn("c\nb\na\n", "a\nb"), "c");
+    assert.equal(newsIn("a\n", "a\nb"), undefined);
   });
 });
 
@@ -112,7 +115,7 @@ describe("the engine", () => {
       begin: async () => steps.push("begin") > 0,
       check: async () => {
         steps.push("check");
-        return "news";
+        return { news: "news", seen: "old\nnews" };
       },
       agent: async (_fire, _run, news) => {
         steps.push(`agent:${news}`);
@@ -131,11 +134,11 @@ describe("the engine", () => {
     await engine.fire(fire);
     await ended();
     assert.deepEqual(steps, ["begin", "check", "agent:news"]);
-    assert.deepEqual(ends, [{ state: "done", text: "report", seen: "news" }]);
+    assert.deepEqual(ends, [{ state: "done", text: "report", seen: "old\nnews" }]);
   });
 
   it("wakes no agent without news", async () => {
-    work.check = async () => null;
+    work.check = async () => ({ news: null, seen: "" });
     await engine.fire(fire);
     await ended();
     assert.deepEqual([steps, ends], [["begin"], [{ state: "quiet", text: "" }]]);

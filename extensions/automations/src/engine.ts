@@ -13,8 +13,8 @@ export type Outcome = { readonly state: "done" | "quiet" | "failed"; readonly te
 export type Work = {
   /** Whether the run goes on: not when its automation is gone, paused or still at an earlier run. */
   begin(fire: Fire, run: string): Promise<boolean>;
-  /** What is new, or `null` when nothing is. An automation without a check answers "". */
-  check(fire: Fire, run: string): Promise<string | null>;
+  /** What is new, or `null` when nothing is; and all it found, for the next time. An automation without a check answers "" for both. */
+  check(fire: Fire, run: string): Promise<{ news: string | null; seen: string }>;
   /** Has the agent do the task; its answer. */
   agent(fire: Fire, run: string, news: string): Promise<{ answered: boolean; text: string }>;
   end(fire: Fire, run: string, outcome: Outcome): Promise<void>;
@@ -37,14 +37,14 @@ export function openEngine(path: string, work: Work, report: (what: string, erro
     const end = (outcome: Outcome) => step.run({ name: "end" }, () => work.end(fire, id, outcome));
     if (!(await step.run({ name: "begin" }, () => work.begin(fire, id)))) return null;
     try {
-      const news = await step.run({ name: "check", retryPolicy: { maximumAttempts: CHECK_TRIES } }, () => work.check(fire, id));
+      const { news, seen } = await step.run({ name: "check", retryPolicy: { maximumAttempts: CHECK_TRIES } }, () => work.check(fire, id));
       if (news === null) {
-        await end({ state: "quiet", text: "" });
+        await end({ state: "quiet", text: "", ...(seen === "" ? {} : { seen }) });
         return null;
       }
       const { answered, text } = await step.run({ name: "agent", retryPolicy: { maximumAttempts: AGENT_TRIES } }, () => work.agent(fire, id, news));
       // Kept only once the agent had it: a run that failed finds the same news again next time.
-      await end(answered ? { state: "done", text, ...(news === "" ? {} : { seen: news }) } : { state: "failed", text });
+      await end(answered ? { state: "done", text, ...(seen === "" ? {} : { seen }) } : { state: "failed", text });
     } catch (error) {
       if (!usedUp(error)) throw error;
       await end({ state: "failed", text: (error as Error).message });

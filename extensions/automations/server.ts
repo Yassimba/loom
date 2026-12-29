@@ -38,7 +38,7 @@ import { Door, EXAMPLE, receive, serveDoor } from "./door.ts";
 import { messages } from "./messages.ts";
 import { automations as plugin } from "./plugin.ts";
 import { BODY_MAX, isJson } from "./src/payload.ts";
-import { momentOf } from "./src/when.ts";
+import { hasWebhook, momentOf } from "./src/when.ts";
 import { AutomationStore, plannedDays, RUNS_KEPT, serveStore } from "./store.ts";
 import { SCRIPT_PATH } from "./vendor/address.ts";
 
@@ -73,7 +73,7 @@ function serveKind(host: FacetHost<PiRoamPrincipal>): void {
       const row = self.derive([read], ([{ rows }]) => rows[0]);
       const address = async (ctx: Ctx<PiRoamPrincipal>) => {
         const [found] = (await store.rows.one.page({ automation }, 1, ctx)).items;
-        if (found?.when.kind !== "webhook") throw invalid("args", "automations: it has no webhook");
+        if (found === undefined || !hasWebhook(found.when)) throw invalid("args", "automations: it has no webhook");
         let internet = await door.origin({}, ctx);
         // Until another service calls, somebody is setting it up. Later, one who closed it wants it closed.
         const used = async () => (await store.runs.of.page({ automation }, RUNS_KEPT, ctx)).items.some(({ from }) => from === "webhook");
@@ -98,7 +98,7 @@ function serveKind(host: FacetHost<PiRoamPrincipal>): void {
         planned: () => self.derive([row], ([row]) => (row === undefined ? [] : plannedDays(row, Date.now()))),
         change: async (args, ctx) => {
           await store.change({ automation, ...args }, ctx);
-          if (args.when?.kind === "webhook") await door.open({ session: sessionOf(workspace) }, ctx);
+          if (args.when && hasWebhook(args.when)) await door.open({ session: sessionOf(workspace) }, ctx);
           else if (args.when) await door.tidy({}, ctx);
           return null;
         },
@@ -108,6 +108,8 @@ function serveKind(host: FacetHost<PiRoamPrincipal>): void {
         again: ({ run }, ctx) => store.again({ automation, run }, ctx),
         example: async ({ data }, ctx) => {
           if (!isJson(data)) throw invalid("args", "automations: `data` is not JSON", { message: messages.message("notJson") });
+          const [row] = (await store.rows.one.page({ automation }, 1, ctx)).items;
+          if (row?.when.kind !== "webhook") throw invalid("args", "automations: a call brings it no data: run it without `data`");
           // Over the address that others call, so that it shows whether they can.
           const { url } = await address(ctx);
           const headers = { "content-type": "application/json", [EXAMPLE]: "1" };
@@ -130,7 +132,7 @@ function serveKind(host: FacetHost<PiRoamPrincipal>): void {
     },
     made: async ({ thing, workspace, input }, ctx) => {
       await (await ctx.get(AutomationStore, {})).stands({ automation: thing }, ctx);
-      if (input.when.kind === "webhook") await (await ctx.get(Door, {})).open({ session: sessionOf(workspace) }, ctx);
+      if (hasWebhook(input.when)) await (await ctx.get(Door, {})).open({ session: sessionOf(workspace) }, ctx);
     },
     deleted: async (thing, ctx) => {
       await (await ctx.get(AutomationStore, {})).clear({ automation: thing }, ctx);
@@ -163,7 +165,7 @@ function serveAgents(host: FacetHost<PiRoamPrincipal>): void {
         const [row] = (await store.rows.one.page({ automation: id }, 1, ctx)).items;
         if (!row) throw invalid("args", `automations: ${id} was deleted`);
         const runs = (await store.runs.of.page({ automation: id }, 3, ctx)).items;
-        const address = row.when.kind === "webhook" ? await ref.address({}, ctx) : undefined;
+        const address = hasWebhook(row.when) ? await ref.address({}, ctx) : undefined;
         return {
           id,
           name,
@@ -224,8 +226,14 @@ function refuse(): never {
 }
 
 function whenOf(said: Static<typeof AgentWhen>): Static<typeof When> {
-  if ("webhook" in said) return { kind: "webhook" };
-  if ("cron" in said) return { kind: "cron", cron: said.cron, timezone: said.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone };
+  if ("cron" in said)
+    return {
+      kind: "cron",
+      cron: said.cron,
+      timezone: said.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+      ...(said.webhook ? { webhook: true } : {}),
+    };
+  if (!("at" in said)) return { kind: "webhook" };
   try {
     return { kind: "once", at: momentOf(said.at, Date.now()) as EpochMs };
   } catch (error) {
@@ -234,7 +242,7 @@ function whenOf(said: Static<typeof AgentWhen>): Static<typeof When> {
 }
 
 function whenText(when: Static<typeof When>): string {
-  if (when.kind === "cron") return `cron ${when.cron} (${when.timezone})`;
+  if (when.kind === "cron") return `cron ${when.cron} (${when.timezone})${when.webhook ? ", and when its webhook is called" : ""}`;
   return when.kind === "once" ? `once at ${new Date(when.at).toISOString()}` : "when its webhook is called";
 }
 

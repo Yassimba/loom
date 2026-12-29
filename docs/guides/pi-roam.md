@@ -291,8 +291,23 @@ agent about one, type `@` and its name.
   the task for real. **Data** under a run shows what it was called with, and the next
   example starts from the last call. You can also ask your agent to try it. When you add
   the address to GitHub, the page says **Connected**.
-- **Only when there is news:** the agent can add a command that looks first. If it
-  finds nothing new, no model runs and you pay nothing.
+- **Only when there is news:** the agent can add a command that looks first, and lists
+  what needs work. The agent only gets the lines that are new since the last time. With
+  none, no model runs and you pay nothing.
+- **Both at once:** a schedule can also have a webhook, under **More options**. A call
+  then only means "look now", and the schedule finds what calls missed, also after your
+  computer slept.
+
+### Have it watch something
+
+Ask your agent in the right project, for example:
+
+- "Watch GitLab and fix my failed pipelines."
+- "Watch the issues with the label `agent` and open a draft pull request for each."
+
+It works for anything a command can list. The `/watch` skill sets it up: it shows you
+what it finds today and asks what to work on. Each new item then goes to a helper of its
+own, on its own branch and in its own copy of the repo. You review what comes out.
 
 A run works with the same tools and rights as your agent has in that session, also
 while you are away. A webhook can bring in words from strangers. The agent is told

@@ -8,6 +8,7 @@ import {
   PickRow,
   RowList,
   SheetFrame,
+  SwitchRow,
   useAction,
   useMakeIn,
   useMessages,
@@ -114,8 +115,9 @@ function Form({
   const action = useAction();
   const ids = useId();
   const set = (fields: Partial<Draft>) => onChange({ ...draft, ...fields });
-  const { task, name, check, repeat, time, weekday, moment, cron, timezone } = draft;
+  const { task, name, check, repeat, time, weekday, moment, cron, timezone, bell } = draft;
   const when = whenOf(draft);
+  const recurs = repeat !== "once" && repeat !== "webhook";
   const late = when?.kind === "once" && when.at <= Date.now();
   const repeats: Record<Repeat, string> = {
     hour: t("repeatHour"),
@@ -230,7 +232,12 @@ function Form({
             <TextArea maxLength={10_000} monospace onValueChange={(check) => set({ check })} rows={2} value={check} />
             <Field.Description>{t("checkHint")}</Field.Description>
           </Field.Root>
-          {children === undefined ? null : <RowList>{children}</RowList>}
+          {recurs || children !== undefined ? (
+            <RowList>
+              {recurs ? <SwitchRow checked={bell} label={t("bell")} onChange={(bell) => set({ bell })} /> : null}
+              {children}
+            </RowList>
+          ) : null}
         </Collapsible.Panel>
       </Collapsible.Root>
       <ErrorLine text={action.error} />

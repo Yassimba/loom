@@ -4,6 +4,8 @@
 .page {
   /* The name and its plan, and the days. */
   --columns: minmax(0, 1fr) 24rem;
+  /* Between two days, as in days.tsx. */
+  --gap: 4px;
   container: automations / inline-size;
   display: flex;
   flex-direction: column;
@@ -168,6 +170,7 @@
 .axis {
   position: relative;
   display: block;
+  inline-size: calc(100% + var(--gap));
   block-size: 1.5rem;
   color: var(--semantic-color-text-secondary);
   font: var(--semantic-typography-ui-tertiary);
@@ -192,12 +195,12 @@
 .cells,
 .bigCells {
   display: block;
-  inline-size: 100%;
+  inline-size: calc(100% + var(--gap));
   block-size: 0.875rem;
 }
 
 .bigCells {
-  block-size: 1.75rem;
+  block-size: 1.25rem;
 }
 
 /* A fold, as Pi's Archive: its words, then its chevron. */
@@ -253,16 +256,34 @@
   min-inline-size: 0;
 }
 
+.plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--semantic-dimension-space-gap-small);
+  /* As high with the button as without. */
+  min-block-size: var(--semantic-dimension-size-medium);
+}
+
+.plan > button {
+  font: var(--semantic-typography-ui-secondary);
+}
+
 .actions {
   gap: var(--semantic-dimension-space-gap-small);
 }
 
 .sides {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 18rem;
+  /* What it is told starts under today, the 21st of the 28 days. */
+  grid-template-columns: calc((100% + var(--gap)) * 20 / 28) minmax(0, 1fr);
   align-items: start;
-  gap: var(--semantic-dimension-space-gap-xx-large);
   margin-block-start: var(--semantic-dimension-space-gap-small);
+}
+
+.sides > section {
+  min-inline-size: 0;
+  padding-inline-end: var(--semantic-dimension-space-gap-xx-large);
 }
 
 .aside {
@@ -289,6 +310,10 @@
   margin: 0;
   font: var(--semantic-typography-ui-primary);
   overflow-wrap: anywhere;
+}
+
+/* An error, as its command wrote it. */
+.report[data-state] {
   white-space: pre-line;
 }
 
@@ -299,6 +324,25 @@
 .again {
   align-self: flex-start;
   margin-block-start: var(--semantic-dimension-space-gap-x-small);
+}
+
+/* Markdown is set as an article; here it is part of the page. */
+.report {
+  --semantic-typography-prose-primary-font-family: var(--semantic-typography-ui-primary-font-family);
+  --semantic-typography-prose-primary-font-size: var(--semantic-typography-ui-primary-font-size);
+  --semantic-typography-prose-primary-font-weight: var(--semantic-typography-ui-primary-font-weight);
+  --semantic-typography-prose-primary-letter-spacing: var(--semantic-typography-ui-primary-letter-spacing);
+  --semantic-typography-prose-primary-line-height: var(--semantic-typography-ui-primary-line-height);
+}
+
+/* The task supports the reports: quieter, and small. */
+.prose {
+  --semantic-typography-prose-primary-font-family: var(--semantic-typography-ui-secondary-font-family);
+  --semantic-typography-prose-primary-font-size: var(--semantic-typography-ui-secondary-font-size);
+  --semantic-typography-prose-primary-font-weight: var(--semantic-typography-ui-secondary-font-weight);
+  --semantic-typography-prose-primary-letter-spacing: var(--semantic-typography-ui-secondary-letter-spacing);
+  --semantic-typography-prose-primary-line-height: var(--semantic-typography-ui-secondary-line-height);
+  --semantic-color-text-primary: var(--semantic-color-text-secondary);
 }
 
 .aside .prose {
@@ -352,8 +396,7 @@
   resize: vertical;
 }
 
-.exampleEnd,
-.webhook {
+.exampleEnd {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -444,7 +487,7 @@
 
   .actions > *,
   .exampleEnd > *,
-  .webhook > button,
+  .plan > button,
   .again,
   .fold,
   .links a,
@@ -477,5 +520,9 @@
   .sides {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--semantic-dimension-space-gap-x-large);
+  }
+
+  .sides > section {
+    padding-inline-end: 0;
   }
 }

@@ -10,7 +10,7 @@ export type T = Translator<typeof messages.namespace, MessagesOf<typeof messages
 export function planText(when: Static<typeof When>, now: number, t: T): string {
   if (when.kind === "webhook") return t("onWebhook");
   if (when.kind === "once") return capital(momentText(when.at, now));
-  const said = cronText(when.cron, t);
+  const said = when.webhook ? t("orWebhook", cronText(when.cron, t)) : cronText(when.cron, t);
   return when.timezone === Intl.DateTimeFormat().resolvedOptions().timeZone ? said : t("inZone", said, when.timezone);
 }
 
