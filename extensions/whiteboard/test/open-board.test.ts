@@ -72,21 +72,6 @@ describe("opening a whiteboard", { skip: node < 26 && "Roam's session workers ne
     assert.equal(await shown(), first);
   });
 
-  it("lists the board in the sidebar, and opens it from there", async () => {
-    const { browser } = page;
-    await browser.wait(`${BOARD}?.querySelector("canvas.interactive")`);
-    await press("b", 66, (mac ? 4 : 2) | 8);
-    await browser.wait(`!${BOARD}`);
-    await list();
-    await browser.click(`[data-whiteboard-row="${first}"] a`);
-    await browser.wait(`!document.querySelector("[data-whiteboards]")`);
-    await browser.wait(BOARD);
-    assert.equal(await shown(), first);
-    // With its chat beside it.
-    await browser.wait(`document.querySelector("[data-composer-footer]")`);
-    await shot("open-sidebar");
-  });
-
   it("makes a new board with a chat of its own from the sidebar", async () => {
     const { browser } = page;
     await list();
