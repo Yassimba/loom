@@ -1,5 +1,12 @@
 # loom
 
+## 3.13.0
+
+### Minor Changes
+
+- 0db5329: New Pi Roam plugin **Calm sidebar**: Threads gets one line of icons at the top, small group names and more room around each session.
+- 0138ea9: New Pi Roam plugin **Private sessions**: keep a session to yourself while you share the rest. Choose **New private session** in the sidebar, or right-click a session and choose **Make private**.
+
 ## 3.12.0
 
 ### Minor Changes
