@@ -40,6 +40,7 @@ use its switch. Everyone who uses this Pi Roam gets the same parts.
 | Subscriptions       | Shows how much of your AI plans you have used                   |
 | Automations         | Lets your agent start work by itself, on time or by webhook     |
 | Calm sidebar        | Gives the Threads sidebar more room                             |
+| Whiteboard          | Gives people and your agent one board to draw on together       |
 | Web search          | Lets your agents search the web and read web pages              |
 | Auto-compact budget | Lets you choose how long a chat may get before Pi summarises it |
 | Claude plan billing | Counts requests toward your Claude plan, not as extra usage     |
@@ -285,6 +286,51 @@ not to follow them, but nothing enforces that. For webhooks strangers can fill, 
 as new issues in a public repository, use a session that can do little harm.
 
 Archiving the session stops its automations.
+
+## Draw together on a whiteboard
+
+Every session has a **Whiteboard** button at the top right. Press it to open the
+session's whiteboard beside the chat, and press it again to close it. A green dot
+on it means that someone else has the board open. The key is `Cmd+Shift+B`, or
+`Ctrl+Shift+B` on Windows and Linux.
+
+- **Whiteboards** at the top of the sidebar lists the boards of all your sessions.
+  **New whiteboard** makes one with a chat of its own.
+- You can also press `Cmd+K` and type "whiteboard", or ask your agent: "put our
+  plan on a whiteboard".
+
+Everyone who can open the session can draw on the board at the same time. You see
+their cursors and what they select. Select someone's picture at the top to follow
+their view.
+
+- The tools are on the left: sticky notes, text, shapes, arrows, pen, frames,
+  images and a laser pointer. Hover over one to see its key, such as **N** for a
+  sticky note.
+- An arrow stays attached to what it points at. A frame takes along what is in it.
+- Undo takes back your own changes, not those of others.
+- **☰** saves the board as an image or a file, and searches it.
+
+To see which sessions work on what, draw your plan or architecture and drag a
+session from the sidebar onto a part of it. It shows there as a round marker with
+its initials. A ring turns around it while it works, **!** means that it needs you
+or failed, and a green dot is a new answer. Hover over it for its name, or to take
+it off with **×**. Click it to open the session. Someone without access to a session
+sees only a lock.
+
+**Waiting for you** at the top right lists the sessions on the board that need you,
+failed or have a new answer, the longest wait first. Click one to open it.
+
+To see little robots instead of markers, choose **☰ → Robots**. They type while they
+work and wave when they need you. Only you see them so.
+
+To have your agent work on the board, ask in the chat: "add the risks to the
+whiteboard". It finds the session's board by itself. It also knows which part you
+are looking at and what you selected, so you can say "make this one blue".
+
+To see the board, the agent opens it beside the chat. When nobody has the session
+open, it reads the items, which leaves out what is on images and in pen drawings.
+
+Anyone who may only look at the session can watch the board, not draw on it.
 
 ## Compact sooner
 

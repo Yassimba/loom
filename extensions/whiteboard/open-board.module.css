@@ -1,0 +1,57 @@
+.button {
+  position: relative;
+  display: inline-flex;
+}
+/* A phone's bar needs the room for the session's name. */
+@media (width < 48rem) {
+  .button > button {
+    gap: 0;
+    font-size: 0;
+  }
+}
+.dot {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--semantic-color-text-positive);
+}
+
+.opener {
+  justify-content: flex-start;
+  inline-size: 100%;
+  padding-inline-start: var(--rail-row-start);
+  color: var(--semantic-color-text-secondary);
+
+  --semantic-color-background-fill-ghost-hover: var(--semantic-color-background-fill-ghost-neutral-hover);
+  --semantic-color-background-fill-ghost-active: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+.popup {
+  inline-size: 320px;
+  max-inline-size: calc(100vw - 32px);
+  max-block-size: min(420px, 70vh);
+  overflow-y: auto;
+  padding: 6px;
+
+  /* The rows are the sidebar's, whose own measures stay there. */
+  --rail-row-start: 10px;
+  --rail-row-end: 10px;
+}
+.list {
+  gap: 0;
+}
+.new {
+  justify-content: flex-start;
+  inline-size: 100%;
+  padding-inline-start: 10px;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+.empty {
+  margin: 0;
+  padding: 8px 10px;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
