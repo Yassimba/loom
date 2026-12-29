@@ -1,0 +1,58 @@
+.changeset/shared-pis.md
+  h_f4f8b47c8af6c2 1-5
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 4-5,36,109-134
+extensions/loom/test/loom.test.ts
+  h_f4f8b47c8af6c2 69
+extensions/shared-pis/README.md
+  h_f4f8b47c8af6c2 1-5
+extensions/shared-pis/contract.ts
+  h_f4f8b47c8af6c2 1-98
+extensions/shared-pis/messages.ts
+  h_f4f8b47c8af6c2 1-25
+extensions/shared-pis/package.json
+  h_f4f8b47c8af6c2 1-8
+extensions/shared-pis/pick.tsx
+  h_f4f8b47c8af6c2 1-62
+extensions/shared-pis/plugin.json
+  h_f4f8b47c8af6c2 1-9
+extensions/shared-pis/plugin.ts
+  h_f4f8b47c8af6c2 1-4
+extensions/shared-pis/radius.ts
+  h_f4f8b47c8af6c2 1-127
+extensions/shared-pis/rail.tsx
+  h_f4f8b47c8af6c2 1-122
+extensions/shared-pis/remote.ts
+  h_f4f8b47c8af6c2 1-168
+extensions/shared-pis/server.ts
+  h_f4f8b47c8af6c2 1-263
+extensions/shared-pis/shared-pis.module.css
+  h_f4f8b47c8af6c2 1-117
+extensions/shared-pis/shared-session.ts
+  h_f4f8b47c8af6c2 1-42
+extensions/shared-pis/test/access.test.ts
+  h_f4f8b47c8af6c2 1-112
+extensions/shared-pis/test/shared-pis.test.ts
+  h_f4f8b47c8af6c2 1-110
+extensions/shared-pis/use-shared.ts
+  h_f4f8b47c8af6c2 1-23
+extensions/shared-pis/web.tsx
+  h_f4f8b47c8af6c2 1-31
+extensions/shared-pis/worker.ts
+  h_f4f8b47c8af6c2 1-138
+package-lock.json
+  h_f4f8b47c8af6c2 65,7268-7271
+package.json
+  h_f4f8b47c8af6c2 58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "03a7ed13145eaa671c2676a0cefb1d5bd79f0fda",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
