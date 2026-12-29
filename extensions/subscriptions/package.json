@@ -1,0 +1,12 @@
+{
+  "name": "subscriptions",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=60000 --test-force-exit test/*.test.ts && npm run test:page",
+    "test:page": "node -e \"process.exit(Number(parseInt(process.versions.node) >= 26))\" || node --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=60000 --test-force-exit test/*.test.tsx"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "10.4.2"
+  }
+}

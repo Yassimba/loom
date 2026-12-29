@@ -1,0 +1,17 @@
+[data-rcarmo-rail-dock] {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  min-inline-size: 0;
+}
+
+[data-rcarmo-rail-dock]:empty,
+[data-rcarmo-rail-slot]:empty {
+  display: none;
+}
+
+[data-rcarmo-rail-slot] {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}

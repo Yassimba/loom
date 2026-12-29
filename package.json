@@ -58,6 +58,7 @@
       "extensions/session-search",
       "extensions/shared-pis",
       "extensions/split-chat",
+      "extensions/subscriptions",
       "extensions/web-search"
     ]
   },

@@ -1,0 +1,664 @@
+/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */
+@layer properties;
+[data-ui="subscriptions"] {
+  --spacing: 0.25rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: calc(1 / 0.75);
+  --text-sm: 0.875rem;
+  --text-sm--line-height: calc(1.25 / 0.875);
+  --text-base: 1rem;
+  --text-base--line-height: calc(1.5 / 1);
+  --font-weight-medium: 500;
+  --animate-spin: spin 1s linear infinite;
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+@property --scroll-fade-t {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-b {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-s {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-e {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-mask {
+  syntax: "*";
+  inherits: false;
+}
+@property --shimmer-angle {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 20deg;
+}
+@property --shimmer-image {
+  syntax: "*";
+  inherits: false;
+}
+@property --shimmer-text-fill {
+  syntax: "*";
+  inherits: false;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shimmer {
+    animation: none;
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+@property --tw-animation-delay {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0s;
+}
+@property --tw-animation-direction {
+  syntax: "*";
+  inherits: false;
+  initial-value: normal;
+}
+@property --tw-animation-duration {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-animation-fill-mode {
+  syntax: "*";
+  inherits: false;
+  initial-value: none;
+}
+@property --tw-animation-iteration-count {
+  syntax: "*";
+  inherits: false;
+  initial-value: 1;
+}
+@property --tw-enter-blur {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-enter-opacity {
+  syntax: "*";
+  inherits: false;
+  initial-value: 1;
+}
+@property --tw-enter-rotate {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@property --tw-enter-scale {
+  syntax: "<number>|<percentage>";
+  inherits: false;
+  initial-value: 1;
+}
+@property --tw-enter-translate-x {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-enter-translate-y {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-exit-blur {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-exit-opacity {
+  syntax: "*";
+  inherits: false;
+  initial-value: 1;
+}
+@property --tw-exit-rotate {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@property --tw-exit-scale {
+  syntax: "<number>|<percentage>";
+  inherits: false;
+  initial-value: 1;
+}
+@property --tw-exit-translate-x {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-exit-translate-y {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0;
+}
+[data-ui="subscriptions"] {
+  --radius: 0.625rem;
+  --background: var(--semantic-color-background-surface);
+  --foreground: var(--semantic-color-text-primary);
+  --popover: var(--semantic-color-text-primary);
+  @supports (color: color-mix(in lab, red, red)) {
+    --popover: color-mix(in srgb, var(--semantic-color-text-primary) 6%, var(--semantic-color-background-surface));
+  }
+  --primary: var(--semantic-color-background-fill-primary);
+  --primary-foreground: var(--semantic-color-text-on-primary-fill);
+  --secondary: var(--semantic-color-background-fill-secondary-hover);
+  --muted: var(--semantic-color-text-primary);
+  @supports (color: color-mix(in lab, red, red)) {
+    --muted: color-mix(in srgb, var(--semantic-color-text-primary) 8%, var(--semantic-color-background-surface));
+  }
+  --muted-foreground: var(--semantic-color-text-secondary);
+  --destructive: var(--semantic-color-text-negative);
+  --success: var(--semantic-color-text-positive);
+  --warning: var(--semantic-color-text-warning);
+  --info: var(--semantic-color-text-information);
+  --float: 0 0 0 1px rgb(0 0 0 / 0.07), 0 2px 6px -2px rgb(0 0 0 / 0.08), 0 12px 32px -12px rgb(0 0 0 / 0.18);
+  --border: var(--semantic-color-text-primary);
+  @supports (color: color-mix(in lab, red, red)) {
+    --border: color-mix(in srgb, var(--semantic-color-text-primary) 9%, transparent);
+  }
+  --input: var(--semantic-color-text-primary);
+  @supports (color: color-mix(in lab, red, red)) {
+    --input: color-mix(in srgb, var(--semantic-color-text-primary) 15%, transparent);
+  }
+  --ring: var(--semantic-color-focus-ring);
+  --sidebar-foreground: var(--semantic-color-text-primary);
+  @supports (color: color-mix(in lab, red, red)) {
+    --sidebar-foreground: color-mix(in srgb, var(--semantic-color-text-primary) 72%, var(--semantic-color-background-canvas));
+  }
+  --sidebar-accent: var(--semantic-color-text-primary);
+  @supports (color: color-mix(in lab, red, red)) {
+    --sidebar-accent: color-mix(in srgb, var(--semantic-color-text-primary) 9%, var(--semantic-color-background-canvas));
+  }
+  :root[data-color-scheme="dark"] & {
+    --float: 0 0 0 1px rgb(255 255 255 / 0.1), 0 16px 40px -12px rgb(0 0 0 / 0.7);
+  }
+}
+:is(:where(:is([data-ui="subscriptions"], [data-ui="subscriptions"] *):where(:not(:is([data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])), [data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) *):not([data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) [data-ui="subscriptions"], [data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) [data-ui="subscriptions"] *))):not([data-primitive]))), :where(:is([data-ui="subscriptions"], [data-ui="subscriptions"] *):where(:not(:is([data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])), [data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) *):not([data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) [data-ui="subscriptions"], [data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) [data-ui="subscriptions"] *))):not([data-primitive]))::before, :where(:is([data-ui="subscriptions"], [data-ui="subscriptions"] *):where(:not(:is([data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])), [data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) *):not([data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) [data-ui="subscriptions"], [data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) [data-ui="subscriptions"] *))):not([data-primitive]))::after {
+  box-sizing: border-box;
+  border: 0 solid var(--border);
+}
+:where(:where(:is([data-ui="subscriptions"], [data-ui="subscriptions"] *):where(:not(:is([data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])), [data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) *):not([data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) [data-ui="subscriptions"], [data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) [data-ui="subscriptions"] *))):not([data-primitive])):not([data-ui])) {
+  margin: 0;
+  padding: 0;
+}
+:where(:where(:is([data-ui="subscriptions"], [data-ui="subscriptions"] *):where(:not(:is([data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])), [data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) *):not([data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) [data-ui="subscriptions"], [data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) [data-ui="subscriptions"] *))):not([data-primitive])):is(a)) {
+  color: inherit;
+  text-decoration: inherit;
+}
+:where(:where(:is([data-ui="subscriptions"], [data-ui="subscriptions"] *):where(:not(:is([data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])), [data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) *):not([data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) [data-ui="subscriptions"], [data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) [data-ui="subscriptions"] *))):not([data-primitive])):is(button, input, textarea)) {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  border-radius: 0;
+}
+:where(:where(:is([data-ui="subscriptions"], [data-ui="subscriptions"] *):where(:not(:is([data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])), [data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) *):not([data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) [data-ui="subscriptions"], [data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) [data-ui="subscriptions"] *))):not([data-primitive])):is(ul, ol)) {
+  list-style: none;
+}
+:where(:where(:is([data-ui="subscriptions"], [data-ui="subscriptions"] *):where(:not(:is([data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])), [data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) *):not([data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) [data-ui="subscriptions"], [data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) [data-ui="subscriptions"] *))):not([data-primitive])):is(button)) {
+  cursor: pointer;
+}
+:is([data-ui="subscriptions"], [data-ui="subscriptions"] *):where(:not(:is([data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])), [data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) *):not([data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) [data-ui="subscriptions"], [data-ui="subscriptions"] :is([data-ui]:not([data-ui="subscriptions"]), [data-guest-of="subscriptions"] > :not([data-ui="subscriptions"])) [data-ui="subscriptions"] *))) {
+  &.\@container {
+    container-type: inline-size;
+  }
+  &.absolute {
+    position: absolute;
+  }
+  &.relative {
+    position: relative;
+  }
+  &.inset-0 {
+    inset: 0px;
+  }
+  &.-inset-y-0\.5 {
+    inset-block: calc(var(--spacing) * -0.5);
+  }
+  &.isolate {
+    isolation: isolate;
+  }
+  &.-z-10 {
+    z-index: calc(10 * -1);
+  }
+  &.-ms-2 {
+    margin-inline-start: calc(var(--spacing) * -2);
+  }
+  &.-me-1\.5 {
+    margin-inline-end: calc(var(--spacing) * -1.5);
+  }
+  &.me-auto {
+    margin-inline-end: auto;
+  }
+  &.flex {
+    display: flex;
+  }
+  &.grid {
+    display: grid;
+  }
+  &.hidden {
+    display: none;
+  }
+  &.size-9 {
+    width: calc(var(--spacing) * 9);
+    height: calc(var(--spacing) * 9);
+  }
+  &.size-full {
+    width: 100%;
+    height: 100%;
+  }
+  &.h-7 {
+    height: calc(var(--spacing) * 7);
+  }
+  &.h-9 {
+    height: calc(var(--spacing) * 9);
+  }
+  &.max-h-\(--available-height\) {
+    max-height: var(--available-height);
+  }
+  &.max-h-44 {
+    max-height: calc(var(--spacing) * 44);
+  }
+  &.min-h-0 {
+    min-height: 0px;
+  }
+  &.min-h-8 {
+    min-height: calc(var(--spacing) * 8);
+  }
+  &.w-76 {
+    width: calc(var(--spacing) * 76);
+  }
+  &.w-px {
+    width: 1px;
+  }
+  &.min-w-0 {
+    min-width: 0px;
+  }
+  &.min-w-9 {
+    min-width: calc(var(--spacing) * 9);
+  }
+  &.flex-1 {
+    flex: 1;
+  }
+  &.shrink-0 {
+    flex-shrink: 0;
+  }
+  &.-rotate-90 {
+    rotate: calc(90deg * -1);
+  }
+  &.animate-spin {
+    animation: var(--animate-spin);
+  }
+  &.grid-cols-1 {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+  }
+  &.flex-col {
+    flex-direction: column;
+  }
+  &.flex-wrap {
+    flex-wrap: wrap;
+  }
+  &.place-items-center {
+    place-items: center;
+  }
+  &.items-baseline {
+    align-items: baseline;
+  }
+  &.items-center {
+    align-items: center;
+  }
+  &.items-start {
+    align-items: flex-start;
+  }
+  &.items-stretch {
+    align-items: stretch;
+  }
+  &.justify-between {
+    justify-content: space-between;
+  }
+  &.justify-center {
+    justify-content: center;
+  }
+  &.gap-0 {
+    gap: 0px;
+  }
+  &.gap-1 {
+    gap: var(--spacing);
+  }
+  &.gap-1\.5 {
+    gap: calc(var(--spacing) * 1.5);
+  }
+  &.gap-2 {
+    gap: calc(var(--spacing) * 2);
+  }
+  &.gap-3 {
+    gap: calc(var(--spacing) * 3);
+  }
+  &.gap-4 {
+    gap: calc(var(--spacing) * 4);
+  }
+  &.gap-5 {
+    gap: calc(var(--spacing) * 5);
+  }
+  &.gap-x-3 {
+    column-gap: calc(var(--spacing) * 3);
+  }
+  &.self-start {
+    align-self: flex-start;
+  }
+  &.truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &.overflow-y-auto {
+    overflow-y: auto;
+  }
+  &.rounded-lg {
+    border-radius: var(--radius);
+  }
+  &.border-t {
+    border-top-style: var(--tw-border-style);
+    border-top-width: 1px;
+  }
+  &.bg-current\/18 {
+    background-color: currentcolor;
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, currentcolor 18%, transparent);
+    }
+  }
+  &.bg-foreground {
+    background-color: var(--foreground);
+  }
+  &.bg-popover {
+    background-color: var(--popover);
+  }
+  &.p-0 {
+    padding: 0px;
+  }
+  &.p-1\.5 {
+    padding: calc(var(--spacing) * 1.5);
+  }
+  &.p-2 {
+    padding: calc(var(--spacing) * 2);
+  }
+  &.p-3 {
+    padding: calc(var(--spacing) * 3);
+  }
+  &.px-1 {
+    padding-inline: calc(var(--spacing) * 1);
+  }
+  &.px-4 {
+    padding-inline: calc(var(--spacing) * 4);
+  }
+  &.pb-2 {
+    padding-bottom: calc(var(--spacing) * 2);
+  }
+  &.pt-2 {
+    padding-top: calc(var(--spacing) * 2);
+  }
+  &.pt-3 {
+    padding-top: calc(var(--spacing) * 3);
+  }
+  &.text-center {
+    text-align: center;
+  }
+  &.text-end {
+    text-align: end;
+  }
+  &.font-sans {
+    font-family: var(--semantic-font-family-ui);
+  }
+  &.text-base {
+    font-size: var(--text-base);
+    line-height: var(--tw-leading, var(--text-base--line-height));
+  }
+  &.text-sm {
+    font-size: var(--text-sm);
+    line-height: var(--tw-leading, var(--text-sm--line-height));
+  }
+  &.text-xs {
+    font-size: var(--text-xs);
+    line-height: var(--tw-leading, var(--text-xs--line-height));
+  }
+  &.font-medium {
+    --tw-font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-medium);
+  }
+  &.whitespace-nowrap {
+    white-space: nowrap;
+  }
+  &.text-destructive {
+    color: var(--destructive);
+  }
+  &.text-foreground {
+    color: var(--foreground);
+  }
+  &.text-info {
+    color: var(--info);
+  }
+  &.text-muted-foreground {
+    color: var(--muted-foreground);
+  }
+  &.text-popover-foreground {
+    color: var(--foreground);
+  }
+  &.text-sidebar-foreground {
+    color: var(--sidebar-foreground);
+  }
+  &.text-warning {
+    color: var(--warning);
+  }
+  &.tabular-nums {
+    --tw-numeric-spacing: tabular-nums;
+    font-variant-numeric: var(--tw-ordinal, ) var(--tw-slashed-zero, ) var(--tw-numeric-figure, ) var(--tw-numeric-spacing, ) var(--tw-numeric-fraction, );
+  }
+  &.opacity-60 {
+    opacity: 60%;
+  }
+  &.shadow-float {
+    --tw-shadow: var(--float);
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+  &.outline {
+    outline-style: var(--tw-outline-style);
+    outline-width: 1px;
+  }
+  &.transition-transform {
+    transition-property: transform, translate, scale, rotate;
+    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+    transition-duration: var(--tw-duration, var(--default-transition-duration));
+  }
+  :is(.\*\:bg-current > *) {
+    background-color: currentcolor;
+  }
+  :is(:where(.group)[data-state="open"] .group-data-\[state\=open\]\:rotate-90) {
+    rotate: 90deg;
+  }
+  @container (width >= 28rem) {
+    &.\@md\:inline {
+      display: inline;
+    }
+  }
+  @container (width >= 36rem) {
+    &.\@xl\:grid-cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  &.\[\&_path\]\:fill-current\! path {
+    fill: currentcolor !important;
+  }
+  &.\[\&_svg\]\:block svg {
+    display: block;
+  }
+  &.\[\&_svg\]\:size-full\! svg {
+    width: 100% !important;
+    height: 100% !important;
+  }
+}
+@property --tw-border-style {
+  syntax: "*";
+  inherits: false;
+  initial-value: solid;
+}
+@property --tw-font-weight {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ordinal {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-slashed-zero {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-numeric-figure {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-numeric-spacing {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-numeric-fraction {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-shadow-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-shadow-alpha {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --tw-inset-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-inset-shadow-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-inset-shadow-alpha {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --tw-ring-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ring-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-inset-ring-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-inset-ring-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-ring-inset {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ring-offset-width {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --tw-ring-offset-color {
+  syntax: "*";
+  inherits: false;
+  initial-value: #fff;
+}
+@property --tw-ring-offset-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-outline-style {
+  syntax: "*";
+  inherits: false;
+  initial-value: solid;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@layer properties {
+  @supports ((-webkit-hyphens: none) and (not (margin-trim: block))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))) {
+    [data-ui="subscriptions"] {
+      --shimmer-angle: 20deg;
+    }
+    *, ::before, ::after, ::backdrop {
+      --scroll-fade-t: 0px;
+      --scroll-fade-b: 0px;
+      --scroll-fade-s: 0px;
+      --scroll-fade-e: 0px;
+      --scroll-fade-mask: initial;
+      --shimmer-image: initial;
+      --shimmer-text-fill: initial;
+      --tw-animation-delay: 0s;
+      --tw-animation-direction: normal;
+      --tw-animation-duration: initial;
+      --tw-animation-fill-mode: none;
+      --tw-animation-iteration-count: 1;
+      --tw-enter-blur: initial;
+      --tw-enter-opacity: 1;
+      --tw-enter-rotate: 0deg;
+      --tw-enter-scale: 1;
+      --tw-enter-translate-x: 0;
+      --tw-enter-translate-y: 0;
+      --tw-exit-blur: initial;
+      --tw-exit-opacity: 1;
+      --tw-exit-rotate: 0deg;
+      --tw-exit-scale: 1;
+      --tw-exit-translate-x: 0;
+      --tw-exit-translate-y: 0;
+      --tw-border-style: solid;
+      --tw-font-weight: initial;
+      --tw-ordinal: initial;
+      --tw-slashed-zero: initial;
+      --tw-numeric-figure: initial;
+      --tw-numeric-spacing: initial;
+      --tw-numeric-fraction: initial;
+      --tw-shadow: 0 0 #0000;
+      --tw-shadow-color: initial;
+      --tw-shadow-alpha: 100%;
+      --tw-inset-shadow: 0 0 #0000;
+      --tw-inset-shadow-color: initial;
+      --tw-inset-shadow-alpha: 100%;
+      --tw-ring-color: initial;
+      --tw-ring-shadow: 0 0 #0000;
+      --tw-inset-ring-color: initial;
+      --tw-inset-ring-shadow: 0 0 #0000;
+      --tw-ring-inset: initial;
+      --tw-ring-offset-width: 0px;
+      --tw-ring-offset-color: #fff;
+      --tw-ring-offset-shadow: 0 0 #0000;
+      --tw-outline-style: solid;
+    }
+  }
+}
