@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "yassimba.shared-pis",
+  "title": "Shared Pis",
+  "version": "3.7.0",
+  "description": "Shows the projects and sessions of the Pis other people share with you in the sidebar, in @ and in the command menu, and lets your agents list, search and read them.",
+  "icon": "group",
+  "requires": ["pi.coding", "pi.commands", "pi.harness", "pi.mentions", "pi.radius", "pi.search", "pi.sessions", "pi.transcript"]
+}

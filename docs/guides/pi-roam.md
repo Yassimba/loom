@@ -1,8 +1,8 @@
 # How to use Loom in Pi Roam
 
 Pi Roam is an app where people and agents work together in sessions. Loom adds
-skills, agent prompts, a second chat, Inbox items for messages that tag you,
-and a button that adds folders.
+skills, agent prompts, a second chat, Inbox items for messages that tag you, a
+button that adds folders, and the sessions other people share with you.
 
 ## Install it
 
@@ -33,6 +33,7 @@ parts.
 | Folders             | Adds folders to a session or a project                      |
 | Split chat          | Opens more chats side by side                               |
 | Inbox tags          | Puts messages that tag you in your Inbox                    |
+| Shared Pis          | Shows the sessions other people share with you              |
 | Web search          | Lets agents search the web                                  |
 | Auto-compact budget | Lets you choose when sessions compact                       |
 | Claude subscription | Sends requests of a Claude subscription in Loom's way       |
@@ -104,6 +105,32 @@ they go to Notification Center without popping up.
 
 Phones, and the Mac app when Roam runs on another machine, show only the Inbox
 item.
+
+## See what others share with you
+
+When someone shares their Pi Roam with you through Radius, their projects show
+in your own sidebar, for example as **Orson's projects**. You need to be signed
+in to Radius, under **Global → Radius**.
+
+- Open the line to see their projects and sessions. A dimmed line means their
+  Pi Roam cannot be reached now.
+- Select a session to open it in theirs: in the Mac app if you use that, else
+  in a browser tab.
+- Press Cmd+K, or Ctrl+K on Windows and Linux, type a name and pick **Open
+  shared session**.
+- Type `@` in a message and pick one under **Shared sessions**. Your agent then
+  reads that session. You can also ask in your own words: "what did Orson decide
+  about the cable model?"
+
+If the name of a person is wrong, tell your agent what to call them.
+
+Only the owner of a Pi Roam sees the sessions shared with them. Agents read them
+only while they answer a message the owner wrote. After a subagent reports back,
+ask again. Everyone who can open your session can read what the agent writes
+there, and sees the name of a session you mention.
+
+Search finds only what the other Pi Roam has indexed, which it does while a
+session is open there.
 
 ## Compact sooner
 
