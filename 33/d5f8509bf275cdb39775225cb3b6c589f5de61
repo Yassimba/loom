@@ -1,0 +1,38 @@
+tui/src/cli.ts
+  h_f4f8b47c8af6c2 8,23,37
+tui/src/current.ts
+  h_f4f8b47c8af6c2 112-115,117,446
+tui/test/installed.mjs
+  h_f4f8b47c8af6c2 25,62,65
+  h_f4f8b47c8af6c2 24,35-49
+tui/src/main.ts
+  h_f4f8b47c8af6c2 19-38,40
+  h_f4f8b47c8af6c2 39
+.changeset/update-the-terminal-client.md
+  h_f4f8b47c8af6c2 1-5
+tui/README.md
+  h_f4f8b47c8af6c2 53
+tui/test/app.test.ts
+  h_f4f8b47c8af6c2 368-373,382,897-902
+tui/src/tui/shell.ts
+  h_f4f8b47c8af6c2 11-12,45,53-54,163-164,371-385,592
+tui/src/update.ts
+  h_f4f8b47c8af6c2 1-72
+tui/src/tui/pi.ts
+  h_f4f8b47c8af6c2 81-99
+tui/src/app.ts
+  h_f4f8b47c8af6c2 12,21,93
+tui/test/update.test.ts
+  h_f4f8b47c8af6c2 1-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "33d5f8509bf275cdb39775225cb3b6c589f5de61",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
