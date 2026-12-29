@@ -74,6 +74,7 @@ describe("opening a whiteboard", { skip: node < 26 && "Roam's session workers ne
 
   it("lists the board in the sidebar, and opens it from there", async () => {
     const { browser } = page;
+    await browser.wait(`${BOARD}?.querySelector("canvas.interactive")`);
     await press("b", 66, (mac ? 4 : 2) | 8);
     await browser.wait(`!${BOARD}`);
     await list();
@@ -81,7 +82,8 @@ describe("opening a whiteboard", { skip: node < 26 && "Roam's session workers ne
     await browser.wait(`!document.querySelector("[data-whiteboards]")`);
     await browser.wait(BOARD);
     assert.equal(await shown(), first);
-    assert.ok(await browser.evaluate(`!!document.querySelector("[data-composer-footer]")`), "with its chat beside it");
+    // With its chat beside it.
+    await browser.wait(`document.querySelector("[data-composer-footer]")`);
     await shot("open-sidebar");
   });
 
