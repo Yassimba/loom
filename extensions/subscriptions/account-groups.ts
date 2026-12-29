@@ -1,20 +1,6 @@
 import type { ProviderId } from "@earendil-works/pi-roam/v1/providers";
-import type { SubscriptionAccount, SubscriptionProvider } from "./contract.ts";
-import { limitsOf } from "./limits.ts";
-
-export const PROVIDER_NAMES: Record<SubscriptionProvider, string> = {
-  "github-copilot": "GitHub Copilot",
-  "openai-codex": "OpenAI Codex",
-  openai: "OpenAI",
-  anthropic: "Anthropic",
-  xai: "xAI",
-  radius: "Radius",
-  "opencode-go": "OpenCode Go",
-  openrouter: "OpenRouter",
-  deepseek: "DeepSeek",
-  moonshotai: "Moonshot AI",
-  "moonshotai-cn": "Moonshot AI CN",
-};
+import type { SubscriptionAccount } from "./contract.ts";
+import { fullest, limitsOf } from "./limits.ts";
 
 /** The accounts of each provider together, in the order of their first. */
 export function byProvider(accounts: readonly SubscriptionAccount[]): readonly (readonly SubscriptionAccount[])[] {
@@ -38,6 +24,6 @@ export function withDistinctNames(accounts: readonly SubscriptionAccount[]): rea
 
 /** The account a provider's one mark stands for: the chat's own, else the fullest. */
 export function leadOf(group: readonly SubscriptionAccount[], active: ProviderId | undefined): SubscriptionAccount | undefined {
-  const used = (account: SubscriptionAccount) => Math.max(-1, ...limitsOf(account).shown.map(({ usedPercent }) => usedPercent));
+  const used = (account: SubscriptionAccount) => fullest(limitsOf(account).shown)?.usedPercent ?? -1;
   return group.find(({ providerId }) => providerId === active) ?? group.toSorted((a, b) => used(b) - used(a))[0];
 }

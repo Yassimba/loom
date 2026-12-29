@@ -261,7 +261,6 @@ it("keeps ChatGPT sign-in separate from Codex usage, including on manual refresh
   } as const;
   const requests: string[][] = [];
   const poll = createSubscriptionService({
-    listAccounts: async () => [direct, codex],
     fetcher: async (url, init) => {
       const headers = new Headers(init.headers);
       const auth = headers.get("Authorization");
@@ -271,21 +270,20 @@ it("keeps ChatGPT sign-in separate from Codex usage, including on manual refresh
     },
   });
 
-  const [chatgpt, metered] = await poll();
+  const [chatgpt, metered] = await poll(async () => [direct, codex]);
   assert.equal(chatgpt?.error, null);
   assert.equal(chatgpt?.usage, null);
   assert.equal(chatgpt?.providerId, direct.providerId);
   assert.equal(metered?.usage?.plan, "pro");
-  assert.deepEqual(await poll(direct.providerId, true), [chatgpt]);
+  assert.deepEqual(await poll(async () => [direct], true), [chatgpt]);
   assert.deepEqual(requests, [["https://chatgpt.com/backend-api/wham/usage", "Bearer codex-token", "codex-account"]]);
   assert.ok(!JSON.stringify(chatgpt).includes(direct.token));
 });
 
 it("asks for ChatGPT sign-in only when Pi Roam requires it", async () => {
-  const poll = createSubscriptionService({
-    listAccounts: async () => [{ providerId: "direct" as ProviderId, accountName: "Work", provider: "openai", status: "signInAgain" }],
-  });
-  const [account] = await poll();
+  const [account] = await createSubscriptionService()(async () => [
+    { providerId: "direct" as ProviderId, accountName: "Work", provider: "openai", status: "signInAgain" },
+  ]);
   assert.equal(account?.error, "Your OpenAI sign-in no longer works. Sign in again under Global.");
   assert.equal(account?.usage, null);
 });
@@ -325,16 +323,9 @@ it("computes linear pacing, caches with Retry-After cooldowns, and scrubs secret
   let shouldFail = false;
   const p1 = "prov-ant-1" as ProviderId;
 
+  const work = async () => [{ providerId: p1, accountName: "Anthropic Work", provider: "anthropic", token: "secret-ant-token" } as const];
   const poll = createSubscriptionService({
     now: () => clock,
-    listAccounts: async () => [
-      {
-        providerId: p1,
-        accountName: "Anthropic Work",
-        provider: "anthropic",
-        token: "secret-ant-token",
-      },
-    ],
     fetcher: async () => {
       calls++;
       if (shouldFail) {
@@ -346,20 +337,20 @@ it("computes linear pacing, caches with Retry-After cooldowns, and scrubs secret
     },
   });
 
-  const first = await poll();
+  const first = await poll(work);
   assert.equal(calls, 1);
   assert.equal(first[0]?.accountName, "Anthropic Work");
   assert.equal(first[0]?.stale, false);
 
   // Within 60s Anthropic cooldown, even manual=true returns cached result without hitting upstream
   clock += 30_000;
-  await poll(undefined, true);
+  await poll(work, true);
   assert.equal(calls, 1);
 
   // Past 60s cooldown, manual=true refreshes; on 429, preserves cached usage as stale and honours Retry-After
   clock += 35_000;
   shouldFail = true;
-  const staleRes = await poll(undefined, true);
+  const staleRes = await poll(work, true);
   assert.equal(calls, 2);
   assert.equal(staleRes[0]?.stale, true);
   assert.equal(staleRes[0]?.usage?.windows[0]?.usedPercent, 25);

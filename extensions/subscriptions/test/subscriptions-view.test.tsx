@@ -8,7 +8,6 @@ import { useRegistry } from "@earendil-works/pi-roam/v1/web";
 import { MeModalRoute } from "@earendil-works/pi-roam/v1/web/chrome";
 import { openModalRoute, PageRoot } from "@earendil-works/pi-roam/v1/web/kit";
 import { waitFor } from "@testing-library/dom";
-import { selectFeaturedAccount } from "../active-chat.tsx";
 import { RailPanelPreference, type SubscriptionAccount, Subscriptions } from "../contract.ts";
 import { SwitchedNote } from "../switched-note.tsx";
 import { prefer, standInFor } from "./stand-ins.ts";
@@ -66,7 +65,7 @@ function Root() {
 const SETTINGS = "/?modal=pi.chrome.me/preferences";
 
 let servedAccounts: SubscriptionAccount[] = [];
-let listCalls = 0;
+let reads = 0;
 let autoSwitch = false;
 
 async function startPage(accounts: SubscriptionAccount[], address = "/", viewport: ComponentPageOptions["viewport"] = DESKTOP) {
@@ -82,19 +81,24 @@ async function startPage(accounts: SubscriptionAccount[], address = "/", viewpor
   await standInFor(page, [Subscriptions], (host) =>
     host.serve(
       Subscriptions,
-      () => ({
-        list: async ({ providerId }) => {
-          listCalls++;
-          return {
-            autoSwitch,
-            accounts: providerId === undefined ? servedAccounts : servedAccounts.filter((each) => each.providerId === providerId),
-          };
-        },
-        setAutoSwitch: async ({ on }) => {
-          autoSwitch = on;
-          return null;
-        },
-      }),
+      (_params, _principal, _admitted, self) => {
+        const accounts = self.writable<SubscriptionAccount[]>([]);
+        const switches = self.writable(autoSwitch);
+        return {
+          accounts: self.derive([accounts], ([now]) => now),
+          autoSwitch: self.derive([switches], ([now]) => now),
+          refresh: async () => {
+            reads++;
+            accounts.set(servedAccounts);
+            return null;
+          },
+          setAutoSwitch: async ({ on }) => {
+            autoSwitch = on;
+            switches.set(on);
+            return null;
+          },
+        };
+      },
       { admit: () => constant(allow({})) },
     ),
   );
@@ -105,56 +109,41 @@ async function startPage(accounts: SubscriptionAccount[], address = "/", viewpor
 /** The mark of the account's provider: a group is known by its first account. */
 const row = (account: SubscriptionAccount) =>
   document.querySelector<HTMLButtonElement>(`[data-subscriptions-rail] [data-subscription-row="${account.providerId}"]`);
-const gauge = () => document.querySelector<HTMLButtonElement>("[data-coding-sidebar] [data-subscriptions-foot-gauge]");
-const tooltip = () => document.querySelector<HTMLElement>("[data-subscriptions-tooltip]");
+/** The marks. The test page draws a plugin's holds twice, on its own and in the frame, so there are two rows of them. */
+const marks = () => [
+  ...(document.querySelector("[data-coding-sidebar] [data-subscriptions-rail]")?.querySelectorAll<HTMLElement>("[data-subscription-row]") ?? []),
+];
 const popover = () => document.querySelector<HTMLElement>("[data-subscriptions-popover]");
-
-/** Stands in for the composer's model picker, whose provider the gauge follows. */
-function pickCopilot(): HTMLElement {
-  const composer = document.createElement("div");
-  composer.setAttribute("data-focused", "");
-  composer.innerHTML = `<div data-composer-root=""><span><span data-providers-name="">Claude Sonnet</span><span>(GitHub Copilot)</span></span></div>`;
-  document.body.append(composer);
-  return composer;
-}
 
 it("shows nothing in the sidebar while no account reports a limit", async () => {
   await startPage([], SETTINGS);
   await waitFor(() => {
     assert.ok(document.querySelector("[data-subscriptions-rail-checkbox]"));
-    assert.equal(listCalls, 1);
+    assert.ok(reads > 0);
   });
-  assert.equal(document.querySelectorAll("[data-subscriptions-rail], [data-subscriptions-foot-gauge]").length, 0);
+  assert.equal(document.querySelectorAll("[data-subscriptions-rail]").length, 0);
 });
 
-it("keeps a mark for each account above the sidebar's foot, with its limits on hover and the rest on a press", async () => {
+it("keeps a mark for each provider above the sidebar's foot, and shows its limits on hover and on a press", async () => {
   const activePage = await startPage([RADIUS_ACCOUNT, COPILOT_ACCOUNT]);
-  const hovered = async (account: SubscriptionAccount, says: RegExp) => {
-    await activePage.user.hover(await waitFor(() => row(account) ?? assert.fail("no mark")));
-    await waitFor(() => assert.match(tooltip()?.textContent ?? "", says));
-  };
-  await hovered(COPILOT_ACCOUNT, /^GitHub Copilot.*resets in.*35%/);
-  await hovered(RADIUS_ACCOUNT, /Radius Credits.*\$84\.20/);
-  assert.equal(row(COPILOT_ACCOUNT)?.getAttribute("aria-label"), "GitHub Copilot, 35% used");
-  const fill = row(COPILOT_ACCOUNT)?.querySelector("[data-subscriptions-ring] circle:last-of-type");
-  assert.equal(fill?.getAttribute("stroke-dasharray"), "35 100");
+  const line = await waitFor(() => row(COPILOT_ACCOUNT) ?? assert.fail("no mark"));
+  assert.equal(line.getAttribute("aria-label"), "GitHub Copilot, 35% used");
+  assert.equal(line.querySelector("[data-subscriptions-ring] circle:last-of-type")?.getAttribute("stroke-dasharray"), "35 100");
   assert.ok(row(RADIUS_ACCOUNT)?.querySelector("[data-subscriptions-ring]") === null, "a balance has no limit to fill");
-  const dock = document.querySelector<HTMLElement>("[data-coding-sidebar] [data-rcarmo-rail-dock]");
-  assert.ok(dock?.nextElementSibling === document.querySelector("[data-coding-sidebar] [data-coding-rail-foot]"));
-  assert.equal(dock?.querySelector<HTMLElement>('[data-rcarmo-rail-slot="subscriptions"]')?.style.order, "10");
-  assert.ok(gauge() === null, "the lines and the gauge never show at once");
+  const foot = document.querySelector("[data-coding-sidebar] [data-coding-rail-foot]");
+  assert.ok(foot?.parentElement?.contains(line));
 
-  const line = row(COPILOT_ACCOUNT);
-  assert.ok(line);
-  await activePage.user.click(line);
-  await waitFor(() => {
-    assert.match(popover()?.textContent ?? "", /35%/);
-    assert.equal(popover()?.querySelectorAll("[data-subscription-account]").length, 1);
-    assert.ok(tooltip() === null, "the tooltip gives way to the popover");
-  });
+  await activePage.user.hover(line);
+  await waitFor(() => assert.match(popover()?.textContent ?? "", /^GitHub Copilot.*resets in.*35%/));
+  assert.equal(popover()?.querySelectorAll("[data-subscription-account]").length, 1);
+  await activePage.user.hover(document.querySelector("main") ?? document.body);
+  await waitFor(() => assert.ok(popover() === null));
+
+  await activePage.user.click(row(RADIUS_ACCOUNT) ?? assert.fail("no mark"));
+  await waitFor(() => assert.match(popover()?.textContent ?? "", /Radius Credits.*\$84\.20/));
   await activePage.user.keyboard("{Escape}");
   await waitFor(() => assert.ok(popover() === null));
-  await waitFor(() => assert.ok(document.activeElement === line));
+  await waitFor(() => assert.ok(document.activeElement === row(RADIUS_ACCOUNT)));
 });
 
 it("gives a provider one mark, and tells its accounts apart by email", async () => {
@@ -168,8 +157,8 @@ it("gives a provider one mark, and tells its accounts apart by email", async () 
     usage: COPILOT_ACCOUNT.usage && { ...COPILOT_ACCOUNT.usage, windows: COPILOT_ACCOUNT.usage.windows.map((limit) => ({ ...limit, usedPercent })) },
   });
   const activePage = await startPage([account("home", "me@home.test", 5), account("work", "me@work.test", 40)]);
-  const mark = await waitFor(() => document.querySelector<HTMLElement>("[data-subscription-row]") ?? assert.fail("no mark"));
-  assert.equal(document.querySelectorAll("[data-subscription-row]").length, 1);
+  const mark = await waitFor(() => marks()[0] ?? assert.fail("no mark"));
+  assert.equal(marks().length, 1);
   assert.equal(mark.getAttribute("aria-label"), "me@work.test, 40% used");
   await activePage.user.click(mark);
   await waitFor(() =>
@@ -221,53 +210,40 @@ it("says in the chat which account it went on with, by the name it has in the si
     <SwitchedNote committed={undefined} conversation={"main" as never} entry={{ kind: "note", data: { provider } } as never} session={"session" as never} />
   );
   const said = () => document.querySelector("[data-subscriptions-switched]")?.textContent;
-  activePage.render(note(ids.thing("work", ModelProvider)));
+  await waitFor(() => assert.equal(marks().length, 1));
+  const withPage = (provider: string) => (
+    <>
+      <Root />
+      {note(provider)}
+    </>
+  );
+  activePage.render(withPage(ids.thing("work", ModelProvider)));
   await waitFor(() => assert.equal(said(), "Claude limit reached. This chat now uses me@work.test"));
-  activePage.render(note("gone"));
+  activePage.render(withPage("gone"));
   await waitFor(() => assert.equal(said(), "Claude limit reached. This chat now uses another account"));
 });
 
-it("folds into a gauge that follows the chat's provider when the sidebar is folded or the lines are hidden", async () => {
+it("folds into one mark for all, the fullest, when the sidebar is folded or the marks are hidden", async () => {
   const activePage = await startPage([RADIUS_ACCOUNT, COPILOT_ACCOUNT]);
-  const composer = pickCopilot();
-  try {
-    await waitFor(() => assert.ok(row(COPILOT_ACCOUNT)));
-    const collapse = document.querySelector<HTMLElement>("[data-coding-rail-collapse]");
-    assert.ok(collapse);
-    await activePage.user.click(collapse);
-    await waitFor(() => {
-      assert.ok(row(COPILOT_ACCOUNT) === null);
-      assert.equal(gauge()?.dataset.subscriptionsFootGauge, copilotId);
-      assert.match(gauge()?.getAttribute("aria-label") ?? "", /GitHub Copilot, 35% used/);
-    });
-    await activePage.user.click(collapse);
-    await waitFor(() => assert.ok(gauge() === null));
+  await waitFor(() => assert.equal(marks().length, 2));
+  const collapse = document.querySelector<HTMLElement>("[data-coding-rail-collapse]");
+  assert.ok(collapse);
+  await activePage.user.click(collapse);
+  await waitFor(() => {
+    assert.equal(marks().length, 1);
+    assert.equal(marks()[0]?.getAttribute("aria-label"), "GitHub Copilot, 35% used");
+  });
+  await activePage.user.click(collapse);
+  await waitFor(() => assert.equal(marks().length, 2));
 
-    openModalRoute(MeModalRoute, ["preferences"]);
-    await activePage.user.click(await waitFor(() => document.querySelector("[data-subscriptions-rail-checkbox]") ?? assert.fail("no setting")));
-    history.back();
-    const ring = await waitFor(() => {
-      assert.ok(document.querySelector("[data-subscriptions-rail]") === null);
-      const button = gauge();
-      assert.ok(button);
-      return button;
-    });
-    await activePage.user.click(ring);
-    await waitFor(() => {
-      const shown = [...(popover()?.querySelectorAll<HTMLElement>("[data-subscription-account]") ?? [])];
-      assert.deepEqual(
-        shown.map((each) => each.dataset.subscriptionAccount),
-        [copilotId, radiusId],
-        "the chat's own provider comes first",
-      );
-    });
-    const show = popover()?.querySelector<HTMLElement>("[data-subscriptions-pop-toggle]");
-    assert.ok(show);
-    await activePage.user.click(show);
-    await waitFor(() => assert.ok(document.querySelector("[data-subscriptions-rail]")));
-  } finally {
-    composer.remove();
-  }
+  openModalRoute(MeModalRoute, ["preferences"]);
+  await activePage.user.click(await waitFor(() => document.querySelector("[data-subscriptions-rail-checkbox]") ?? assert.fail("no setting")));
+  history.back();
+  await waitFor(() => assert.equal(marks().length, 1));
+  await activePage.user.click(marks()[0] ?? assert.fail("no mark"));
+  await waitFor(() => assert.equal(popover()?.querySelectorAll("[data-subscription-account]").length, 2));
+  await activePage.user.click(popover()?.querySelector("[data-subscriptions-pop-toggle]") ?? assert.fail("no way back"));
+  await waitFor(() => assert.equal(marks().length, 2));
 });
 
 it("stands in the phone's drawer too", async () => {
@@ -280,7 +256,7 @@ it("stands in the phone's drawer too", async () => {
   await activePage.user.click(openRail);
   await waitFor(() => {
     const drawer = document.querySelector<HTMLElement>("[data-coding-drawer]");
-    assert.equal(drawer?.querySelectorAll("[data-subscriptions-rail]").length, 1);
+    assert.ok(drawer?.querySelector("[data-subscriptions-rail]"));
   });
 });
 
@@ -299,46 +275,16 @@ it("links a ChatGPT sign-in to its usage page without a false error", async () =
     assert.ok(button);
     return button;
   });
-  assert.doesNotMatch(line.textContent, /Unavailable|%/);
+  assert.doesNotMatch(line.textContent, /%/);
   await activePage.user.click(line);
   await waitFor(() => assert.equal(popover()?.querySelector("a")?.href, "https://chatgpt.com/settings/usage"));
 });
 
-it("does not assign a known unmetered provider or ambiguous picker label another account's quota", () => {
-  const other = { ...COPILOT_ACCOUNT, providerId: ids.thing("other", ModelProvider) };
-  const accounts = [RADIUS_ACCOUNT, COPILOT_ACCOUNT, other];
-  assert.equal(selectFeaturedAccount(accounts, ids.thing("unmetered", ModelProvider), "Radius Credits"), undefined);
-  assert.equal(selectFeaturedAccount(accounts, undefined, "GitHub Copilot"), undefined);
-  assert.equal(selectFeaturedAccount(accounts, other.providerId, "Radius Credits"), other);
-});
-
-it("matches the start-screen picker by unique account name, never a generic provider label", () => {
-  const work: SubscriptionAccount = {
-    ...COPILOT_ACCOUNT,
-    providerId: ids.thing("work", ModelProvider),
-    provider: "openai-codex",
-    thingKind: "pi.providers.openai-codex" as KindName,
-    accountName: "Work",
-  };
-  assert.equal(selectFeaturedAccount([work], undefined, "OpenAI Codex"), undefined);
-  assert.equal(selectFeaturedAccount([work], undefined, "Work"), work);
-});
-
-it("drops an account that stopped reporting and never shows another's limits as the chat's own", async () => {
+it("drops an account that stopped reporting", async () => {
   const activePage = await startPage([RADIUS_ACCOUNT, COPILOT_ACCOUNT]);
-  await waitFor(() => assert.ok(row(COPILOT_ACCOUNT)));
+  await activePage.user.click(await waitFor(() => row(RADIUS_ACCOUNT) ?? assert.fail("no mark")));
   servedAccounts = [RADIUS_ACCOUNT];
-  const composer = pickCopilot();
-  try {
-    await waitFor(() => {
-      assert.ok(row(COPILOT_ACCOUNT) === null);
-      assert.ok(row(RADIUS_ACCOUNT));
-    });
-    const collapse = document.querySelector<HTMLElement>("[data-coding-rail-collapse]");
-    assert.ok(collapse);
-    await activePage.user.click(collapse);
-    await waitFor(() => assert.equal(gauge()?.getAttribute("aria-label"), "Subscriptions"));
-  } finally {
-    composer.remove();
-  }
+  await activePage.user.click(await waitFor(() => popover()?.querySelector("[data-subscriptions-refresh]") ?? assert.fail("no refresh")));
+  await waitFor(() => assert.ok(row(COPILOT_ACCOUNT) === null));
+  assert.ok(row(RADIUS_ACCOUNT));
 });

@@ -224,13 +224,14 @@ it("reads Copilot's usage with a sign-in to Pi, also of a company's GitHub, and 
     state.expires = 1;
     const asked: unknown[] = [];
     const read = createSubscriptionService({
-      listAccounts: async () => addCliAccounts(await resolveOwnerAccounts(owner, server, "copilot" as ProviderId), "copilot" as ProviderId),
       fetcher: async (url, init) => {
         asked.push([url, new Headers(init.headers).get("Authorization")]);
         return Response.json({ copilot_plan: "individual_pro", quota_snapshots: { premium_interactions: { entitlement: 300, percent_remaining: 60 } } });
       },
     });
-    const accounts = await read();
+    const accounts = (await read(async () => addCliAccounts(await resolveOwnerAccounts(owner, server, "copilot" as ProviderId)))).filter(
+      ({ provider }) => provider === "github-copilot",
+    );
     assert.deepEqual(asked, [[address, "token github-token"]]);
     assert.deepEqual(
       accounts.map(({ providerId, usage }) => [providerId, usage?.plan, usage?.windows[0]?.usedPercent]),

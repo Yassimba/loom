@@ -5,7 +5,7 @@
 import { arr, bool, contribute, defineFacet, obj, opt, type PiRoamPrincipal } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { ProviderId } from "@earendil-works/pi-roam/v1/providers";
-import { chord, defineExtension, WorkerRuntime } from "@earendil-works/pi-roam/v1/worker";
+import { chord, defineExtension } from "@earendil-works/pi-roam/v1/worker";
 import { answered, defineTool, HarnessPlugins, HeldThings, SessionHarness, SessionSettings } from "@earendil-works/pi-roam/v1/worker/harness";
 import { accountSwitch } from "./account-switch.worker.ts";
 import { SubscriptionAccountSchema, SubscriptionsWorkerReader } from "./contract.ts";
@@ -13,8 +13,6 @@ import { subscriptionsPlugin } from "./plugin.ts";
 
 export default defineFacet((host: import("@earendil-works/pi-roam/v1").FacetHost<PiRoamPrincipal>) => {
   contribute(host, subscriptionsPlugin.id("tools"), (self) => {
-    const _session = self.registry(WorkerRuntime).value.session;
-
     const statusTool = defineTool({
       name: "yassimba__subscriptions__status",
       description:

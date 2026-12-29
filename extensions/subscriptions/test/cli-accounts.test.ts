@@ -30,7 +30,7 @@ function tool(name: string, script: string): void {
 const chatGPT: ResolvedSubscriptionAccount = { providerId: "openai" as ProviderId, accountName: "OpenAI", provider: "openai", status: "signedIn" };
 
 async function read(accounts: readonly ResolvedSubscriptionAccount[] = []): Promise<SubscriptionAccount[]> {
-  return withoutEmptyAccounts(await createSubscriptionService({ listAccounts: async () => addCliAccounts(accounts) })());
+  return withoutEmptyAccounts(await createSubscriptionService()(async () => addCliAccounts(accounts)));
 }
 
 const copilotAnswer = {
@@ -89,5 +89,4 @@ it("leaves a provider that is signed in to Pi to Pi", () => {
     addCliAccounts([own]).map(({ accountName }) => accountName),
     ["Work", "OpenAI Codex"],
   );
-  assert.deepEqual(addCliAccounts([], "other" as ProviderId), []);
 });

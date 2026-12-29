@@ -1,17 +1,15 @@
-// In the page, for owners: a row of accounts above the sidebar's foot (or a gauge in it), a preference and two commands.
+// In the page, for owners: a row of providers above the sidebar's foot (or one for all, where it is folded), a preference and two commands.
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
-import { type Command, command, DockToRightIcon, pageHold, useAction, useCommand, useMe } from "@earendil-works/pi-roam/v1/web";
+import { type Command, command, DockToRightIcon, MonitoringIcon, pageHold, useAction, useCommand, useMe } from "@earendil-works/pi-roam/v1/web";
 import { preferenceView, usePreference } from "@earendil-works/pi-roam/v1/web/preferences";
 import { entryRenderer } from "@earendil-works/pi-roam/v1/web/transcript";
 import { AccountSwitched, RailPanelPreference } from "./contract.ts";
-import { SubscriptionsIcon } from "./icon.tsx";
 import { messages } from "./messages.ts";
 import { subscriptionsPlugin } from "./plugin.ts";
 import { SubscriptionsRows } from "./preferences.tsx";
-import { openPreferences } from "./preferences-link.ts";
+import { openPreferences } from "./provider-button.tsx";
 import { Sidebar } from "./sidebar.tsx";
 import { SwitchedNote } from "./switched-note.tsx";
-import "./drawn/layout.css";
 
 export const ToggleSidebarSubscriptionsCommand: Command = {
   id: subscriptionsPlugin.id("toggle-sidebar"),
@@ -22,7 +20,7 @@ export const ToggleSidebarSubscriptionsCommand: Command = {
 export const OpenSubscriptionsSettingsCommand: Command = {
   id: subscriptionsPlugin.id("open-settings"),
   title: messages.message("commandOpenSettings"),
-  icon: SubscriptionsIcon,
+  icon: MonitoringIcon,
 };
 
 export default defineFacet((_host, self) => {

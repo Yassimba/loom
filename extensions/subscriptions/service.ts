@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import type { KindName } from "@earendil-works/pi-roam/v1";
 import type { ModelProviderInfo, ProviderId } from "@earendil-works/pi-roam/v1/providers";
+import { redactedAnswer } from "@earendil-works/pi-roam/v1/server/providers";
 import {
   boundedUsageFetcher,
   type Fetcher,
@@ -38,17 +39,9 @@ interface ResolvedSubscriptionCredential extends AccountIdentity {
 export type ResolvedSubscriptionAccount =
   ResolvedSubscriptionCredential | (AccountIdentity & { readonly provider: "openai"; readonly status: ModelProviderInfo["status"] });
 
-export interface SubscriptionServiceOptions {
-  readonly listAccounts: () => Promise<readonly ResolvedSubscriptionAccount[]>;
+interface SubscriptionServiceOptions {
   readonly fetcher?: Fetcher | undefined;
   readonly now?: (() => number) | undefined;
-  readonly redact?: ((text: string, secret: string) => string) | undefined;
-}
-
-function defaultRedact(text: string, secret: string): string {
-  return (secret === "" ? text : text.replaceAll(secret, "[redacted]"))
-    .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
-    .replace(/token\s+\S+/gi, "token [redacted]");
 }
 
 // Copy only public account fields. A resolved credential can also contain a bearer token.
@@ -93,10 +86,9 @@ async function queryProvider(cred: ResolvedSubscriptionCredential, fetchUsage: F
   }
 }
 
-export function createSubscriptionService(options: SubscriptionServiceOptions) {
+export function createSubscriptionService(options: SubscriptionServiceOptions = {}) {
   const fetchUsage = boundedUsageFetcher(options.fetcher ?? fetch);
   const now = options.now ?? Date.now;
-  const redact = options.redact ?? defaultRedact;
 
   const cache = new Map<
     ProviderId,
@@ -150,7 +142,7 @@ export function createSubscriptionService(options: SubscriptionServiceOptions) {
         ...accountIdentity(cred),
         usage: cached?.account.usage ?? null,
         stale: cached?.account.usage != null,
-        error: redact(rawMessage, cred.token),
+        error: redactedAnswer(rawMessage, cred.token),
       };
     }
 
@@ -191,19 +183,11 @@ export function createSubscriptionService(options: SubscriptionServiceOptions) {
     return req;
   }
 
-  return async (
-    filterProviderId?: ProviderId | undefined,
-    manual = false,
-    listOverride?: () => Promise<readonly ResolvedSubscriptionAccount[]>,
-  ): Promise<SubscriptionAccount[]> => {
-    const listFn = listOverride ?? options.listAccounts;
-    const discovered = await listFn();
-    const targets = filterProviderId !== undefined ? discovered.filter((c) => c.providerId === filterProviderId) : discovered;
-
+  return async (listAccounts: () => Promise<readonly ResolvedSubscriptionAccount[]>, manual = false): Promise<SubscriptionAccount[]> => {
     const settled = await Promise.all(
-      targets.map((cred) =>
+      (await listAccounts()).map((cred) =>
         readOne(cred, manual, async () => {
-          const latest = (await listFn()).find((c) => c.providerId === cred.providerId);
+          const latest = (await listAccounts()).find((c) => c.providerId === cred.providerId);
           return latest && latest.provider !== "openai" ? credentialDigest(latest) : null;
         }),
       ),

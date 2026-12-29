@@ -15,7 +15,7 @@ export {
   usageWindowTiming,
 } from "./window-math.ts";
 
-export const SUBSCRIPTION_PROVIDERS = [
+const SUBSCRIPTION_PROVIDERS = [
   "github-copilot",
   "openai-codex",
   "openai",
@@ -108,21 +108,20 @@ export const RailPanelPreference = subscriptionsPlugin.preference<boolean>("rail
   default: true,
 });
 
-/** Owner-only remote contract querying cached subscription & credit balances on the server. */
+/** The accounts as last read, for owners' pages. */
 export const Subscriptions = subscriptionsPlugin.remote("subscriptions", {
-  version: 4,
+  version: 5,
   params: {},
   hostAddress: () => Server(),
   admission: obj({}),
-  state: {},
+  state: {
+    accounts: arr(SubscriptionAccountSchema),
+    /** Whether chats go on with another Claude account at a limit. */
+    autoSwitch: bool(),
+  },
   methods: {
-    list: method(
-      obj({
-        refresh: opt(bool()),
-        providerId: opt(ProviderId),
-      }),
-      obj({ accounts: arr(SubscriptionAccountSchema), autoSwitch: bool() }),
-    ),
+    /** Reads the accounts again. `manual`: a person asks, so sooner than a page does by itself. */
+    refresh: method(obj({ manual: bool() })),
     setAutoSwitch: method(obj({ on: bool() })),
   },
 });

@@ -26,12 +26,18 @@ import {
 import { builtInKindOf, ModelProvider, type ProviderId, SessionModels } from "@earendil-works/pi-roam/v1/providers";
 import { admitOwner, OneThing, ServerRuntime, ThingRecords, Things } from "@earendil-works/pi-roam/v1/server";
 import { Preferences } from "@earendil-works/pi-roam/v1/server/preferences";
-import { redactedAnswer } from "@earendil-works/pi-roam/v1/server/providers";
 import { Secrets, withSecret } from "@earendil-works/pi-roam/v1/server/secrets";
 import { createAccountEmails } from "./account-emails.ts";
 import { AutoSwitch, serveAutoSwitch } from "./auto-switch.ts";
 import { addCliAccounts, withoutEmptyAccounts } from "./cli-accounts.ts";
-import { isSubscriptionProvider, RailPanelPreference, type SubscriptionProvider, Subscriptions, SubscriptionsWorkerReader } from "./contract.ts";
+import {
+  isSubscriptionProvider,
+  RailPanelPreference,
+  type SubscriptionAccount,
+  type SubscriptionProvider,
+  Subscriptions,
+  SubscriptionsWorkerReader,
+} from "./contract.ts";
 import { createSubscriptionService, type ResolvedSubscriptionAccount } from "./service.ts";
 
 interface StoredSecretPayload {
@@ -290,25 +296,34 @@ export default defineFacet((host, self) => {
   serveAutoSwitch(host);
   const autoSwitch = async (server: ServerContext) => (await server.get(AutoSwitch, {})).on({}, server);
   // One for every page and chat: a provider also limits how often its usage is read.
-  const service = createSubscriptionService({ redact: redactedAnswer, listAccounts: async () => [] });
+  const service = createSubscriptionService();
   const withEmails = createAccountEmails();
 
   host.serve(
     Subscriptions,
     (_params, _principal, _admitted, objSelf) => {
       const runtime = objSelf.registry(ServerRuntime);
+      const accounts = objSelf.writable<SubscriptionAccount[]>([]);
+      const switches = objSelf.writable(false);
       return {
-        list: async ({ refresh, providerId }, callCtx) => {
+        accounts: objSelf.derive([accounts], ([now]) => now),
+        autoSwitch: objSelf.derive([switches], ([now]) => now),
+        async refresh({ manual }, callCtx) {
           const { host } = runtime.value;
           let signIns: readonly ResolvedSubscriptionAccount[] = [];
-          const accounts = await service(providerId, refresh === true, async () => {
-            signIns = addCliAccounts(await host.root((server) => resolveOwnerAccounts(callCtx, server, providerId), callCtx), providerId);
+          const read = await service(async () => {
+            signIns = addCliAccounts(await host.root((server) => resolveOwnerAccounts(callCtx, server), callCtx));
             return signIns;
-          });
-          const named = await withEmails(withoutEmptyAccounts(accounts), signIns);
-          return { accounts: named, autoSwitch: await host.root(autoSwitch, callCtx) };
+          }, manual);
+          accounts.set(await withEmails(withoutEmptyAccounts(read), signIns));
+          switches.set(await host.root(autoSwitch, callCtx));
+          return null;
         },
-        setAutoSwitch: (change, callCtx) => runtime.value.host.root(async (server) => (await server.get(AutoSwitch, {})).set(change, server), callCtx),
+        async setAutoSwitch(change, callCtx) {
+          await runtime.value.host.root(async (server) => (await server.get(AutoSwitch, {})).set(change, server), callCtx);
+          switches.set(change.on);
+          return null;
+        },
       };
     },
     { admit: admitOwner },
@@ -321,9 +336,7 @@ export default defineFacet((host, self) => {
       return {
         list: async ({ refresh, providerId }, callCtx) => {
           const { host } = runtime.value;
-          const accounts = await service(providerId, refresh === true, () =>
-            host.root((server) => resolveSessionAccounts(server, session, providerId), callCtx),
-          );
+          const accounts = await service(() => host.root((server) => resolveSessionAccounts(server, session, providerId), callCtx), refresh === true);
           if (accounts.length === 0) return { accounts, autoSwitch: false };
           // Use can be revoked while a slower provider is polling. Check all rows, including cached
           // and status-only ones, against a fresh permission snapshot without resolving secrets again.

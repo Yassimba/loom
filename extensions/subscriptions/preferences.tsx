@@ -4,17 +4,14 @@ import { withDistinctNames } from "./account-groups.ts";
 import { RailPanelPreference, Subscriptions } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { neverCostsExtra } from "./next-account.ts";
-import { useWantedRow } from "./preferences-link.ts";
-import { showAutoSwitch, useSubscriptionsData } from "./usage-data.ts";
 
-const NOTHING_READ = [] as const;
+const READ = ["accounts", "autoSwitch"] as const;
 
 /** The plugin's rows in Your preferences: the sidebar's, and for an owner with several Claude accounts, the switch's. */
 export function SubscriptionsRows({ label, description }: PreferenceControlProps) {
   const [shown, setShown] = usePreference(RailPanelPreference);
   const action = useAction();
   const me = useMe();
-  useWantedRow("[data-subscriptions-rail-checkbox]");
   return (
     <>
       <SwitchRow
@@ -33,10 +30,11 @@ export function SubscriptionsRows({ label, description }: PreferenceControlProps
 
 function AutoSwitchRow() {
   const { t } = useMessages(messages);
-  const { accounts, autoSwitch } = useSubscriptionsData(true);
-  const hold = useHeld(Subscriptions, {}, NOTHING_READ);
+  const hold = useHeld(Subscriptions, {}, READ);
   const action = useAction();
-  const client = hold.kind === "ready" ? hold.held.plain : undefined;
+  if (hold.kind !== "ready") return null;
+  const { accounts, autoSwitch } = hold.held.data;
+  const { setAutoSwitch } = hold.held.plain;
   const claude = withDistinctNames(accounts).filter(({ provider }) => provider === "anthropic");
   if (claude.length < 2 && !autoSwitch) return null;
   const skipped = claude.filter((account) => !neverCostsExtra(account)).map(({ accountName }) => accountName);
@@ -46,14 +44,9 @@ function AutoSwitchRow() {
         checked={autoSwitch}
         data={{ "data-subscriptions-auto-switch": "" }}
         description={skipped.length > 0 ? `${t("autoSwitchAbout")} ${t("autoSwitchSkips", skipped.join(", "))}` : t("autoSwitchAbout")}
-        disabled={action.pending || client === undefined}
+        disabled={action.pending}
         label={t("autoSwitchLabel")}
-        onChange={(on) =>
-          void action.run(async (ctx) => {
-            await client?.setAutoSwitch({ on }, ctx);
-            showAutoSwitch(on);
-          })
-        }
+        onChange={(on) => void action.run((ctx) => setAutoSwitch({ on }, ctx))}
       />
       <Failure text={action.error} />
     </>

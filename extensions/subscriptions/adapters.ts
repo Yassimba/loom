@@ -48,7 +48,7 @@ export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 
 const MAX_USAGE_BYTES = 256 * 1024;
 
-export interface SubscriptionUsageMessages {
+interface SubscriptionUsageMessages {
   readonly unreachable: string;
   readonly rejected: string;
   readonly unavailable: (status: number) => string;
@@ -56,7 +56,7 @@ export interface SubscriptionUsageMessages {
   readonly unrecognized: string;
 }
 
-export function subscriptionUsageMessages(provider: string, reconnect = provider): SubscriptionUsageMessages {
+function subscriptionUsageMessages(provider: string, reconnect = provider): SubscriptionUsageMessages {
   return {
     unreachable: `Couldn't reach ${provider}. Check your internet connection, then refresh.`,
     rejected: `Your ${reconnect} sign-in no longer works. Sign in again under Global.`,
@@ -96,7 +96,7 @@ export function boundedUsageFetcher(fetcher: Fetcher): Fetcher {
   };
 }
 
-export function usageRetryAfter(response: Response): number | null {
+function usageRetryAfter(response: Response): number | null {
   const value = response.headers.get("Retry-After")?.trim();
   if (!value) return null;
   const seconds = /^\d+$/.test(value) ? Number(value) : Math.ceil((Date.parse(value) - Date.now()) / 1000);

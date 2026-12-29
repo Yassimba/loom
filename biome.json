@@ -14,10 +14,7 @@
       ".claude-plugin/*.json",
       "!package-lock.json",
       "!skills-lock.json",
-      "!extensions/loom-mermaid/src/loom-mermaid",
-      "!extensions/subscriptions/drawn",
-      "!extensions/subscriptions/radix.js",
-      "!extensions/subscriptions/radix.d.ts"
+      "!extensions/loom-mermaid/src/loom-mermaid"
     ]
   },
   "formatter": {

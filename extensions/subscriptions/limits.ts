@@ -41,7 +41,7 @@ export function planName(plan: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
-export type Tone = "neutral" | "warning" | "reached";
+type Tone = "neutral" | "warning" | "reached";
 
 export interface LimitView {
   readonly label: string;
@@ -109,13 +109,12 @@ export function limitsOf(
   return { shown, unused: windows.filter((limit) => !shown.includes(limit)) };
 }
 
-/** The `most` fullest limits, in the order the provider gave them. */
-export function fullest(limits: readonly UsageWindow[], most: number): readonly UsageWindow[] {
-  const kept = new Set(limits.toSorted((a, b) => b.usedPercent - a.usedPercent).slice(0, most));
-  return limits.filter((limit) => kept.has(limit));
+/** The limit nearest its end. */
+export function fullest(limits: readonly UsageWindow[]): UsageWindow | undefined {
+  return limits.toSorted((a, b) => b.usedPercent - a.usedPercent)[0];
 }
 
-export type Fact = readonly [label: string, value: string];
+type Fact = readonly [label: string, value: string];
 
 /** What an account reports besides its limits: what is left first, and nothing that is zero or already said. */
 export function accountFacts({ usage, provider }: SubscriptionAccount): readonly Fact[] {

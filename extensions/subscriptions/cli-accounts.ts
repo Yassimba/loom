@@ -19,11 +19,8 @@ const CLI_ACCOUNTS = [
 ] as const satisfies readonly ResolvedSubscriptionAccount[];
 
 /** Adds an account of each tool whose provider has none in Pi. */
-export function addCliAccounts(accounts: readonly ResolvedSubscriptionAccount[], filter?: ProviderId): ResolvedSubscriptionAccount[] {
-  const missing = CLI_ACCOUNTS.filter(
-    ({ providerId, provider }) => (filter === undefined || filter === providerId) && !accounts.some((account) => account.provider === provider),
-  );
-  return [...accounts, ...missing];
+export function addCliAccounts(accounts: readonly ResolvedSubscriptionAccount[]): ResolvedSubscriptionAccount[] {
+  return [...accounts, ...CLI_ACCOUNTS.filter(({ provider }) => !accounts.some((account) => account.provider === provider))];
 }
 
 /** Leaves out tools that are missing or signed out, and a ChatGPT sign-in that only has a link where Codex has the numbers. */

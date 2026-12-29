@@ -18,7 +18,6 @@ export const messages = subscriptionsPlugin.messages({
     inUse: "In use",
     inUseAbout: "The open chat uses this account",
     usedShort: "used",
-    unavailable: "Can't check usage right now",
     viewChatGPTUsage: "Open ChatGPT usage",
     lastChecked: (at: string) => `Showing usage from ${at}`,
     unusedLimits: (names: string) => `Not used yet: ${names}`,

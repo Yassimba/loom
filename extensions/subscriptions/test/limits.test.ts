@@ -38,9 +38,10 @@ it("tells a reached limit, and one that says nothing of its time", () => {
   assert.deepEqual([quiet.label, quiet.resets, quiet.forecast], ["Claude", "", undefined]);
 });
 
-it("shows the fullest limits in the provider's order", () => {
-  const [a, b, c] = [limit(30, 1), limit(5, 1), limit(80, 1)];
-  assert.deepEqual(fullest([a, b, c], 2), [a, c]);
+it("finds the limit nearest its end", () => {
+  const full = limit(80, 1);
+  assert.equal(fullest([limit(30, 1), full, limit(5, 1)]), full);
+  assert.equal(fullest([]), undefined);
 });
 
 it("names a limit by its length, or by what tells it from the others", () => {

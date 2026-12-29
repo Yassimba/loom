@@ -186,8 +186,7 @@ over. A red one means you have reached it.
 - Hover over a logo to see its limits. Click it to see everything.
 - **Fable only**, or another model's name, is an extra limit for that model.
 - To hide the row, press Cmd+K, or Ctrl+K on Windows and Linux, and choose
-  **Show or hide subscriptions in the sidebar**. A small ring stays, for the provider of the
-  chat you are in.
+  **Show or hide subscriptions in the sidebar**. One small circle stays.
 
 It works with GitHub Copilot, Anthropic, OpenAI Codex, OpenCode Go, Radius, xAI,
 OpenRouter, DeepSeek and Moonshot AI. Only an owner of this Pi Roam sees the row.
