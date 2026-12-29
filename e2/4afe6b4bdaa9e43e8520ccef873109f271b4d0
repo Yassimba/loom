@@ -1,0 +1,28 @@
+tui/src/app.ts
+  h_f4f8b47c8af6c2 26-36,105
+tui/src/events.ts
+  h_f4f8b47c8af6c2 75,145-146,160,172
+tui/src/loom.ts
+  h_f4f8b47c8af6c2 12,158-160,229-244,286,317-318,408
+tui/src/runtime.ts
+  h_f4f8b47c8af6c2 149,217-218
+tui/src/screen.ts
+  h_f4f8b47c8af6c2 41-49,180-184
+tui/test/app.test.ts
+  h_f4f8b47c8af6c2 7,591-629
+tui/test/extensions.test.ts
+  h_f4f8b47c8af6c2 357-367
+tui/test/fake-roam.ts
+  h_f4f8b47c8af6c2 143-150,260,390-393
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e24afe6b4bdaa9e43e8520ccef873109f271b4d0",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
