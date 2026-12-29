@@ -23,9 +23,9 @@ pi-roam plugin install git:github.com/Yassimba/loom
 
 ## Choose the parts you want
 
-Loom is several plugins. All are on after you install it. To turn one off, open
-**Plugins** and use its switch. Everyone who uses this Pi Roam gets the same
-parts.
+Loom is several plugins. All are on after you install it, except **Shared
+sessions**. To turn one on or off, open **Plugins** and use its switch. Everyone
+who uses this Pi Roam gets the same parts.
 
 | Plugin              | What it does                                                    |
 | ------------------- | --------------------------------------------------------------- |
@@ -107,6 +107,11 @@ Phones, and the Mac app when Roam runs on another machine, show only the Inbox
 item.
 
 ## See what others share with you
+
+First turn on **Shared sessions** under **Plugins**. It is off by default,
+because it signs in to other Pi Roams as you and changes how Pi Roam's page
+loads sessions. If the page stops working after an update of Pi Roam, turn it
+off.
 
 When someone shares their Pi Roam with you through Radius, your sidebar gets the
 group **Shared sessions**. You need to be signed in to Radius, under **Global →
