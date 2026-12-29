@@ -1,0 +1,16 @@
+.changeset/split-focused-chat.md
+  h_f4f8b47c8af6c2 1-5
+extensions/split-chat/roam.tsx
+  h_f4f8b47c8af6c2 182-227,308
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "65b77887f28c90b34df2d38e3bcfd7fbdeb5b88b",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
