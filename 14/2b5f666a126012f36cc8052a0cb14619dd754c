@@ -1,0 +1,76 @@
+package.json
+  h_f4f8b47c8af6c2 58
+extensions/session-search/plugin.ts
+  h_f4f8b47c8af6c2 1-3
+extensions/session-search/README.md
+  h_f4f8b47c8af6c2 1-5
+extensions/session-search/messages.ts
+  h_f4f8b47c8af6c2 1-8
+extensions/session-search/test/search.test.ts
+  h_f4f8b47c8af6c2 1-33,35-79,86-97
+  h_f4f8b47c8af6c2 34,80-85
+extensions/session-search/web.tsx
+  h_f4f8b47c8af6c2 1-12
+extensions/session-search/plugin.json
+  h_f4f8b47c8af6c2 1-10
+extensions/shared-pis/worker.ts
+  h_f4f8b47c8af6c2 2,5,36,50,65,79,109-110
+extensions/session-search/test/access.test.ts
+  h_f4f8b47c8af6c2 1-32,34-38,40,42-49,51-83,92-98
+  h_f4f8b47c8af6c2 33,39,41,50,84-91
+.changeset/search-sessions.md
+  h_f4f8b47c8af6c2 1-5
+hosts/asker.ts
+  h_f4f8b47c8af6c2 1-33
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 27-29,37,111-121,126
+  h_f4f8b47c8af6c2 122-125
+extensions/session-search/contract.ts
+  h_f4f8b47c8af6c2 1,3-31
+  h_f4f8b47c8af6c2 2
+extensions/session-search/worker.ts
+  h_f4f8b47c8af6c2 1,3-40
+  h_f4f8b47c8af6c2 2
+extensions/session-search/src/search.ts
+  h_f4f8b47c8af6c2 1-34,36,39-80,84,87,90-98
+  h_f4f8b47c8af6c2 35,37-38,81-83,85-86,88-89
+extensions/shared-pis/test/native.test.ts
+  h_f4f8b47c8af6c2 92-93,95-99,116,167
+extensions/shared-pis/test/access.test.ts
+  h_f4f8b47c8af6c2 16-17,20-21,24-25,63-64
+extensions/session-search/server.ts
+  h_f4f8b47c8af6c2 1-27,32-37,39-40,42-73
+  h_f4f8b47c8af6c2 28-31,38,41
+extensions/shared-pis/test/shared-pis.test.ts
+  h_f4f8b47c8af6c2 6,11
+extensions/session-search/package.json
+  h_f4f8b47c8af6c2 1-8
+turbo.json
+  s_32fe00931bdc1f::t_c85c5389e5e19f 20
+package-lock.json
+  h_f4f8b47c8af6c2 3,9
+  h_f4f8b47c8af6c2 65,7217-7220
+extensions/shared-pis/server.ts
+  h_f4f8b47c8af6c2 311
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "142b5f666a126012f36cc8052a0cb14619dd754c",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_32fe00931bdc1f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bf728710-e7d5-4f9e-9b21-37820d9b8bc9",
+        "model": "unknown"
+      },
+      "human_author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
