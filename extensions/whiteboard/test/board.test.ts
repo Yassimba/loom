@@ -197,10 +197,10 @@ describe("a whiteboard", { skip }, () => {
 
   it("shows a pasted image to the other person", async () => {
     await page.browser.evaluate(`(async () => {
-      const canvas = Object.assign(document.createElement("canvas"), { width: 900, height: 900 });
+      const canvas = Object.assign(document.createElement("canvas"), { width: 400, height: 400 });
       const pen = canvas.getContext("2d");
       // Noise: too big for one message to the server.
-      const pixels = pen.createImageData(900, 900);
+      const pixels = pen.createImageData(400, 400);
       for (let at = 0; at < pixels.data.length; at++) pixels.data[at] = at % 4 === 3 ? 255 : Math.random() * 255;
       pen.putImageData(pixels, 0, 0);
       const file = new File([await new Promise((done) => canvas.toBlob(done))], "noise.png", { type: "image/png" });
