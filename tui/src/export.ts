@@ -38,7 +38,7 @@ function sessionFile(entries: Outline[], session: Exported) {
 
 /** Pi's `/export`: a page to read, or with a `.jsonl` name a session file. Answers where it is. */
 export async function exportSession(entries: Outline[], session: Exported, to = ''): Promise<string> {
-  const path = resolve(to.replace(/^~(?=\/|$)/, homedir()) || `loom-session-${session.id}.html`);
+  const path = resolve(to.replace(/^~(?=[\\/]|$)/, homedir()) || `loom-session-${session.id}.html`);
   const content = sessionFile(entries, session);
   if (path.endsWith('.jsonl')) {
     writeFileSync(path, content);

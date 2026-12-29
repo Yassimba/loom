@@ -21,7 +21,19 @@ jobs:
           registry-url: https://registry.npmjs.org
       - run: npm ci
       - uses: changesets/action@v2
+        id: changesets
         with:
           github-token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           version-script: npm run version-packages
           publish-script: npx changeset publish
+      # The terminal client is no workspace, so that installing Loom does not install it. It takes Loom's version.
+      # It also runs when another package could not be published.
+      - name: Publish the terminal client
+        if: ${{ !cancelled() && steps.changesets.outputs.has-changesets == 'false' }}
+        working-directory: tui
+        run: |
+          version=$(node -p "require('../package.json').version")
+          if npm view "@yassimba/loom-tui@$version" version 2>/dev/null | grep -q .; then exit 0; fi
+          npm ci
+          npm version "$version" --no-git-tag-version
+          npm publish

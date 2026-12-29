@@ -45,6 +45,7 @@ test('/model and /thinking complete what follows them, by any part of its name',
     ({ key: `${provider}/${model}`, provider, providerName, model, name: model }) as never;
   const provider = completion(commands, {
     models: async () => [entry('id-1', 'Anthropic', 'claude-opus'), entry('id-2', 'My proxy', 'gpt-6')],
+    levels: () => ['off', 'low', 'high'],
   });
   const suggest = async (text: string) => {
     const signal = new AbortController().signal;
@@ -53,7 +54,7 @@ test('/model and /thinking complete what follows them, by any part of its name',
   };
   assert.deepEqual(await suggest('/model opus'), ['anthropic/claude-opus']);
   assert.deepEqual(await suggest('/model prox'), ['my-proxy/gpt-6']);
-  assert.deepEqual(await suggest('/thinking hi'), ['high', 'xhigh']);
+  assert.deepEqual(await suggest('/thinking hi'), ['high'], 'only levels the model has');
 });
 test('/add-dir completes folders, not files', async () => {
   const text = '/add-dir s';
@@ -108,6 +109,21 @@ test('@ and a path that exists becomes a file mention, keeping the words as type
   asked.length = 0;
   await parts('@Override '.repeat(500), { skills, file });
   assert.ok(asked.length <= 100, 'pasted code does not ask for every @');
+});
+test('@ completes files through Roam when fd is not installed', async (t) => {
+  const { PATH, PI_CODING_AGENT_DIR } = process.env;
+  t.after(() => Object.assign(process.env, { PATH, PI_CODING_AGENT_DIR: PI_CODING_AGENT_DIR ?? '' }));
+  process.env.PATH = '';
+  process.env.PI_CODING_AGENT_DIR = import.meta.dirname;
+  const provider = completion([], {
+    directory: import.meta.dirname,
+    find: async () => [{ path: 'notes.md', kind: 'file' }],
+  });
+  const found = await provider.getSuggestions(['@no'], 0, 3, { signal: new AbortController().signal });
+  assert.deepEqual(
+    found?.items.map((item) => item.value),
+    ['@notes.md'],
+  );
 });
 test('@ completes files on another machine through Roam, after the skills that match', async () => {
   const provider = completion(commands, {

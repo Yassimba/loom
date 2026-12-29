@@ -36,8 +36,13 @@ jobs:
           path: site
 
   tui:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # No macOS: GitHub often has no runner for it, and Loom is developed on it.
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: tui
@@ -46,16 +51,17 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
+          # Roam refuses a Node older than the one its app ships.
+          check-latest: true
           cache: npm
           cache-dependency-path: tui/package-lock.json
-      # The postinstall script needs the Pi Roam desktop app, so link the npm release closest to 1.10.0.
-      # It gets its own folder, as in the app: beside the client's older Pi packages its contracts fail to load.
-      - run: npm ci --ignore-scripts
-      - run: |
-          npm install --ignore-scripts --prefix "$RUNNER_TEMP/roam" @earendil-works/pi-roam@1.11.0
-          ln -s "$RUNNER_TEMP"/roam/node_modules/@earendil-works/pi-{roam,durable} node_modules/@earendil-works/
+      - run: npm ci
+      # The newest Roam, so that a change in it shows here first.
+      - run: npm install --no-save @earendil-works/pi-roam@latest
       - run: npm run check
       - run: npm test
+      - run: npm run integration
+      - run: npm run installed
 
   docs:
     if: github.event_name == 'push'

@@ -1,24 +1,27 @@
 import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
-import { rmSync, realpathSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
 import { SIGN_OUT_PATH } from '@earendil-works/pi-roam/v1';
+import { findRoam } from './install.ts';
 import { privatePath, readPrivate, writePrivate } from './private-file.ts';
 
-/** Where Roam runs on this Mac. `signal` gives up asking. */
+/** Where Roam runs on this computer. `signal` gives up asking. */
 export async function discover(signal?: AbortSignal) {
-  const pkg = realpathSync(new URL('../../node_modules/@earendil-works/pi-roam', import.meta.url));
+  const roam = findRoam();
+  if (!roam) throw Error('Pi Roam is not here anymore.');
   const { stdout } = await promisify(execFile)(
-    resolve(pkg, '../../../../node/bin/node'),
-    [join(pkg, 'dist/pi-roam.js'), 'list', '--json'],
+    roam.node,
+    [join(roam.pkg, 'dist/pi-roam.js'), 'list', '--json'],
     { encoding: 'utf8', timeout: 8000, signal },
   );
   const port = JSON.parse(stdout).pis.find(
     (p: { name: string; state: string }) => p.name === 'default' && p.state === 'running',
   )?.port;
-  if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Start Pi Roam first.');
+  if (!Number.isInteger(port) || port < 1 || port > 65535)
+    throw Error('Start Pi Roam first: open its app, or run pi-roam start.');
   return `http://127.0.0.1:${port}`;
 }
 function tailscaleSelf(): string | undefined {
@@ -34,8 +37,8 @@ function tailscaleSelf(): string | undefined {
   }
 }
 
-/** Whether `url` is a device link to this Mac under its own Tailscale name, the one host besides loopback Loom trusts. */
-function isThisMacsTailscaleDeviceLink(url: URL, self: () => string | undefined) {
+/** Whether `url` is a device link to this computer under its own Tailscale name, the one host besides loopback Loom trusts. */
+function isOwnTailscaleDeviceLink(url: URL, self: () => string | undefined) {
   return (
     url.protocol === 'https:' &&
     !url.port &&
@@ -54,10 +57,10 @@ export function parseLink(link: string, origin: string, self = tailscaleSelf) {
   if (url && url.hostname === 'localhost') url.hostname = '127.0.0.1';
   if (
     !url ||
-    (url.origin !== origin && !isThisMacsTailscaleDeviceLink(url, self)) ||
+    (url.origin !== origin && !isOwnTailscaleDeviceLink(url, self)) ||
     url.username ||
     url.password ||
-    !/^\/(?:_pi-roam|_p4)\/sign-in\/(?:link|owner)\/$/.test(url.pathname) ||
+    !/^\/_pi-roam\/sign-in\/(?:link|owner)\/$/.test(url.pathname) ||
     url.hash.length < 2
   )
     throw Error('Expected a sign-in link for this local Roam instance.');
@@ -69,7 +72,7 @@ export async function login(origin: string) {
   if (saved(origin)) throw Error('Already signed in. Run loom logout before signing in again.');
   if (!process.stdin.isTTY) throw Error('Run loom login in an interactive terminal.');
   console.log('Roam → Your settings → Sign-ins and security → Sign in another device');
-  process.stdout.write(`Paste this Mac’s local or Tailscale device link (hidden): `);
+  process.stdout.write(`Paste this computer’s local or Tailscale device link (hidden): `);
   const rl = createInterface({
     input: process.stdin,
     output: new Writable({

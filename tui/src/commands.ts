@@ -1,13 +1,14 @@
-import { THINKING_LEVELS } from '@earendil-works/pi-roam/v1/harness';
+import { lastName } from '@earendil-works/pi-roam/v1';
 import { type Current, keyOf, type Visit } from './current.ts';
 import { exportSession } from './export.ts';
-import { findFolders, placeFolder, saveFolders, sessionFolders } from './roam/folders.ts';
+import { findFolders, type FolderScope, folderScopes, placeFolder } from './roam/folders.ts';
 import type { Chat } from './roam/conversation.ts';
 import {
   cycleModel,
   cycleThinking,
   modelFacts,
   models,
+  runsAt,
   saveThinking,
   setModel,
   setThinking,
@@ -110,7 +111,7 @@ export const commands: readonly Command[] = [
   { name: 'agents', description: 'Open one of this session’s subagents', needs: 'session', run: subagents },
   {
     name: 'add-dir',
-    description: 'Include another folder in this session',
+    description: 'Include another folder in this session or its whole project',
     argument: '[folder]',
     completes: 'folder',
     needs: 'place',
@@ -118,11 +119,14 @@ export const commands: readonly Command[] = [
   },
   {
     name: 'dirs',
-    description: 'List the folders added to this session',
+    description: 'List the folders added to this session and its project',
     needs: 'place',
     async run({ current, ui }, _, { details }) {
-      const paths = await sessionFolders(current.client, details);
-      ui.status(paths.join(' · ') || 'No folders added · /add-dir');
+      const scopes = await folderScopes(current.client, details);
+      const lists = scopes.flatMap((scope) =>
+        scope?.paths.length ? `${scope.label}: ${scope.paths.join(', ')}` : [],
+      );
+      ui.status(lists.join(' · ') || 'No folders added · /add-dir');
     },
   },
   {
@@ -408,12 +412,12 @@ async function scopedModels(app: App, _: string, { details }: Place) {
 async function thinking({ current, ui }: App, level: string, visit: Place) {
   let keep = false;
   if (!level) {
-    const reasoning = (await modelFacts(current.client, visit.details))?.reasoning;
+    const levels = (await modelFacts(current.client, visit.details))?.thinkingLevels ?? ['off'];
     const picked = await ui.show<string>(
       (_, finish) =>
         new ThinkingSelectorComponent(
-          visit.details.thinking as never,
-          (reasoning ? THINKING_LEVELS : ['off']) as never,
+          runsAt(visit.details.thinking, levels),
+          [...levels],
           finish,
           () => finish(),
           (chosen) => {
@@ -427,7 +431,7 @@ async function thinking({ current, ui }: App, level: string, visit: Place) {
   }
   await setThinking(current.client, visit.details, level);
   await current.refresh(visit);
-  if (keep) await saveThinking(current.client, visit.details);
+  if (keep) saveThinking(visit.details);
 }
 
 async function addFolder({ current, ui }: App, argument: string, { details }: Place) {
@@ -443,35 +447,55 @@ async function addFolder({ current, ui }: App, argument: string, { details }: Pl
     if (picked === undefined) return;
     path = await placeFolder(current.client, details, matches[picked]);
   }
-  const paths = await sessionFolders(current.client, details);
-  if (paths.includes(path) || path === details.location?.folder)
-    return ui.status(`Already in context: ${path}`);
-  await saveFolders(current.client, details, [...paths, path]);
-  ui.status(`Added ${path}`);
+  const known = `Already in context: ${path}`;
+  let [own, project] = await folderScopes(current.client, details);
+  if (path === details.location?.folder || project?.paths.includes(path)) return ui.status(known);
+  let forProject = false;
+  if (project?.save) {
+    const mine = own.paths.includes(path) ? `${own.label} (already added)` : own.label;
+    const picked = await ui.choose(`Add ${path} for`, [mine, project.label]);
+    if (picked === undefined) return;
+    forProject = picked === 1;
+    // They may have changed while the question was open.
+    [own, project] = await folderScopes(current.client, details);
+  }
+  const to = forProject ? project : own;
+  if (!to?.save) throw Error('You can no longer add folders to this project.');
+  if (to.paths.includes(path)) return ui.status(known);
+  await to.save([...to.paths, path]);
+  // The project's folders reach this session too.
+  if (forProject && own.paths.includes(path)) await own.save?.(without(own.paths, path));
+  ui.status(`Added ${path} · ${to.label}`);
 }
+
+const without = (paths: string[], path: string) => paths.filter((each) => each !== path);
 
 async function removeFolder({ current, ui }: App, argument: string, { details }: Place) {
   const input = typedPath(argument);
-  const paths = await sessionFolders(current.client, details);
-  if (!paths.length) return ui.status('No folders added · /add-dir');
-  let path: string | undefined;
+  const added = (await folderScopes(current.client, details)).flatMap((scope, index) =>
+    scope?.save ? scope.paths.map((path) => ({ path, index, label: scope.label })) : [],
+  );
+  if (!added.length) return ui.status('No folders to remove · /add-dir');
+  let picked: (typeof added)[number] | undefined;
   if (input) {
     const wanted = input.replace(/(.)[\\/]+$/, '$1');
-    const named = paths.filter((p) => p.split(/[\\/]/).at(-1) === wanted);
-    path = paths.find((p) => p === wanted) ?? (named.length === 1 ? named[0] : undefined);
-    if (!path) throw Error('No single match. Use the full path from /dirs');
+    const named = added.filter(({ path }) => lastName(path) === wanted);
+    picked =
+      added.find(({ path }) => path === wanted) ??
+      (new Set(named.map(({ path }) => path)).size === 1 ? named[0] : undefined);
+    if (!picked) throw Error('No single match. Use the full path from /dirs');
   } else {
-    const picked = await ui.choose('Remove from context', paths);
-    if (picked === undefined) return;
-    path = paths[picked];
+    const chosen = await ui.choose(
+      'Remove from context',
+      added.map(({ path, label }) => `${path} · ${label}`),
+    );
+    if (chosen === undefined) return;
+    picked = added[chosen]!;
   }
-  const now = await sessionFolders(current.client, details);
-  await saveFolders(
-    current.client,
-    details,
-    now.filter((p) => p !== path),
-  );
-  ui.status(`Removed ${path} from context`);
+  const { path, index, label } = picked;
+  const now: FolderScope | undefined = (await folderScopes(current.client, details))[index];
+  await now?.save?.(without(now.paths, path));
+  ui.status(`Removed ${path} · ${label}`);
 }
 
 async function tree({ ui, settings }: App, _: string, { chat, details }: Open) {
@@ -494,20 +518,23 @@ async function subagents({ current, ui }: App, _: string, { session }: Open) {
   if (picked !== undefined) await current.open(session, all[picked - 1]?.conversation);
 }
 
-async function describe({ ui }: App, _: string, { session, details, chat, facts }: Open) {
+async function describe({ current, ui }: App, _: string, { session, details, chat, facts }: Open) {
   const said = (await chat.whole()).flatMap((entry) => (entry.type === 'message' ? [entry.message] : []));
   const count = (role: string) => said.filter((message) => message.role === role).length;
-  const { input, cacheRead, cacheWrite, output, cost } = chat.usage();
+  const { input, cacheRead, cacheWrite, output } = chat.usage();
+  const { total, agents } = current.spend ?? { total: 0, agents: [] };
+  const dollars = (cost: number) => `$${cost.toFixed(3)}`;
+  const each = agents.map(({ name, cost }) => `${name} ${dollars(cost)}`).join(', ');
   const rows = {
     Name: session.name || 'None yet',
     ID: session.id,
     Project: session.project || 'Global',
     Folder: details.location?.folder ?? 'None',
-    Model: `${facts?.model ?? 'None'} · ${details.thinking}`,
+    Model: `${facts?.model ?? 'None'} · ${facts ? runsAt(details.thinking, facts.thinkingLevels) : details.thinking}`,
     Messages: `${count('user')} to the agent, ${count('assistant')} replies, ${count('toolResult')} tool results`,
     Input: `${(input + cacheRead + cacheWrite).toLocaleString('en')} tokens, ${cacheRead.toLocaleString('en')} from the cache`,
     Output: `${output.toLocaleString('en')} tokens`,
-    Cost: `$${cost.total.toFixed(3)}`,
+    Cost: agents.length > 1 ? `${dollars(total)}: ${each}` : dollars(total),
   };
   const list = Object.entries(rows).map(
     ([name, value]) => `- **${name}:** \`${value.replaceAll('`', "'")}\``,

@@ -54,6 +54,8 @@ export {
 } from '../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/components/status-indicator.js';
 export { InteractiveThemeController } from '../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/theme/theme-controller.js';
 export { editInExternalEditor } from '../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/external-editor.js';
+export { getToolPath } from '../../node_modules/@earendil-works/pi-coding-agent/dist/utils/tools-manager.js';
+export { openBrowser } from '../../node_modules/@earendil-works/pi-coding-agent/dist/utils/open-browser.js';
 export { FooterDataProvider } from '../../node_modules/@earendil-works/pi-coding-agent/dist/core/footer-data-provider.js';
 export { exportFromFile } from '../../node_modules/@earendil-works/pi-coding-agent/dist/core/export-html/index.js';
 export {

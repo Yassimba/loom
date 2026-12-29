@@ -1,34 +1,32 @@
 import {
+  arr,
   bool,
-  int,
   KindName,
-  listOf,
+  lit,
   obj,
   oneOf,
   opt,
   PLACED_PATH_PATTERN,
   plugin,
   Server,
-  type Static,
   str,
+  union,
   until,
   type Watchable,
   WorkspaceId,
 } from '@earendil-works/pi-roam/v1';
 import { MachineId } from '@earendil-works/pi-roam/v1/environments';
 import { defineMentionType, mentionPart } from '@earendil-works/pi-roam/v1/mentions';
-import {
-  SkillsKind,
-  TemplatesKind,
-} from '../../node_modules/@earendil-works/pi-roam/dist/plugins/prompt/contract.js';
+import { SkillsKind, TemplatesKind } from '@earendil-works/pi-roam/v1/prompt';
 import type { Client, Detail, Draft } from '../types.ts';
 import type { FileSubject } from './files.ts';
 import { nearestThing, placeOf, read, valueOnce } from './things.ts';
 
-// Roam 1.10's composer catalogs; its worker expands mentions and templates, never the client.
-const file = { position: int(), path: str(), source: oneOf('user', 'project') };
-const catalog = {
-  version: 1,
+// The lists Roam's composer reads. Roam ships them only as source, so they are written out here. Its worker expands
+// mentions and templates, never the client.
+const file = { path: str(), source: oneOf('user', 'project') };
+const list = {
+  version: 2,
   params: {
     workspace: WorkspaceId,
     machine: MachineId,
@@ -37,23 +35,26 @@ const catalog = {
   hostAddress: () => Server(),
   admission: obj({ kind: KindName, within: oneOf('machine', 'place') }),
 } as const;
-const catalogStatus = oneOf('reading', 'failed', 'found');
+const reading = obj({ kind: lit('reading') });
+const failed = obj({ kind: lit('failed') });
+const skill = obj({ ...file, name: str(), description: str(), disableModelInvocation: bool() });
+const template = obj({ ...file, name: str(), description: str(), argumentHint: opt(str()) });
 const prompt = plugin('pi.prompt');
 const SkillsList = prompt.remote('skills-list', {
-  ...catalog,
+  ...list,
   state: {
-    status: catalogStatus,
-    skills: listOf(obj({ ...file, name: str(), description: str(), disableModelInvocation: bool() })),
-    skipped: listOf(obj(file)),
+    looked: union([
+      reading,
+      failed,
+      obj({ kind: lit('found'), skills: arr(skill), skipped: arr(obj(file)) }),
+    ]),
   },
 });
 const TemplatesList = prompt.remote('templates-list', {
-  ...catalog,
-  state: {
-    status: catalogStatus,
-    templates: listOf(obj({ ...file, name: str(), description: str(), argumentHint: opt(str()) })),
-  },
+  ...list,
+  state: { looked: union([reading, failed, obj({ kind: lit('found'), templates: arr(template) })]) },
 });
+
 export type Skill = { name: string; description: string };
 export type Template = Skill & { argumentHint?: string };
 
@@ -83,9 +84,11 @@ function offered<Row extends { name: string; source: 'user' | 'project' }>(
   return [...byName.values()];
 }
 
-async function untilRead(c: Client, status: Watchable<Static<typeof catalogStatus>>, what: string) {
-  if ((await until(status, (now) => now !== 'reading', c.ctx)) === 'failed')
-    throw Error(`Could not read ${what}`);
+/** What Roam found, once it has looked. */
+async function found<T extends { kind: string }>(c: Client, looked: Watchable<T>, what: string) {
+  const now = await until(looked, ({ kind }) => kind !== 'reading', c.ctx);
+  if (now.kind !== 'found') throw Error(`Could not read ${what}`);
+  return now as Extract<T, { kind: 'found' }>;
 }
 
 export async function listSkills(c: Client, d: Detail | Draft): Promise<Skill[]> {
@@ -93,9 +96,8 @@ export async function listSkills(c: Client, d: Detail | Draft): Promise<Skill[]>
   if (!d.location) return [];
   const on = await switches(c, workspace, SkillsKind);
   return read(c, SkillsList, { workspace, ...d.location }, async (ref) => {
-    await untilRead(c, ref.status, 'skills');
-    const { rows } = await valueOnce(c, ref.skills);
-    return offered(rows, on, /^[\w.-]{1,200}$/).map(({ name, description }) => ({ name, description }));
+    const { skills } = await found(c, ref.looked, 'skills');
+    return offered(skills, on, /^[\w.-]{1,200}$/).map(({ name, description }) => ({ name, description }));
   });
 }
 
@@ -105,9 +107,8 @@ export async function listTemplates(c: Client, d: Detail | Draft): Promise<Templ
   if (!d.location) return [];
   const on = await switches(c, workspace, TemplatesKind);
   return read(c, TemplatesList, { workspace, ...d.location }, async (ref) => {
-    await untilRead(c, ref.status, 'prompt templates');
-    const { rows } = await valueOnce(c, ref.templates);
-    return offered(rows, on, /^\S+$/).map(({ name, description, argumentHint }) => ({
+    const { templates } = await found(c, ref.looked, 'prompt templates');
+    return offered(templates, on, /^\S+$/).map(({ name, description, argumentHint }) => ({
       name,
       description,
       ...(argumentHint && { argumentHint }),

@@ -25,6 +25,7 @@ export const press = {
   escape: '\x1b',
   tab: '\t',
   up: '\x1b[A',
+  down: '\x1b[B',
   ctrlC: '\x03',
   ctrlD: '\x04',
   ctrlJ: '\n',

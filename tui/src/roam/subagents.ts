@@ -1,9 +1,26 @@
 import type { ConversationKey } from '@earendil-works/pi-roam/v1/harness';
 import type { SubagentRow } from '@earendil-works/pi-roam/v1/sessions';
-import type { SessionId } from '@earendil-works/pi-roam/v1';
+import { type SessionId, until } from '@earendil-works/pi-roam/v1';
 import type { Client, Subagent, View } from '../types.ts';
 import { type Chat, openChat } from './conversation.ts';
-import { agentOf } from './things.ts';
+import { failure } from './failure.ts';
+import { agentOf, follow } from './things.ts';
+
+/** Tells `update` whether a session's main conversation is at work, now and at every change, until it is called off. */
+export function followWork(c: Client, session: SessionId, update: (busy: boolean) => void) {
+  const { promise: stopped, resolve: stop } = Promise.withResolvers<void>();
+  agentOf(c, session, async (ref) => {
+    const main = await until(ref.main, (key) => key !== null, c.ctx);
+    await follow(
+      c,
+      ref.conversations,
+      stopped,
+      ({ rows }) => update(rows.find(({ conversation }) => conversation === main)?.run.kind === 'busy'),
+      () => {},
+    );
+  }).catch(() => {});
+  return stop;
+}
 
 /**
  * Follows the subagents of a session. `update` gets them all, in the order they started, at every change. Each one that
@@ -67,7 +84,7 @@ export function followSubagents(
           conversation,
           name,
           state: run.kind === 'idle' ? 'answered' : run.kind,
-          reason: run.kind === 'failed' ? (run.detail ?? run.reason) : undefined,
+          reason: run.kind === 'failed' ? failure(run) : undefined,
           step: undefined,
           endedAt: ended,
         });
@@ -85,17 +102,9 @@ export function followSubagents(
     changed();
   }
 
-  const following = agentOf(c, session, async (ref) => {
-    const watch = await ref.subagents.watch(c.ctx);
-    rows(watch.value.rows as SubagentRow[]);
-    watch.start(async (call) => {
-      if (closed) return;
-      if (call.kind === 'failed') fail(call.error);
-      else rows(call.value.rows as SubagentRow[]);
-    });
-    await closing.promise;
-    await watch.stop();
-  });
+  const following = agentOf(c, session, (ref) =>
+    follow(c, ref.subagents, closing.promise, (list) => rows(list.rows as SubagentRow[]), fail),
+  );
   following.catch((error) => {
     if (!closed) fail(error);
   });

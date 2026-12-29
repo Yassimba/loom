@@ -133,7 +133,7 @@ test('replaces streaming work with committed messages, hiding sender and mention
     canSend: true,
     canStop: true,
     usage: {
-      total: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { total: 0 } },
+      total: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0 },
     },
     compacting: undefined,
     queued: [{ mode: 'steer', text: 'next' }],
@@ -391,7 +391,6 @@ test('usage sums Roam’s ledger, and the context size is the newest reply’s u
     cacheRead: 15,
     cacheWrite: 3,
     totalTokens: 455,
-    cost: { total: 0.8 },
   });
   assert.equal(first.last?.totalTokens, 216, 'the newest reply says how full the context is');
 
@@ -401,7 +400,7 @@ test('usage sums Roam’s ledger, and the context size is the newest reply’s u
     docs: { 'pi.usage': ledger },
   });
   assert.equal(f.latest().usage?.last, undefined, 'after a compaction the size is unknown');
-  assert.equal(f.latest().usage?.total.cost.total, 0.8);
+  assert.equal(f.latest().usage?.total.input, 407);
 
   await f.push({ before: 4, entries: [reply(5, 50)], docs: { 'pi.usage': { ...ledger, tools: {} } } });
   assert.equal(f.latest().usage?.last?.totalTokens, 66);

@@ -347,9 +347,15 @@ test('a running call counts up, keeps its time when expanded, and stops counting
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
+const windows = process.platform === 'win32';
+/** The keys that Pi binds differently on Windows. */
+const stock = windows
+  ? { previousModel: '\x1bp', followUp: '\x11', dequeue: '\x1bq' }
+  : { previousModel: '\x1b[112;6u', followUp: '\x1b\r', dequeue: '\x1b[1;3A' };
+
 test('stock shortcuts for models, thinking and the queue reach the session, but not through a picker', async (t) => {
   const { key, ui, calls } = setup(t);
-  for (const k of ['\x1b[Z', '\x10', '\x1b[112;6u', '\x1b[1;3A']) key(k);
+  for (const k of ['\x1b[Z', '\x10', stock.previousModel, stock.dequeue]) key(k);
   assert.deepEqual(calls, ['cycle-thinking', 'next-model', 'previous-model', 'dequeue']);
   const open = ui.choose('Models', ['a', 'b']);
   key('\x10');
@@ -359,17 +365,17 @@ test('stock shortcuts for models, thinking and the queue reach the session, but 
   assert.equal(await open, undefined);
 });
 
-test('Alt+Enter queues the draft as a follow-up and gives it back when Roam refuses it', async (t) => {
+test('the follow-up key queues the draft as a follow-up and gives it back when Roam refuses it', async (t) => {
   const sent: unknown[] = [];
   let refuse = false;
   const { key, read } = setup(t, async (text, mode) => {
     sent.push([text, mode]);
     if (refuse) throw Error('offline');
   });
-  key('\x1b\r');
+  key(stock.followUp);
   assert.deepEqual(sent, [], 'an empty editor queues nothing');
   key('after this');
-  key('\x1b\r');
+  key(stock.followUp);
   key('now');
   key('\r');
   await settle();
@@ -380,12 +386,12 @@ test('Alt+Enter queues the draft as a follow-up and gives it back when Roam refu
   assert.doesNotMatch(read(), /after this|now/);
   refuse = true;
   key('keep me');
-  key('\x1b\r');
+  key(stock.followUp);
   await settle();
   assert.match(read(), /offline[\s\S]*keep me/);
 });
 
-test('clipboard, copy, external editor and suspend go through the Mac and hand the terminal back', async (t) => {
+test('clipboard, copy, external editor and suspend go through the computer and hand the terminal back', async (t) => {
   const { key, ui, read, mac, start, stop } = setup(t, undefined, { externalEditor: 'my-editor --wait' });
   mac.files = ['my notes.md', 'a.png'];
   ui.target('remote', {});
@@ -427,6 +433,7 @@ test('clipboard, copy, external editor and suspend go through the Mac and hand t
   assert.match(read(), /see from clipboard \(edited in my-editor --wait\)/);
   assert.deepEqual([start.mock.callCount(), stop.mock.callCount()], [before[0] + 1, before[1] + 1]);
 
+  if (windows) return;
   key('\x1a');
   assert.equal(stop.mock.callCount(), before[1] + 2);
   assert.equal(start.mock.callCount(), before[0] + 1, 'the terminal stays released while suspended');
@@ -483,7 +490,7 @@ test('Pi’s settings shape the screen: padding, suggestions, progress and the d
   assert.equal(read().match(/skill:skill\d/g)?.length, 3);
 });
 
-test('the footer follows the branch of a folder on this Mac, and shows none for a remote one', async (t) => {
+test('the footer follows the branch of a folder on this computer, and shows none for a remote one', async (t) => {
   const repo = mkdtempSync(join(tmpdir(), 'loom-branch-'));
   t.after(() => rmSync(repo, { recursive: true, force: true }));
   mkdirSync(join(repo, '.git'));
@@ -597,7 +604,7 @@ test('! runs a command here and keeps its output for the next message; !! keeps 
   key('\x03');
   ui.target('remote', {});
   await type('!ls');
-  assert.match(read(), /runs on this Mac[^]*!ls/, 'not for a session on another machine');
+  assert.match(read(), /runs on this computer[^]*!ls/, 'not for a session on another machine');
   key('\x03');
 
   ui.target('a', { directory: '/work' });
@@ -662,7 +669,7 @@ test('messages are Pi’s own blocks in the Pi theme: yours on its background, t
   const screen = read();
   assert.match(
     screen,
-    /my question[\s\S]*Sam: from a colleague[\s\S]*Thinking\.\.\. \(Ctrl\+T to expand\)[\s\S]*a bold answer[\s\S]*Error: model fell over[\s\S]*\[compaction\][\s\S]*Compacted from 41,500 tokens \(.* to expand\)[\s\S]*Context compacted[\s\S]*Context · Reset[\s\S]*Steering: do this first\n Follow-up: then \[2J this\n ↳ (?:Option|Alt)\+Up to edit all queued messages/,
+    /my question[\s\S]*Sam: from a colleague[\s\S]*Thinking\.\.\. \(Ctrl\+T to expand\)[\s\S]*a bold answer[\s\S]*Error: model fell over[\s\S]*\[compaction\][\s\S]*Compacted from 41,500 tokens \(.* to expand\)[\s\S]*Context compacted[\s\S]*Context · Reset[\s\S]*Steering: do this first\n Follow-up: then \[2J this\n ↳ (?:(?:Option|Alt)\+Up|Alt\+Q) to edit all queued messages/,
   );
   assert.doesNotMatch(screen, /weighing it/);
   const frame = raw();

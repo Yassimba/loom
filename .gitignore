@@ -7,3 +7,5 @@ site/
 docs/reference/
 .DS_Store
 __pycache__/
+tui/dist/
+tui/LICENSE

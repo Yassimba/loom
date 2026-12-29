@@ -1,5 +1,39 @@
 # loom
 
+## 3.6.0
+
+### Minor Changes
+
+- 5272052: In Pi Roam, the folder button in the composer's footer lists your other projects on the same machine, so you can add one with a click. It then asks whether the folder is for this session or for every session in the project. `/add-dir` in the terminal client asks the same, and `/dirs` and `/rm-dir` cover both.
+
+### Patch Changes
+
+- 5272052: In Pi Roam, the button that adds folders to a session is now a folder icon in the composer's footer, next to the computer icon. A number shows how many folders you added.
+
+## 3.5.0
+
+### Minor Changes
+
+- 59941c8: Split chat in Pi Roam opens as many chats as you want: each press of `Ctrl+Space` then `"` or `%` adds a pane. Panes you had open before this update close once; their chats stay in the sidebar.
+
+### Patch Changes
+
+- 65b7788: Split chat in Pi Roam splits the pane you are in. Before, `Ctrl+Space` then `"` in a right-hand pane opened the new chat under the main chat on the left.
+
+## 3.4.0
+
+### Minor Changes
+
+- d284271: In Pi Roam, a message that tags you with `@` waits in your Inbox until you press Done, for up to 30 days. You can also get a notification, on Windows, Linux and Mac.
+- 6d5dc7b: The `loom` terminal client installs from npm with `npm install -g @yassimba/loom-tui`, and works with Pi Roam on Windows and Linux too.
+
+## 3.3.0
+
+### Minor Changes
+
+- 99cfb69: The `loom` terminal client follows Pi Roam: it accepted only 1.10.0, and now starts with any version and uses the newest one in the app. With Roam 1.12 its footer shows the cost of the whole session, subagents included, and `/session` shows it for each agent. `/thinking` and Shift+Tab offer only the levels the model has, and a failed run says why in words. Skills, prompt templates and models need Roam 1.12.
+- b27a9f2: Split chat in Pi Roam opens existing sessions too: pick one from the list in a new pane, or drag one from the sidebar onto a pane.
+
 ## 3.2.0
 
 ### Minor Changes

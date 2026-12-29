@@ -6,10 +6,11 @@ import { type connect, SignInRequired } from './roam/connection.ts';
 import { type Chat, openChat } from './roam/conversation.ts';
 import { fileAt, searchFiles, uploadFile } from './roam/files.ts';
 import { saveFolders } from './roam/folders.ts';
-import { modelFacts, models } from './roam/models.ts';
+import { modelFacts, models, runsAt } from './roam/models.ts';
 import { createSession, detail, listSessions, localFolder, setAutoCompact } from './roam/sessions.ts';
 import { listSkills, listTemplates, parts, type Skill, type Template } from './roam/skills.ts';
-import { followSubagents } from './roam/subagents.ts';
+import { followSpend, type Spend } from './roam/spend.ts';
+import { followSubagents, followWork } from './roam/subagents.ts';
 import { isDraft } from './roam/things.ts';
 import type { Upload } from './tui/desktop.ts';
 import type { Shell } from './tui/shell.ts';
@@ -17,6 +18,13 @@ import { reason } from './tui/text.ts';
 import type { Client, Detail, Draft, ModelEntry, ModelFacts, Session, Subagent } from './types.ts';
 
 type Connected = Awaited<ReturnType<typeof connect>>;
+type Followed = ReturnType<typeof followSubagents> & {
+  session: SessionId;
+  all: Subagent[];
+  spend?: Spend;
+  unspend(): void;
+  unwork(): void;
+};
 /** How Loom finds and reaches Roam. */
 export type Roam = {
   discover(signal: AbortSignal): Promise<string>;
@@ -61,8 +69,8 @@ export class Current {
   #visit: Visit | undefined;
   offline = false;
   #client: Connected | undefined;
-  /** The subagents of the session on screen. They stay followed while one of them is. */
-  #followed: ({ session: SessionId; all: Subagent[] } & ReturnType<typeof followSubagents>) | undefined;
+  /** The subagents of the session on screen and what it cost. Followed also while a subagent is on screen. */
+  #followed: Followed | undefined;
   readonly #closing = new AbortController();
   #reconnecting = false;
   #occupied = true;
@@ -71,13 +79,23 @@ export class Current {
   readonly #ui: Shell;
   readonly #roam: Roam;
   readonly #images: () => boolean;
+  readonly #working: (busy: boolean, session?: SessionId) => void;
 
-  constructor(origin: string, cwd: string, ui: Shell, roam: Roam, images: () => boolean) {
+  constructor(
+    origin: string,
+    cwd: string,
+    ui: Shell,
+    roam: Roam,
+    images: () => boolean,
+    /** Told whether the main agent of the session on screen works. There is no session yet for a draft. */
+    working: (busy: boolean, session?: SessionId) => void,
+  ) {
     this.#origin = origin;
     this.#cwd = cwd;
     this.#ui = ui;
     this.#roam = roam;
     this.#images = images;
+    this.#working = working;
   }
 
   /** The connection. Throws while there is none. */
@@ -120,6 +138,11 @@ export class Current {
 
   get subagents(): readonly Subagent[] {
     return this.#followed?.all ?? [];
+  }
+
+  /** What the session on screen has cost, once Roam has told. */
+  get spend() {
+    return this.#followed?.spend;
   }
 
   /** Shows a session's main conversation, or a subagent's. */
@@ -229,6 +252,7 @@ export class Current {
     this.#follow(session?.id, visit.subagent);
     this.#ui.render({ busy: false, canSend: !session, canStop: false, items: [] });
     if (!session) {
+      this.#working(false);
       this.#introduce(visit, client, live);
       this.#ui.status('');
       return;
@@ -271,9 +295,18 @@ export class Current {
         followed.all = all;
         this.#ui.subagents(all, this.visit?.subagent);
       };
-      const followed = {
+      const spent = (spend: Spend) => {
+        if (this.#followed !== followed) return;
+        followed.spend = spend;
+        this.#footer();
+      };
+      const followed: Followed = {
         session,
-        all: [] as Subagent[],
+        all: [],
+        unspend: followSpend(this.client, session, spent),
+        unwork: followWork(this.client, session, (busy) => {
+          if (this.#followed === followed) this.#working(busy, session);
+        }),
         ...followSubagents(this.client, session, update, (error) => this.report(error)),
       };
       this.#followed = followed;
@@ -284,6 +317,8 @@ export class Current {
   #unfollow() {
     if (!this.#followed) return;
     this.#followed.close();
+    this.#followed.unspend();
+    this.#followed.unwork();
     this.#followed = undefined;
     this.#ui.subagents([]);
   }
@@ -311,6 +346,7 @@ export class Current {
         // The editor does not catch what a search throws.
         find: (query: string) => searchFiles(client, details, query).catch(() => []),
         models: () => (offered ??= models(client, details).catch(() => [])),
+        levels: () => visit.facts?.thinkingLevels ?? [],
       };
       this.#ui.target(key, sources);
       const [skills, templates] = await Promise.all([visit.skills, visit.templates]);
@@ -377,8 +413,9 @@ export class Current {
       model: facts?.model ?? details?.model.split('/').slice(1).join('/'),
       provider: facts?.provider,
       providers: facts?.providers,
-      reasoning: facts?.reasoning,
-      thinking: details?.thinking,
+      reasoning: (facts?.thinkingLevels.length ?? 0) > 1,
+      thinking: details && facts ? runsAt(details.thinking, facts.thinkingLevels) : details?.thinking,
+      cost: this.spend?.total,
       contextWindow: facts?.contextWindow,
       autoCompact: details?.autoCompact,
       status: this.offline ? 'Reconnecting to Roam…' : '',

@@ -6,7 +6,12 @@ import type {
   Static,
   WorkspaceId,
 } from '@earendil-works/pi-roam/v1';
-import type { ConversationKey, InputAuthor, Location } from '@earendil-works/pi-roam/v1/harness';
+import type {
+  ConversationKey,
+  InputAuthor,
+  Location,
+  ThinkingLevel,
+} from '@earendil-works/pi-roam/v1/harness';
 import type { ModelId, ProviderId } from '@earendil-works/pi-roam/v1/providers';
 import type { Step } from '@earendil-works/pi-roam/v1/sessions';
 import type { EntryRecord, NestedToolSlot, ToolSlot } from '@earendil-works/pi-durable';
@@ -61,14 +66,13 @@ export type Item =
   | (Row & { kind: 'compaction'; tokens?: number })
   /** A tool call with its result or its progress. */
   | (Omit<Row, 'tool'> & { kind: 'tool'; tool: ToolCall });
-/** Token counts and cost as Pi and Roam record them for a reply, or summed over several. */
+/** Token counts as Pi and Roam record them for a reply, or summed over several. */
 export type Usage = {
   input: number;
   output: number;
   cacheRead: number;
   cacheWrite: number;
   totalTokens: number;
-  cost: { total: number };
 };
 /** A helper the session's agent started, in a conversation of its own. */
 export type Subagent = {
@@ -97,7 +101,7 @@ export type View = {
   queued?: { mode: 'steer' | 'followUp'; text: string }[];
   /** Why the agent is compacting, while that is what it is busy with. */
   compacting?: 'manual' | 'threshold' | 'overflow';
-  /** Everything the conversation has spent, and its newest reply's share while that still says how full the context is. */
+  /** Everything the conversation has used, and its newest reply's share while that still says how full the context is. */
   usage?: { total: Usage; last?: Usage };
 };
 /** A model a session may use. `key` is what Loom stores: Roam's provider id and the model's own id. */
@@ -107,7 +111,8 @@ export type ModelEntry = {
   providerName: string;
   model: ModelId;
   name: string;
-  reasoning: boolean;
+  /** `off` alone for a model that does not reason. */
+  thinkingLevels: readonly ThinkingLevel[];
   contextWindow: number;
 };
 /** What the footer shows of the session's model. */
@@ -115,6 +120,6 @@ export type ModelFacts = {
   model: string;
   provider: string;
   providers: number;
-  reasoning: boolean;
+  thinkingLevels: ModelEntry['thinkingLevels'];
   contextWindow: number;
 };

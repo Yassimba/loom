@@ -37,7 +37,10 @@ test('without a file the keys are Pi’s, plus Ctrl+R for the session picker', (
     keys.matches(press.ctrlR, 'app.session.rename'),
     'inside the picker the same key renames, as in Pi',
   );
-  assert.equal(keyDisplayText('app.model.cycleBackward'), 'Shift+Ctrl+P');
+  assert.equal(
+    keyDisplayText('app.model.cycleBackward'),
+    process.platform === 'win32' ? 'Alt+P' : 'Shift+Ctrl+P',
+  );
   assert.equal(keyDisplayText('app.session.new'), '');
 });
 

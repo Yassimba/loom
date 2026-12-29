@@ -1,4 +1,4 @@
 #!/bin/sh
+# Runs Loom from this checkout. The npm package runs dist/main.js instead.
 set -eu
-root=$(dirname "$(dirname "$(realpath "$0")")")
-exec node "$root/src/cli.ts" "$@"
+exec node "$(dirname "$(dirname "$(realpath "$0")")")/src/main.ts" "$@"

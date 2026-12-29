@@ -1,5 +1,6 @@
-import { basename, relative, sep } from 'node:path';
 import {
+  lastName,
+  pathBelow,
   PI_WORKSPACE,
   QUERY_MAX,
   type SessionId,
@@ -8,20 +9,20 @@ import {
   Workspace,
   type WorkspaceId,
 } from '@earendil-works/pi-roam/v1';
-import { Project } from '@earendil-works/pi-roam/v1/coding';
+import { messages, Project } from '@earendil-works/pi-roam/v1/coding';
 import type { MachineId } from '@earendil-works/pi-roam/v1/environments';
 import type { ConversationKey, Location } from '@earendil-works/pi-roam/v1/harness';
 import { SessionDefaultsKind, SessionWorkspace } from '@earendil-works/pi-roam/v1/sessions';
-import { SessionSearch } from '../../node_modules/@earendil-works/pi-roam/dist/plugins/search/contract.js';
+import { SessionSearch } from '@earendil-works/pi-roam/v1/search';
 import type { Client, Detail, Draft, Session } from '../types.ts';
-import { agentOf, isDraft, nearestThing, places, read, thingHere, thisMac, valueOnce } from './things.ts';
+import { agentOf, isDraft, nearestThing, places, read, thingHere, thisDevice, valueOnce } from './things.ts';
 
 export async function localFolder(c: Client, d: Detail | Draft) {
-  if (d.location && d.location.machine === (await thisMac(c))) return d.location.folder;
+  if (d.location && d.location.machine === (await thisDevice(c))) return d.location.folder;
 }
 
 // What Roam calls a session until its first message names it.
-const UNNAMED = 'New session';
+const UNNAMED = messages('newSession');
 /** A session's name, or an empty one while Roam has not named it. */
 export const sessionName = (name: string) => (name === UNNAMED ? '' : name);
 
@@ -46,7 +47,7 @@ export function searchSessions(c: Client, query: string): Promise<SessionId[]> {
 }
 
 async function projectAt(c: Client, cwd: string) {
-  const machine = await thisMac(c);
+  const machine = await thisDevice(c);
   if (!machine) return;
   const projects = await places(c, Project.name);
   const matches = await Promise.all(
@@ -58,8 +59,7 @@ async function projectAt(c: Client, cwd: string) {
         const choice = (await valueOnce(c, ref.defaults)).location;
         if (choice?.kind !== 'folder' || choice.location.machine !== machine) return;
         const { folder } = choice.location;
-        const sub = relative(folder, cwd);
-        if (sub === '..' || sub.startsWith('..' + sep)) return;
+        if (!pathBelow(folder, cwd)) return;
         return { workspace, name, folder, machine: choice.location.machine };
       });
     }),
@@ -97,8 +97,8 @@ async function startsWith(c: Client, workspace: WorkspaceId) {
 
 /** A new session in `cwd`, not made yet. */
 export async function draftHere(c: Client, cwd: string): Promise<Draft> {
-  const machine = await thisMac(c);
-  if (!machine) throw Error('Roam does not offer this Mac.');
+  const machine = await thisDevice(c);
+  if (!machine) throw Error('Roam does not offer this computer.');
   const project = await projectAt(c, cwd);
   const place = project?.workspace ?? PI_WORKSPACE;
   const location = { machine: machine as string as MachineId, folder: cwd as Location['folder'] };
@@ -126,7 +126,7 @@ export async function createSession(
   const folder = draft.location?.folder ?? '';
   let project = await projectAt(c, folder);
   if (!project) {
-    const name = basename(folder) || 'Root';
+    const name = lastName(folder) || 'Root';
     if (!(await confirm(name))) return;
     project = await projectAt(c, folder);
     if (!project) {

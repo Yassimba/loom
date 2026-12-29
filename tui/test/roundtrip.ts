@@ -18,7 +18,7 @@ import {
 import { archiveSession, listArchived, renameSession, restoreSession } from '../src/roam/session-actions.ts';
 import { mention } from '../src/tui/completion.ts';
 import { fileAt, searchFiles, uploadFile } from '../src/roam/files.ts';
-import { findFolders, saveFolders, sessionFolders } from '../src/roam/folders.ts';
+import { findFolders, folderScopes, saveFolders, sessionFolders } from '../src/roam/folders.ts';
 import { followSubagents } from '../src/roam/subagents.ts';
 import type { Subagent, View } from '../src/types.ts';
 import { listSkills, listTemplates } from '../src/roam/skills.ts';
@@ -26,24 +26,35 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { connect } from '../src/roam/connection.ts';
 import { openChat } from '../src/roam/conversation.ts';
 import { parseLink } from '../src/roam/auth.ts';
+import { findRoam } from '../src/roam/install.ts';
+import { followSpend, type Spend } from '../src/roam/spend.ts';
 
 test(
   'a passive terminal renders another client’s message, live thinking, streamed text and final reply',
   { timeout: 90000 },
   async (t) => {
-    const home = realpathSync(mkdtempSync(join(tmpdir(), 'pir-test-')));
-    const pkg = realpathSync('node_modules/@earendil-works/pi-roam');
+    // The native one also spells out a short Windows name such as RUNNER~1, as Roam does.
+    const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'pir-test-')));
+    const roam = findRoam();
+    assert.ok(roam);
     const server = (action: string, ...args: string[]) =>
       execFileSync(
-        resolve(pkg, '../../../../node/bin/node'),
-        [join(pkg, 'dist/pi-roam.js'), action, '--dir', join(home, 'server'), ...args],
+        roam.node,
+        [join(roam.pkg, 'dist/pi-roam.js'), action, '--dir', join(home, 'server'), ...args],
         {
-          env: { HOME: home, PATH: process.env.PATH, TMPDIR: home },
+          env: {
+            ...(process.platform === 'win32' && process.env),
+            HOME: home,
+            USERPROFILE: home,
+            LOCALAPPDATA: join(home, 'AppData', 'Local'),
+            PATH: process.env.PATH,
+            TMPDIR: home,
+          },
           encoding: 'utf8',
           timeout: 45000,
           stdio: ['ignore', 'pipe', 'pipe'],
@@ -201,6 +212,14 @@ test(
       assert.deepEqual(await sessionFolders(b, target), [extra], 'every client sees the folder');
       await saveFolders(b, target, []);
       assert.deepEqual(await sessionFolders(a, target), []);
+      // Kept in the project by one session, for the one whose agent is asked below.
+      const [, project] = await folderScopes(a, await detail(a, first.id));
+      assert.equal(project?.label, `Every session in ${first.project}`);
+      assert.deepEqual(project?.paths, []);
+      await project?.save?.([extra]);
+      assert.deepEqual((await folderScopes(b, target))[1]?.paths, [extra], 'its other sessions list it');
+      assert.deepEqual((await folderScopes(b, await draftHere(b, nested)))[1]?.paths, [extra]);
+      assert.deepEqual(await sessionFolders(b, target), [], 'and keep their own apart');
       const name = (await models(a, target)).find((m) => m.model === 'dummy')?.key;
       assert.ok(name);
       await setModel(a, target, name);
@@ -256,6 +275,7 @@ test(
         }),
       ]);
       await delay(120);
+      assert.ok(asked.at(-1)!.includes('extra project'), 'the agent hears of the project’s folder');
       assert.match(frames, /Round trip/);
       assert.match(frames, /Thinking marker/);
       assert.match(frames, /First chunk/);
@@ -275,11 +295,17 @@ test(
       assert.equal(count, 1);
       reopened.close();
 
-      assert.match(frames, /↑1\.2k ↓40 \$0\.004/, 'Pi’s footer shows what the reply cost');
+      assert.match(frames, /↑1\.2k ↓40/, 'Pi’s footer shows what the reply used');
       const facts = await modelFacts(b, await detail(b, row.id));
       assert.deepEqual(
         { ...facts, provider: typeof facts?.provider },
-        { model: 'dummy', provider: 'string', providers: 1, reasoning: true, contextWindow: 64000 },
+        {
+          model: 'dummy',
+          provider: 'string',
+          providers: 1,
+          thinkingLevels: ['off', 'minimal', 'low', 'medium', 'high'],
+          contextWindow: 64000,
+        },
       );
 
       let view: View = { items: [], busy: false, canSend: false, canStop: false };
@@ -401,6 +427,13 @@ test(
       assert.ok(whole.length > 5 && whole[0].type === 'message' && whole[0].message.role === 'user');
       assert.ok(JSON.stringify(whole).includes('"data":"iVBOR'), 'an export carries the pictures');
       assert.ok(pictures.usage().input > 0);
+      const cost = Promise.withResolvers<Spend>();
+      const unspend = followSpend(b, target.session, (spend) => spend.total > 0 && cost.resolve(spend));
+      assert.equal(
+        (await cost.promise).agents.some(({ name }) => name === 'main'),
+        true,
+      );
+      unspend();
       await setAutoCompact(b, target, false);
       assert.equal((await detail(b, row.id)).autoCompact, false);
       await setAutoCompact(b, target, true);

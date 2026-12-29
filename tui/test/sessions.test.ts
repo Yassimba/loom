@@ -35,6 +35,7 @@ const home = mkdtempSync(join(tmpdir(), 'loom-prefs-'));
 process.env.HOME = home;
 test.after(() => rmSync(home, { recursive: true, force: true }));
 
+const thinkingLevels = ['off', 'low', 'high'];
 function fixture() {
   const writes: unknown[] = [];
   const folders: Record<string, string> = {
@@ -106,7 +107,7 @@ function fixture() {
         return {
           providerName: constant(`Provider ${p.provider}`),
           models: constant({
-            rows: [{ model: 'org/id', name: 'Model', reasoning: true, contextWindow: 200000 }],
+            rows: [{ model: 'org/id', name: 'Model', thinkingLevels, contextWindow: 200000 }],
           }),
         };
       };
@@ -163,7 +164,7 @@ test('model picker disambiguates providers and configures the actual main conver
     model: 'org/id',
     provider: 'Provider b',
     providers: 2,
-    reasoning: true,
+    thinkingLevels,
     contextWindow: 200000,
   });
   assert.equal(await modelFacts(c, d), undefined, 'a model no longer offered has nothing to show');
@@ -233,9 +234,14 @@ test('model and thinking shortcuts cycle, wrap, honour the saved scope and remem
   await cycleModel(c, { ...d, model: 'a/org/id' }, entries, -1, []);
   assert.equal(chosen(), 'b/org/id high');
   await cycleThinking(c, { ...d, model: 'a/org/id', thinking: 'max' });
-  assert.equal(chosen(), 'a/org/id off');
-  await assert.rejects(setThinking(c, { ...d, model: 'a/org/id' }, 'enormous'), /Unknown thinking level/);
-  await saveThinking(c, { ...d, model: 'b/org/id', thinking: 'low' });
+  assert.equal(chosen(), 'a/org/id off', 'it ran at its highest, so off is next');
+  await cycleThinking(c, { ...d, model: 'a/org/id', thinking: 'minimal' });
+  assert.equal(chosen(), 'a/org/id high', 'it ran at low');
+  await assert.rejects(
+    setThinking(c, { ...d, model: 'a/org/id' }, 'medium'),
+    /these thinking levels: off, low, high/,
+  );
+  saveThinking({ ...d, model: 'b/org/id', thinking: 'low' });
   await cycleModel(c, { ...d, model: 'a/org/id' }, entries, 1, []);
   assert.equal(chosen(), 'b/org/id low');
   assert.equal(preferences().scope, undefined, 'remembering a level saves no scope');

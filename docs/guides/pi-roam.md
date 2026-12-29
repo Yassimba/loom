@@ -1,7 +1,8 @@
 # How to use Loom in Pi Roam
 
 Pi Roam is an app where people and agents work together in sessions. Loom adds
-skills, agent prompts, a second chat, and a button that adds folders.
+skills, agent prompts, a second chat, Inbox items for messages that tag you,
+and a button that adds folders.
 
 ## Install it
 
@@ -41,12 +42,49 @@ While enabled, Loom also sends Claude subscription requests through
 [`@gotgenes/pi-anthropic-auth`](https://github.com/gotgenes/pi-anthropic-auth),
 so they bill to the plan, not to extra usage. Roam still handles sign-in.
 
-## Open a second chat
+## Open more chats
 
-**Split chat** opens a second chat in the same session view. Press
+**Split chat** opens another chat in the same session view. Press
 `Ctrl+Space` then `"` to open it below, or `Ctrl+Space` then `%` to open it on
 the right. Both are also in the command menu. Zooming a pane hides the sidebar
 and title bar.
+
+Each press opens one more pane. The first goes beside or below the main chat.
+Later ones on the right share the space of the first right pane, and later ones
+below share the space of the main chat. Drag a tab or a divider to rearrange
+them.
+
+The new pane starts a new session, or opens an existing one:
+
+- Pick a session from the list below the message box. It shows the named
+  sessions of the same project, the newest first.
+- Drag any session from the sidebar onto the pane. If a chat is already open
+  there, drop it on **Open here** at the top to replace that chat. Dropped
+  lower down, it becomes a mention in your message.
+
+## See who tagged you
+
+When someone tags you with `@` in a session, the message appears in your
+Inbox. Select **Open message** to go to it, or **Done** to clear it. It also
+goes away after 30 days, or when the session is archived.
+
+You get an item only for sessions you have access to. Tags by agents don't
+count.
+
+### Get notifications
+
+On Windows, Linux, or a Mac that opens Roam from another machine, open an item
+in your Inbox and select **Turn on notifications**. You then get one for each
+new tag while Roam is open. Select it to open the item. In a browser, Roam's
+address must start with `https://` or be on your own machine.
+
+On the Mac that Roam runs on, notifications for its owner are on already, also
+while Roam's window is closed. macOS shows them as coming from Script Editor,
+and selecting one does not open Roam. During a Focus such as Do Not Disturb,
+they go to Notification Center without popping up.
+
+Phones, and the Mac app when Roam runs on another machine, show only the Inbox
+item.
 
 ## Group your sessions
 
@@ -61,9 +99,16 @@ pi-roam plugin install git:github.com/dbachelder/pi-roam-threads
 
 ## Use Pi Roam in the terminal
 
-[Install the Loom terminal client](https://github.com/Yassimba/loom/blob/main/tui/README.md)
-to start a Roam session with `loom` or pick an existing one with `loom -r`. The
-client connects directly to your local Pi Roam desktop instance.
+The Loom terminal client is a separate install. It needs Pi Roam running on
+the same computer:
+
+```bash
+npm install -g @yassimba/loom-tui
+loom login
+```
+
+Then `loom` starts a session and `loom -r` picks an existing one. On Windows
+and Linux, [install Pi Roam itself first](https://github.com/Yassimba/loom/blob/main/tui/README.md#install).
 
 ## Add another folder
 

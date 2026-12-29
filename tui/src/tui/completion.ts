@@ -6,12 +6,12 @@ import {
   type AutocompleteProvider,
   type SlashCommand,
 } from '@earendil-works/pi-tui';
-import { THINKING_LEVELS } from '@earendil-works/pi-roam/v1/harness';
 import { completeDirectories } from '../../../extensions/pi-add-dir/src/paths.ts';
 import type { Found } from '../roam/files.ts';
 import type { Skill, Template } from '../roam/skills.ts';
 import type { ModelEntry } from '../types.ts';
 import { modelNames } from './panels/models.ts';
+import { getToolPath } from './pi.ts';
 
 /** A command as `/` offers it. */
 export type Listed = {
@@ -35,25 +35,38 @@ export const mention = (path: string) => (/\s/.test(path) ? `@"${path}"` : '@' +
 export type Sources = {
   skills?: Skill[];
   templates?: Template[];
-  /** The working folder, when it is on this Mac. */
+  /** The working folder, when it is on this computer. */
   directory?: string;
-  /** Finds files where it is not. */
+  /** Finds files where it is not, or where Pi's own search needs an `fd` that is not installed. */
   find?: (query: string) => Promise<Found[]>;
   models?: () => Promise<ModelEntry[]>;
+  /** The thinking levels the session's model has. */
+  levels?: () => readonly string[];
 };
 export function completion(
   commands: readonly Listed[],
-  { skills = [], templates = [], directory, find = async () => [], models = async () => [] }: Sources = {},
+  {
+    skills = [],
+    templates = [],
+    directory,
+    find = async () => [],
+    models = async () => [],
+    levels = () => [],
+  }: Sources = {},
 ): AutocompleteProvider {
+  const fd = directory ? getToolPath('fd') : null;
   const own = new Set(commands.map(({ name }) => name));
   const completing = new Set(commands.flatMap(({ name, completes }) => (completes ? [name] : [])));
   const matching = (items: AutocompleteItem[], prefix: string) =>
     fuzzyFilter(items, prefix, (item) => `${item.value} ${item.description ?? ''}`);
-  const levels = THINKING_LEVELS.map((level) => ({ value: level, label: level }));
   const completers: Partial<Record<string, SlashCommand['getArgumentCompletions']>> = {
     ...(directory && { folder: (prefix) => foldersIn(prefix, directory) }),
     model: async (prefix) => matching(modelNames(await models()), prefix),
-    thinking: (prefix) => matching(levels, prefix),
+    thinking: (prefix) =>
+      matching(
+        levels().map((level) => ({ value: level, label: level })),
+        prefix,
+      ),
   };
   const choices = skills.map(({ name, description }) => ({
     name,
@@ -82,7 +95,7 @@ export function completion(
       ...choices.map((s) => ({ ...s, name: 'skill:' + s.name })),
     ],
     directory ?? '',
-    directory ? 'fd' : null,
+    fd,
   );
   return {
     applyCompletion: provider.applyCompletion.bind(provider),
@@ -95,7 +108,7 @@ export function completion(
         const named = choices
           .filter((s) => s.name.toLowerCase().includes(query))
           .map((s) => ({ value: '@' + s.name, label: '@' + s.name, description: s.description }));
-        const files = directory
+        const files = fd
           ? ((await provider.getSuggestions(lines, row, col, opts))?.items ?? [])
           : (await find(query)).map(({ path, kind }) => {
               const shown = replaceControlCharacters(path) + (kind === 'directory' ? '/' : '');
