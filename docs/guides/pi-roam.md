@@ -38,6 +38,7 @@ use its switch. Everyone who uses this Pi Roam gets the same parts.
 | Shared sessions     | Shows the sessions other people share with you                  |
 | Subscriptions       | Shows how much of your AI plans you have used                   |
 | Automations         | Lets your agent start work by itself, on time or by webhook     |
+| Calm sidebar        | Gives the Threads sidebar more room                             |
 | Web search          | Lets your agents search the web and read web pages              |
 | Auto-compact budget | Lets you choose how long a chat may get before Pi summarises it |
 | Claude plan billing | Counts requests toward your Claude plan, not as extra usage     |
@@ -289,6 +290,10 @@ Threads is a plugin of its own under **Plugins**, with its own updates. Loom
 installs it once: if you remove it, it stays away, and if you had it already,
 Loom leaves yours alone. It comes from GitHub, so without a connection Loom
 tries again the next time Pi Roam starts.
+
+**Calm sidebar** gives Threads more room: one line of icons at the top, small group
+names, and space around each session. Hover over an icon to see what it is. For
+Threads' own look, turn off **Calm sidebar** under **Plugins**.
 
 If you remove Loom, Threads stays. Remove it under **Plugins** too.
 

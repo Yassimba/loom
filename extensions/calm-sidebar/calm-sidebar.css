@@ -1,0 +1,109 @@
+/* Only Threads has tabs: Pi's own sidebar stays as it is. */
+nav[data-coding-rail]:has([role="tablist"]) {
+  --calm-quiet: var(--semantic-color-text-secondary);
+  gap: 12px;
+
+  /* One line: Search takes the room, the rest are icons. A button keeps its words for a screen reader. */
+  & > [data-coding-rail-actions] {
+    flex-wrap: nowrap;
+    align-items: center;
+    padding-inline-end: var(--rail-row-end, 0);
+  }
+  & > [data-coding-rail-actions] > :not(:first-child) {
+    flex: none;
+    inline-size: auto;
+    min-inline-size: 0;
+  }
+  /* What other plugins add stands between Search and New. */
+  & > [data-coding-rail-actions] > :has([data-coding-new]) {
+    order: 1;
+    padding-inline-end: 0;
+  }
+  & > [data-coding-rail-actions] > :is(a, button)[data-icon-start]:not(:first-child),
+  & [data-coding-new][data-icon-start] {
+    justify-content: center;
+    gap: 0;
+    inline-size: 28px;
+    min-inline-size: 28px;
+    block-size: 28px;
+    min-block-size: 28px;
+    padding: 0;
+    overflow: hidden;
+    font-size: 0;
+  }
+
+  /* The two views are a setting more than a heading. */
+  & [role="tablist"] {
+    border-block-end-color: transparent;
+  }
+  & [role="tab"] {
+    font-size: 12px;
+  }
+
+  /* A group's name says less than the threads in it. */
+  & section[data-threads-group] > button[aria-expanded] {
+    min-block-size: 32px;
+    color: var(--calm-quiet);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  & section[data-threads-group] > button[aria-expanded]:hover {
+    color: var(--semantic-color-text-primary);
+  }
+  & section[data-threads-group] > button[aria-expanded] > [aria-hidden] {
+    align-items: center;
+    justify-content: center;
+  }
+  & section[data-threads-group] > button[aria-expanded] svg {
+    inline-size: 14px;
+    block-size: 14px;
+    color: var(--calm-quiet);
+  }
+
+  /* The groups at the bottom are one stack. */
+  & div:has(> section[data-threads-group]) {
+    gap: 0;
+  }
+
+  & [data-threads-row] {
+    row-gap: 2px;
+    padding-block: 8px;
+    border-radius: 8px;
+  }
+  & li + li:has(> [data-threads-row]) {
+    margin-block-start: 2px;
+  }
+  /* The machine of a thread is worth saying only where it is another one. The laptop is how Threads draws this one. */
+  & [data-threads-row] [role="img"]:has(rect[height="11"]) {
+    display: none;
+  }
+  /* The thread's name leads, also while it is not the one shown. */
+  & [data-threads-row] [data-coding-row-name] {
+    color: color-mix(in oklab, var(--semantic-color-text-primary) 82%, transparent);
+    font-weight: 500;
+  }
+  & [data-threads-row]:is(:hover, :has([data-active])) [data-coding-row-name] {
+    color: var(--semantic-color-text-primary);
+  }
+  & [data-threads-group="settled"] [data-threads-row] [data-coding-row-name] {
+    color: var(--calm-quiet);
+    font-weight: 400;
+  }
+}
+
+/* Fingers need the room more than the list does. */
+@media (width < 48rem) {
+  nav[data-coding-rail]:has([role="tablist"]) {
+    & > [data-coding-rail-actions] > :is(a, button)[data-icon-start]:not(:first-child),
+    & [data-coding-new][data-icon-start] {
+      inline-size: 40px;
+      min-inline-size: 40px;
+      block-size: 40px;
+      min-block-size: 40px;
+    }
+    & section[data-threads-group] > button[aria-expanded] {
+      min-block-size: 40px;
+      font-size: 13px;
+    }
+  }
+}
