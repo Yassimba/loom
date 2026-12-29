@@ -1,5 +1,17 @@
 # loom
 
+## 3.8.0
+
+### Minor Changes
+
+- 919fcf2: Choose at how many tokens Pi Roam compacts: press Cmd+K and pick "Set auto-compact budget…", or type `/autocompact 400k` in the terminal client. It counts for every session.
+- f4efc9f: Loom for Pi Roam is now several plugins, so you can turn each part on or off under Plugins: Loom skills, Extra folders, Split chat, Tag notifications, Shared sessions, Web search, Auto-compact budget and Claude plan billing. All are on after the update, except Shared sessions. Split chats that are open and Inbox items from tags do not carry over.
+- 03a7ed1: See the Pi Roam sessions other people share with you: your sidebar has them under Shared sessions, `@` and Cmd+K find their sessions, they open as one of your own, to read and to write in, and your agents can search and read them. It is off until you turn it on under Plugins → Shared sessions.
+
+### Patch Changes
+
+- 0d5fc71: `loom login` tries every link you paste. When a link or the connection fails, `loom` says what to do next and shows the original error.
+
 ## 3.7.0
 
 ### Minor Changes
