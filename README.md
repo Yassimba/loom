@@ -5,7 +5,7 @@ of instructions for one kind of task, such as reviewing code.
 
 ## Install
 
-Run the lines for your agent in a terminal.
+Follow the steps for your agent. Run the commands in a terminal.
 
 **Claude Code**
 
@@ -42,14 +42,13 @@ In Roam, open **Plugins → Add plugin** and paste this source:
 git:github.com/Yassimba/loom
 ```
 
-Click **Look up**, then **Install**. In the settings of Global, turn on
+Click **Look up**, then **Install**. In the settings of **Global**, turn on
 **Home folder skills** and **Home folder templates**.
 
-If you have the `pi-roam` command, you can install from a terminal instead:
+**Pi Roam in your terminal**
 
-```bash
-pi-roam plugin install git:github.com/Yassimba/loom
-```
+[Install `loom`](https://github.com/Yassimba/loom/blob/main/tui/README.md#install),
+a separate program, to chat with your Pi Roam agents in a terminal.
 
 **OpenCode**
 
