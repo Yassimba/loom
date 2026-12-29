@@ -145,6 +145,8 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
   const editors = new Map<string, Editor>();
   /** The one on screen joins the others only once its session is made. */
   const allEditors = () => new Set([editor, ...editors.values()]);
+  /** When Ctrl+C was pressed lately in a screen that is not Loom's. */
+  let clears: number[] = [];
   let lastInterrupt = 0,
     lastEscape = 0;
   const transcript = new Transcript(tui, settings);
@@ -489,7 +491,18 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
     }
     // An overlay of an extension has the keyboard to itself, as a panel has.
     const focused = tui.getFocusedComponent();
-    if (focused && focused !== editor) return;
+    if (focused && focused !== editor) {
+      // It hears these too, but may not know what to do with them.
+      if (keys.matches(data, 'app.clear')) {
+        const now = Date.now();
+        clears = [...clears.filter((at) => now - at < 1000), now];
+        if (clears.length >= 3) {
+          clears = [];
+          setImmediate(added.closeScreens);
+        }
+      }
+      return;
+    }
     if (panel || (editor.isShowingAutocomplete() && keys.matches(data, 'tui.select.cancel'))) return;
     if (!editor.isShowingAutocomplete() && subagents.handleKey(data, !editor.getText()))
       return { consume: true };

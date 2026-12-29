@@ -609,3 +609,49 @@ test('each session gets its extensions fresh, and nothing of the last one reache
   await delay(100);
   assert.doesNotMatch(read(), /Pick one|answered undefined|stale/);
 });
+
+test('a timer that breaks while other extensions still load does not end loom', async (t) => {
+  letErrorsBe(t);
+  mkdirSync(own, { recursive: true });
+  const early = `setTimeout(() => { throw Error('early timer'); }, 50);\nexport default () => {};`;
+  writeFileSync(join(own, 'a-timer.ts'), early);
+  const slow = `await new Promise((done) => setTimeout(done, 400));\nexport default () => {};`;
+  writeFileSync(join(own, 'b-slow.ts'), slow);
+  put(
+    join(own, 'c-fine.ts'),
+    `pi.registerCommand('fine', { async handler(_, ctx) { ctx.ui.notify('all fine'); } });`,
+  );
+  const { enter, see } = await start(t, new FakeRoam());
+  await see(/a-timer: early timer/);
+  await delay(500);
+  await enter('/fine');
+  await see(/all fine/);
+});
+
+test('three quick presses of Ctrl+C leave any screen of an extension', async (t) => {
+  put(
+    join(own, 'trap.ts'),
+    `
+    pi.registerCommand('trap', { async handler(how, ctx) {
+      let got = 0;
+      await ctx.ui.custom(() => ({ render: () => ['trapped, got ' + got], invalidate() {},
+        handleInput() { ctx.ui.setStatus('trap', how + ' got ' + ++got); } }), { overlay: how === 'over' });
+    } });`,
+  );
+  const { enter, see, key, read, type } = await start(t, new FakeRoam());
+  await delay(300);
+  for (const how of ['over', 'panel']) {
+    await enter(`/trap ${how}`);
+    await delay(50);
+    key(press.ctrlC);
+    key(press.ctrlC);
+    // The first shows as status text, for an overlay is not in what this reads.
+    await see(/over got 2|trapped, got 2/);
+    key(press.ctrlC);
+    await delay(30);
+    await type(`out of ${how}`);
+    await see(RegExp(`out of ${how}`));
+    assert.doesNotMatch(read(), /trapped/);
+    key(press.ctrlU);
+  }
+});

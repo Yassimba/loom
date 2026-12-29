@@ -127,6 +127,8 @@ Add it with `pi-roam plugin install <folder>` and type `/reload` in `loom`. Then
 After a change in `tui.ts`, type `/reload`. After a change in the other files, run
 `pi-roam apply` first.
 
+If a screen of an extension does not close, press Ctrl+C three times quickly.
+
 **Without a plugin.** Put a `.ts` file, or a folder with an `index.ts`, in
 `~/.pi/agent/loom-extensions`. To use an extension you already have, make a file
 that holds `export { default } from '/path/to/extension.ts'`.

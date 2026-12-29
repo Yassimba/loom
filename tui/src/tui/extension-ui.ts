@@ -205,6 +205,9 @@ export function extensionUI(screen: Screen) {
     return lines;
   }
 
+  /** Closes what extensions have open, without an answer. */
+  const closeScreens = () => [...open].forEach((close) => close());
+
   const context: ExtensionUIContext = {
     select,
     confirm: async (title, message, opts) =>
@@ -433,9 +436,10 @@ export function extensionUI(screen: Screen) {
           return provider;
         }
       }, own),
+    closeScreens,
     /** Takes everything extensions put on screen away again. */
     reset() {
-      for (const close of [...open]) close();
+      closeScreens();
       for (const stop of listeners) stop();
       listeners.clear();
       for (const { component } of widgets.values()) component.dispose?.();

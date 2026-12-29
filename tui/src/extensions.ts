@@ -209,17 +209,18 @@ export class Extensions {
       ...ownExtensions(),
     ];
     if (load !== this.#loads || current.closed || (!found.length && !this.loaded)) return loaded();
+    this.#names = new Map(found.map(({ path, name }) => [path, name]));
+    this.#files = found.flatMap(({ path, name }) =>
+      existsSync(path) ? [{ path: realpathSync(path), name }] : [],
+    );
+    // An extension may break while others still load.
+    this.forget();
+    if (found.length) process.on('uncaughtException', this.#caught);
     const { made, errors } = found.length ? await readExtensions(found) : { made: [], errors: [] };
     if (load !== this.#loads || current.closed) return;
     await this.#after(async () => {
       const again = this.loaded;
       if (again) await this.#leave('reload');
-      this.#names = new Map(found.map(({ path, name }) => [path, name]));
-      this.#files = found.flatMap(({ path, name }) =>
-        existsSync(path) ? [{ path: realpathSync(path), name }] : [],
-      );
-      this.forget();
-      if (found.length) process.on('uncaughtException', this.#caught);
       this.#read = found.length ? made : undefined;
       errors.push(...(await this.#start()));
       const problems = [...errors.map(({ name, error }) => `**${name}**: ${error}`), ...this.#unused()];
