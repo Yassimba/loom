@@ -37,9 +37,10 @@ export async function connect(origin: string, token: string, lost: () => void) {
         clearTimeout(timer);
         ok();
       };
-      socket.onerror = () => {
+      // Unlike the error event, which is empty, the close event says something: its code.
+      socket.onclose = ({ code, reason }) => {
         clearTimeout(timer);
-        fail(Error('Cannot open Chord. Check Roam is running and your sign-in is valid.'));
+        fail(Error(`Chord connection to ${socket.url} closed with code ${code}. ${reason}`.trim()));
       };
     });
     host.connect(webSocketLink(socket), { principal: { kind: 'server' } }, ctx);
@@ -58,6 +59,12 @@ export async function connect(origin: string, token: string, lost: () => void) {
     }
   } catch (e) {
     close();
-    throw e;
+    if (e instanceof SignInRequired) throw e;
+    throw Error(
+      `Could not connect to Pi Roam.
+  1. Check that Pi Roam is open on this computer.
+  2. If it is, your sign-in may have ended. Run loom logout, then loom login.`,
+      { cause: e },
+    );
   }
 }

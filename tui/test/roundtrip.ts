@@ -30,7 +30,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { connect } from '../src/roam/connection.ts';
 import { openChat } from '../src/roam/conversation.ts';
-import { parseLink } from '../src/roam/auth.ts';
+import { redeem } from '../src/roam/auth.ts';
 import { findRoam } from '../src/roam/install.ts';
 import { followSpend, type Spend } from '../src/roam/spend.ts';
 
@@ -155,16 +155,9 @@ test(
     const link = log.match(/http:\/\/127\.0\.0\.1:\d+\/_pi-roam\/sign-in\/owner\/#\S+/)?.[0];
     assert.ok(link);
     const origin = new URL(link).origin;
-    const { token, path } = parseLink(link, origin);
-    const response = await fetch(origin + path, {
-      method: 'POST',
-      redirect: 'error',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ token }),
-    });
-    const auth = await response.json();
-    const a = await connect(origin, auth.token, () => {});
-    const b = await connect(origin, auth.token, () => {});
+    const token = await redeem(link, origin);
+    const a = await connect(origin, token, () => {});
+    const b = await connect(origin, token, () => {});
     try {
       assert.equal(await createSession(a, await draftHere(a, home), async () => false), undefined);
       const first = await createSession(a, await draftHere(a, home), async () => true);
