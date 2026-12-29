@@ -1,0 +1,103 @@
+.opener {
+  position: absolute;
+  inset-block-start: 64px;
+  inset-inline-end: 16px;
+  z-index: 4;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-block-size: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--semantic-color-background-surface);
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-secondary);
+  box-shadow: 0 0 0 1px var(--semantic-color-border-secondary);
+  cursor: pointer;
+}
+.opener:hover {
+  background: var(--semantic-color-background-fill-secondary);
+}
+.opener:focus-visible,
+.row:focus-visible {
+  outline: 2px solid var(--semantic-color-background-fill-primary);
+  outline-offset: 2px;
+}
+.opener,
+.row {
+  --tone: var(--semantic-color-text-warning);
+}
+[data-why="failed"] {
+  --tone: var(--semantic-color-text-negative);
+}
+[data-why="new-answer"] {
+  --tone: var(--semantic-color-text-positive);
+}
+.dot {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+.popup {
+  inline-size: 340px;
+  max-inline-size: calc(100vw - 32px);
+  max-block-size: min(420px, 70vh);
+  overflow-y: auto;
+  padding: 6px;
+}
+.row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  inline-size: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-secondary);
+  text-align: start;
+  cursor: pointer;
+}
+.row:hover {
+  background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+.row:focus-visible {
+  outline-offset: -2px;
+}
+.face {
+  display: grid;
+  flex: none;
+  inline-size: 30px;
+  block-size: 30px;
+  place-items: center;
+  border-radius: 50%;
+  background: oklch(0.52 0.14 var(--hue));
+  color: #fff;
+  font-size: 11px;
+  font-weight: 650;
+}
+.about {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+.name,
+.place {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.place,
+.since {
+  color: var(--semantic-color-text-secondary);
+}
+.why {
+  display: grid;
+  flex: none;
+  color: var(--tone);
+  text-align: end;
+}
