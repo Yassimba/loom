@@ -118,8 +118,9 @@ When someone shares their Pi Roam with you through Radius, your sidebar gets the
 group **Shared sessions**. You need to be signed in to Radius, under **Global →
 Radius**.
 
-- Open it to see the sessions of each person, by project. **Offline** means their
-  Pi Roam cannot be reached now.
+- Open it to see a folder for each person, with their sessions by project. Select
+  a folder to close it. A closed folder shows when a session in it is working.
+  **Offline** means their Pi Roam cannot be reached now.
 - Select a session to open it here, as one of your own: read along, write to its
   agent, and open its files. What you may do there is what they gave you.
 - Press Cmd+K, or Ctrl+K on Windows and Linux, and type the name of a session, a

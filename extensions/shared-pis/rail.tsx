@@ -5,12 +5,13 @@ import { FolderIcon, FolderOpenIcon, GroupIcon, KeyboardArrowDownIcon, plugin, u
 import { useRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { markOf, SessionMark, type SessionStatus, TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
-import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
+import { type ComponentType, type CSSProperties, createContext, type ReactNode, useContext, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { RemoteSession, SharedPi } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { sharedPis as shared } from "./plugin.ts";
 import styles from "./shared-pis.module.css";
+import { folderEnd, isWorking } from "./shared-session.ts";
 import { useSharedPis } from "./use-shared.ts";
 
 /** What the person opened or closed, kept on this device; `null`: as it starts. */
@@ -66,12 +67,10 @@ function Shared({ place }: { place: Place }) {
     <Fold
       name={t("sessions")}
       slot="all"
-      look={place}
-      open={sessions.some(({ session }) => session === shown)}
-      icon={place === "projects" ? <GroupIcon /> : undefined}
-      end={
-        sessions.some(({ attention }) => attention === "working") ? <Mark status="working" /> : <span className={styles.count}>{sessions.length || ""}</span>
-      }
+      place={place}
+      startsOpen={sessions.some(({ session }) => session === shown)}
+      Icon={place === "projects" ? GroupIcon : undefined}
+      end={(open) => !open && (isWorking(sessions) ? <Mark status="working" /> : <span className={styles.count}>{sessions.length || ""}</span>)}
     >
       {pis.map((pi) => (
         <Person key={pi.pi} pi={pi} />
@@ -81,67 +80,74 @@ function Shared({ place }: { place: Place }) {
 }
 
 function Person({ pi }: { pi: SharedPi }) {
-  const { t } = useMessages(messages);
-  const label = useId();
   const projects = Map.groupBy(pi.sessions, ({ project }) => project?.id);
-  const away = pi.status !== "online";
   return (
-    // The last known sessions stay while a connection comes back.
-    <section aria-labelledby={label} data-away={away || undefined}>
-      <div className={styles.person}>
-        <span id={label} className={styles.name}>
-          {pi.owner}
-        </span>
-        {(away || !pi.sessions.length) && <span className={styles.note}>{t(pi.status === "online" ? "nothing" : pi.status)}</span>}
+    <Folder name={pi.owner} slot={pi.pi} sessions={pi.sessions} status={pi.status}>
+      <div className={pi.status === "online" ? undefined : styles.lastKnown}>
+        {[...projects].map(([id, sessions]) =>
+          id ? (
+            <Folder key={id} name={sessions[0]?.project?.name ?? ""} slot={`${pi.pi}:${id}`} sessions={sessions}>
+              <Sessions sessions={sessions} />
+            </Folder>
+          ) : (
+            <Sessions key="" sessions={sessions} />
+          ),
+        )}
       </div>
-      {[...projects].map(([id, sessions]) =>
-        id ? (
-          <Fold
-            key={id}
-            name={sessions[0]?.project?.name ?? ""}
-            slot={`${pi.pi}:${id}`}
-            look="project"
-            open
-            icon={(open) => (open ? <FolderOpenIcon /> : <FolderIcon />)}
-            end={sessions.some(({ attention }) => attention === "working") && <Mark status="working" />}
-          >
-            <Sessions sessions={sessions} />
-          </Fold>
-        ) : (
-          <Sessions key="" sessions={sessions} outside />
-        ),
-      )}
-    </section>
+    </Folder>
   );
 }
+
+type FolderProps = Pick<FoldProps, "name" | "slot" | "children"> & { sessions: readonly RemoteSession[]; status?: SharedPi["status"] };
+function Folder({ sessions, status = "online", ...fold }: FolderProps) {
+  const { t } = useMessages(messages);
+  const end = (open: boolean) => {
+    const says = folderEnd(status, sessions, open);
+    return says === "working" ? <Mark status="working" /> : says && <span className={styles.note}>{t(says)}</span>;
+  };
+  return <Fold {...fold} startsOpen Icon={FolderIcon} OpenIcon={FolderOpenIcon} end={end} />;
+}
+
+/** How many folds a line stands in, for `--rail-depth`. Pi's own tree counts the same way, but does not export it. */
+const Depth = createContext(0);
 
 type FoldProps = {
   name: string;
   slot: string;
-  look: Place | "project";
-  open?: boolean;
-  icon?: ReactNode | ((open: boolean) => ReactNode);
-  /** What the line says while it is closed. */
-  end?: ReactNode;
+  place?: Place;
+  startsOpen?: boolean;
+  Icon?: ComponentType | undefined;
+  OpenIcon?: ComponentType;
+  end: (open: boolean) => ReactNode;
   children: ReactNode;
 };
-function Fold({ name, slot, look, open: starts = false, icon, end, children }: FoldProps) {
+function Fold({ name, slot, place, startsOpen = false, Icon, OpenIcon = Icon, end, children }: FoldProps) {
   const [chosen, setChosen] = usePageSlot(Folds, slot);
   const label = useId();
-  const open = chosen ?? starts;
+  const depth = useContext(Depth) + 1;
+  const open = chosen ?? startsOpen;
+  const ShownIcon = open ? OpenIcon : Icon;
   return (
     <section aria-labelledby={label}>
-      <Button aria-expanded={open} className={styles.fold} data-look={look} hierarchy="tertiary" onClick={() => setChosen(!open)}>
-        {icon && <span className={styles.icon}>{typeof icon === "function" ? icon(open) : icon}</span>}
+      <Button aria-expanded={open} className={styles.fold} data-place={place} hierarchy="tertiary" onClick={() => setChosen(!open)}>
+        {ShownIcon && (
+          <span className={styles.icon}>
+            <ShownIcon />
+          </span>
+        )}
         <span id={label} className={styles.name}>
           {name}
         </span>
-        {!open && end}
+        {end(open)}
         <span aria-hidden className={styles.chevron}>
           <KeyboardArrowDownIcon />
         </span>
       </Button>
-      {open && children}
+      {open && (
+        <div style={{ "--rail-depth": depth } as CSSProperties}>
+          <Depth value={depth}>{children}</Depth>
+        </div>
+      )}
     </section>
   );
 }
@@ -169,13 +175,13 @@ function Mark({ status }: { status: Exclude<SessionStatus, "idle"> }) {
 }
 
 const SHOWN = 5;
-function Sessions({ sessions, outside }: { sessions: RemoteSession[]; outside?: boolean }) {
+function Sessions({ sessions }: { sessions: RemoteSession[] }) {
   const [all, setAll] = useState(false);
   const links = useLinks();
   const shown = useShownSession();
   const { t } = useMessages(messages);
   return (
-    <SideNavigation.Root className={outside ? undefined : styles.inProject}>
+    <SideNavigation.Root>
       <SideNavigation.List>
         {(all ? sessions : sessions.slice(0, SHOWN)).map(({ session, name, attention, touchedAt }) => (
           <SideNavigation.Item key={session}>

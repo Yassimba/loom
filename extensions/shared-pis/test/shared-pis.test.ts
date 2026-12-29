@@ -5,7 +5,7 @@ import { INPUT_ENTRY } from "@earendil-works/pi-roam/v1/harness";
 import type { EntryRecord } from "@earendil-works/pi-roam/v1/worker";
 import { type SharedPi, SharedSession } from "../contract.ts";
 import { quoted, READ_BUDGET, sessionsOf } from "../remote.ts";
-import { matching, piIn, placesNow, placesOf } from "../shared-session.ts";
+import { folderEnd, matching, piIn, placesNow, placesOf } from "../shared-session.ts";
 import { renamed } from "../tunnel.ts";
 import { askerIn, sharedSessionMention } from "../worker.ts";
 
@@ -93,6 +93,21 @@ test("shared sessions match by name, project or person", () => {
   assert.deepEqual(names("orson"), ["UI", "Functions"]);
   assert.deepEqual(names("zzz"), []);
   assert.deepEqual(matching(pis, "ui")[0]?.hint, "Orson › verifier");
+});
+
+const idle = { attention: "none" } as const;
+const working = { attention: "working" } as const;
+test("a closed folder says that a session in it is working, an open one leaves that to the session", () => {
+  assert.equal(folderEnd("online", [idle, working], false), "working");
+  assert.equal(folderEnd("online", [idle, working], true), undefined);
+  assert.equal(folderEnd("online", [idle], false), undefined);
+});
+
+test("a folder says that its Pi can't be reached or shares nothing, open or closed", () => {
+  for (const open of [true, false]) {
+    for (const status of ["connecting", "offline", "failed"] as const) assert.equal(folderEnd(status, [working], open), status);
+    assert.equal(folderEnd("online", [], open), "nothing");
+  }
 });
 
 test("a mention gives the agent ids and no content", async () => {

@@ -30,6 +30,15 @@ export function matching(pis: readonly SharedPi[], query: string): Match[] {
   );
 }
 
+export const isWorking = (sessions: readonly Pick<RemoteSession, "attention">[]) => sessions.some(({ attention }) => attention === "working");
+
+/** What the line of a folder says at its end. */
+export function folderEnd(status: SharedPi["status"], sessions: readonly Pick<RemoteSession, "attention">[], open: boolean) {
+  if (status !== "online") return status;
+  if (!sessions.length) return "nothing";
+  return !open && isWorking(sessions) ? "working" : undefined;
+}
+
 export type Places = Readonly<Record<string, string>>;
 
 /** What names a place in what a view asks for. The other values may be anything, and must never choose a Pi. */
