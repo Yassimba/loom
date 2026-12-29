@@ -48,6 +48,17 @@
     ".": "./hosts/opencode.ts",
     "./tui": "./hosts/opencode-tui.ts"
   },
+  "chord": {
+    "plugins": [
+      "extensions/loom",
+      "extensions/autocompact",
+      "extensions/loom-claude",
+      "extensions/person-tags",
+      "extensions/pi-add-dir",
+      "extensions/split-chat",
+      "extensions/web-search"
+    ]
+  },
   "pi": {
     "extensions": [
       "./hosts/pi.ts",

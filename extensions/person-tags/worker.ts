@@ -1,15 +1,15 @@
-import { checkValue, contribute, type FacetHost, type PiRoamPrincipal, reportError, untilAborted } from "@earendil-works/pi-roam/v1";
+import { checkValue, contribute, defineFacet, reportError, untilAborted } from "@earendil-works/pi-roam/v1";
 import { conversationKey, INPUT_ENTRY, inputAuthor, inputMentions, type SentMention, saidParts } from "@earendil-works/pi-roam/v1/harness";
 import { PartyMention, PartySubject } from "@earendil-works/pi-roam/v1/mentions";
 import { type ChatData, ChatEntry } from "@earendil-works/pi-roam/v1/sessions";
 import { type EntryRecord, WorkerRuntime } from "@earendil-works/pi-roam/v1/worker";
 import { type OpenHarness, SessionHarness } from "@earendil-works/pi-roam/v1/worker/harness";
-import { loom } from "../../plugin.ts";
 import { TagFeed, type Tags, TEXT_MAX } from "./contract.ts";
+import { personTags } from "./plugin.ts";
 
-/** Reports each message that tags people to the server, as the session stores it. */
-export function watchTags(host: FacetHost<PiRoamPrincipal>) {
-  contribute(host, loom.id("tag-watcher"), (self) => {
+// Reports each message that tags people to the server, as the session stores it.
+export default defineFacet((host) => {
+  contribute(host, personTags.id("tag-watcher"), (self) => {
     const runtime = self.registry(WorkerRuntime);
     const harness = self.registry(SessionHarness);
     self.onLive(async (ctx) => {
@@ -22,7 +22,7 @@ export function watchTags(host: FacetHost<PiRoamPrincipal>) {
           advance: ({ changes }) => {
             for (const change of changes) {
               const tags = change.type === "entry" ? tagsOf(change.value) : undefined;
-              if (tags) void feed.tagged(tags, ctx).catch((error) => reportError("loom: a tag was not delivered", error, ctx));
+              if (tags) void feed.tagged(tags, ctx).catch((error) => reportError("person-tags: a tag was not delivered", error, ctx));
             }
           },
           end: () => {},
@@ -40,7 +40,7 @@ export function watchTags(host: FacetHost<PiRoamPrincipal>) {
       }
     });
   });
-}
+});
 
 /** Whom a stored message tags; `undefined` for an entry that is no person's message, or one that tags nobody else. */
 function tagsOf(entry: EntryRecord): Tags | undefined {

@@ -5,7 +5,10 @@ import { read, thingHere, valueOnce } from './things.ts';
 
 async function kept(c: Client) {
   const thing = await thingHere(c, PI_WORKSPACE, AutocompactKind.name);
-  if (!thing) throw Error('The budget needs the Loom plugin in Pi Roam. Install or update it under Plugins.');
+  if (!thing)
+    throw Error(
+      'The budget needs Loom’s Auto-compact budget in Pi Roam. Install Loom or turn it on under Plugins.',
+    );
   return { workspace: PI_WORKSPACE, thing };
 }
 

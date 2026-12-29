@@ -39,24 +39,9 @@ import {
   within,
 } from "@earendil-works/pi-roam/v1/testing";
 
-// Roam builds no plugin whose folder holds the running Roam, as this repo's node_modules does: test a copy with only the tags.
+// Roam builds no plugin whose folder holds the running Roam, as this repo's node_modules does: test a copy.
 const plugin = mkdtempSync(join(tmpdir(), "loom-tags-"));
-const root = resolve(import.meta.dirname, "../../..");
-for (const path of ["plugin.ts", "extensions/person-tags"]) cpSync(join(root, path), join(plugin, path), { recursive: true });
-writeFileSync(
-  join(plugin, "plugin.json"),
-  JSON.stringify({ name: "yassimba.loom", version: "0.0.0", title: "Loom", description: "Tags", requires: ["pi.coding", "pi.mentions", "pi.sessions"] }),
-);
-writeFileSync(join(plugin, "package.json"), JSON.stringify({ type: "module" }));
-for (const [file, use] of [
-  ["worker.ts", "watchTags"],
-  ["server.ts", "serveTags"],
-  ["web.tsx", "showTags"],
-])
-  writeFileSync(
-    join(plugin, file),
-    `import { defineFacet } from "@earendil-works/pi-roam/v1";\nimport { ${use} } from "./extensions/person-tags/${file}";\nexport default defineFacet(${use});\n`,
-  );
+cpSync(resolve(import.meta.dirname, ".."), plugin, { recursive: true });
 
 // A tag of the owner calls `osascript`: this one checks the script and writes the popup down instead of showing it.
 const bin = mkdtempSync(join(tmpdir(), "loom-tags-bin-"));

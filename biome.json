@@ -7,7 +7,6 @@
   "files": {
     "includes": [
       "hosts/**",
-      "web.tsx",
       "scripts/**",
       "hooks/**",
       "extensions/**",

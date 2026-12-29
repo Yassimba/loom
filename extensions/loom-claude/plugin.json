@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "yassimba.claude",
+  "title": "Claude subscription",
+  "version": "3.7.0",
+  "description": "Sends requests of a Claude subscription through @gotgenes/pi-anthropic-auth.",
+  "icon": "bolt",
+  "requires": ["pi.providers"]
+}

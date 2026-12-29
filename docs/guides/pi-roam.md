@@ -21,6 +21,25 @@ If you have the `pi-roam` command, you can install from a terminal instead:
 pi-roam plugin install git:github.com/Yassimba/loom
 ```
 
+## Choose the parts you want
+
+Loom is several plugins. All are on after you install it. To turn one off, open
+**Plugins** and use its switch. Everyone who uses this Pi Roam gets the same
+parts.
+
+| Plugin              | Does                                                        |
+| ------------------- | ----------------------------------------------------------- |
+| Loom skills         | Offers the skills and agent prompts                         |
+| Folders             | Adds folders to a session or a project                      |
+| Split chat          | Opens more chats side by side                               |
+| Inbox tags          | Puts messages that tag you in your Inbox                    |
+| Web search          | Lets agents search the web                                  |
+| Auto-compact budget | Lets you choose when sessions compact                       |
+| Claude subscription | Sends requests of a Claude subscription in Loom's way       |
+
+After you turn off **Web search**, also remove the MCP server **web** from the
+settings of **Global**.
+
 ## Start a skill
 
 Type `@` and pick a skill.
@@ -33,12 +52,12 @@ Web search does: Loom adds it as an MCP server named `web` in Global.
 
 ## Know what Loom changes
 
-While enabled, Loom links its skills and prompts into `~/.config/pi/skills/loom`
+While **Loom skills** is on, Loom links its skills and prompts into `~/.config/pi/skills/loom`
 and `~/.config/pi/prompts/loom-*.md` on the server machine. Other sessions
-and apps that read those folders can see them too. Disable or remove Loom
-in Plugins to remove the links. Remote machines do not get these files.
+and apps that read those folders can see them too. Turn off **Loom skills**
+to remove the links. Remote machines do not get these files.
 
-While enabled, Loom also sends Claude subscription requests through
+While **Claude subscription** is on, Loom sends those requests through
 [`@gotgenes/pi-anthropic-auth`](https://github.com/gotgenes/pi-anthropic-auth),
 so they bill to the plan, not to extra usage. Roam still handles sign-in.
 

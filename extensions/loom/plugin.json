@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "yassimba.loom",
+  "title": "Loom skills",
+  "version": "3.7.0",
+  "description": "Makes Loom's skills and agent prompts available in every session, through Pi Roam's home folders.",
+  "icon": "auto_awesome",
+  "requires": ["pi.prompt"]
+}

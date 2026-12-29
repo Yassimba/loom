@@ -1,22 +1,12 @@
-import {
-  BACKGROUND_CONTEXT,
-  contribute,
-  type FacetHost,
-  type PiRoamPrincipal,
-  reportError,
-  type Watchable,
-  withCancel,
-  withTicks,
-} from "@earendil-works/pi-roam/v1";
+import { BACKGROUND_CONTEXT, contribute, defineFacet, reportError, type Watchable, withCancel, withTicks } from "@earendil-works/pi-roam/v1";
 import { ModelProvider } from "@earendil-works/pi-roam/v1/providers";
 import { HarnessSettings, type RunSettings, thingHarness } from "@earendil-works/pi-roam/v1/worker/harness";
-import { loom } from "../../plugin.ts";
-import { AutocompactKind, type Budget } from "../../tui/src/roam/autocompact-kind.ts";
+import { AutocompactKind, autocompact, type Budget } from "../../tui/src/roam/autocompact-kind.ts";
 import { compactionFor } from "./src/policy.ts";
 
-/** Makes every conversation of the session, subagents included, compact at the budget. */
-export function followBudget(host: FacetHost<PiRoamPrincipal>) {
-  contribute(host, loom.id("autocompact-worker"), (self) => {
+// Makes every conversation of the session, subagents included, compact at the budget.
+export default defineFacet((host) => {
+  contribute(host, autocompact.id("worker"), (self) => {
     const settings = self.writable<RunSettings>({});
     self.contribute(HarnessSettings, settings);
     let budget: Budget = null;
@@ -40,7 +30,7 @@ export function followBudget(host: FacetHost<PiRoamPrincipal>) {
       ),
     );
   });
-}
+});
 
 /** A part that tells `update` what `members` hold, now and at every change. The agent's first request waits for it. */
 function follow<T>(members: readonly Watchable<T>[], update: (values: (T | undefined)[]) => void) {
@@ -62,7 +52,7 @@ function follow<T>(members: readonly Watchable<T>[], update: (values: (T | undef
             if (call.kind === "value") take(call.value);
           });
         } catch (error) {
-          if (!context.abortSignal?.aborted) reportError("loom: the auto-compact budget is not followed", error, context);
+          if (!context.abortSignal?.aborted) reportError("autocompact: the auto-compact budget is not followed", error, context);
         }
       }),
     );

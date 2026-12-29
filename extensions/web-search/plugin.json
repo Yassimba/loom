@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "yassimba.web-search",
+  "title": "Web search",
+  "version": "3.7.0",
+  "description": "Gives your agents a web search and a page reader, as the MCP server web in Global.",
+  "icon": "search",
+  "requires": ["pi.mcp"]
+}

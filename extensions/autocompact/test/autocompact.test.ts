@@ -20,13 +20,12 @@ import { HarnessSettings } from "@earendil-works/pi-roam/v1/worker/harness";
 import type { Budget } from "../../../tui/src/roam/autocompact-kind.ts";
 import { compactionFor } from "../src/policy.ts";
 
-// Roam builds no plugin whose folder holds the running Roam, as this repo's node_modules does: test a copy with the budget and all of
-// Loom's page, whose parts can break each other.
+// Roam builds no plugin whose folder holds the running Roam, as this repo's node_modules does: test a copy.
 const plugin = mkdtempSync(join(tmpdir(), "loom-autocompact-"));
 const root = resolve(import.meta.dirname, "../../..");
 const KIND = "tui/src/roam/autocompact-kind.ts";
-const PAGE = ["web.tsx", "web.module.css", "extensions/person-tags", "extensions/pi-add-dir", "extensions/split-chat"];
-for (const path of ["plugin.ts", "plugin.json", "extensions/autocompact", KIND, ...PAGE]) cpSync(join(root, path), join(plugin, path), { recursive: true });
+for (const path of ["extensions/autocompact", KIND]) cpSync(join(root, path), join(plugin, path), { recursive: true });
+writeFileSync(join(plugin, "package.json"), JSON.stringify({ type: "module", chord: { plugins: ["extensions/autocompact"] } }));
 // Beside tui/ the kind takes Roam from tui/node_modules, and this test needs the one it runs.
 const own = mkdtempSync(join(tmpdir(), "loom-autocompact-kind-"));
 symlinkSync(join(root, "node_modules"), join(own, "node_modules"), "junction");
@@ -62,15 +61,6 @@ describe("the budget in Pi Roam", { skip: node < 26 && "Roam's session workers n
   let session: TestHarness;
 
   before(async () => {
-    writeFileSync(join(plugin, "package.json"), JSON.stringify({ type: "module" }));
-    for (const [file, use, call] of [
-      ["server.ts", "serveAutocompact", "(host) => serveAutocompact(host)"],
-      ["worker.ts", "followBudget", "(host) => followBudget(host)"],
-    ])
-      writeFileSync(
-        join(plugin, file),
-        `import { defineFacet } from "@earendil-works/pi-roam/v1";\nimport { ${use} } from "./extensions/autocompact/${file}";\nexport default defineFacet(${call});\n`,
-      );
     page = await openPage({ plugins: [plugin, TEST_MODEL_PROVIDER], as: machineOwner, viewport: DESKTOP }, context);
     session = await testHarness(page.server, { plugins: [plugin] }, context);
   });

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "yassimba.autocompact",
+  "title": "Auto-compact budget",
+  "version": "3.7.0",
+  "description": "Lets you choose at how many tokens every session compacts, in the command menu or in Global's settings.",
+  "icon": "compress",
+  "requires": ["pi.providers", "pi.sessions"]
+}

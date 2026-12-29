@@ -1,8 +1,8 @@
 import { contribute, type FacetHost, isLoopback, type PiRoamPrincipal, RequestInbox } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { homePath, navigate } from "@earendil-works/pi-roam/v1/web";
-import { loom } from "../../plugin.ts";
 import { Tagged } from "./contract.ts";
+import { personTags } from "./plugin.ts";
 
 /** Whether this page may still ask to show notifications. A page on the Mac that Roam runs on needs none: the server shows them. */
 export const canOffer = () => canNotify() && Notification.permission === "default";
@@ -13,7 +13,7 @@ const onServerMac = () => /^Mac/.test(navigator.platform) && isLoopback(new URL(
 
 /** Shows a notification for each tag that reaches this person's Inbox while Roam is open here. */
 export function notifyTags(host: FacetHost<PiRoamPrincipal>) {
-  contribute(host, loom.id("tag-notifications"), (self) => {
+  contribute(host, personTags.id("tag-notifications"), (self) => {
     if (!canNotify()) return;
     const inbox = self.get(RequestInbox, {});
     let newest: string | undefined;

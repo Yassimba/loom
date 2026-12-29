@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
-import { linkLoom, webAccess } from "../hosts/pi-roam.mjs";
+import { linkSkills, linkWebAccess, webAccess } from "../hosts/pi-roam.mjs";
 
 test("Roam links shared sources and preserves unrelated files", (t) => {
   const home = mkdtempSync(join(tmpdir(), "loom-"));
@@ -14,12 +14,13 @@ test("Roam links shared sources and preserves unrelated files", (t) => {
   mkdirSync(prompts, { recursive: true });
   const conflict = join(prompts, "loom-comment-sicko.md");
   writeFileSync(conflict, "mine");
-  assert.throws(() => linkLoom(root, home), /Refusing to overwrite/);
+  assert.throws(() => linkSkills(root, home), /Refusing to overwrite/);
   assert.deepEqual(readdirSync(join(config, "skills")), []);
   rmSync(conflict);
   const existing = join(prompts, "dirs.md");
   writeFileSync(existing, "personal command");
-  const release = linkLoom(root, home);
+  const release = linkSkills(root, home);
+  const releaseWeb = linkWebAccess(root, home);
   assert.equal(readFileSync(existing, "utf8"), "personal command");
   for (const name of ["add-dir", "rm-dir"]) assert.ok(!readdirSync(prompts).includes(`${name}.md`));
   assert.equal(realpathSync(join(config, "skills/loom")), realpathSync(join(root, "skills")));
@@ -30,6 +31,8 @@ test("Roam links shared sources and preserves unrelated files", (t) => {
   writeFileSync(conflict, "mine");
   release();
   release();
+  releaseWeb();
+  assert.ok(!existsSync(webAccess(home)));
   assert.equal(readFileSync(conflict, "utf8"), "mine");
   assert.deepEqual(readdirSync(prompts).sort(), ["dirs.md", "loom-comment-sicko.md"]);
   assert.deepEqual(readdirSync(join(config, "skills")), []);

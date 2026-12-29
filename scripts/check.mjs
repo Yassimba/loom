@@ -2,7 +2,6 @@ import assert from "node:assert";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import marketplace from "../.claude-plugin/marketplace.json" with { type: "json" };
 import pkg from "../package.json" with { type: "json" };
-import plugin from "../plugin.json" with { type: "json" };
 
 function checkFrontmatter(file, name) {
   const front = readFileSync(file, "utf8").match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "";
@@ -21,4 +20,7 @@ for (const path of [...pkg.pi.extensions, ...pkg.pi.skills])
 for (const dir of [".", ...readdirSync("extensions").map((name) => `extensions/${name}`)])
   assert(!existsSync(`${dir}/.claude-plugin/plugin.json`), `${dir}/.claude-plugin/plugin.json: put the manifest in marketplace.json instead`);
 
-assert.equal(plugin.version, pkg.version, "plugin.json and package.json differ in version: run node scripts/plugin-version.mjs");
+for (const folder of pkg.chord.plugins) {
+  const { version } = JSON.parse(readFileSync(`${folder}/plugin.json`, "utf8"));
+  assert.equal(version, pkg.version, `${folder}/plugin.json and package.json differ in version: run node scripts/plugin-version.mjs`);
+}

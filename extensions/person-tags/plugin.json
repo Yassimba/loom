@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "yassimba.person-tags",
+  "title": "Inbox tags",
+  "version": "3.7.0",
+  "description": "Puts a message that tags you in your Inbox, and shows a notification.",
+  "icon": "person",
+  "requires": ["pi.coding", "pi.mentions", "pi.sessions", "pi.transcript"]
+}
