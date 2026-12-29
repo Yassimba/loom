@@ -1,0 +1,22 @@
+tui/README.md
+  h_f4f8b47c8af6c2 130-131
+tui/src/extensions.ts
+  h_f4f8b47c8af6c2 212-218
+tui/src/tui/extension-ui.ts
+  h_f4f8b47c8af6c2 208-210,439,442
+tui/src/tui/shell.ts
+  h_f4f8b47c8af6c2 148-149,494-505
+tui/test/extensions.test.ts
+  h_f4f8b47c8af6c2 612-657
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5880c5fe2102b2d20656653d41e83d64852efd5e",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
