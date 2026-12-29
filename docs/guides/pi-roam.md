@@ -38,6 +38,7 @@ use its switch. Everyone who uses this Pi Roam gets the same parts.
 | Search sessions     | Lets your agent search all your sessions                        |
 | Shared sessions     | Shows the sessions other people share with you                  |
 | Private sessions    | Keeps a session to yourself while you share the rest            |
+| Notifications through Radius | Lets you turn on notifications if you use Radius       |
 | Subscriptions       | Shows how much of your AI plans you have used                   |
 | Automations         | Lets your agent start work by itself, on time or by webhook     |
 | Calm sidebar        | Gives the Threads sidebar more room                             |
@@ -117,11 +118,13 @@ Turn it on for each device:
 
 1. Open Roam in a browser: Chrome, Edge, Firefox or Safari. Roam's own app can't
    show notifications, so do this in a browser also if you use the app.
-2. Use Roam's own `https://` address, for example from
-   [Tailscale Serve](https://tailscale.com/kb/1312/serve). It does not work through
-   Radius. On the computer that Roam runs on, `localhost` works too.
-3. On an iPhone or iPad, first add Roam to your Home Screen and open it there.
-4. In your own settings, open **Notifications** and turn on **Notifications on this
+2. If you open Roam through Radius, go to your settings, open **Notifications through
+   Radius** and select **Open Pi in its own tab**. Do the next steps in that tab.
+   Without Radius, the address must start with `https://`, for example through
+   [Tailscale Serve](https://tailscale.com/kb/1312/serve), or be `localhost`.
+3. On an iPhone or iPad, add the page to your Home Screen from the **Share** menu,
+   and open it from there.
+4. In your settings, open **Notifications** and turn on **Notifications on this
    device**. Select **Send a test** to try it.
 
 You get nothing about a session that you are looking at. Messages show on your lock
