@@ -1,0 +1,13 @@
+{
+  "name": "session-meaning",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=60000 --test-force-exit test/*.test.ts"
+  },
+  "dependencies": {
+    "@huggingface/tokenizers": "0.3.0",
+    "@orama/orama": "3.1.18",
+    "onnxruntime-common": "1.31.1"
+  }
+}

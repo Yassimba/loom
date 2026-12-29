@@ -1,6 +1,6 @@
 // Searches what a real Pi Roam saved, so a change of its format or its access rules fails here.
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, before, describe, test } from "node:test";
@@ -23,7 +23,26 @@ import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi
 const loom = mkdtempSync(join(tmpdir(), "session-search-"));
 const root = resolve(import.meta.dirname, "../../..");
 for (const path of ["hosts/asker.ts", "extensions/session-search"]) cpSync(join(root, path), join(loom, path), { recursive: true });
-writeFileSync(join(loom, "package.json"), JSON.stringify({ type: "module", chord: { plugins: ["extensions/session-search"] } }));
+writeFileSync(join(loom, "package.json"), JSON.stringify({ type: "module", chord: { plugins: ["extensions/*"] } }));
+// Stands in for the search by meaning: asked for "anything", it finds every message of the sessions it may search.
+const meaning = join(loom, "extensions/meaning");
+mkdirSync(meaning);
+writeFileSync(join(meaning, "plugin.json"), JSON.stringify({ name: "acme.meaning", version: "0.0.0", title: "Meaning", description: "Test" }));
+writeFileSync(
+  join(meaning, "server.ts"),
+  `import { contribute, defineFacet } from "@earendil-works/pi-roam/v1";
+import { ByMeaning } from "../session-search/contract.server.ts";
+export default defineFacet((host) => {
+  contribute(host, "acme.meaning.finder", (self) => {
+    self.contribute(ByMeaning, async ({ queries, sessions }) => {
+      if (queries[0] === "broken") throw new Error("broken");
+      if (queries[0] !== "anything") return [];
+      return sessions.flatMap((session) => Array.from({ length: 20 }, (_, entry) => ({ session, entry, start: 0 })));
+    });
+  });
+});
+`,
+);
 
 const node = Number(process.versions.node.split(".")[0]);
 describe("searching the sessions of a Pi", { skip: node < 26 && "Roam's session workers need Node 26" }, () => {
@@ -89,6 +108,19 @@ describe("searching the sessions of a Pi", { skip: node < 26 && "Roam's session 
       JSON.parse(answer).matches.map(({ session }: { session: string }) => session),
       [shared.workspace],
     );
+  });
+
+  test("what is found by meaning counts too, but only from sessions the person may open", async () => {
+    const found = async (author?: InputAuthor) => [
+      ...new Set(JSON.parse(await search(author, ["anything"])).matches.map(({ session }: { session: string }) => session)),
+    ];
+    assert.deepEqual((await found()).toSorted(), [old.workspace, shared.workspace].toSorted());
+    assert.deepEqual(await found({ kind: "person", person: rob.person, name: "Rob" }), [shared.workspace]);
+  });
+
+  test("searches by words alone when the search by meaning fails", async () => {
+    const [match] = JSON.parse(await search(undefined, ["broken", "aluminium"])).matches;
+    assert.equal(match?.session, old.workspace);
   });
 
   test("a subagent's report can't borrow a person's access", async () => {

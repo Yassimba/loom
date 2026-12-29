@@ -25,20 +25,22 @@ pi-roam plugin install git:github.com/Yassimba/loom
 ## Choose the parts you want
 
 Loom is several plugins. All are on after you install it, except **Search
-sessions** and **Shared sessions**. To turn one on or off, open **Plugins** and
-use its switch. Everyone who uses this Pi Roam gets the same parts.
+sessions**, **Search sessions by meaning** and **Shared sessions**. To turn one
+on or off, open **Plugins** and use its switch. Everyone who uses this Pi Roam
+gets the same parts.
 
-| Plugin              | What it does                                                    |
-| ------------------- | --------------------------------------------------------------- |
-| Loom skills         | Gives your agent ready-made instructions for common tasks       |
-| Extra folders       | Lets your agent use other projects and folders                  |
-| Split chat          | Shows several chats next to each other                          |
-| Tag notifications   | Tells you when someone tags you                                 |
-| Search sessions     | Lets your agent search all your sessions                        |
-| Shared sessions     | Shows the sessions other people share with you                  |
-| Web search          | Lets your agents search the web and read web pages              |
-| Auto-compact budget | Lets you choose how long a chat may get before Pi summarises it |
-| Claude plan billing | Counts requests toward your Claude plan, not as extra usage     |
+| Plugin                     | What it does                                                    |
+| -------------------------- | --------------------------------------------------------------- |
+| Loom skills                | Gives your agent ready-made instructions for common tasks       |
+| Extra folders              | Lets your agent use other projects and folders                  |
+| Split chat                 | Shows several chats next to each other                          |
+| Tag notifications          | Tells you when someone tags you                                 |
+| Search sessions            | Lets your agent search all your sessions                        |
+| Search sessions by meaning | Also finds what you said in other words                         |
+| Shared sessions            | Shows the sessions other people share with you                  |
+| Web search                 | Lets your agents search the web and read web pages              |
+| Auto-compact budget        | Lets you choose how long a chat may get before Pi summarises it |
+| Claude plan billing        | Counts requests toward your Claude plan, not as extra usage     |
 
 After you turn off **Web search**, also remove the MCP server **web** from the
 settings of **Global**.
@@ -118,9 +120,16 @@ Roam, it searches your archived sessions too. If someone else asks in a session
 you share, it searches the ones they may open. Everyone who can open your session
 can read what your agent finds there.
 
-It matches words, not meaning, so your agent tries a few wordings. If it finds
-nothing, give it a word you remember from that session. Pi Roam saves messages
-for search only while a session is open, so opening an old session once can help.
+On its own it matches words, not meaning, so your agent tries a few wordings. If
+it finds nothing, give it a word you remember from that session. Pi Roam saves
+messages for search only while a session is open, so opening an old session once
+can help.
+
+To also find what you said in other words, turn on **Search sessions by
+meaning**. It downloads about 50 MB, reads all your sessions on this computer
+and then keeps up by itself. The first time takes a few minutes: about two for
+50 sessions on an M4 Pro. Until then it finds only a part of them by meaning.
+The model knows English only, and uses about 0.4 GB of memory.
 
 It reads Pi Roam's own saved messages. An update of Pi Roam can change how they
 are saved. Your agent then tells you that it can't search until Loom is updated.

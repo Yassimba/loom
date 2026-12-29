@@ -55,6 +55,7 @@
       "extensions/loom-claude",
       "extensions/person-tags",
       "extensions/pi-add-dir",
+      "extensions/session-meaning",
       "extensions/session-search",
       "extensions/shared-pis",
       "extensions/split-chat",

@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import {
   allow,
   type CallerKey,
@@ -10,28 +9,37 @@ import {
   type EpochMs,
   type PersonId,
   type PiRoamPrincipal,
+  reportError,
   type SessionId,
   Workspace,
 } from "@earendil-works/pi-roam/v1";
 import { OwnerAccess, ServerRuntime, SessionAccess, Things } from "@earendil-works/pi-roam/v1/server";
+import { ByMeaning } from "./contract.server.ts";
 import { AgentSearch } from "./contract.ts";
-import { openChats, searchChats, sessionsWith } from "./src/search.ts";
+import { CANDIDATES, chatsIn, openChats, savedSessions, searchChats, sessionsWith } from "./src/search.ts";
 
 export default defineFacet((host) => {
+  host.serve(ByMeaning, { compose: ([first]) => first?.value });
   host.serve(
     AgentSearch,
     (_params, _principal, { session: own }, self) => {
       const runtime = self.registry(ServerRuntime);
+      const byMeaning = self.registry(ByMeaning);
       return {
         // Only the server may ask what another person can read, and what another session is called.
         search: ({ by, queries, limit = 5 }, ctx) =>
           runtime.value.host.root(async (server) => {
-            const chats = openChats(join(runtime.value.dataDir, "server", "search.sqlite"));
+            const chats = openChats(chatsIn(runtime.value.dataDir));
             try {
               // The agent has its own session in view, and the question it is answering would match best.
-              const others = (sessionsWith(chats, queries) as SessionId[]).filter((session) => session !== own);
+              const possible = byMeaning.value ? savedSessions(chats) : sessionsWith(chats, queries);
+              const others = (possible as SessionId[]).filter((session) => session !== own);
               const sessions = [...(await readable(by, others, server)).keys()];
-              const found = searchChats(chats, { queries, sessions, limit });
+              const alike = await byMeaning.value?.({ queries, sessions, limit: CANDIDATES }).catch((error) => {
+                reportError("session-search: searched by words only", error, server);
+                return [];
+              });
+              const found = searchChats(chats, { queries, sessions, limit }, alike);
               // Read last: someone may have lost access in the meantime.
               const named = await readable(by, [...new Set(found.map(({ session }) => session as SessionId))], server);
               const matches = found.flatMap((match) => {

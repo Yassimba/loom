@@ -86,6 +86,21 @@ test("a word also finds its other forms", () => {
   assert.equal(search(["publishing"])[0]?.session, "b");
 });
 
+test("a message found by meaning too comes first, and only from the given sessions", () => {
+  say("a", 1, "user", "aluminium cable");
+  say("b", 1, "user", "The wires are made of a light metal. It bends easily");
+  const alike = [
+    { session: "b", entry: 1, start: 0 },
+    { session: "a", entry: 1, start: 0 },
+    { session: "gone", entry: 9, start: 0 },
+  ];
+  const chats = openChats(path);
+  const found = (sessions: string[]) => searchChats(chats, { queries: ["aluminium"], sessions, limit: 5 }, alike).map(({ session }) => session);
+  assert.deepEqual(found(["a", "b"]), ["a", "b"]);
+  assert.deepEqual(found(["a"]), ["a"]);
+  chats.close();
+});
+
 test("a query can hold any characters", () => {
   say("a", 1, "user", 'Run "npm test" (again)');
   for (const query of ['"', "npm* AND (", "a:b", "'; --", "\0", "NOT", ""]) search([query]);

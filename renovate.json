@@ -4,6 +4,13 @@
   "minimumReleaseAge": "2 days",
   "automerge": true,
   "lockFileMaintenance": { "enabled": true },
+  "packageRules": [
+    {
+      "description": "Search sessions by meaning downloads a runtime that needs exactly this version: change both together, by hand",
+      "matchPackageNames": ["onnxruntime-common"],
+      "enabled": false
+    }
+  ],
   "customManagers": [
     {
       "description": "Other people's plugins in the marketplace, written as repo, ref, sha",

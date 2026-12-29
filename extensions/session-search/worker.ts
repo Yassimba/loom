@@ -16,7 +16,7 @@ const search = defineTool({
     ...SearchArgs,
     queries: described(
       SearchArgs.queries,
-      "The same question in 2 or 3 different wordings, each a few keywords the earlier conversation may have used. It matches words, not meaning.",
+      "The same question in 2 or 3 wordings. Make one a short plain sentence, and the others a few keywords the earlier conversation may have used.",
     ),
   }),
   structuredOutputSchema: SearchAnswer,

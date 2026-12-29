@@ -1,0 +1,10 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "yassimba.session-meaning",
+  "title": "Search sessions by meaning",
+  "version": "3.10.0",
+  "description": "Lets Search sessions find what you mean, also in other words. Downloads about 50 MB and works in English.",
+  "icon": "search",
+  "default": "off",
+  "requires": ["yassimba.session-search"]
+}
