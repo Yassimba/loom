@@ -126,7 +126,7 @@ export type Chat = {
   close(): void;
 };
 
-/** How much of a long conversation is loaded when it opens. The newest compaction ends it sooner, as in Pi. */
+/** How much of a long conversation is loaded when it opens. */
 const LOADED = 600;
 
 /** Opens a conversation. `update` hears all of it, now and at every change, without gaps. */
@@ -224,7 +224,7 @@ export async function openChat(
     if (watch.value) current = transcript.merge(watch.value as unknown as ConversationView);
     for (let had = -1; current && feed.entries && entries().length !== had;) {
       had = entries().length;
-      if (had >= LOADED || entries().some(({ kind }) => kind === 'pi.compaction')) break;
+      if (had >= LOADED) break;
       await transcript.loadEarlier(ctx);
       current = transcript.merge(watch.value as unknown as ConversationView);
     }

@@ -612,6 +612,8 @@ test('without a model the footer names none, and a new chat takes the model of t
   assert.doesNotMatch(read(), /opus/);
   await enter('/model opus');
   await see(/Model: opus/);
+  await delay(50);
+  assert.doesNotMatch(read(), /No model/);
   await enter('hello');
   for (let i = 0; i < 100 && !roam.submitted.length; i++) await delay(10);
   await enter('/new');
@@ -626,4 +628,55 @@ test('/add-dir says in words that a folder is not there', async (t) => {
   const { enter, see } = await start(t, roam);
   await enter('/add-dir ~/nope');
   await see(/There is no folder ~\/nope/);
+});
+
+test('/reload also works before a model is chosen', async (t) => {
+  prefer({ model: undefined });
+  const roam = new FakeRoam();
+  roam.model = null;
+  const { enter, see, read } = await start(t, roam);
+  await enter('/reload');
+  await see(/Reloaded/);
+  assert.doesNotMatch(read(), /failed/);
+  await see(/No model · \/model chooses one/);
+});
+
+test('a summary comes below the chat, which stays on screen, also when it is opened again', async (t) => {
+  const roam = new FakeRoam();
+  const session = roam.add('one');
+  session.said.push('long ago');
+  const { see, enter } = await start(t, roam, { session: 'one' });
+  await see(/long ago/);
+  session.summary = 'What mattered.';
+  roam.view('one').changed();
+  await see(/long ago[^]*Compacted from/);
+  await enter('/reload');
+  await see(/long ago[^]*Compacted from/);
+});
+
+test('a session archived elsewhere says so, and Loom does not take Roam for gone', async (t) => {
+  const roam = new FakeRoam();
+  roam.add('one');
+  const { see, enter, read } = await start(t, roam, { session: 'one' });
+  roam.gone = true;
+  roam.view('one').fail(Error('no access to this session'));
+  await see(/This session is closed: no access to this session/);
+  await enter('hello');
+  await see(/This session is closed[^]*\/resume[^]*hello/);
+  assert.doesNotMatch(read(), /Reconnecting|out of reach/);
+  assert.equal(roam.connects, 1);
+  await enter('/new');
+  await see(/New session started/);
+});
+
+test('! in a scratch chat runs in its folder once it has one', async (t) => {
+  const roam = new FakeRoam();
+  const { see, enter } = await start(t, roam, { scratch: true });
+  await enter('!pwd');
+  await see(/gets its folder with the first message/);
+  await enter('hello');
+  for (let i = 0; i < 100 && !roam.submitted.length; i++) await delay(10);
+  await delay(50);
+  await enter('!pwd');
+  await see(new RegExp(`\\$ pwd\\s+${here}`));
 });

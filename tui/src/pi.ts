@@ -54,6 +54,7 @@ export interface PiScreen {
   showUserMessageSelector(): void;
   showSessionSelector(): void;
   showModelSelector(search?: string): void;
+  addMessageToChat(message: object): void;
   showStatus(text: string): void;
   showError(text: string): void;
   showWarning(text: string): void;
@@ -105,7 +106,10 @@ export const modulesOfPi = async (): Promise<Record<string, unknown>> =>
   (await import('../node_modules/@earendil-works/pi-coding-agent/dist/core/extensions/virtual-modules.js'))
     .VIRTUAL_MODULES;
 export { exportFromFile } from '../node_modules/@earendil-works/pi-coding-agent/dist/core/export-html/index.js';
-export { bashExecutionToText } from '../node_modules/@earendil-works/pi-coding-agent/dist/core/messages.js';
+export {
+  bashExecutionToText,
+  createCompactionSummaryMessage,
+} from '../node_modules/@earendil-works/pi-coding-agent/dist/core/messages.js';
 export { ThemedText } from '../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/components/themed-text.js';
 export { resolveModelScopeFromModels } from '../node_modules/@earendil-works/pi-coding-agent/dist/core/model-resolver.js';
 export { readClipboardFilePaths } from '../node_modules/@earendil-works/pi-coding-agent/dist/utils/clipboard.js';

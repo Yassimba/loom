@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import type { AgentSession, SessionManager } from './pi.ts';
 import { bashExecutionToText } from './pi.ts';
 import { exportSession } from './export.ts';
@@ -22,6 +23,8 @@ export type Voice = {
   error(text: string): void;
   /** Puts text back in front of what is being typed in the session it came from. */
   giveBack(text: string, session: RoamSession): void;
+  /** Shows a summary below the conversation it sums up. */
+  summary(text: string, tokensBefore: number): void;
   /** Something the footer or the title shows has changed. */
   changed(): void;
   /** There is more to complete to. */
@@ -140,7 +143,7 @@ export class RoamSession {
       else this.#update(now);
     };
     chat = await openChat(client, details, update, (error) => {
-      if (!this.#closed && this.#chat === chat) this.#link.lost(reason(error));
+      if (!this.#closed && this.#chat === chat) void this.#broken(error);
     });
     if (this.#closed) return chat.close();
     this.#chat = chat;
@@ -156,6 +159,19 @@ export class RoamSession {
     this.#unspend = followSpend(client, details.session, (spend) => {
       this.spend = spend;
       this.#voice.changed();
+    });
+  }
+
+  /** Why there is nothing to say things to, while Roam is there. */
+  #over?: string;
+  /** The conversation ended by itself. Its session may be archived, or Roam may only have started it anew. */
+  async #broken(error: unknown) {
+    this.disconnected();
+    await delay(300);
+    if (this.#closed || !this.#link.online) return;
+    await this.#watch().catch(() => {
+      this.#over = `This session is closed: ${reason(error)}. /resume or /new opens another.`;
+      this.#voice.error(this.#over);
     });
   }
 
@@ -189,12 +205,29 @@ export class RoamSession {
     const pi = (this.#pi = session as unknown as Inside);
     // Pi's agent lets nobody hear an event outside a run of its own.
     pi.agent.activeRun = { abortController: new AbortController(), promise: Promise.resolve(), resolve() {} };
-    const { subscribe, setModel, setThinkingLevel, recordBashResult, executeBash, getSessionStats, dispose } =
-      session;
+    const {
+      sendCustomMessage,
+      subscribe,
+      reload,
+      setModel,
+      setThinkingLevel,
+      recordBashResult,
+      executeBash,
+      getSessionStats,
+      dispose,
+    } = session;
     Object.assign(session, {
       subscribe: (listener: Parameters<AgentSession['subscribe']>[0]) => {
         this.#hear();
         return subscribe.call(session, listener);
+      },
+      reload: async (...how: Parameters<AgentSession['reload']>) => {
+        // Pi cannot do this without a model.
+        const none = !session.model;
+        if (none) session.agent.state.model = { id: '', name: '', provider: '' } as LoomModel;
+        await reload.apply(session, how).finally(() => {
+          if (none) Object.assign(session.agent.state, { model: undefined });
+        });
       },
       prompt: (text: string, options?: Parameters<AgentSession['prompt']>[1]) =>
         this.#send(text, options?.streamingBehavior),
@@ -202,6 +235,14 @@ export class RoamSession {
         content: Parameters<AgentSession['sendUserMessage']>[0],
         options?: Parameters<AgentSession['sendUserMessage']>[1],
       ) => this.#ask(() => this.#send(textOf(content), options?.deliverAs, options?.expandPromptTemplates)),
+      // One for the agent goes to Roam. Any other is only shown, as Pi shows it.
+      sendCustomMessage: async (...[message, how]: Parameters<AgentSession['sendCustomMessage']>) => {
+        if (!how?.triggerTurn && !how?.deliverAs) return sendCustomMessage.call(session, message, how);
+        const mode = how.deliverAs === 'followUp' ? 'followUp' : 'steer';
+        return this.#ask(() => this.#send(textOf(message.content), mode, false));
+      },
+      setActiveToolsByName: () =>
+        this.#voice.error('pi.setActiveTools belongs to the agent, which runs in Pi Roam.'),
       steer: (text: string) => this.#send(text, 'steer'),
       followUp: (text: string) => this.#send(text, 'followUp'),
       abort: () => this.#stop(),
@@ -230,6 +271,8 @@ export class RoamSession {
         this.#change(() => setAutoCompact(this.#link.client, this.details, enabled));
       },
       executeBash: async (...command: Parameters<AgentSession['executeBash']>) => {
+        if (isDraft(this.details) && this.details.scratch !== undefined)
+          throw Error('this chat gets its folder with the first message.');
         if (!this.directory) throw Error('! runs on this computer, and this session has no folder here.');
         return executeBash.apply(session, command);
       },
@@ -292,8 +335,9 @@ export class RoamSession {
           return pi._emit({ type: 'compaction_end', reason, aborted: false, errorMessage: failed });
         this.file.appendCompaction(summary.text, null, summary.tokensBefore);
         pi.refreshContext();
-        const result = { summary: summary.text, tokensBefore: summary.tokensBefore };
-        return pi._emit({ type: 'compaction_end', reason, aborted: false, result });
+        // With the summary in it, Pi would take the conversation above off the screen.
+        pi._emit({ type: 'compaction_end', reason, aborted: false });
+        return this.#voice.summary(summary.text, summary.tokensBefore);
       }
     }
     await pi.agent.processEvents(event);
@@ -351,7 +395,7 @@ export class RoamSession {
       await this.#make(this.details);
     }
     const chat = this.#chat;
-    if (!chat) throw Error('Roam is out of reach. Your message is still in the editor.');
+    if (!chat) throw Error(this.#over ?? 'Roam is out of reach. Your message is still in the editor.');
     // One id for every try of a message, so that Roam takes it once. Seeing it arrive ends that.
     const saidBefore = chat.said().filter((said) => said === text.replace(/^\/skill:/, '@')).length;
     const again = this.#unconfirmed;
@@ -380,8 +424,10 @@ export class RoamSession {
     if (this.#name) await renameSession(client, this.#made.id, this.#name);
     this.session = { ...this.#made, name: this.#name };
     this.details = details;
+    await this.locate();
     await this.#watch();
     this.#voice.changed();
+    this.#voice.completions();
   }
 
   async #stop() {
@@ -430,6 +476,7 @@ export class RoamSession {
       await this.#ask(() => chooseModel(this.#link.client, details, model, thinking));
       details.model = model.key;
       details.thinking = thinking;
+      this.#voice.changed();
     } catch (error) {
       this.#voice.error(reason(error));
       this.#show();

@@ -42,6 +42,7 @@ async function begin(link: Link, opts: Options, check: typeof checkForUpdate) {
     {
       error: (text) => screen?.showError(text),
       giveBack: (text, from) => sessions.giveBack(text, from, (back) => screen?.giveBack(back)),
+      summary: (text, tokensBefore) => screen?.showSummary(text, tokensBefore),
       changed() {
         screen?.showPlace();
         screen?.updateTerminalTitle();
@@ -104,6 +105,7 @@ async function begin(link: Link, opts: Options, check: typeof checkForUpdate) {
   await screen.init();
   own.sayProblems();
   void newer.then((version) => version && !link.closing.aborted && screen.tellUpdate(version));
+  if (opts.continue && !session) screen.showStatus('No chat to go on with in this folder');
   if (choose) {
     screen.resume();
     if (opts.prompt) screen.giveBack(opts.prompt);

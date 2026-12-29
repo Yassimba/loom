@@ -365,3 +365,34 @@ test('an extension that does not load is named where the person looks, also afte
   await enter('/reload');
   await see(/the last thing said[^]*broken did not load/);
 });
+
+test('what an extension says to the agent goes to Roam, and what only a local agent has is named', async (t) => {
+  put(
+    join(own, 'says.ts'),
+    `
+    pi.registerCommand('nudge', { async handler() {
+      pi.sendMessage({ customType: 'x', content: 'look again', display: true }, { triggerTurn: true });
+    } });
+    pi.registerCommand('tools', { async handler() { pi.setActiveTools([]); } });`,
+  );
+  const roam = new FakeRoam();
+  roam.add('one');
+  const { enter, see } = await start(t, roam, { session: 'one' });
+  await enter('/nudge');
+  for (let i = 0; i < 100 && !roam.submitted.length; i++) await delay(10);
+  assert.deepEqual(roam.submitted[0]?.parts, ['look again']);
+  await enter('/tools');
+  await see(/pi\.setActiveTools belongs to the agent/);
+});
+
+test('an extension that never finishes loading is named, and Loom starts without it', async (t) => {
+  put(join(own, 'a-stuck.ts'), `return new Promise(() => {});`);
+  put(
+    join(own, 'fine.ts'),
+    `pi.registerCommand('fine', { async handler(_, ctx) { ctx.ui.notify('all fine'); } });`,
+  );
+  const { enter, see } = await start(t, new FakeRoam());
+  await see(/a-stuck did not load: .*not finish/);
+  await enter('/fine');
+  await see(/all fine/);
+});

@@ -8,6 +8,7 @@ import { pasteElsewhere } from './paste.ts';
 import {
   type AgentSessionRuntime,
   BUILTIN_SLASH_COMMANDS,
+  createCompactionSummaryMessage,
   DynamicBorder,
   ModelSelectorComponent,
   PiScreen,
@@ -184,6 +185,11 @@ export class Screen extends PiScreen {
       : offline;
     this.footerDataProvider.setExtensionStatus('loom', line(text ?? 'Reconnecting to Roam…') || undefined);
     if (this.isInitialized) this.ui.requestRender();
+  }
+
+  showSummary(text: string, tokensBefore: number) {
+    this.addMessageToChat(createCompactionSummaryMessage(text, tokensBefore, new Date().toISOString()));
+    this.ui.requestRender();
   }
 
   /** A newer Loom, told in the conversation as Pi tells of a newer Pi. */

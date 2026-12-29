@@ -272,7 +272,8 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
         link.client,
         id,
         (now) => subagents.show((all = now), subagent),
-        (error) => link.online && screen().showError(reason(error)),
+        // Why the session cannot be followed is told with its conversation.
+        () => {},
       );
       unwork = followWork(link.client, id, (busy) => pane.report(busy, id));
     }

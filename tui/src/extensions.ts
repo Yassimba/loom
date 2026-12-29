@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import type { SessionId } from '@earendil-works/pi-roam/v1';
 import type { ConversationKey } from '@earendil-works/pi-roam/v1/harness';
@@ -86,6 +87,9 @@ export function agentParts(extension: { tools: Map<string, unknown>; handlers: M
   ];
 }
 
+/** How long one extension may take to load, in milliseconds. Nothing is on screen before all have. */
+const PATIENCE = 5000;
+
 /** Every extension from a file, read anew: those of the Pi Roam plugins that are on, then the person's own. */
 export async function readExtensions(client: () => Client): Promise<InlineExtension[]> {
   const found = [
@@ -107,10 +111,17 @@ export async function readExtensions(client: () => Client): Promise<InlineExtens
     return {
       name,
       factory: async (pi) => {
-        read ??= jiti.import<ExtensionFactory>(realpathSync(path), { default: true });
-        const factory = await read;
-        if (typeof factory !== 'function') throw Error('It has no function as its default export.');
-        await factory(pi);
+        const patience = new AbortController();
+        const late = delay(PATIENCE, undefined, { signal: patience.signal }).then(() => {
+          throw Error(`It did not finish loading in ${PATIENCE / 1000} seconds.`);
+        });
+        const load = async () => {
+          read ??= jiti.import<ExtensionFactory>(realpathSync(path), { default: true });
+          const factory = await read;
+          if (typeof factory !== 'function') throw Error('It has no function as its default export.');
+          await factory(pi);
+        };
+        await Promise.race([load(), late]).finally(() => patience.abort());
       },
     };
   });

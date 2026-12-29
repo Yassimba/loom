@@ -48,6 +48,8 @@ type Made = {
   name: string;
   busy: boolean;
   said: string[];
+  /** The summary of what was said. */
+  summary?: string;
   /** The tool its agent ran last. */
   tool?: string;
   compaction?: unknown;
@@ -65,6 +67,7 @@ type MakeInput = { kind: string; name: string; input: { folder?: string } };
 function cell<T>(read: () => T) {
   const listeners = new Set<(call: unknown) => void>();
   return {
+    fail: (error: unknown) => listeners.forEach((tell) => tell({ kind: 'failed', error })),
     changed: () => listeners.forEach((tell) => tell({ kind: 'value', value: read() })),
     watch: async () => {
       let stop!: () => void;
@@ -146,6 +149,8 @@ export class FakeRoam implements Roam {
     model: 'opus',
     thinking: 'off',
   };
+  /** Whether the conversations are closed to this person now. */
+  gone = false;
   /** Why no folder is found. */
   noFolder?: string;
   /** What a call waits for before it answers. By default nothing. */
@@ -171,7 +176,8 @@ export class FakeRoam implements Roam {
   view(session: string, key = '1') {
     const id = `${session}:${key}`;
     const said = this.conversation(session, key);
-    const { tool } = this.sessions.find((each) => each.id === session)!;
+    const session0 = this.sessions.find((each) => each.id === session)!;
+    const { tool } = session0;
     const ran = tool
       ? [
           {
@@ -205,6 +211,16 @@ export class FakeRoam implements Roam {
         model: [{ role: 'user', content, timestamp: 0 }],
       })),
       ...ran,
+      ...(session0.summary
+        ? [
+            {
+              id: 2000,
+              kind: 'pi.compaction',
+              data: {},
+              model: [{ role: 'user', content: `<summary>\n${session0.summary}\n</summary>` }],
+            },
+          ]
+        : []),
     ];
     if (!this.#views.has(id))
       this.#views.set(
@@ -349,6 +365,7 @@ export class FakeRoam implements Roam {
           })),
         });
       if (type === AgentConversation) {
+        if (this.gone) throw Error('no access to this session');
         const to = p.conversation === '1' ? p.session : `${p.session}:${p.conversation}`;
         const said = this.conversation(p.session, p.conversation);
         return answer({

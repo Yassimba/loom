@@ -35,7 +35,10 @@ export function mentions(
             const shown = replaceControlCharacters(path) + (kind === 'directory' ? '/' : '');
             return { value: mention(shown), label: shown };
           })
-        : ((await pi.getSuggestions(lines, row, col, options))?.items ?? []);
+        : // Pi takes the `@` away from a file that is picked. Roam reads it.
+          ((await pi.getSuggestions(lines, row, col, options))?.items ?? []).map(
+            ({ trigger: _trigger, ...item }) => item,
+          );
       const items = [...named, ...files];
       return items.length ? { prefix: at, items } : null;
     },

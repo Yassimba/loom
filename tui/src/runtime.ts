@@ -157,6 +157,9 @@ export class Sessions {
     const opened = new RoamSession(this.#link, this.#voice, { session, subagent, details, models, file });
     file.getSessionFile = () => pathOf(opened.session);
     file.getSessionId = () => opened.id ?? '';
+    file.getCwd = () => folderOf(opened.details) || this.#cwd;
+    // Pi shows what is left for the model. The person sees the whole conversation.
+    file.buildContextEntries = () => file.getBranch();
     if (session?.name) file.appendSessionInfo(session.name);
     await opened.locate();
     await opened.open((now, chat) => fill(file, now.said, chat.pictured));

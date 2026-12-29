@@ -57,7 +57,7 @@ const pi: AutocompleteProvider = {
   getSuggestions: async ([line]) =>
     line.startsWith('/')
       ? { prefix: line, items: [{ value: 'model', label: 'model' }] }
-      : { prefix: line, items: [{ value: '@blue.ts', label: 'blue.ts' }] },
+      : { prefix: line, items: [{ value: '@blue.ts', label: 'blue.ts', trigger: '@' }] },
 };
 const values = async (provider: AutocompleteProvider, text: string) =>
   (
@@ -91,4 +91,11 @@ test('in a session on another machine @ completes the files there, and a path co
     async () => Promise.reject(Error('offline')),
   );
   assert.equal(await values(gone, '@x'), undefined);
+});
+
+test('a file that is picked keeps its @, which makes it a mention in Roam', async () => {
+  const found = await mentions(pi, () => []).getSuggestions(['@blu'], 0, 4, {
+    signal: new AbortController().signal,
+  });
+  assert.deepEqual(found?.items, [{ value: '@blue.ts', label: 'blue.ts' }]);
 });
