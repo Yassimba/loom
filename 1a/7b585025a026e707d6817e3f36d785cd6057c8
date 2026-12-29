@@ -1,0 +1,44 @@
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 277-280,287-292
+extensions/automations/automation.tsx
+  h_f4f8b47c8af6c2 10,34-37,69-75,80-84,86,90,93,120,137-145
+extensions/automations/automations.module.css
+  h_f4f8b47c8af6c2 323-367,446-447
+extensions/automations/contract.ts
+  h_f4f8b47c8af6c2 27,38-40,49-50,77-80,86-90,160-165,195-196
+extensions/automations/door.ts
+  h_f4f8b47c8af6c2 111,115-117,121,125-126,128
+extensions/automations/messages.ts
+  h_f4f8b47c8af6c2 80-100,117
+extensions/automations/server.ts
+  h_f4f8b47c8af6c2 37,40,42,48,74-89,109-120,122-123,197,205-206
+extensions/automations/src/engine.ts
+  h_f4f8b47c8af6c2 9,73-74
+extensions/automations/src/listener.ts
+  h_f4f8b47c8af6c2 3
+extensions/automations/src/payload.ts
+  h_f4f8b47c8af6c2 1-27
+extensions/automations/store.ts
+  h_f4f8b47c8af6c2 22,87,114-117,219-224,242,379-383,389,399-407,411,483-488
+extensions/automations/test/automations.test.ts
+  h_f4f8b47c8af6c2 3,36,258-322,338,343,345-352
+extensions/automations/test/engine.test.ts
+  h_f4f8b47c8af6c2 2,11,16-27
+extensions/automations/web.tsx
+  h_f4f8b47c8af6c2 46
+extensions/automations/webhook.tsx
+  h_f4f8b47c8af6c2 1-161
+extensions/automations/worker.ts
+  h_f4f8b47c8af6c2 46-47,79-95,98,103,115,117-120,124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1a7b585025a026e707d6817e3f36d785cd6057c8",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
