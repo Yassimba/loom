@@ -1,0 +1,104 @@
+.changeset/whiteboard.md
+  h_f4f8b47c8af6c2 1-5
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 43,304-348
+extensions/whiteboard/README.md
+  h_f4f8b47c8af6c2 1-17
+extensions/whiteboard/asking.ts
+  h_f4f8b47c8af6c2 1-64
+extensions/whiteboard/board.module.css
+  h_f4f8b47c8af6c2 1-277
+extensions/whiteboard/board.tsx
+  h_f4f8b47c8af6c2 1-287
+extensions/whiteboard/build-excalidraw.mjs
+  h_f4f8b47c8af6c2 1-86
+extensions/whiteboard/contract.ts
+  h_f4f8b47c8af6c2 1-145
+extensions/whiteboard/excalidraw.d.ts
+  h_f4f8b47c8af6c2 1-8
+extensions/whiteboard/full-screen.tsx
+  h_f4f8b47c8af6c2 1-54
+extensions/whiteboard/last-board.ts
+  h_f4f8b47c8af6c2 1-10
+extensions/whiteboard/live.ts
+  h_f4f8b47c8af6c2 1-129
+extensions/whiteboard/load.ts
+  h_f4f8b47c8af6c2 1-51
+extensions/whiteboard/look.ts
+  h_f4f8b47c8af6c2 1-7
+extensions/whiteboard/messages.ts
+  h_f4f8b47c8af6c2 1-74
+extensions/whiteboard/open-board.module.css
+  h_f4f8b47c8af6c2 1-57
+extensions/whiteboard/open-board.tsx
+  h_f4f8b47c8af6c2 1-292
+extensions/whiteboard/package.json
+  h_f4f8b47c8af6c2 1-9
+extensions/whiteboard/picture.ts
+  h_f4f8b47c8af6c2 1-40
+extensions/whiteboard/plugin.json
+  h_f4f8b47c8af6c2 1-9
+extensions/whiteboard/plugin.ts
+  h_f4f8b47c8af6c2 1-3
+extensions/whiteboard/presence.ts
+  h_f4f8b47c8af6c2 1-125
+extensions/whiteboard/server.ts
+  h_f4f8b47c8af6c2 1-74
+extensions/whiteboard/sessions-layer.module.css
+  h_f4f8b47c8af6c2 1-619
+extensions/whiteboard/sessions-layer.tsx
+  h_f4f8b47c8af6c2 1-204
+extensions/whiteboard/src/elements.ts
+  h_f4f8b47c8af6c2 1-786
+extensions/whiteboard/store.ts
+  h_f4f8b47c8af6c2 1-149
+extensions/whiteboard/sync.ts
+  h_f4f8b47c8af6c2 1-177
+extensions/whiteboard/test/board.test.ts
+  h_f4f8b47c8af6c2 1-311
+extensions/whiteboard/test/elements.test.ts
+  h_f4f8b47c8af6c2 1-256
+extensions/whiteboard/test/keys.test.ts
+  h_f4f8b47c8af6c2 1-96
+extensions/whiteboard/test/open-board.test.ts
+  h_f4f8b47c8af6c2 1-113
+extensions/whiteboard/test/server.test.ts
+  h_f4f8b47c8af6c2 1-87
+extensions/whiteboard/test/session-board.test.ts
+  h_f4f8b47c8af6c2 1-96
+extensions/whiteboard/test/sessions.test.ts
+  h_f4f8b47c8af6c2 1-258
+extensions/whiteboard/tool-cards.tsx
+  h_f4f8b47c8af6c2 1-49
+extensions/whiteboard/toolbar.tsx
+  h_f4f8b47c8af6c2 1-100
+extensions/whiteboard/use-dark.ts
+  h_f4f8b47c8af6c2 1-19
+extensions/whiteboard/vendor/LICENSE
+  h_f4f8b47c8af6c2 1-21
+extensions/whiteboard/vendor/address.ts
+  h_f4f8b47c8af6c2 1-2
+extensions/whiteboard/waiting-list.module.css
+  h_f4f8b47c8af6c2 1-103
+extensions/whiteboard/waiting-list.tsx
+  h_f4f8b47c8af6c2 1-78
+extensions/whiteboard/web.tsx
+  h_f4f8b47c8af6c2 1-25
+extensions/whiteboard/worker.ts
+  h_f4f8b47c8af6c2 1-405
+package-lock.json
+  h_f4f8b47c8af6c2 78,8267-8270
+package.json
+  h_f4f8b47c8af6c2 65-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ad47572443405720472986106a13f22523e113f3",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
