@@ -1,0 +1,102 @@
+.changeset/roam-plugins.md
+  h_f4f8b47c8af6c2 1-5
+AGENTS.md
+  h_f4f8b47c8af6c2 61,68-73
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 24-42,55,57-58,60
+extensions/autocompact/README.md
+  h_f4f8b47c8af6c2 1-5
+extensions/autocompact/plugin.json
+  h_f4f8b47c8af6c2 1-9
+extensions/autocompact/server.ts
+  h_f4f8b47c8af6c2 1,3,5,7-8,19
+extensions/autocompact/test/autocompact.test.ts
+  h_f4f8b47c8af6c2 23,27-28
+extensions/autocompact/web.tsx
+  h_f4f8b47c8af6c2 1,21,27,39-41,51
+extensions/autocompact/worker.ts
+  h_f4f8b47c8af6c2 1,4,7-9,33,55
+extensions/loom-claude/README.md
+  h_f4f8b47c8af6c2 1-3
+extensions/loom-claude/plugin.json
+  h_f4f8b47c8af6c2 1-9
+extensions/loom-claude/worker.ts
+  h_f4f8b47c8af6c2 1,3,10,18-23
+extensions/loom/README.md
+  h_f4f8b47c8af6c2 1-5
+extensions/loom/package.json
+  h_f4f8b47c8af6c2 1-8
+extensions/loom/plugin.json
+  h_f4f8b47c8af6c2 4,6-8
+extensions/loom/server.ts
+  h_f4f8b47c8af6c2 1-19
+extensions/loom/test/loom.test.ts
+  h_f4f8b47c8af6c2 1-80
+extensions/person-tags/README.md
+  h_f4f8b47c8af6c2 1-3
+extensions/person-tags/contract.ts
+  h_f4f8b47c8af6c2 4,12,28
+extensions/person-tags/notifications.ts
+  h_f4f8b47c8af6c2 5,16
+extensions/person-tags/plugin.json
+  h_f4f8b47c8af6c2 1-9
+extensions/person-tags/plugin.ts
+  h_f4f8b47c8af6c2 1-3
+extensions/person-tags/server.ts
+  h_f4f8b47c8af6c2 2,6-7,42,45,52
+extensions/person-tags/test/tags.test.ts
+  h_f4f8b47c8af6c2 42,44
+extensions/person-tags/web.tsx
+  h_f4f8b47c8af6c2 2,9-10,13
+extensions/person-tags/worker.ts
+  h_f4f8b47c8af6c2 1,8,10-12,25,43
+extensions/pi-add-dir/README.md
+  h_f4f8b47c8af6c2 1-5
+extensions/pi-add-dir/plugin.json
+  h_f4f8b47c8af6c2 1-9
+extensions/pi-add-dir/web.tsx
+  h_f4f8b47c8af6c2 47,50
+extensions/split-chat/README.md
+  h_f4f8b47c8af6c2 1-3
+extensions/split-chat/plugin.json
+  h_f4f8b47c8af6c2 1-9
+extensions/split-chat/web.tsx
+  h_f4f8b47c8af6c2 1,31-32,34,66,283-285,292,296,320
+extensions/web-search/README.md
+  h_f4f8b47c8af6c2 1-5
+extensions/web-search/plugin.json
+  h_f4f8b47c8af6c2 1-9
+extensions/web-search/plugin.ts
+  h_f4f8b47c8af6c2 1-3
+extensions/web-search/server.ts
+  h_f4f8b47c8af6c2 2,7-8,10-11,14,16-17,25-26,29
+hosts/pi-roam.mjs
+  h_f4f8b47c8af6c2 5,7-18,30
+package-lock.json
+  h_f4f8b47c8af6c2 41,6083-6086
+package.json
+  h_f4f8b47c8af6c2 51-61
+scripts/check.mjs
+  h_f4f8b47c8af6c2 23-26
+scripts/pi-roam.test.mjs
+  h_f4f8b47c8af6c2 2,6,17,22-23,34-35
+scripts/plugin-version.mjs
+  h_f4f8b47c8af6c2 1,5-8
+tui/src/roam/autocompact-kind.ts
+  h_f4f8b47c8af6c2 1,15,17-29,31-44,54
+tui/src/roam/autocompact.ts
+  h_f4f8b47c8af6c2 8-11
+tui/test/app.test.ts
+  h_f4f8b47c8af6c2 127,414
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f4efc9f7b7e135904cbb13977fb9bed57c5474ab",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
