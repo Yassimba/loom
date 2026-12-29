@@ -21,7 +21,6 @@ import {
   useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
 import { StartComposer } from "@earendil-works/pi-roam/v1/web/coding";
-import { commandsAt, runCommand } from "@earendil-works/pi-roam/v1/web/kit";
 import { droppedMentions } from "@earendil-works/pi-roam/v1/web/mentions";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { SessionParts, SessionSideProvider, type SidePartProps, type SideTabNameProps, sidePart } from "@earendil-works/pi-roam/v1/web/transcript";
@@ -180,8 +179,52 @@ function ChatName({ session, value: id, onName, direction }: SideTabNameProps<st
   return null;
 }
 
-/** The pane to split off from the tabs it opened among. */
-let splitting: string | undefined;
+/**
+ * Runs `open`, which opens pane `id`, and puts that pane on the `direction` side of the group that has the focus now.
+ * An observer hears of the pane before the browser paints it, so it never shows in the wrong place first.
+ */
+function openSplit(id: string, direction: Direction, open: () => void) {
+  const from = document.querySelector<HTMLElement>("[data-coding-area] [data-pane-group][data-focused]")?.dataset.paneGroup;
+  const observer = new MutationObserver(() => {
+    const group = document.querySelector(`[data-pane-tab$="/${id}"]`)?.closest("[data-pane-group]");
+    if (!group) return;
+    observer.disconnect();
+    splitFrom(from, group, direction);
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+  // A phone shows one pane at a time, without groups.
+  setTimeout(() => observer.disconnect(), 5000);
+  open();
+}
+
+/**
+ * Moves the shown pane of `group` to the `direction` side of group `from`. Pi places a new pane beside or under the
+ * main chat and offers plugins no other place, so this drags the pane's tab to that edge, as a person would.
+ */
+function splitFrom(from: string | undefined, group: Element, direction: Direction) {
+  const target = group.closest("[data-pane-layout]")?.querySelector(`[data-pane-group="${from}"]`) ?? group;
+  const tabs = group.querySelectorAll("[data-pane-tab]");
+  // Pi already gave it a group of its own next to the main chat.
+  if (tabs.length === 1 && (target === group || target.querySelector('[data-pane-tab="transcript"]'))) return;
+  const tab = group.querySelector<HTMLElement>('[data-pane-tab][data-active] [role="tab"]');
+  const body = target.querySelector("[data-pane-body]")?.getBoundingClientRect();
+  if (!tab || !body) return;
+  const start = tab.getBoundingClientRect();
+  const drag = (on: EventTarget, type: string, clientX: number, clientY: number) =>
+    on.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: -1, button: 0, clientX, clientY }));
+  // Pi splits at an edge within a quarter of it. Closer in, the divider would take the drop.
+  const [across, down] = direction === "below" ? [0.5, 0.9] : [0.9, 0.5];
+  const end = [body.left + body.width * across, body.top + body.height * down] as const;
+  // The browser refuses to capture a pointer that isn't there.
+  tab.setPointerCapture = () => {};
+  try {
+    drag(tab, "pointerdown", start.left, start.top);
+    drag(window, "pointermove", ...end);
+    drag(window, "pointerup", ...end);
+  } finally {
+    Reflect.deleteProperty(tab, "setPointerCapture");
+  }
+}
 
 function SplitChat({ session, route, direction }: SidePartProps<string> & { direction: Direction }) {
   const own = useWorkspace(session, info);
@@ -190,23 +233,6 @@ function SplitChat({ session, route, direction }: SidePartProps<string> & { dire
   const [chat, open] = useChat(session, direction, id);
   const target = chat ?? undefined;
   const pane = useRef<HTMLDivElement>(null);
-
-  // Pi opens a second pane as a tab beside the first, and its split command acts on the focused pane.
-  useEffect(() => {
-    if (id === "" || splitting !== id) return;
-    let frame = requestAnimationFrame(function split() {
-      const group = pane.current?.closest("[data-pane-group]");
-      // A phone shows one pane at a time, without groups.
-      if (group && !group.hasAttribute("data-focused")) {
-        frame = requestAnimationFrame(split);
-        return;
-      }
-      splitting = undefined;
-      const native = commandsAt(pane.current).find(({ command }) => command === "pi.layout.split-right");
-      if (native) runCommand(native.command, () => native.handler.run(undefined), undefined);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [id]);
 
   useEffect(() => {
     const root = pane.current;
@@ -279,8 +305,7 @@ export function splitChat(self: FacetSelf) {
         commands: function SplitCommand({ session, open }) {
           useCommand(action, () => {
             const id = Date.now().toString(36);
-            if (direction === "right") splitting = id;
-            open(id);
+            openSplit(id, direction, () => open(id));
           });
           useEffect(() => {
             onPage.add(session);
