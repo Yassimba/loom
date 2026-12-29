@@ -1,4 +1,4 @@
-import { checkValue, type FacetSelf, SessionId, Translations, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { checkValue, type FacetSelf, SessionId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { SessionMention, SessionSubject, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { SessionView } from "@earendil-works/pi-roam/v1/transcript";
 import {
@@ -280,9 +280,10 @@ function SplitChat({ session, route, direction }: SidePartProps<string> & { dire
   );
 }
 
+export const { translations } = labels;
+
 /** Adds the "Split chat" panes and their commands to a session. */
 export function splitChat(self: FacetSelf) {
-  self.contribute(Translations, labels.translations);
   const parts = [];
   for (const [direction, placement, key] of [
     ["below", "below", "ctrl+space shift+'"],
