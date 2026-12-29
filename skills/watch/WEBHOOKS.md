@@ -4,20 +4,24 @@ Each command prints the id that removing it needs. Keep only the events that cha
 
 ## GitHub
 
-Events: `check_run` and `status` for checks, `pull_request`, `pull_request_review`, `pull_request_review_comment`, `pull_request_review_thread` and `issue_comment` for a request, `issues` for issues.
+For a pull request, these events. For issues, only `issues`.
 
 ```bash
 gh api repos/<owner>/<repo>/hooks --jq .id -f name=web -F active=true \
-  -f 'config[url]=<address>' -f 'config[content_type]=json' -f 'events[]=<event>'
+  -f 'config[url]=<address>' -f 'config[content_type]=json' \
+  -f 'events[]=check_run' -f 'events[]=status' -f 'events[]=pull_request' \
+  -f 'events[]=pull_request_review' -f 'events[]=pull_request_review_comment' \
+  -f 'events[]=pull_request_review_thread' -f 'events[]=issue_comment'
 gh api -X DELETE repos/<owner>/<repo>/hooks/<id>
 ```
 
 ## GitLab
 
-`<project>` is its path, URL-encoded. Events: `pipeline_events`, `merge_requests_events`, `note_events` for comments, `issues_events`.
+`<project>` is its path, URL-encoded. For a merge request, the events `pipeline_events`, `merge_requests_events` and `note_events`. For issues, `issues_events`.
 
 ```bash
-glab api --hostname <host> projects/<project>/hooks -f url=<address> -F push_events=false -F <event>=true | jq .id
+glab api --hostname <host> projects/<project>/hooks -f url=<address> -F push_events=false \
+  -F pipeline_events=true -F merge_requests_events=true -F note_events=true | jq .id
 glab api --hostname <host> -X DELETE projects/<project>/hooks/<id>
 ```
 

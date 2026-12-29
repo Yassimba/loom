@@ -7,7 +7,7 @@ description: Watch a source and work on what is new in it, such as failed pipeli
 
 A watch is one automation: a **check** lists the open items of a source, and the agent wakes only for a **new** one. It needs the `set_automation` tool of Pi Roam. In another host, say so and stop.
 
-A skill that calls this one brings its own check, handling and end. Then skip steps 2 and 3.
+A skill that calls this one brings its own check, schedule, handling and end. Then skip steps 2 and 3, and use what it brings in the others.
 
 ## 1. Place
 
@@ -69,7 +69,7 @@ Items that need no repo get no worktree or branch.
 
 ## 5. Webhook
 
-When ten minutes is too slow and the source can send webhooks, set `when` to `{"cron": "*/10 * * * *", "webhook": true}`. A call only makes the check run now: its data is not used. The address goes through a public relay, so ask first when the source belongs to an employer.
+When ten minutes is too slow, or a calling skill wants a webhook, and the source can send them, add `"webhook": true` to the cron in `when`. A call only makes the check run now: its data is not used. The address goes through a public relay, so ask first when the source belongs to an employer.
 
 When the note with the address says that it works from the internet, add it to the source yourself, for the events that change the list. [`WEBHOOKS.md`](WEBHOOKS.md) has the commands for GitHub and GitLab. Then put the command that removes it, with the id you got, into the automation's task. Without a public address or the right to add webhooks, the schedule alone does the work.
 
