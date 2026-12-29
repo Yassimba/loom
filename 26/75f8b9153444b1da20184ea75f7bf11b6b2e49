@@ -1,0 +1,18 @@
+.github/workflows/ci.yml
+  h_f4f8b47c8af6c2 32-33
+extensions/whiteboard/package.json
+  h_f4f8b47c8af6c2 7
+extensions/whiteboard/test/session-board.test.ts
+  h_f4f8b47c8af6c2 9,66-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2675f8b9153444b1da20184ea75f7bf11b6b2e49",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
