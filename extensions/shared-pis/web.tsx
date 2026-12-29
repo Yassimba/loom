@@ -7,11 +7,15 @@ import { messages } from "./messages.ts";
 import { OtherPis } from "./other-pis.ts";
 import { sharedSessionPage } from "./pick.tsx";
 import { sharedPis as plugin } from "./plugin.ts";
-import { SharedPisSection } from "./rail.tsx";
+import { InProjects, InThreads } from "./rail.tsx";
 
 export default defineFacet((_host, self) => {
   self.contribute(Translations, messages.translations);
-  self.contribute(CodingRailSections, [{ slot: "header", part: plugin.id("rail"), order: 90, component: SharedPisSection }]);
+  self.contribute(CodingRailSections, [
+    { slot: "header", part: plugin.id("threads"), order: 90, component: InThreads },
+    // Between the projects (50) and the Archive (90).
+    { slot: "body", part: plugin.id("projects"), order: 80, component: InProjects },
+  ]);
   pageHold(self, OtherPis);
   sharedSessionPage(self);
   switchesPage(self, SharedPisTools, {

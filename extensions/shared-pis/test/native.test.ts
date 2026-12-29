@@ -140,13 +140,13 @@ export default defineFacet((host) => {
   }
 
   it("opens and answers in Pi's own view, beside this Pi's own sidebar", async () => {
-    await mine.browser.wait(`[...document.querySelectorAll('button')].some((each) => /projects$/.test(each.textContent))`);
-    await press("button", "projects");
+    await mine.browser.wait(`[...document.querySelectorAll('button')].some((each) => each.textContent.startsWith('Shared sessions'))`);
+    await press("button", "Shared sessions");
     await mine.browser.wait(`[...document.querySelectorAll('a')].some((each) => each.textContent.includes('Functions'))`);
     await press("a", "Functions");
     await say("Make it dark");
     await shows("The viewer is dark now.");
-    assert.match(await evaluate("document.querySelector('[data-coding-sidebar]').innerText"), /projects/);
+    assert.match(await evaluate("document.querySelector('[data-coding-sidebar]').innerText"), /Shared sessions/);
     assert.doesNotMatch(await evaluate("document.body.innerText"), /Not available|no access/);
   });
 

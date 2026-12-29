@@ -1,14 +1,11 @@
-/* Quiet lines on the rail's own grid: `--rail-row-*` and the ghost fills are the coding app's. */
-.section {
-  display: flex;
-  flex-direction: column;
-  min-inline-size: 0;
-}
-
+/* Lines on the rail's own grid: `--rail-row-*` and the ghost fills are the coding app's. */
 .fold,
+.person,
 .more {
+  display: flex;
+  align-items: center;
   justify-content: flex-start;
-  gap: var(--semantic-dimension-space-gap-small);
+  gap: var(--semantic-dimension-space-control-gap-large);
   inline-size: 100%;
   min-block-size: var(--semantic-dimension-size-medium);
   padding-inline: var(--rail-row-start) var(--rail-row-end);
@@ -16,13 +13,24 @@
   font: var(--semantic-typography-ui-secondary);
 }
 
-.project > .fold {
-  padding-inline-start: calc(var(--rail-row-start) + var(--semantic-dimension-space-padding-medium));
+.fold,
+.more {
+  --semantic-color-background-fill-ghost-hover: var(--semantic-color-background-fill-ghost-neutral-hover);
+  --semantic-color-background-fill-ghost-active: var(--semantic-color-background-fill-ghost-neutral-active);
 }
 
-/* The other Pi is not reachable now. */
-.fold[data-away] {
-  opacity: 0.6;
+/* As Settled and Archived beside it. */
+.fold[data-look="threads"] {
+  gap: var(--semantic-dimension-space-gap-x-small);
+  color: color-mix(in oklab, var(--semantic-color-text-secondary), var(--semantic-color-text-primary));
+  font: var(--semantic-typography-ui-label);
+}
+
+/* A person's name heads their projects: nearer to those than to the person before. */
+.person {
+  min-block-size: var(--semantic-dimension-size-small);
+  margin-block-start: var(--semantic-dimension-space-gap-small);
+  font: var(--semantic-typography-ui-tertiary);
 }
 
 .name {
@@ -39,20 +47,18 @@
   white-space: nowrap;
 }
 
-.chevron {
+.chevron,
+.icon {
   display: inline-flex;
   flex: none;
   color: var(--semantic-color-icon-secondary);
+}
+
+.chevron {
   transition: rotate var(--semantic-transition-movement-disclosure);
 }
 
-.folder {
-  display: inline-flex;
-  flex: none;
-  color: var(--semantic-color-icon-secondary);
-}
-
-:is(.folder, .chevron) > svg {
+:is(.chevron, .icon) > svg {
   inline-size: var(--semantic-dimension-size-icon);
   block-size: var(--semantic-dimension-size-icon);
 }
@@ -61,45 +67,40 @@
   rotate: -90deg;
 }
 
-/* The person's own sessions stay in reach, however many a colleague has. */
-.content {
-  max-block-size: 40vh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
 .session {
   --side-navigation-label-clamp: none;
 
   min-block-size: var(--semantic-dimension-size-medium);
-  padding-inline-end: var(--rail-row-end);
+  padding-inline: var(--rail-row-start) var(--rail-row-end);
   color: var(--semantic-color-text-secondary);
   font: var(--semantic-typography-ui-secondary);
 }
 
-.outside .session {
-  padding-inline-start: calc(var(--rail-row-start) + var(--semantic-dimension-space-padding-medium));
-}
-
-.sessions .session,
-.sessions .more {
-  padding-inline-start: calc(
-    var(--rail-row-start) +
-    var(--semantic-dimension-space-padding-medium) +
-    var(--semantic-dimension-size-icon) +
-    var(--semantic-dimension-space-gap-small)
-  );
-}
-
-.session:is(:hover, :focus-visible) {
+.session:is(:hover, :focus-visible, [aria-current]) {
   color: var(--semantic-color-text-primary);
+}
+
+/* Under its project's name. */
+.inProject :is(.session, .more) {
+  padding-inline-start: calc(var(--rail-row-start) + var(--semantic-dimension-size-icon) + var(--semantic-dimension-space-control-gap-large));
+}
+
+/* Their Pi can't be reached now: what is known of it stays, without looking current. */
+[data-away] :is(.icon, .session, .fold) {
+  opacity: 0.75;
+}
+
+.count,
+.time,
+.note {
+  flex: none;
+  color: var(--semantic-color-text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .time,
 .note {
-  color: var(--semantic-color-text-secondary);
   font: var(--semantic-typography-ui-tertiary);
-  font-variant-numeric: tabular-nums;
 }
 
 /* A long time grows towards the name. */
@@ -110,8 +111,15 @@
   white-space: nowrap;
 }
 
-.note {
-  margin: 0;
-  padding-block: var(--semantic-dimension-space-gap-x-small);
-  padding-inline: calc(var(--rail-row-start) + var(--semantic-dimension-space-padding-medium)) var(--rail-row-end);
+/* A finger's size, as the rows around it. */
+@media (width < 48rem) {
+  .fold,
+  .more,
+  .session {
+    min-block-size: var(--semantic-dimension-size-large);
+  }
+
+  .fold[data-look="threads"] {
+    font-size: var(--semantic-typography-ui-lead-font-size);
+  }
 }

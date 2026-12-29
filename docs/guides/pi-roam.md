@@ -108,11 +108,11 @@ item.
 
 ## See what others share with you
 
-When someone shares their Pi Roam with you through Radius, their projects show
-in your own sidebar, for example as **Orson's projects**. You need to be signed
-in to Radius, under **Global → Radius**.
+When someone shares their Pi Roam with you through Radius, your sidebar gets the
+group **Shared sessions**, just above the archive. You need to be signed in to
+Radius, under **Global → Radius**.
 
-- Open the line to see their projects and sessions. A dimmed line means their
+- Open it to see the sessions of each person, by project. **Offline** means their
   Pi Roam cannot be reached now.
 - Select a session to open it here, as one of your own: read along, write to its
   agent, and open its files. What you may do there is what they gave you.
