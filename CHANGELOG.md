@@ -1,5 +1,17 @@
 # loom
 
+## 3.12.0
+
+### Minor Changes
+
+- 72800b8: New Pi Roam plugin **Automations**: ask your agent to do something every day, at a set time, or when another service calls a webhook. The reports come into the same chat.
+- 5d58cfb: Shared sessions: a session on a repository you also work on shows under your own project, in a folder you can close, and your agent can search only the sessions of the project it works in.
+- 0eaa226: New Pi Roam plugin **Subscriptions**: see in your sidebar how much of each AI plan you have used and when it starts over. GitHub Copilot and OpenAI Codex also work if you are only signed in to `gh` or `codex`. If you turn it on, chats continue on another Claude account when one hits its limit, never on one that can cost extra.
+
+### Patch Changes
+
+- fa3cc6f: Shared sessions: a session of someone else opens about three times as fast, and its row works as one of your own, with a menu and dragging into a message.
+
 ## 3.11.1
 
 ### Patch Changes
