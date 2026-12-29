@@ -50,3 +50,4 @@ Type a message and press Enter.
 | Turn this folder into a Pi Roam project       | `/project`       |
 | See every command                             | `/help`          |
 | Leave                                         | `/exit`          |
+| Get the newest `loom`                         | `loom update`    |

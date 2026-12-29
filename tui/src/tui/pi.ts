@@ -78,3 +78,22 @@ export {
   extensionForImageMimeType,
   readClipboardImage,
 } from '../../node_modules/@earendil-works/pi-coding-agent/dist/utils/clipboard-image.js';
+export { ThemedText } from '../../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/components/themed-text.js';
+export {
+  detectInstallMethod,
+  getSelfUpdateCommand,
+  getSelfUpdateUnavailableInstruction,
+} from '../../node_modules/@earendil-works/pi-coding-agent/dist/config.js';
+export {
+  spawnProcess,
+  waitForChildProcess,
+} from '../../node_modules/@earendil-works/pi-coding-agent/dist/utils/child-process.js';
+export { fetchWithRetry } from '../../node_modules/@earendil-works/pi-coding-agent/dist/utils/management-http.js';
+export {
+  comparePackageVersions,
+  formatVersionCheckError,
+} from '../../node_modules/@earendil-works/pi-coding-agent/dist/utils/version-check.js';
+export {
+  cleanupWindowsSelfUpdateQuarantine,
+  quarantineWindowsNativeDependencies,
+} from '../../node_modules/@earendil-works/pi-coding-agent/dist/utils/windows-self-update.js';

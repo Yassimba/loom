@@ -21,14 +21,8 @@ const run = (command, args, env = process.env) =>
 
 mkdirSync(prefix, { recursive: true });
 const [{ filename }] = JSON.parse(run('npm', ['pack', '--json', '--silent', '--pack-destination', home]));
-run('npm', [
-  'install',
-  '--global',
-  '--prefix',
-  prefix,
-  join(home, filename),
-  '@earendil-works/pi-roam@latest',
-]);
+const install = (...packages) =>
+  run('npm', ['install', '--global', '--prefix', prefix, join(home, filename), ...packages]);
 
 const env = {
   ...process.env,
@@ -38,6 +32,21 @@ const env = {
   PATH: bin + delimiter + process.env.PATH,
 };
 const loom = (...args) => run('loom', args, env);
+
+function updatesWithoutRoam() {
+  install();
+  const withoutRoam = { ...env, PIR_RUNTIME: home };
+  // Pi finds a prefix that npm is not set to, except on Windows.
+  if (windows) withoutRoam.npm_config_prefix = prefix;
+  assert.match(run('loom', ['update'], withoutRoam), /Updated loom from 0\.0\.0 to \d/);
+  const { version } = JSON.parse(run('npm', ['ls', '-g', '--prefix', prefix, '--json'])).dependencies[
+    '@yassimba/loom-tui'
+  ];
+  assert.notEqual(version, '0.0.0');
+}
+updatesWithoutRoam();
+
+install('@earendil-works/pi-roam@latest');
 try {
   const started = run('pi-roam', ['start', '--port', '0'], env);
   const link = new URL(started.match(/http:\/\/127\.0\.0\.1:\d+\/_pi-roam\/sign-in\/owner\/#\S+/)[0]);
@@ -50,10 +59,10 @@ try {
   mkdirSync(join(home, '.config', 'pir'), { recursive: true });
   writeFileSync(join(home, '.config', 'pir', `local-${link.port}.token`), token);
 
-  assert.match(loom('--version'), /Pi Roam terminal/);
+  assert.match(loom('--version'), /loom 0\.0\.0 · Pi Roam terminal/);
   assert.match(loom('doctor'), /Chord connected/);
   loom('logout');
-  console.log('Loom installs, starts and signs in.');
+  console.log('Loom updates without Roam, installs, starts and signs in.');
 } finally {
   run('pi-roam', ['stop'], env);
   rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
