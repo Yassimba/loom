@@ -1,0 +1,48 @@
+.changeset/autocompact-budget.md
+  h_f4f8b47c8af6c2 1-5
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 89-105
+extensions/autocompact/package.json
+  h_f4f8b47c8af6c2 1-8
+extensions/autocompact/server.ts
+  h_f4f8b47c8af6c2 1-20
+extensions/autocompact/src/policy.ts
+  h_f4f8b47c8af6c2 1-16
+extensions/autocompact/test/autocompact.test.ts
+  h_f4f8b47c8af6c2 1-144
+extensions/autocompact/web.tsx
+  h_f4f8b47c8af6c2 1-105
+extensions/autocompact/worker.ts
+  h_f4f8b47c8af6c2 1-79
+extensions/split-chat/roam.tsx
+  h_f4f8b47c8af6c2 1,283-284
+package-lock.json
+  h_f4f8b47c8af6c2 3,9,40,3559-3562
+plugin.json
+  h_f4f8b47c8af6c2 6
+server.ts
+  h_f4f8b47c8af6c2 6,12
+tui/src/commands.ts
+  h_f4f8b47c8af6c2 4-5,151-157,554-566
+tui/src/roam/autocompact-kind.ts
+  h_f4f8b47c8af6c2 1-78
+tui/src/roam/autocompact.ts
+  h_f4f8b47c8af6c2 1-25
+tui/test/app.test.ts
+  h_f4f8b47c8af6c2 28,127-128,197-198,265-269,410-427
+web.tsx
+  h_f4f8b47c8af6c2 12,48,51,56-58
+worker.ts
+  h_f4f8b47c8af6c2 3,10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "919fcf274020a12e528fc8a4c9d8e9b8a7a2f695",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
