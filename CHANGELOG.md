@@ -1,5 +1,11 @@
 # loom
 
+## 3.11.1
+
+### Patch Changes
+
+- 9e17fe8: **Search sessions** finds more: your agent now also searches with other words for the same thing, and in English when you ask in another language.
+
 ## 3.11.0
 
 ### Minor Changes
