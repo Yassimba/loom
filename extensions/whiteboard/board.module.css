@@ -1,0 +1,277 @@
+.board {
+  position: relative;
+  /* A page gives its view a height; the pane beside a chat only gives it room to grow into. */
+  flex: 1;
+  block-size: 100%;
+  min-block-size: 0;
+  isolation: isolate;
+  container-type: inline-size;
+  overflow: hidden;
+  background-color: var(--semantic-color-background-canvas);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--semantic-color-text-primary) 20%, transparent) 1px, transparent 1.4px);
+  background-position: var(--board-x, 0) var(--board-y, 0);
+  background-size: var(--board-dot, 24px) var(--board-dot, 24px);
+}
+
+.board > :global(.excalidraw-wrapper),
+.board > :global(.excalidraw) {
+  position: absolute;
+  inset: 0;
+}
+
+.waiting,
+.problem {
+  margin: 0;
+  color: var(--semantic-color-text-secondary);
+  font-size: 13px;
+}
+.waiting {
+  display: grid;
+  block-size: 100%;
+  place-items: center;
+}
+.problem {
+  position: absolute;
+  inset-block-end: 64px;
+  inset-inline: 72px;
+  z-index: 5;
+  text-align: center;
+  color: var(--semantic-color-text-negative);
+}
+
+/* Excalidraw's colors are Pi's. Its class twice: its own dark theme names two. */
+.board :global(.excalidraw.excalidraw) {
+  --ui-font: inherit;
+  --color-primary: var(--semantic-color-background-fill-primary);
+  --color-primary-hover: var(--semantic-color-background-fill-primary-hover);
+  --color-primary-darker: var(--semantic-color-background-fill-primary-hover);
+  --color-primary-darkest: var(--semantic-color-background-fill-primary-active);
+  --color-primary-light: var(--semantic-color-background-fill-selected);
+  --color-brand-hover: var(--semantic-color-background-fill-primary-hover);
+  --color-brand-active: var(--semantic-color-background-fill-primary-active);
+  --color-surface-primary-container: var(--semantic-color-background-fill-selected);
+  --color-on-primary-container: var(--semantic-color-text-primary);
+  --color-on-surface: var(--semantic-color-text-primary);
+  --text-primary-color: var(--semantic-color-text-primary);
+  --popup-text-color: var(--semantic-color-text-primary);
+  --island-bg-color: var(--semantic-color-background-surface);
+  --popup-bg-color: var(--semantic-color-background-surface);
+  --input-bg-color: var(--semantic-color-background-surface);
+  --color-surface-lowest: var(--semantic-color-background-surface);
+  --color-surface-low: var(--semantic-color-background-surface);
+  --color-surface-mid: var(--semantic-color-background-fill-secondary);
+  --color-surface-high: var(--semantic-color-background-fill-secondary);
+  --button-hover-bg: var(--semantic-color-background-fill-ghost-neutral-hover);
+  --default-border-color: var(--semantic-color-border-secondary);
+  --dialog-border-color: var(--semantic-color-border-secondary);
+  --sidebar-border-color: var(--semantic-color-border-secondary);
+}
+/* Its tools are in our own bar, at the left. */
+.board :global(.excalidraw .shapes-section),
+.board :global(.excalidraw .mobile-misc-tools-container),
+.board :global(.excalidraw .App-toolbar--mobile),
+.board :global(.excalidraw .default-sidebar-trigger),
+.board :global(.excalidraw .sidebar-trigger) {
+  /* Its stylesheet comes after this one. */
+  display: none !important;
+}
+/* The look of what is selected: a bar along the top, out of the way of the board. */
+.board :global(.excalidraw .App-menu_top) {
+  display: flex !important;
+  gap: 12px;
+}
+.board :global(.excalidraw .App-menu_top__left) {
+  display: flex !important;
+  flex: 1;
+  flex-direction: row;
+  gap: 12px !important;
+  align-items: flex-start;
+  min-inline-size: 0;
+}
+.board :global(.excalidraw .App-menu__left) {
+  inline-size: auto !important;
+  /* Room for the people here and the full screen button. */
+  max-inline-size: calc(100cqi - 350px);
+  max-block-size: none !important;
+  padding: 5px 8px !important;
+}
+.board :global(.excalidraw .selected-shape-actions .panelColumn) {
+  flex-flow: row wrap;
+  gap: 2px 10px;
+  align-items: center;
+}
+.board :global(.excalidraw .selected-shape-actions :is(legend, h3)),
+/* Rarely needed, and in the menu of a right click or on a key where they matter. */
+.board
+:global(
+  .excalidraw .selected-shape-actions fieldset:has([data-testid^="fill-"], [data-testid="align-top"], [name="edges"], [name="sloppiness"], .zIndexButton)
+),
+.board :global(.excalidraw .selected-shape-actions label:has(input[type="range"])) {
+  display: none;
+}
+.board :global(.excalidraw .selected-shape-actions .buttonList) {
+  margin: 0;
+  gap: 2px;
+}
+
+/* Its menu opens under what we draw over the board. */
+.board:has(:global(.excalidraw .dropdown-menu)) > :is(.tools, .colors, [data-sessions]) {
+  visibility: hidden;
+}
+
+/* The full screen button is in this corner. */
+.board:has(> .fullScreen) :global(.excalidraw .layer-ui__wrapper__top-right) {
+  margin-inline-end: 48px;
+}
+
+/* Beside a chat. */
+@container (max-width: 760px) {
+  .board :global(.excalidraw .selected-shape-actions) {
+    margin-block-start: 48px;
+  }
+  .board :global(.excalidraw .App-menu__left) {
+    max-inline-size: calc(100cqi - 90px);
+  }
+}
+
+.tools {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 16px;
+  z-index: 4;
+  block-size: fit-content;
+  max-block-size: calc(100% - 144px);
+  margin-block: auto;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 10px;
+  background: var(--semantic-color-background-surface);
+  color: var(--semantic-color-text-primary);
+  box-shadow:
+    0 0 0 1px var(--semantic-color-border-secondary),
+    0 4px 16px rgb(0 0 0 / 12%);
+}
+.tools hr {
+  inline-size: 24px;
+  margin: 4px auto;
+  border: 0;
+  border-block-start: 1px solid var(--semantic-color-border-secondary);
+}
+.tools > button {
+  display: grid;
+  flex: none;
+  block-size: 36px;
+  inline-size: 36px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.tools > button:hover {
+  background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+.tools > button[aria-pressed="true"] {
+  background: var(--semantic-color-background-fill-primary);
+  color: var(--semantic-color-text-on-primary-fill);
+}
+.tools svg {
+  inline-size: 20px;
+  block-size: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.colors {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 70px;
+  z-index: 4;
+  block-size: fit-content;
+  margin: auto 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 32px);
+  gap: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--semantic-color-background-surface);
+  box-shadow:
+    0 0 0 1px var(--semantic-color-border-secondary),
+    0 4px 16px rgb(0 0 0 / 12%);
+}
+.colors button {
+  block-size: 32px;
+  border: 1px solid rgb(0 0 0 / 12%);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.colors button[aria-pressed="true"] {
+  outline: 2px solid var(--semantic-color-background-fill-primary);
+  outline-offset: 1px;
+}
+
+/* How a light color shows on a dark board. Lighter than Excalidraw's own, which turns a yellow note nearly black. */
+.board[data-dark] {
+  --dark: invert(84%) hue-rotate(180deg) saturate(1.3);
+}
+.board[data-dark] :global(.excalidraw.excalidraw) {
+  --theme-filter: var(--dark);
+}
+.board[data-dark] .colors button {
+  filter: var(--dark);
+}
+
+.fullScreen {
+  position: absolute;
+  inset-block-start: 16px;
+  inset-inline-end: 16px;
+  z-index: 4;
+  display: grid;
+  block-size: 36px;
+  inline-size: 36px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--semantic-color-background-surface);
+  color: var(--semantic-color-text-primary);
+  box-shadow: 0 0 0 1px var(--semantic-color-border-secondary);
+  cursor: pointer;
+}
+.fullScreen:hover {
+  background: var(--semantic-color-background-fill-secondary);
+}
+.fullScreen:focus-visible {
+  outline: 2px solid var(--semantic-color-background-fill-primary);
+  outline-offset: 2px;
+}
+.fullScreen svg {
+  inline-size: 20px;
+  block-size: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A choice in the menu: ticked at the end of its line while it is on. */
+.choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  inline-size: 100%;
+}
+.choice svg {
+  inline-size: 18px;
+  block-size: 18px;
+}

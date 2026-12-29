@@ -62,7 +62,8 @@
       "extensions/shared-pis",
       "extensions/split-chat",
       "extensions/subscriptions",
-      "extensions/web-search"
+      "extensions/web-search",
+      "extensions/whiteboard"
     ]
   },
   "pi": {
