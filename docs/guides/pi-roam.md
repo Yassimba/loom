@@ -36,6 +36,7 @@ use its switch. Everyone who uses this Pi Roam gets the same parts.
 | Tag notifications   | Tells you when someone tags you                                 |
 | Search sessions     | Lets your agent search all your sessions                        |
 | Shared sessions     | Shows the sessions other people share with you                  |
+| Private sessions    | Keeps a session to yourself while you share the rest            |
 | Subscriptions       | Shows how much of your AI plans you have used                   |
 | Automations         | Lets your agent start work by itself, on time or by webhook     |
 | Calm sidebar        | Gives the Threads sidebar more room                             |
@@ -177,6 +178,25 @@ plugins and settings stay yours: only the session comes over.
 
 Search finds only what the other Pi Roam has indexed, which it does while a
 session is open there.
+
+## Keep a session to yourself
+
+New sessions are shared with everyone who has a role in the project or in the
+whole Pi Roam. To keep one to yourself:
+
+- **Start one:** choose **New private session** in the sidebar. It starts in the
+  project you have open, and nobody else ever sees it.
+- **Hide one you have:** right-click it and choose **Make private**. Anyone who
+  has it open loses it at once. **Share again** brings it back for them.
+
+Both are also under Cmd+K, or Ctrl+K on Windows and Linux. The **Threads** tab
+does not know which sessions are private, so there the menu always has both. A
+lock above the message box tells you that the open session is private.
+
+Admins of the project or of the whole Pi Roam can still open a private session,
+and so can people you add under **Share**. Only the chat is private: others can
+still see the files and commits it makes. An agent in a session you share runs on
+the same computer, so do not count on this to keep passwords safe.
 
 ## See how much of your plans is left
 

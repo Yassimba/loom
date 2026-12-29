@@ -1,0 +1,9 @@
+.new {
+  justify-content: flex-start;
+  inline-size: 100%;
+  padding-inline-start: var(--rail-row-start);
+  color: var(--semantic-color-text-secondary);
+
+  --semantic-color-background-fill-ghost-hover: var(--semantic-color-background-fill-ghost-neutral-hover);
+  --semantic-color-background-fill-ghost-active: var(--semantic-color-background-fill-ghost-neutral-active);
+}
