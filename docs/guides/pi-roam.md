@@ -6,14 +6,20 @@ and a button that adds folders.
 
 ## Install it
 
-In **Plugins**, select **Install** and paste `git:github.com/Yassimba/loom`.
-Or use the Pi Roam CLI:
+In Roam, open **Plugins → Add plugin** and paste this source:
+
+```text
+git:github.com/Yassimba/loom
+```
+
+Click **Look up**, then **Install**. In the settings of Global, turn on
+**Home folder skills** and **Home folder templates**.
+
+If you have the `pi-roam` command, you can install from a terminal instead:
 
 ```bash
 pi-roam plugin install git:github.com/Yassimba/loom
 ```
-
-Then turn on home folder skills and prompt templates in Roam.
 
 ## Start a skill
 
@@ -22,7 +28,8 @@ Type `@` and pick a skill.
 To use the instructions of a Loom subagent, type `/loom-` and pick one. Roam
 inserts them into the current chat as a prompt and starts no subagent.
 
-Loom's hooks, MCP servers and CLI extensions do not work in Pi Roam.
+Loom's hooks, CLI extensions and other MCP servers do not work in Pi Roam.
+Web search does: Loom adds it as an MCP server named `web` in Global.
 
 ## Know what Loom changes
 

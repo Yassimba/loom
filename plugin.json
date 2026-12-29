@@ -2,7 +2,7 @@
   "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
   "name": "yassimba.loom",
   "title": "Loom",
-  "version": "2.1.0",
+  "version": "3.6.0",
   "description": "Makes Loom skills and agent prompt templates available on the server machine through Pi Roam's home folders, opens a second chat beside the current one, adds web search, puts messages that tag you in the Inbox, and sends Claude subscription requests through @gotgenes/pi-anthropic-auth.",
   "requires": ["pi.coding", "pi.mcp", "pi.mentions", "pi.providers", "pi.sessions", "pi.transcript"]
 }

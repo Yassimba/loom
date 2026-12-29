@@ -36,11 +36,20 @@ pi install git:github.com/Yassimba/loom
 
 **Pi Roam**
 
+In Roam, open **Plugins → Add plugin** and paste this source:
+
+```text
+git:github.com/Yassimba/loom
+```
+
+Click **Look up**, then **Install**. In the settings of Global, turn on
+**Home folder skills** and **Home folder templates**.
+
+If you have the `pi-roam` command, you can install from a terminal instead:
+
 ```bash
 pi-roam plugin install git:github.com/Yassimba/loom
 ```
-
-Then turn on home folder skills and prompt templates in Roam.
 
 **OpenCode**
 
