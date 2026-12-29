@@ -1,0 +1,48 @@
+.github/workflows/ci.yml
+  h_f4f8b47c8af6c2 65-67
+CHANGELOG.md
+  h_f4f8b47c8af6c2 3-32
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 125-126,128-129
+extensions/autocompact/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/automations/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/calm-sidebar/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/loom-claude/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/loom/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/person-tags/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/pi-add-dir/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/private-sessions/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/session-search/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/session-search/worker.ts
+  h_f4f8b47c8af6c2 13-15,18
+extensions/shared-pis/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/split-chat/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/subscriptions/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/web-search/plugin.json
+  h_f4f8b47c8af6c2 5
+package.json
+  h_f4f8b47c8af6c2 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "13964af85fef8bc51b4a54bec84c59061cc49960",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
