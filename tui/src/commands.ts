@@ -1,6 +1,8 @@
 import { lastName } from '@earendil-works/pi-roam/v1';
 import { type Current, keyOf, type Visit } from './current.ts';
 import { exportSession } from './export.ts';
+import { budget, setBudget } from './roam/autocompact.ts';
+import { parseBudget } from './roam/autocompact-kind.ts';
 import { findFolders, type FolderScope, folderScopes, placeFolder } from './roam/folders.ts';
 import type { Chat } from './roam/conversation.ts';
 import {
@@ -145,6 +147,13 @@ export const commands: readonly Command[] = [
       // A summary takes a while, and messages may queue meanwhile.
       void chat.compact(instructions).catch((error) => current.report(error));
     },
+  },
+  {
+    name: 'autocompact',
+    description: 'Set at how many tokens every session compacts',
+    argument: '[400k or default]',
+    needs: 'roam',
+    run: autocompact,
   },
   {
     name: 'copy',
@@ -540,6 +549,19 @@ async function describe({ current, ui }: App, _: string, { session, details, cha
     ([name, value]) => `- **${name}:** \`${value.replaceAll('`', "'")}\``,
   );
   ui.tell('Session', list.join('\n'));
+}
+
+async function autocompact({ current, ui }: App, typed: string) {
+  const reset = typed === 'default';
+  const tokens = reset ? null : parseBudget(typed);
+  if (typed && tokens === undefined) throw Error('Type a number from 100k to 10m, such as 400k, or default');
+  if (tokens !== undefined) await setBudget(current.client, tokens);
+  const now = tokens === undefined ? await budget(current.client) : tokens;
+  ui.status(
+    now === null
+      ? 'Sessions compact when the context is almost full · /autocompact 400k'
+      : `Every session compacts at ${now.toLocaleString('en')} tokens · /autocompact default`,
+  );
 }
 
 async function settings({ current, ui }: App) {

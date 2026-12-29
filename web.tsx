@@ -9,6 +9,7 @@ import {
   PI_WORKSPACE,
   parentPath,
   type SessionId,
+  Translations,
   type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
@@ -44,13 +45,17 @@ import { FolderPicker } from "@earendil-works/pi-roam/v1/web/files";
 import { type SessionLocation, useConversationLocation, useNearestDefaults } from "@earendil-works/pi-roam/v1/web/sessions";
 import { ComposerFooterView, type ComposerFooterViewProps } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type ComponentProps, isValidElement, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { translations as budgetTexts, showBudget } from "./extensions/autocompact/web.tsx";
 import { showTags } from "./extensions/person-tags/web.tsx";
 import { FOLDERS_NAME, formatFolders, PROJECT_FOLDERS_NAME, parseFolders } from "./extensions/pi-add-dir/src/session-folders.ts";
-import { splitChat } from "./extensions/split-chat/roam.tsx";
+import { splitChat, translations as splitTexts } from "./extensions/split-chat/roam.tsx";
 import styles from "./web.module.css";
 
 export default defineFacet((host, self) => {
   self.contribute(Components, [componentOf(ComposerFooterView, Footer, { replaces: true })]);
+  // Pi takes one list of texts from a plugin.
+  self.contribute(Translations, [...budgetTexts, ...splitTexts]);
+  showBudget(self);
   splitChat(self);
   showTags(host, self);
 });
