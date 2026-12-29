@@ -83,25 +83,26 @@ test("a session is given no repository when its project has several, it has no p
 });
 
 const pi = (id: string, status: SharedPi["status"], sessions: RemoteSession[]): SharedPi => ({ pi: id, owner: id, status, sessions });
+const under = (found: ReturnType<typeof byProject>, project: string) => found.under.find((each) => each.project === project)?.sessions;
 const ids = (rows: readonly { session: string }[] = []) => rows.map(({ session }) => session);
 
 test("sessions on a repository of yours stand under your project, from everyone, the newest first", () => {
-  const { under, others } = byProject(
+  const found = byProject(
     [pi("orson", "online", [session("1", "x", "inner"), session("2", "y", "turbine")]), pi("rob", "offline", [session("3", null, "inner")])],
     { mine: "inner", again: "inner", empty: "loom" },
   );
-  assert.deepEqual(ids(under.get("mine")), ["3", "1"]);
-  assert.deepEqual(ids(under.get("again")), ["3", "1"]);
-  assert.equal(under.has("empty"), false);
+  const inner = [
+    ["3", "rob", true],
+    ["1", "orson", false],
+  ];
+  for (const project of ["mine", "again"])
+    assert.deepEqual(
+      under(found, project)?.map(({ row, owner, away }) => [row.session, owner, away]),
+      inner,
+    );
+  assert.equal(under(found, "empty"), undefined);
   assert.deepEqual(
-    under.get("mine")?.map(({ owner, away }) => [owner, away]),
-    [
-      ["rob", true],
-      ["orson", false],
-    ],
-  );
-  assert.deepEqual(
-    others.map(({ owner, sessions }) => [owner, ids(sessions)]),
+    found.others.map(({ owner, sessions }) => [owner, ids(sessions)]),
     [["orson", ["2"]]],
   );
 });

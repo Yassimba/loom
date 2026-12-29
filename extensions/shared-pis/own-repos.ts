@@ -5,7 +5,7 @@ import { type ServerRuntime, Things } from "@earendil-works/pi-roam/v1/server";
 import { type MachineKeep, reachMachine } from "@earendil-works/pi-roam/v1/server/environments";
 import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
 import { sharedPis as plugin } from "./plugin.ts";
-import { locationOf } from "./remote.ts";
+import { placeOf } from "./remote.ts";
 import { repoOf } from "./repo.ts";
 
 const GIT_SECONDS = 10;
@@ -33,7 +33,7 @@ async function repoAt({ host, machines }: Own, workspace: WorkspaceId, { machine
 
 /** The repository that one of this Pi's sessions works in. */
 export async function repoOfSession(own: Own, session: SessionId, ctx: Context): Promise<string | undefined> {
-  const at = await locationOf(own.host, session, ctx);
+  const { location: at } = await placeOf(own.host, session, ctx);
   return at ? repoAt(own, session, at, ctx) : undefined;
 }
 

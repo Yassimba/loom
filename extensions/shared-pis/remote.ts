@@ -124,12 +124,15 @@ async function mainOf(host: RemoteHost, session: SessionId, ctx: Context): Promi
   return main;
 }
 
-/** Where a session works; `null` for nowhere. */
-export const locationOf = async (host: RemoteHost, session: SessionId, ctx: Context) =>
-  using(host, AgentKind.contract, await agentOf(host, session, ctx), ctx, (ref) => until(ref.location, now, ctx));
+/** Where a session works, `null` for nowhere, and its main conversation, if it has one yet. */
+export const placeOf = async (host: RemoteHost, session: SessionId, ctx: Context) =>
+  using(host, AgentKind.contract, await agentOf(host, session, ctx), ctx, async (ref) => {
+    const [location, main] = await Promise.all([until(ref.location, now, ctx), until(ref.main, now, ctx)]);
+    return { location, main };
+  });
 
-/** What is known of the repositories of a Pi's sessions, and when each session was asked. */
-export type RepoReads = { said: Map<string, string | null>; askedAt: Map<string, number> };
+/** What is known of the repositories of a Pi's sessions, when each session was asked, and the main conversations it told. */
+export type RepoReads = { said: Map<string, string | null>; askedAt: Map<string, number>; mains: Map<SessionId, ConversationKey> };
 /** How many sessions are asked at once, for how long, and after what time again: a session can move to another folder. */
 const REPOS_AT_ONCE = 8;
 const REPO_WAIT = 20_000;
@@ -138,7 +141,7 @@ const REPO_AGAIN = 300_000;
 const CONFIG_MAX = 65_536;
 
 /** Asks the sessions of another Pi that were not asked for a while which repository they work in. */
-export async function readRepos(host: RemoteHost, sessions: readonly string[], { said, askedAt }: RepoReads, ctx: Context): Promise<void> {
+export async function readRepos(host: RemoteHost, sessions: readonly string[], { said, askedAt, mains }: RepoReads, ctx: Context): Promise<void> {
   const asked = sessions.filter((session) => Date.now() - (askedAt.get(session) ?? 0) > REPO_AGAIN);
   for (const session of asked) askedAt.set(session, Date.now());
   const answers: (readonly [string, string | null | undefined])[] = [];
@@ -147,7 +150,7 @@ export async function readRepos(host: RemoteHost, sessions: readonly string[], {
       ...(await Promise.all(
         asked.slice(i, i + REPOS_AT_ONCE).map(async (session) => {
           const late = sleep(REPO_WAIT, ctx).then(() => undefined);
-          return [session, await Promise.race([readRepo(host, session as SessionId, ctx), late]).catch(() => undefined)] as const;
+          return [session, await Promise.race([readRepo(host, session as SessionId, mains, ctx), late]).catch(() => undefined)] as const;
         }),
       )),
     );
@@ -159,8 +162,10 @@ export async function readRepos(host: RemoteHost, sessions: readonly string[], {
  * The repository a session of another Pi works in: `null` for one with no remote, `undefined` when its folder does not
  * say. People with Read there reach only the session's own folder, so a worktree or a folder inside a repository does not.
  */
-async function readRepo(host: RemoteHost, session: SessionId, ctx: Context): Promise<string | null | undefined> {
-  const at = await locationOf(host, session, ctx);
+async function readRepo(host: RemoteHost, session: SessionId, mains: RepoReads["mains"], ctx: Context): Promise<string | null | undefined> {
+  const { location: at, main } = await placeOf(host, session, ctx);
+  // A read of the session then starts at once.
+  if (main) mains.set(session, main);
   const path = at && appendedPath(at.folder, ".git/config");
   if (!path) return undefined;
   const config = await using(host, Files, { workspace: session, machine: at.machine }, ctx, (files) => files.read({ path }, ctx));

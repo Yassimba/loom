@@ -53,18 +53,20 @@ export function withRepos(sessions: readonly RemoteSession[], read: ReadRepos): 
   });
 }
 
-/** A shared session as it stands under a project of yours; `away`: its Pi can't be reached now. */
-export type SessionUnder = RemoteSession & { owner: string; away: boolean };
+/** A shared session and whose it is; `away`: its Pi can't be reached now. */
+export type SharedRow = { row: RemoteSession; pi: string; owner: string; away: boolean };
+export const rowsOf = ({ pi, owner, status, sessions }: SharedPi): SharedRow[] => sessions.map((row) => ({ row, pi, owner, away: status !== "online" }));
 
 /** The shared sessions on a repository of yours, by your project, and what is left of each Pi. */
 export function byProject(pis: readonly SharedPi[], projects: Readonly<Record<string, string>>) {
-  const rows = pis.flatMap(({ owner, status, sessions }) => sessions.map((row): SessionUnder => ({ ...row, owner, away: status !== "online" })));
-  rows.sort((a, b) => b.touchedAt - a.touchedAt);
-  const under = new Map(
-    Object.entries(projects)
-      .map(([project, repo]) => [project, rows.filter((row) => row.repo === repo)] as const)
-      .filter(([, found]) => found.length),
+  const byRepo = Map.groupBy(
+    pis.flatMap(rowsOf).sort((a, b) => b.row.touchedAt - a.row.touchedAt),
+    ({ row }) => row.repo,
   );
+  const under = Object.entries(projects).flatMap(([project, repo]) => {
+    const sessions = byRepo.get(repo);
+    return sessions ? [{ project, sessions }] : [];
+  });
   const mine = new Set(Object.values(projects));
   const others = pis
     .map((pi) => ({ ...pi, sessions: pi.sessions.filter(({ repo }) => repo === null || !mine.has(repo)) }))

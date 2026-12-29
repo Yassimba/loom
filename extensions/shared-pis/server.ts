@@ -133,10 +133,16 @@ export default defineFacet((host) => {
           tokens.set(pi.server, token);
           connection = await connect(door, token, ctx);
           if (over()) break;
-          live.set(pi.server, { connection, mains: new Map() });
+          const mains = new Map<SessionId, ConversationKey>();
+          live.set(pi.server, { connection, mains });
           const { host } = connection;
           persons.set(pi.server, await personOn(host, ctx));
-          const read = { said: reads.get(pi.server)?.said ?? new Map<string, string | null>(), askedAt: new Map<string, number>(), asking: Promise.resolve() };
+          const read = {
+            said: reads.get(pi.server)?.said ?? new Map<string, string | null>(),
+            askedAt: new Map<string, number>(),
+            mains,
+            asking: Promise.resolve(),
+          };
           reads.set(pi.server, read);
           let sessions: RemoteSession[] = [];
           const showSessions = () => set(pi.server, { status: "online", sessions: withRepos(sessions, read.said) });

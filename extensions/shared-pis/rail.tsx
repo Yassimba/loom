@@ -1,16 +1,18 @@
 import { Button, SideNavigation } from "@earendil-works/elanor-react";
 import { bool, nullable, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { messages as sessionMessages } from "@earendil-works/pi-roam/v1/sessions";
-import { FolderIcon, FolderOpenIcon, GroupIcon, KeyboardArrowDownIcon, plugin, useLinks, useMessages, usePageSlot } from "@earendil-works/pi-roam/v1/web";
+import { FolderIcon, FolderOpenIcon, GroupIcon, KeyboardArrowDownIcon, plugin, useMessages, usePageSlot, usePreHold } from "@earendil-works/pi-roam/v1/web";
+import { type RailModel, RailRowView } from "@earendil-works/pi-roam/v1/web/coding";
 import { useRoute } from "@earendil-works/pi-roam/v1/web/kit";
-import { markOf, SessionMark, type SessionStatus, TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
 import {
   type ComponentType,
   type CSSProperties,
   createContext,
+  memo,
   type ReactNode,
   useContext,
+  useEffect,
   useEffectEvent,
   useId,
   useLayoutEffect,
@@ -19,10 +21,11 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import type { RemoteSession, SharedPi } from "./contract.ts";
+import type { SharedPi } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { sharedPis as shared } from "./plugin.ts";
-import { byProject, type SessionUnder } from "./repo.ts";
+import { byProject, rowsOf, type SharedRow } from "./repo.ts";
+import { OWNED, railRowOf, sharedModel } from "./session-row.tsx";
 import styles from "./shared-pis.module.css";
 import { folderEnd, isWorking } from "./shared-session.ts";
 import { useOwnRepos, useSharedPis } from "./use-shared.ts";
@@ -33,24 +36,27 @@ const Folds = plugin(shared.name).pageSlot<boolean | null>("fold", { initial: nu
 /** Where the group stands: at the foot of the Threads plugin's tab, or in Pi's own list of projects. Each has its own look. */
 type Place = "threads" | "projects";
 
+type InRail = { model: RailModel };
+
 /** The group in Pi's own list, above its Archive, and the sessions on your own repositories under your projects. */
-export function InProjects() {
+export function InProjects({ model }: InRail) {
   const pis = useSharedPis();
   const repos = useOwnRepos();
   const { under, others } = useMemo(() => byProject(pis ?? [], repos), [pis, repos]);
   return (
     <>
-      {[...under].map(([project, sessions]) => (
-        <UnderProject key={project} project={project} sessions={sessions} />
+      {under.map(({ project, sessions }) => (
+        <UnderProject key={project} project={project as WorkspaceId} sessions={sessions} model={model} />
       ))}
-      <Shared place="projects" pis={others} />
+      <Shared place="projects" pis={others} model={model} />
     </>
   );
 }
 
 /** Pi has no place for rows in an open project: they go in after its own by themselves. */
-function UnderProject({ project, sessions }: { project: string; sessions: SessionUnder[] }) {
-  const { here, box } = useBox(true, (rail, own) => {
+function UnderProject({ project, sessions, model }: InRail & { project: WorkspaceId; sessions: SharedRow[] }) {
+  const open = model.state.useOpening(project) !== "folded";
+  const { here, box } = useBox(open, (rail, own) => {
     const level = rail.querySelector(`[data-coding-level="${CSS.escape(project)}"]`);
     if (level && level.nextSibling !== own) level.after(own);
     return !!level;
@@ -58,13 +64,13 @@ function UnderProject({ project, sessions }: { project: string; sessions: Sessio
   return (
     <>
       <span hidden ref={here} />
-      {box && createPortal(<Sessions sessions={sessions} />, box)}
+      {box && createPortal(<Sessions sessions={sessions} model={model} owned />, box)}
     </>
   );
 }
 
 /** The group among those of the Threads plugin, which has no place for others: it goes in above Settled by itself. */
-export function InThreads() {
+export function InThreads({ model }: InRail) {
   const pis = useSharedPis();
   const { here, box } = useBox(!!pis?.length, (rail, own) => {
     const settled = rail.querySelector('[data-threads-group="settled"]');
@@ -74,7 +80,7 @@ export function InThreads() {
   return (
     <>
       <span hidden ref={here} />
-      {box && createPortal(<Shared place="threads" pis={pis ?? []} />, box)}
+      {box && createPortal(<Shared place="threads" pis={pis ?? []} model={model} />, box)}
     </>
   );
 }
@@ -104,7 +110,7 @@ function useBox(any: boolean, put: (rail: Element, own: HTMLElement) => boolean)
 }
 
 /** The sessions other people share with you, by person and project. Nothing for anyone but the owner. */
-function Shared({ place, pis }: { place: Place; pis: readonly SharedPi[] }) {
+function Shared({ place, pis, model }: InRail & { place: Place; pis: readonly SharedPi[] }) {
   const { t } = useMessages(messages);
   const shown = useShownSession();
   if (!pis.length) return null;
@@ -116,40 +122,38 @@ function Shared({ place, pis }: { place: Place; pis: readonly SharedPi[] }) {
       place={place}
       startsOpen={sessions.some(({ session }) => session === shown)}
       Icon={place === "projects" ? GroupIcon : undefined}
-      end={(open) => !open && (isWorking(sessions) ? <Mark status="working" /> : <span className={styles.count}>{sessions.length || ""}</span>)}
+      end={(open) => !open && (isWorking(sessions) ? <Working /> : <span className={styles.count}>{sessions.length || ""}</span>)}
     >
       {pis.map((pi) => (
-        <Person key={pi.pi} pi={pi} />
+        <Person key={pi.pi} pi={pi} model={model} />
       ))}
     </Fold>
   );
 }
 
-function Person({ pi }: { pi: SharedPi }) {
-  const projects = Map.groupBy(pi.sessions, ({ project }) => project?.id);
+function Person({ pi, model }: InRail & { pi: SharedPi }) {
+  const projects = Map.groupBy(rowsOf(pi), ({ row }) => row.project?.id);
   return (
     <Folder name={pi.owner} slot={pi.pi} sessions={pi.sessions} status={pi.status}>
-      <div className={pi.status === "online" ? undefined : styles.lastKnown}>
-        {[...projects].map(([id, sessions]) =>
-          id ? (
-            <Folder key={id} name={sessions[0]?.project?.name ?? ""} slot={`${pi.pi}:${id}`} sessions={sessions}>
-              <Sessions sessions={sessions} />
-            </Folder>
-          ) : (
-            <Sessions key="" sessions={sessions} />
-          ),
-        )}
-      </div>
+      {[...projects].map(([id, sessions]) =>
+        id ? (
+          <Folder key={id} name={sessions[0]?.row.project?.name ?? ""} slot={`${pi.pi}:${id}`} sessions={sessions.map(({ row }) => row)}>
+            <Sessions sessions={sessions} model={model} />
+          </Folder>
+        ) : (
+          <Sessions key="" sessions={sessions} model={model} />
+        ),
+      )}
     </Folder>
   );
 }
 
-type FolderProps = Pick<FoldProps, "name" | "slot" | "children"> & { sessions: readonly RemoteSession[]; status?: SharedPi["status"] };
+type FolderProps = Pick<FoldProps, "name" | "slot" | "children"> & { sessions: SharedPi["sessions"]; status?: SharedPi["status"] };
 function Folder({ sessions, status = "online", ...fold }: FolderProps) {
   const { t } = useMessages(messages);
   const end = (open: boolean) => {
     const says = folderEnd(status, sessions, open);
-    return says === "working" ? <Mark status="working" /> : says && <span className={styles.note}>{t(says)}</span>;
+    return says === "working" ? <Working /> : says && <span className={styles.note}>{t(says)}</span>;
   };
   return <Fold {...fold} startsOpen Icon={FolderIcon} OpenIcon={FolderOpenIcon} end={end} />;
 }
@@ -203,16 +207,9 @@ function useShownSession() {
   return route.kind === "target" || route.kind === "at" ? route.target.workspace : undefined;
 }
 
-/** The mark Pi gives its own sessions, else how long ago something happened. */
-function End({ attention, touchedAt }: Pick<RemoteSession, "attention" | "touchedAt">) {
-  const status = markOf({ attention, summary: null, marks: {} });
-  return status === "idle" ? <TimeAgo at={touchedAt} className={styles.time} /> : <Mark status={status} />;
-}
-
-/** A working session has the comet of Pi's own sidebar, which `SessionMark` does not draw. */
-function Mark({ status }: { status: Exclude<SessionStatus, "idle"> }) {
+/** The comet of Pi's own sidebar. */
+function Working() {
   const { t } = useMessages(sessionMessages);
-  if (status !== "working") return <SessionMark status={status} />;
   return (
     <span role="img" aria-label={t("markWorking")}>
       <WorkingMark working />
@@ -221,34 +218,16 @@ function Mark({ status }: { status: Exclude<SessionStatus, "idle"> }) {
 }
 
 const SHOWN = 5;
-function Sessions({ sessions }: { sessions: readonly (RemoteSession & Partial<SessionUnder>)[] }) {
+/** `owned`: among your own sessions, so each says whose it is. */
+function Sessions({ sessions, model, owned = false }: InRail & { sessions: readonly SharedRow[]; owned?: boolean }) {
   const [all, setAll] = useState(false);
-  const links = useLinks();
-  const shown = useShownSession();
   const { t } = useMessages(messages);
+  const shared = useMemo(() => sharedModel(model, owned ? OWNED : undefined), [model, owned]);
   return (
     <SideNavigation.Root>
-      <SideNavigation.List>
-        {(all ? sessions : sessions.slice(0, SHOWN)).map(({ session, name, attention, touchedAt, owner, away }) => (
-          <SideNavigation.Item key={session}>
-            <SideNavigation.Link
-              className={away ? `${styles.session} ${styles.lastKnown}` : styles.session}
-              active={session === shown}
-              href={links.href({ kind: "workspace", workspace: session as WorkspaceId })}
-              title={name}
-              iconEnd={<End attention={attention} touchedAt={touchedAt} />}
-            >
-              <span className={styles.label}>
-                <span className={styles.sessionName}>{name || t("unnamed")}</span>
-                {owner !== undefined && (
-                  <span className={styles.owner}>
-                    <GroupIcon />
-                    <span className={styles.ownerName}>{owner}</span>
-                  </span>
-                )}
-              </span>
-            </SideNavigation.Link>
-          </SideNavigation.Item>
+      <SideNavigation.List className={styles.sessions}>
+        {(all ? sessions : sessions.slice(0, SHOWN)).map((each) => (
+          <Session key={each.row.session} {...each} model={shared} />
         ))}
       </SideNavigation.List>
       {!all && sessions.length > SHOWN && (
@@ -259,3 +238,25 @@ function Sessions({ sessions }: { sessions: readonly (RemoteSession & Partial<Se
     </SideNavigation.Root>
   );
 }
+
+/** How long a pointer rests on a session before its screen is asked for: another Pi is far, and passing over is no wish. */
+const REST = 60;
+const Session = memo(function Session({ model, away, ...shared }: InRail & SharedRow) {
+  const { t } = useMessages(messages);
+  const preHold = usePreHold();
+  const resting = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const row = railRowOf({ ...shared, away }, t("unnamed"));
+  const leave = () => clearTimeout(resting.current);
+  useEffect(() => leave, []);
+  return (
+    <SideNavigation.Item
+      className={away ? styles.lastKnown : undefined}
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse" && !away) resting.current = setTimeout(() => model.press(row, preHold), REST);
+      }}
+      onPointerLeave={leave}
+    >
+      <RailRowView model={model} row={row} />
+    </SideNavigation.Item>
+  );
+});

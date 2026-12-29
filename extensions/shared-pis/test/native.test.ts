@@ -187,6 +187,18 @@ export default defineFacet((host) => {
     assert.doesNotMatch(await evaluate("document.body.innerText"), /Not available|no access/);
   });
 
+  it("offers nothing on a shared session that takes it from its owner", async () => {
+    const more = `${level("my-inner")}.nextElementSibling.querySelector('[data-coding-more]')`;
+    await evaluate(`${more}.click()`);
+    await mine.browser.wait(`document.querySelector('[data-coding-menu] [data-coding-action]')`);
+    const offered = await evaluate<string[]>(
+      `[...document.querySelectorAll('[data-coding-menu] [data-coding-action]')].map((each) => each.dataset.codingAction)`,
+    );
+    // A participant can't rename it.
+    assert.deepEqual(offered, ["pi.coding.settings"]);
+    await mine.browser.escape();
+  });
+
   it("gives an agent the shared sessions on the repository it works in, and no others", async () => {
     const machine = await mine.server.host.root(async (ctx) => (await ctx.get(OneThing, { kind: ThisDevice.name })).thing.value as MachineId, ctx);
     const ask = async (folder: string, code: string) => {
