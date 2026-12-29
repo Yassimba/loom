@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { type OpenedPage, openPage, owner, TEST_MODEL_PROVIDER, type TestHarness, testHarness } from "@earendil-works/pi-roam/v1/testing";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-roam/v1/worker";
+import { SCRIPT_PATH } from "../vendor/address.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const TOOLS = "tools.yassimba__whiteboard__board__";
@@ -62,6 +63,8 @@ describe("the session's board", { skip: node < 26 && "Roam's session workers nee
 
   // The harness's worker is none that a page listens to, so the test opens the board where Pi's own `open` would.
   it("waits for a page that opens it to look, and answers a drawing with its picture", async () => {
+    // The page gets the engine ahead: a slow computer needs longer for that than the agent waits.
+    await page.browser.evaluate(`fetch("${SCRIPT_PATH}").then((script) => script.text()).then(() => true)`);
     const drawing = asAgent(
       `
       const { board, picture } = await ${TOOLS}draw({ picture: true, overlap: true, items: [
