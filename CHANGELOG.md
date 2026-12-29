@@ -1,5 +1,15 @@
 # loom
 
+## 3.5.0
+
+### Minor Changes
+
+- 59941c8: Split chat in Pi Roam opens as many chats as you want: each press of `Ctrl+Space` then `"` or `%` adds a pane. Panes you had open before this update close once; their chats stay in the sidebar.
+
+### Patch Changes
+
+- 65b7788: Split chat in Pi Roam splits the pane you are in. Before, `Ctrl+Space` then `"` in a right-hand pane opened the new chat under the main chat on the left.
+
 ## 3.4.0
 
 ### Minor Changes
