@@ -3,7 +3,7 @@ import { THINKING_LEVELS } from '@earendil-works/pi-roam/v1/harness';
 import { SessionModels } from '@earendil-works/pi-roam/v1/providers';
 import type { Client, Detail, Draft, ModelEntry, ModelFacts } from '../types.ts';
 import { preferences, rememberThinking } from './preferences.ts';
-import { agentOf, inProject, isDraft, placeOf, read, valueOnce } from './things.ts';
+import { agentOf, isDraft, placeOf, read, valueOnce } from './things.ts';
 
 // Roam offers clients no public list of a provider's models, so use the one its own picker reads. Loaded when
 // needed: a Roam that moves it costs the model list, not the client.
@@ -13,7 +13,6 @@ const providerModels = async () =>
 
 /** The models this session may use. */
 export async function models(c: Client, d: Detail | Draft): Promise<ModelEntry[]> {
-  inProject(d);
   const ModelProviderModels = await providerModels();
   return read(
     c,

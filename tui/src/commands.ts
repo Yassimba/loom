@@ -20,8 +20,11 @@ import { archiveSession, listArchived, renameSession, restoreSession } from './r
 import {
   draftBeside,
   draftHere,
+  inScratch,
   latest,
   listSessions,
+  moveToProject,
+  projectFor,
   searchSessions,
   setAutoCompact,
 } from './roam/sessions.ts';
@@ -66,12 +69,19 @@ const typedPath = (text: string) => text.replace(/^@/, '').replace(/^(["'])(.*)\
 
 /** Every command, in the order `/` offers them. One without a `description` is for a key and is not offered. */
 export const commands: readonly Command[] = [
-  { name: 'new', description: 'Start a fresh session in this project', needs: 'roam', run: startNew },
+  { name: 'new', description: 'Start a fresh session in the same place', needs: 'roam', run: startNew },
   {
     name: 'resume',
     description: 'Pick another session',
     needs: 'roam',
     run: async (app) => void (await resume(app)),
+  },
+  {
+    name: 'project',
+    description: 'Make this folder a project and move this session into it',
+    argument: '[name]',
+    needs: 'place',
+    run: intoProject,
   },
   { name: 'tree', description: 'Browse this conversation', needs: 'session', run: tree },
   {
@@ -210,6 +220,7 @@ export const commands: readonly Command[] = [
   },
   { name: 'help', description: 'List commands', run: ({ ui }) => ui.tell('Commands', help()) },
   { name: 'quit', description: 'Leave without stopping the agent', run: ({ quit }) => quit() },
+  { name: 'exit', description: 'Same as /quit', run: ({ quit }) => quit() },
   { name: 'next-model', needs: 'place', run: (app, _, visit) => stepModel(app, visit, 1) },
   { name: 'previous-model', needs: 'place', run: (app, _, visit) => stepModel(app, visit, -1) },
   {
@@ -278,6 +289,31 @@ async function startNew(app: App) {
   );
 }
 
+/** Moves the session or draft on screen from Global into its folder's project, which is made when there is none. */
+async function intoProject({ current, ui }: App, typed: string, visit: Place) {
+  const { client } = current;
+  const { session, details, subagent } = visit;
+  const project = projectOnScreen(current);
+  if (project) return ui.status(`Already in project ${project}`);
+  if (isDraft(details) && details.scratch) throw Error(NO_SESSION);
+  const { location } = details;
+  if (!location) throw Error('This session has no working folder.');
+  // Roam names a scratch folder by an id.
+  if (!typed && !isDraft(details) && (await inScratch(client, details)))
+    throw Error('Name the project: /project <name>');
+  const { workspace, name } = await projectFor(
+    client,
+    location,
+    typed || lastName(location.folder) || 'Root',
+  );
+  if (isDraft(details)) await current.prepare({ ...details, place: workspace, project: name });
+  else if (session) {
+    await moveToProject(client, session.id, workspace);
+    await current.open({ ...session, project: name }, subagent);
+  }
+  ui.status(`In project ${name}`);
+}
+
 /** Shows the session picker over `sessions`, those of the project on screen first. */
 async function pick(
   app: App,
@@ -288,11 +324,15 @@ async function pick(
   const picked = await pickSession(
     {
       ...sessions,
-      list: async () =>
-        (await sessions.list()).map((session) => ({
+      list: async () => {
+        const rows = await sessions.list();
+        // Outside a project with nothing in Global yet, every session is as near.
+        const everywhere = !project && rows.every((session) => session.project);
+        return rows.map((session) => ({
           session,
-          here: project === undefined || session.project === project,
-        })),
+          here: project === undefined || everywhere || session.project === project,
+        }));
+      },
     },
     ui.show,
     current.visit?.session?.id,
@@ -311,7 +351,7 @@ function projectOnScreen({ visit }: Current) {
 export async function resume(app: App): Promise<boolean> {
   const { current, ui, cwd } = app;
   const rows = await listSessions(current.client);
-  if (!rows.length) throw Error('No sessions. Use /new in a Roam project.');
+  if (!rows.length) throw Error('No sessions yet · your first message starts one');
   ui.status('');
   const session = await pick(
     app,

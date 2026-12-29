@@ -28,7 +28,7 @@ import { ProcessTerminal, stripTerminalSequences, TuiMainScreen } from '@earendi
 import { AutocompactKind } from '../src/roam/autocompact-kind.ts';
 import { run } from '../src/app.ts';
 import { commands } from '../src/commands.ts';
-import type { Roam } from '../src/current.ts';
+import { Current, type Roam } from '../src/current.ts';
 import { press } from './panel.ts';
 
 const home = mkdtempSync(join(tmpdir(), 'loom-app-'));
@@ -50,10 +50,14 @@ type Made = {
   said: string[];
   compaction?: unknown;
   archived?: boolean;
+  /** Nothing means the project. */
+  parent?: string;
   /** What Roam tells of the main conversation's run, once something asked. */
   runs?: ReturnType<typeof cell>;
   subagents: { conversation: string; name: string; busy: boolean; said: string[] }[];
 };
+
+type MakeInput = { kind: string; name: string; input: { folder?: string } };
 
 /** A value whose followers hear of changes. */
 function cell<T>(read: () => T) {
@@ -128,6 +132,8 @@ class FakeRoam implements Roam {
   budget: { tokens: number | null } | undefined;
   /** The machine its sessions work on. This one is `mac`. */
   machine = 'mac';
+  /** The projects, and what their sessions work in. */
+  projects: Record<string, { name: string; folder: string }> = { project: { name: 'loom', folder: here } };
   /** What a call waits for before it answers. By default nothing. */
   hold: (what: string, id?: string) => Promise<void> = async () => {};
   #lost: (() => void) | undefined;
@@ -180,14 +186,17 @@ class FakeRoam implements Roam {
     const get = async (type: Contract, p: Record<string, string>): Promise<object> => {
       if (!open) throw Error('disconnected');
       if (type === RolePlaces) {
-        if (p.kind === Project.name) return answer(list([{ workspace: 'project', name: 'loom' }]));
+        if (p.kind === Project.name) {
+          const rows = Object.entries(this.projects);
+          return answer(list(rows.map(([workspace, { name }]) => ({ workspace, name }))));
+        }
         await call('list');
         return answer(
           list(
-            live().map(({ id, name }, i) => ({
+            live().map(({ id, name, parent = 'project' }, i) => ({
               workspace: id,
               name,
-              path: [{ workspace: 'project', name: 'loom' }, { workspace: id }],
+              path: [{ workspace: parent, name: this.projects[parent]?.name ?? 'Root' }, { workspace: id }],
               activity: { touchedAt: i },
             })),
           ),
@@ -207,8 +216,11 @@ class FakeRoam implements Roam {
       }
       const location = { machine: this.machine, folder: here };
       const model = { provider: 'a', model: 'opus', thinking: 'off' };
-      if (type === SessionDefaultsKind.contract)
-        return answer({ defaults: cell(() => ({ model, location: { kind: 'folder', location } })) });
+      if (type === SessionDefaultsKind.contract) {
+        const { folder } = this.projects[p.workspace] ?? {};
+        const choice = folder ? { kind: 'folder', location: { machine: 'mac', folder } } : null;
+        return answer({ defaults: cell(() => ({ model, location: choice })) });
+      }
       if (type === ArchivedList)
         return answer({
           ...list(
@@ -226,10 +238,26 @@ class FakeRoam implements Roam {
         });
       if (type === Workspace)
         return answer({
-          info: cell(() => ({ parent: p.workspace === 'project' ? PI_WORKSPACE : 'project', name: 'loom' })),
-          makeWorkspace: async () => ({
-            workspace: this.add(`made${this.sessions.length + 1}`, 'New session').id,
-          }),
+          info: cell(() => ({
+            workspace: p.workspace || 'global',
+            parent: this.projects[p.workspace]
+              ? 'global'
+              : (this.sessions.find(({ id }) => id === p.workspace)?.parent ?? 'project'),
+            name: 'loom',
+          })),
+          makeWorkspace: async ({ kind, name, input }: MakeInput) => {
+            if (kind === Project.name) {
+              this.projects.made = { name, folder: input.folder! };
+              return { workspace: 'made' };
+            }
+            const made = this.add(`made${this.sessions.length + 1}`, 'New session');
+            made.parent = p.workspace;
+            return { workspace: made.id };
+          },
+          moveWorkspace: async ({ workspace, to }: { workspace: string; to: string }) => {
+            assert.equal(p.workspace, PI_WORKSPACE);
+            this.sessions.find(({ id }) => id === workspace)!.parent = to;
+          },
           ...(!this.readOnly.has(p.workspace) && {
             makeThing: async ({ name, input }: { name: string; input: { text: string } }) => {
               await call('folders', p.workspace);
@@ -316,7 +344,7 @@ class FakeRoam implements Roam {
         });
       if (/files/i.test(type.name))
         return answer({
-          home: cell(() => ({ kind: 'found', home: '/home/me' })),
+          home: cell(() => ({ kind: 'found', home: '/home/me', scratch: '/scratch' })),
           folder: async ({ path }: { path: string }) => path,
           info: async () => {
             throw Error('no such file');
@@ -810,3 +838,54 @@ test(
     await told('release-agent ');
   },
 );
+
+test('a folder without a project starts a chat at once, and /project moves it into one', async (t) => {
+  const roam = new FakeRoam();
+  roam.projects = {};
+  const { enter, see, read } = await start(t, roam);
+  await see(/No project · \/project makes one/);
+  await enter('hello');
+  await delay(50);
+  assert.deepEqual(
+    roam.submitted.map(({ to }) => to),
+    ['made1'],
+  );
+  assert.equal(roam.sessions[0].parent, 'global');
+  await enter('/project Mine');
+  await see(/In project Mine/);
+  assert.deepEqual(roam.projects, { made: { name: 'Mine', folder: here } });
+  assert.equal(roam.sessions[0].parent, 'made');
+  assert.doesNotMatch(read(), /No project/);
+  await enter('/project');
+  await see(/Already in project Mine/);
+});
+
+test('/project before the first message puts the new session in the project', async (t) => {
+  const roam = new FakeRoam();
+  roam.projects = {};
+  const { enter, see } = await start(t, roam);
+  await enter('/project');
+  await see(/In project tui/);
+  assert.equal(roam.sessions.length, 0);
+  await enter('hello');
+  await delay(50);
+  assert.equal(roam.sessions[0].parent, 'made');
+});
+
+test('--scratch leaves the project out, also inside its folder', async (t) => {
+  const roam = new FakeRoam();
+  const { enter, see } = await start(t, roam, { scratch: true });
+  await see(/\/scratch[^]*No project · starts in a new empty folder/);
+  await enter('/project');
+  await see(/No session yet/);
+  await enter('hello');
+  await delay(50);
+  assert.equal(roam.sessions[0].parent, 'global');
+});
+
+test('/exit leaves as /quit does', async (t) => {
+  const stopped = t.mock.method(Current.prototype, 'close');
+  const { enter } = await start(t, new FakeRoam());
+  await enter('/exit');
+  assert.equal(stopped.mock.callCount(), 1);
+});

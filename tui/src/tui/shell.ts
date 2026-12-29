@@ -268,7 +268,7 @@ export function shell(actions: Actions, desktop: Desktop = system, settings: Set
   async function runCommand(command: string, hidden: boolean) {
     if (running) throw Error(`A command is already running. ${keyDisplayText('app.interrupt')} stops it.`);
     const { directory } = whereItWorks();
-    if (!directory) throw Error('! runs on this computer, and this session does not work here.');
+    if (!directory) throw Error('! runs on this computer, and this session has no folder here.');
     const block = new BashExecutionComponent(command, tui, hidden, settings.getOutputPad());
     block.setExpanded(transcript.expanded);
     running = new AbortController();

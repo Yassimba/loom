@@ -10,8 +10,11 @@ import {
   detail,
   draftBeside,
   draftHere,
+  draftScratch,
   latest,
   listSessions,
+  moveToProject,
+  projectFor,
   searchSessions,
   setAutoCompact,
 } from '../src/roam/sessions.ts';
@@ -25,7 +28,7 @@ import { listSkills, listTemplates } from '../src/roam/skills.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { mkdirSync, readdirSync, writeFileSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { connect } from '../src/roam/connection.ts';
@@ -159,9 +162,37 @@ test(
     const a = await connect(origin, token, () => {});
     const b = await connect(origin, token, () => {});
     try {
-      assert.equal(await createSession(a, await draftHere(a, home), async () => false), undefined);
-      const first = await createSession(a, await draftHere(a, home), async () => true);
-      assert.ok(first);
+      const loose = await draftHere(a, home);
+      assert.equal(loose.project, '');
+      assert.ok((await models(a, loose)).length, 'models are offered without a project');
+      assert.equal((await findFolders(a, loose, home)).path, home);
+      const first = await createSession(a, loose);
+      assert.equal((await latest(a, await listSessions(a), home))?.id, first.id);
+      assert.equal((await latest(a, await listSessions(a), join(home, 'server')))?.id, undefined);
+      assert.equal((await draftBeside(a, first.id)).location?.folder, home);
+
+      const scratch = await draftScratch(a);
+      assert.ok((await models(a, scratch)).length);
+      await listSkills(a, scratch);
+      assert.deepEqual(await searchFiles(a, scratch, 'server'), []);
+      const scratched = await createSession(a, scratch);
+      const { location } = await detail(a, scratched.id);
+      assert.ok(location && location.folder.startsWith(scratch.scratch!));
+      assert.deepEqual(readdirSync(location.folder), []);
+      const again = await draftBeside(a, scratched.id);
+      assert.deepEqual([again.scratch, again.location?.folder], [scratch.scratch, '']);
+      await archiveSession(a, scratched.id);
+      const [gone] = await listArchived(a);
+      assert.equal(gone.project, '');
+      await restoreSession(a, gone);
+
+      // The project takes its first session from Global.
+      const made = await projectFor(a, loose.location!, 'Home');
+      await moveToProject(a, first.id, made.workspace);
+      first.project = made.name;
+      assert.equal((await listSessions(a)).find(({ id }) => id === first.id)?.project, 'Home');
+      assert.equal((await projectFor(a, loose.location!, 'Other')).workspace, made.workspace);
+      assert.ok((await models(a, await detail(a, first.id))).length);
       assert.equal((await detail(a, first.id)).location?.folder, home);
       const nested = mkdtempSync(join(home, 'child-'));
       const skillDir = join(nested, '.pi/skills/example');
@@ -180,10 +211,10 @@ test(
       await saveFolders(a, draft, (await findFolders(a, draft, home)).path ? [home] : []);
       assert.deepEqual(await sessionFolders(a, draft), [home]);
       assert.equal((await listSessions(a)).length, before, 'a draft makes no session');
-      const sub = await createSession(a, draft, async () => assert.fail('should reuse project'));
+      const sub = await createSession(a, draft);
       assert.ok(sub);
       assert.equal((await detail(a, sub.id)).model, dummy);
-      const row = await createSession(b, await draftBeside(b, sub.id), async () => assert.fail('no project'));
+      const row = await createSession(b, await draftBeside(b, sub.id));
       assert.ok(row);
       assert.notEqual(row.id, sub.id);
       assert.equal((await detail(b, row.id)).location?.folder, nested);

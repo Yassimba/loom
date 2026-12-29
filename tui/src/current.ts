@@ -183,8 +183,7 @@ export class Current {
     const draft = this.visit;
     if (draft?.details && isDraft(draft.details)) {
       // A mistyped skill is told before anything is made.
-      if (text.startsWith('/skill:') && draft.details.project !== undefined)
-        await parts(text, { skills: await draft.skills });
+      if (text.startsWith('/skill:')) await parts(text, { skills: await draft.skills });
       await this.#make(draft, draft.details);
     }
     const { visit, client } = this;
@@ -363,14 +362,7 @@ export class Current {
 
   async #makeSession(visit: Visit, draft: Draft) {
     const { client } = this;
-    visit.made ??= await createSession(client, draft, async (name) => {
-      const answer = await this.#ui.choose(`Create Roam project “${name}” for ${draft.location?.folder}?`, [
-        'Yes, create project and session',
-        'No, leave this folder unregistered',
-      ]);
-      return answer === 0 && this.#client === client;
-    });
-    if (!visit.made) throw Error('No project created · nothing was sent');
+    visit.made ??= await createSession(client, draft);
     try {
       const details = await detail(client, visit.made.id);
       if (!draft.autoCompact) await setAutoCompact(client, details, false);
@@ -407,8 +399,13 @@ export class Current {
   #footer() {
     if (this.closed) return;
     const { session, details, facts } = this.visit ?? {};
+    const draft = details && isDraft(details) ? details : undefined;
+    const noProject = (session ?? draft)?.project === '';
+    const place = noProject
+      ? `No project · ${draft?.scratch ? 'starts in a new empty folder' : '/project makes one'}`
+      : '';
     this.#ui.footer({
-      folder: details?.location?.folder ?? this.#cwd,
+      folder: draft?.scratch ?? details?.location?.folder ?? this.#cwd,
       name: session?.name,
       model: facts?.model ?? details?.model.split('/').slice(1).join('/'),
       provider: facts?.provider,
@@ -418,7 +415,7 @@ export class Current {
       cost: this.spend?.total,
       contextWindow: facts?.contextWindow,
       autoCompact: details?.autoCompact,
-      status: this.offline ? 'Reconnecting to Roam…' : '',
+      status: this.offline ? 'Reconnecting to Roam…' : place,
     });
   }
 

@@ -15,6 +15,7 @@ async function main() {
       help: { type: 'boolean', short: 'h' },
       resume: { type: 'boolean', short: 'r' },
       continue: { type: 'boolean', short: 'c' },
+      scratch: { type: 'boolean' },
       session: { type: 'string' },
     },
   });
@@ -30,16 +31,19 @@ async function main() {
   loom doctor         Check connection and identity
   loom sessions       List accessible sessions
   loom -r             Choose a session
-  loom -c             Continue in this project
+  loom -c             Continue in this project or folder
   loom --session ID   Open a specific session
-  loom [prompt]       New chat in this Roam project
+  loom [prompt]       New chat in this folder, and in its project if it has one
+  loom --scratch      New chat in a new empty folder, without a project
   loom logout         Revoke this client's sign-in
 
   /help for commands · Ctrl+D exits without stopping the agent`);
     return;
   }
-  const mode = [values.session !== undefined, values.continue, values.resume].filter(Boolean).length;
-  if (mode > 1 || values.session === '') throw Error('Choose one of --session ID, -r or -c.');
+  const mode = [values.session !== undefined, values.continue, values.resume, values.scratch].filter(
+    Boolean,
+  ).length;
+  if (mode > 1 || values.session === '') throw Error('Choose one of --session ID, -r, -c or --scratch.');
   const action = !mode && positionals.length === 1 ? positionals[0] : '';
   const origin = await discover();
   if (action === 'logout') {

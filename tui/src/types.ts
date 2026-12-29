@@ -17,6 +17,7 @@ import type { Step } from '@earendil-works/pi-roam/v1/sessions';
 import type { EntryRecord, NestedToolSlot, ToolSlot } from '@earendil-works/pi-durable';
 export type Client = { host: Host<PiRoamPrincipal>; ctx: Context; person?: string };
 export type Target = { session: SessionId; conversation: ConversationKey };
+/** `project` is empty for a session in Global. */
 export type Session = { id: SessionId; name: string; project: string; updated: number };
 export type Detail = Target & {
   location: Location | null;
@@ -26,9 +27,12 @@ export type Detail = Target & {
 };
 /** A session that is not made until its first message: where it goes and what it starts with. */
 export type Draft = Omit<Detail, keyof Target> & {
-  /** The project it goes in, or Global while its folder has none. */
+  /** The project it goes in, or Global when its folder has none. */
   place: WorkspaceId;
-  project?: string;
+  /** That project's name. Empty in Global. */
+  project: string;
+  /** Where Roam will make a new empty folder for it. Until then its location names no folder. */
+  scratch?: string;
   /** The model chosen here, instead of the project's. */
   picked?: { provider: ProviderId; model: ModelId; thinking: string };
   folders: string[];

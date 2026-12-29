@@ -4,13 +4,13 @@ import { type App, commands, execute, resume } from './commands.ts';
 import { Current, type Roam } from './current.ts';
 import { discover, saved } from './roam/auth.ts';
 import { connect } from './roam/connection.ts';
-import { draftHere, latest, listSessions } from './roam/sessions.ts';
+import { draftHere, draftScratch, latest, listSessions } from './roam/sessions.ts';
 import { herdr } from './tui/herdr.ts';
 import { loadKeys } from './tui/keys.ts';
 import { keyDisplayText, SettingsManager } from './tui/pi.ts';
 import { shell } from './tui/shell.ts';
 
-type Options = { resume?: boolean; continue?: boolean; session?: string; prompt: string };
+type Options = { resume?: boolean; continue?: boolean; scratch?: boolean; session?: string; prompt: string };
 const local: Roam = {
   discover,
   connect: async (origin, lost) => connect(origin, saved(origin), lost),
@@ -80,7 +80,10 @@ export async function run(origin: string, opts: Options, roam = local) {
         return;
       }
     }
-    if (!current.closed) await current.prepare(await draftHere(current.client, cwd));
+    if (!current.closed) {
+      const { client } = current;
+      await current.prepare(await (opts.scratch ? draftScratch(client) : draftHere(client, cwd)));
+    }
   }
 
   pane.report(false);
