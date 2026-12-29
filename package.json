@@ -1,6 +1,6 @@
 {
   "name": "@yassimba/loom",
-  "version": "3.9.0",
+  "version": "3.10.0",
   "description": "Skills, subagents, MCP servers and Mermaid diagrams for OpenCode",
   "license": "Apache-2.0",
   "type": "module",
