@@ -147,6 +147,20 @@ Radius**.
   reads that session. You can also ask in your own words: "what did Orson decide
   about the cable model?"
 
+In the **Projects** tab, someone's session on a repository you also have as a
+project moves out of **Shared sessions**. It shows under your own project, with
+their name. The **Threads** tab keeps all of them under **Shared sessions**.
+
+This goes by the git remote `origin`, so your folders can have different names.
+The other person does not need Loom. Your agent knows it too: ask "did anyone
+else work on the parser in this project?"
+
+Two kinds of sessions stay under **Shared sessions**:
+
+- One in a git worktree, or in a folder inside a repository. It only moves if the
+  other sessions in the same project are all on one repository.
+- One on a fork, because its `origin` is another repository.
+
 If the name of a person is wrong, tell your agent what to call them.
 
 Only the owner of a Pi Roam sees the sessions shared with them. Agents read them

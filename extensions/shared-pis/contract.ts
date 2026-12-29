@@ -2,8 +2,10 @@ import {
   arr,
   bool,
   bytes,
+  described,
   EpochMs,
   int,
+  lit,
   map,
   method,
   nul,
@@ -29,6 +31,8 @@ const RemoteSession = obj({
   project: union([obj({ id: str(), name: str() }), nul()]),
   touchedAt: EpochMs,
   attention: oneOf("failed", "needs-you", "none", "working"),
+  /** The repository its folder is in (see `repoOf`); `null` for none, or while unknown. */
+  repo: union([str(), nul()]),
 });
 export type RemoteSession = Static<typeof RemoteSession>;
 
@@ -55,7 +59,9 @@ export const SHARED_PIS_SWITCHES = ["list", "search", "read", "rename"] as const
 export const SharedPisTools = plugin.thing("shared-pis", toolSwitches(SHARED_PIS_SWITCHES, "Shared sessions"));
 
 export const Entry = int<EntryId>({ min: 1 });
-export const SearchArgs = { query: str({ min: 1, max: 200 }), pi: opt(str({ min: 1, max: 100 })), limit: opt(int({ min: 1, max: 50 })) };
+const project = opt(described(lit("this"), "`this`: only sessions on the same git repository as this session, whoever has it and whatever they call it."));
+export const ListArgs = { project };
+export const SearchArgs = { query: str({ min: 1, max: 200 }), pi: opt(str({ min: 1, max: 100 })), limit: opt(int({ min: 1, max: 50 })), project };
 export const ReadArgs = {
   pi: str({ min: 1, max: 100 }),
   session: SessionId,
@@ -78,7 +84,7 @@ export const SearchAnswer = obj({
       snippet: str(),
     }),
   ),
-  /** The Pis that could not be searched, and why. */
+  /** The Pis that could not be searched, or not in full, and why. */
   failed: arr(obj({ owner: str(), why: str() })),
 });
 export const ReadAnswer = obj({
@@ -100,6 +106,8 @@ export const SharedPis = plugin.remote("page", {
     pis: arr(SharedPi),
     /** Which Pi each place there is on, by the place's id. None of them is a place of this Pi. */
     places: map(Id),
+    /** The repository of each project of this Pi that has one, by the project's id. */
+    repos: map(str()),
   },
 });
 
@@ -123,9 +131,9 @@ export const AgentSharedPis = plugin.remote("agents", {
   version: 1,
   params: {},
   hostAddress: () => Server(),
-  admission: obj({}),
+  admission: obj({ session: SessionId }),
   methods: {
-    list: method(obj({ by }), arr(SharedPi)),
+    list: method(obj({ by, ...ListArgs }), arr(SharedPi)),
     search: method(obj({ by, ...SearchArgs }), SearchAnswer),
     read: method(obj({ by, ...ReadArgs }), ReadAnswer),
     rename: method(obj({ by, ...RenameArgs }), arr(SharedPi)),

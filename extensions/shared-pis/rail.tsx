@@ -5,14 +5,27 @@ import { FolderIcon, FolderOpenIcon, GroupIcon, KeyboardArrowDownIcon, plugin, u
 import { useRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { markOf, SessionMark, type SessionStatus, TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
-import { type ComponentType, type CSSProperties, createContext, type ReactNode, useContext, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ComponentType,
+  type CSSProperties,
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import type { RemoteSession, SharedPi } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { sharedPis as shared } from "./plugin.ts";
+import { byProject, type SessionUnder } from "./repo.ts";
 import styles from "./shared-pis.module.css";
 import { folderEnd, isWorking } from "./shared-session.ts";
-import { useSharedPis } from "./use-shared.ts";
+import { useOwnRepos, useSharedPis } from "./use-shared.ts";
 
 /** What the person opened or closed, kept on this device; `null`: as it starts. */
 const Folds = plugin(shared.name).pageSlot<boolean | null>("fold", { initial: null, stored: { version: 1, schema: nullable(bool()) } });
@@ -20,27 +33,66 @@ const Folds = plugin(shared.name).pageSlot<boolean | null>("fold", { initial: nu
 /** Where the group stands: at the foot of the Threads plugin's tab, or in Pi's own list of projects. Each has its own look. */
 type Place = "threads" | "projects";
 
-/** The group in Pi's own list, above its Archive. */
-export const InProjects = () => <Shared place="projects" />;
+/** The group in Pi's own list, above its Archive, and the sessions on your own repositories under your projects. */
+export function InProjects() {
+  const pis = useSharedPis();
+  const repos = useOwnRepos();
+  const { under, others } = useMemo(() => byProject(pis ?? [], repos), [pis, repos]);
+  return (
+    <>
+      {[...under].map(([project, sessions]) => (
+        <UnderProject key={project} project={project} sessions={sessions} />
+      ))}
+      <Shared place="projects" pis={others} />
+    </>
+  );
+}
+
+/** Pi has no place for rows in an open project: they go in after its own by themselves. */
+function UnderProject({ project, sessions }: { project: string; sessions: SessionUnder[] }) {
+  const { here, box } = useBox(true, (rail, own) => {
+    const level = rail.querySelector(`[data-coding-level="${CSS.escape(project)}"]`);
+    if (level && level.nextSibling !== own) level.after(own);
+    return !!level;
+  });
+  return (
+    <>
+      <span hidden ref={here} />
+      {box && createPortal(<Sessions sessions={sessions} />, box)}
+    </>
+  );
+}
 
 /** The group among those of the Threads plugin, which has no place for others: it goes in above Settled by itself. */
 export function InThreads() {
   const pis = useSharedPis();
+  const { here, box } = useBox(!!pis?.length, (rail, own) => {
+    const settled = rail.querySelector('[data-threads-group="settled"]');
+    if (settled && own.nextSibling !== settled) settled.before(own);
+    return !!settled;
+  });
+  return (
+    <>
+      <span hidden ref={here} />
+      {box && createPortal(<Shared place="threads" pis={pis ?? []} />, box)}
+    </>
+  );
+}
+
+/** An element of our own in the sidebar around `here`. `put` places it, again after each change there, and says whether it could. */
+function useBox(any: boolean, put: (rail: Element, own: HTMLElement) => boolean) {
   const here = useRef<HTMLSpanElement>(null);
   const [box, setBox] = useState<HTMLElement>();
-  const any = !!pis?.length;
+  const place = useEffectEvent(put);
   useLayoutEffect(() => {
     const rail = here.current?.closest("nav");
     if (!rail || !any) return;
     const own = document.createElement("div");
-    const put = () => {
-      const settled = rail.querySelector('[data-threads-group="settled"]');
-      if (settled && own.nextSibling !== settled) settled.before(own);
-      setBox(settled ? own : undefined);
-    };
-    put();
-    // Its other tab takes the groups away, and brings them back as new ones.
-    const watch = new MutationObserver(put);
+    own.className = styles.box ?? "";
+    const again = () => setBox(place(rail, own) ? own : undefined);
+    again();
+    // A closed folder, or another tab, takes the place away, and brings it back as a new one.
+    const watch = new MutationObserver(again);
     watch.observe(rail, { childList: true, subtree: true });
     return () => {
       watch.disconnect();
@@ -48,20 +100,14 @@ export function InThreads() {
       setBox(undefined);
     };
   }, [any]);
-  return (
-    <>
-      <span hidden ref={here} />
-      {box && createPortal(<Shared place="threads" />, box)}
-    </>
-  );
+  return { here, box };
 }
 
 /** The sessions other people share with you, by person and project. Nothing for anyone but the owner. */
-function Shared({ place }: { place: Place }) {
+function Shared({ place, pis }: { place: Place; pis: readonly SharedPi[] }) {
   const { t } = useMessages(messages);
-  const pis = useSharedPis();
   const shown = useShownSession();
-  if (!pis?.length) return null;
+  if (!pis.length) return null;
   const sessions = pis.flatMap((pi) => pi.sessions);
   return (
     <Fold
@@ -175,7 +221,7 @@ function Mark({ status }: { status: Exclude<SessionStatus, "idle"> }) {
 }
 
 const SHOWN = 5;
-function Sessions({ sessions }: { sessions: RemoteSession[] }) {
+function Sessions({ sessions }: { sessions: readonly (RemoteSession & Partial<SessionUnder>)[] }) {
   const [all, setAll] = useState(false);
   const links = useLinks();
   const shown = useShownSession();
@@ -183,16 +229,24 @@ function Sessions({ sessions }: { sessions: RemoteSession[] }) {
   return (
     <SideNavigation.Root>
       <SideNavigation.List>
-        {(all ? sessions : sessions.slice(0, SHOWN)).map(({ session, name, attention, touchedAt }) => (
+        {(all ? sessions : sessions.slice(0, SHOWN)).map(({ session, name, attention, touchedAt, owner, away }) => (
           <SideNavigation.Item key={session}>
             <SideNavigation.Link
-              className={styles.session}
+              className={away ? `${styles.session} ${styles.lastKnown}` : styles.session}
               active={session === shown}
               href={links.href({ kind: "workspace", workspace: session as WorkspaceId })}
               title={name}
               iconEnd={<End attention={attention} touchedAt={touchedAt} />}
             >
-              <span className={styles.sessionName}>{name || t("unnamed")}</span>
+              <span className={styles.label}>
+                <span className={styles.sessionName}>{name || t("unnamed")}</span>
+                {owner !== undefined && (
+                  <span className={styles.owner}>
+                    <GroupIcon />
+                    <span className={styles.ownerName}>{owner}</span>
+                  </span>
+                )}
+              </span>
             </SideNavigation.Link>
           </SideNavigation.Item>
         ))}

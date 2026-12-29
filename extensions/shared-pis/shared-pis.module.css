@@ -52,7 +52,7 @@
   transition: rotate var(--semantic-transition-movement-disclosure);
 }
 
-:is(.chevron, .icon) > svg {
+:is(.chevron, .icon, .owner) > svg {
   inline-size: var(--semantic-dimension-size-icon);
   block-size: var(--semantic-dimension-size-icon);
 }
@@ -80,6 +80,7 @@
 
 .count,
 .time,
+.owner,
 .note {
   flex: none;
   color: var(--semantic-color-text-secondary);
@@ -87,6 +88,7 @@
 }
 
 .time,
+.owner,
 .note {
   font: var(--semantic-typography-ui-tertiary);
 }
@@ -97,6 +99,33 @@
   justify-content: flex-end;
   inline-size: 100%;
   white-space: nowrap;
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--semantic-dimension-space-gap-x-small);
+  inline-size: 100%;
+}
+
+/* Always with its icon: another Pi says the name, and an empty one must not make its session look like yours. */
+.owner {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.ownerName {
+  max-inline-size: 8em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* "Nothing here yet" is not so with a colleague's session below it. */
+:global([data-coding-level]):has(+ .box) :global([data-coding-empty-note]) {
+  display: none;
 }
 
 /* A finger's size, as the rows around it. */
