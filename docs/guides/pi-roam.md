@@ -117,9 +117,9 @@ Turn it on for each device:
 
 1. Open Roam in a browser: Chrome, Edge, Firefox or Safari. Roam's own app can't
    show notifications, so do this in a browser also if you use the app.
-2. The address must start with `https://`, for example through
-   [Tailscale Serve](https://tailscale.com/kb/1312/serve). On the computer that Roam
-   runs on, `localhost` works too.
+2. Use Roam's own `https://` address, for example from
+   [Tailscale Serve](https://tailscale.com/kb/1312/serve). It does not work through
+   Radius. On the computer that Roam runs on, `localhost` works too.
 3. On an iPhone or iPad, first add Roam to your Home Screen and open it there.
 4. In your own settings, open **Notifications** and turn on **Notifications on this
    device**. Select **Send a test** to try it.
