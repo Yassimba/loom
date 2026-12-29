@@ -149,14 +149,15 @@ Radius**.
   about the cable model?"
 
 In the **Projects** tab, someone's session on a repository you also have as a
-project moves out of **Shared sessions**. It shows under your own project, with
-their name. The **Threads** tab keeps all of them under **Shared sessions**.
+project shows under your own project. There it has a **Shared sessions** folder of
+its own, which you can close. The **Threads** tab keeps everyone's sessions in one
+group.
 
 This goes by the git remote `origin`, so your folders can have different names.
 The other person does not need Loom. Your agent knows it too: ask "did anyone
 else work on the parser in this project?"
 
-Two kinds of sessions stay under **Shared sessions**:
+Two kinds of sessions stay in the group at the bottom:
 
 - One in a git worktree, or in a folder inside a repository. It only moves if the
   other sessions in the same project are all on one repository.

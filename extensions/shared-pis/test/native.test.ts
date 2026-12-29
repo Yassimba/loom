@@ -159,7 +159,7 @@ export default defineFacet((host) => {
   const level = (name: string) => `${row(name)}?.querySelector('[data-coding-level]')`;
   async function opened(name: string) {
     await mine.browser.wait(row(name));
-    await evaluate(`${level(name)} || ${row(name)}.querySelector('[data-coding-fold]').click()`);
+    await evaluate(`void (${level(name)} || ${row(name)}.querySelector('[data-coding-fold]').click())`);
     await mine.browser.wait(level(name));
   }
   async function say(text: string) {
@@ -185,6 +185,20 @@ export default defineFacet((host) => {
     assert.match(sidebar, /Shared sessions\s+1/);
     assert.doesNotMatch(sidebar, /Nothing here yet[\s\S]*Functions/);
     assert.doesNotMatch(await evaluate("document.body.innerText"), /Not available|no access/);
+  });
+
+  it("closes other people's sessions in a project, and leaves them closed", async () => {
+    const folder = `${level("my-inner")}?.nextElementSibling?.querySelector('button[aria-expanded]')`;
+    const text = `${level("my-inner")}.nextElementSibling.innerText`;
+    await evaluate(`${folder}.click()`);
+    await mine.browser.wait(`!${text}.includes('Functions')`);
+    assert.match(await evaluate(text), /Shared sessions\s+1/);
+    await mine.browser.call("Page.reload", {});
+    await delay(500);
+    await opened("my-inner");
+    await mine.browser.wait(`${folder}?.getAttribute('aria-expanded') === 'false'`);
+    await evaluate(`${folder}.click()`);
+    await mine.browser.wait(`${text}.includes('Functions')`);
   });
 
   it("offers nothing on a shared session that takes it from its owner", async () => {

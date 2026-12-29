@@ -1,7 +1,6 @@
 import { ThingsList, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { type MentionPart, mentionPart } from "@earendil-works/pi-roam/v1/mentions";
 import { AgentKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { GroupIcon } from "@earendil-works/pi-roam/v1/web";
 import type { RailMenus, RailModel, RailRow } from "@earendil-works/pi-roam/v1/web/coding";
 import { markOf, SessionMark, TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
@@ -60,15 +59,15 @@ function OwnedLine({ row }: { row: RailRow }) {
 }
 
 type Look = ReturnType<RailModel["look"]>;
-/** Among your own sessions: always with the icon, as another Pi says the name, and an empty one must not pass for yours. */
-export const OWNED: Partial<Look> = { lead: "icon", icon: { kind: "kind", component: GroupIcon }, mark: OwnedMark, line: OwnedLine };
+/** Where sessions of several people stand together, so each says whose it is. */
+export const OWNED: Partial<Look> = { mark: OwnedMark, line: OwnedLine };
 
 /** What a menu here may offer: the rest works with this Pi's places and people, or takes the session away from its owner. */
 const OFFERED: ReadonlySet<string> = new Set(["pi.coding.rename", "pi.coding.settings"]);
 const NOT_HERE = { kind: "unavailable", why: undefined } as const;
 
 /** Pi's model of the sidebar, for rows of `railRowOf`. */
-export function sharedModel(model: RailModel, look: Partial<Look> = { lead: "none" }): RailModel {
+export function sharedModel(model: RailModel, look?: Partial<Look>): RailModel {
   const menus: RailMenus = {
     ...model.menus,
     menu: (row, levels) => {
@@ -84,7 +83,7 @@ export function sharedModel(model: RailModel, look: Partial<Look> = { lead: "non
       preHold(ThingsList, { workspace: row.workspace, kind: AgentKind.name, from: "" }, ["list"]);
     },
     menus,
-    look: (row) => ({ ...model.look(row), ...look }),
+    look: (row) => ({ ...model.look(row), lead: "none", ...look }),
     mentionOf: (row) => made.get(row)?.mention,
   };
 }

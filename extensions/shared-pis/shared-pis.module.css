@@ -19,6 +19,15 @@
   padding-inline: calc(var(--rail-row-start) + var(--rail-depth, 0) * var(--rail-step)) var(--rail-row-end);
 }
 
+/* What is in a fold stands one step deeper than the fold, wherever that is, as in Pi's own tree. */
+.group {
+  --fold-inside: calc(var(--rail-depth, 0) + 1);
+}
+
+.inside {
+  --rail-depth: var(--fold-inside);
+}
+
 /* As Settled and Archived beside it. */
 .fold[data-place="threads"] {
   gap: var(--semantic-dimension-space-gap-x-small);

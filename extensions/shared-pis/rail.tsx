@@ -5,21 +5,7 @@ import { FolderIcon, FolderOpenIcon, GroupIcon, KeyboardArrowDownIcon, plugin, u
 import { type RailModel, RailRowView } from "@earendil-works/pi-roam/v1/web/coding";
 import { useRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
-import {
-  type ComponentType,
-  type CSSProperties,
-  createContext,
-  memo,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useEffectEvent,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type ComponentType, memo, type ReactNode, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { SharedPi } from "./contract.ts";
 import { messages } from "./messages.ts";
@@ -53,7 +39,7 @@ export function InProjects({ model }: InRail) {
   );
 }
 
-/** Pi has no place for rows in an open project: they go in after its own by themselves. */
+/** Other people's sessions in a folder of their own. Pi has no place for one in an open project: it goes in after its rows by itself. */
 function UnderProject({ project, sessions, model }: InRail & { project: WorkspaceId; sessions: SharedRow[] }) {
   const open = model.state.useOpening(project) !== "folded";
   const { here, box } = useBox(open, (rail, own) => {
@@ -64,7 +50,13 @@ function UnderProject({ project, sessions, model }: InRail & { project: Workspac
   return (
     <>
       <span hidden ref={here} />
-      {box && createPortal(<Sessions sessions={sessions} model={model} owned />, box)}
+      {box &&
+        createPortal(
+          <Group slot={`under:${project}`} startsOpen Icon={GroupIcon} sessions={sessions.map(({ row }) => row)}>
+            <Sessions sessions={sessions} model={model} owned />
+          </Group>,
+          box,
+        )}
     </>
   );
 }
@@ -111,24 +103,29 @@ function useBox(any: boolean, put: (rail: Element, own: HTMLElement) => boolean)
 
 /** The sessions other people share with you, by person and project. Nothing for anyone but the owner. */
 function Shared({ place, pis, model }: InRail & { place: Place; pis: readonly SharedPi[] }) {
-  const { t } = useMessages(messages);
   const shown = useShownSession();
   if (!pis.length) return null;
   const sessions = pis.flatMap((pi) => pi.sessions);
   return (
-    <Fold
-      name={t("sessions")}
+    <Group
       slot="all"
       place={place}
       startsOpen={sessions.some(({ session }) => session === shown)}
       Icon={place === "projects" ? GroupIcon : undefined}
-      end={(open) => !open && (isWorking(sessions) ? <Working /> : <span className={styles.count}>{sessions.length || ""}</span>)}
+      sessions={sessions}
     >
       {pis.map((pi) => (
         <Person key={pi.pi} pi={pi} model={model} />
       ))}
-    </Fold>
+    </Group>
   );
+}
+
+/** A fold of shared sessions: closed, it says how many are in it, or that one is working. */
+function Group({ sessions, ...fold }: Omit<FoldProps, "name" | "end"> & { sessions: SharedPi["sessions"] }) {
+  const { t } = useMessages(messages);
+  const end = (open: boolean) => !open && (isWorking(sessions) ? <Working /> : <span className={styles.count}>{sessions.length || ""}</span>);
+  return <Fold {...fold} name={t("sessions")} end={end} />;
 }
 
 function Person({ pi, model }: InRail & { pi: SharedPi }) {
@@ -158,9 +155,6 @@ function Folder({ sessions, status = "online", ...fold }: FolderProps) {
   return <Fold {...fold} startsOpen Icon={FolderIcon} OpenIcon={FolderOpenIcon} end={end} />;
 }
 
-/** How many folds a line stands in, for `--rail-depth`. Pi's own tree counts the same way, but does not export it. */
-const Depth = createContext(0);
-
 type FoldProps = {
   name: string;
   slot: string;
@@ -174,11 +168,10 @@ type FoldProps = {
 function Fold({ name, slot, place, startsOpen = false, Icon, OpenIcon = Icon, end, children }: FoldProps) {
   const [chosen, setChosen] = usePageSlot(Folds, slot);
   const label = useId();
-  const depth = useContext(Depth) + 1;
   const open = chosen ?? startsOpen;
   const ShownIcon = open ? OpenIcon : Icon;
   return (
-    <section aria-labelledby={label}>
+    <section aria-labelledby={label} className={styles.group}>
       <Button aria-expanded={open} className={styles.fold} data-place={place} hierarchy="tertiary" onClick={() => setChosen(!open)}>
         {ShownIcon && (
           <span className={styles.icon}>
@@ -193,11 +186,7 @@ function Fold({ name, slot, place, startsOpen = false, Icon, OpenIcon = Icon, en
           <KeyboardArrowDownIcon />
         </span>
       </Button>
-      {open && (
-        <div style={{ "--rail-depth": depth } as CSSProperties}>
-          <Depth value={depth}>{children}</Depth>
-        </div>
-      )}
+      {open && <div className={styles.inside}>{children}</div>}
     </section>
   );
 }
@@ -218,7 +207,7 @@ function Working() {
 }
 
 const SHOWN = 5;
-/** `owned`: among your own sessions, so each says whose it is. */
+/** `owned`: of several people, so each says whose it is. */
 function Sessions({ sessions, model, owned = false }: InRail & { sessions: readonly SharedRow[]; owned?: boolean }) {
   const [all, setAll] = useState(false);
   const { t } = useMessages(messages);
