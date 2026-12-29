@@ -36,6 +36,8 @@ use its switch. Everyone who uses this Pi Roam gets the same parts.
 | Tag notifications   | Tells you when someone tags you                                 |
 | Search sessions     | Lets your agent search all your sessions                        |
 | Shared sessions     | Shows the sessions other people share with you                  |
+| Subscriptions       | Shows how much of your AI plans you have used                   |
+| Automations         | Lets your agent start work by itself, on time or by webhook     |
 | Web search          | Lets your agents search the web and read web pages              |
 | Auto-compact budget | Lets you choose how long a chat may get before Pi summarises it |
 | Claude plan billing | Counts requests toward your Claude plan, not as extra usage     |
@@ -149,6 +151,21 @@ Radius**.
   reads that session. You can also ask in your own words: "what did Orson decide
   about the cable model?"
 
+In the **Projects** tab, someone's session on a repository you also have as a
+project shows under your own project. There it has a **Shared sessions** folder of
+its own, which you can close. The **Threads** tab keeps everyone's sessions in one
+group.
+
+This goes by the git remote `origin`, so your folders can have different names.
+The other person does not need Loom. Your agent knows it too: ask "did anyone
+else work on the parser in this project?"
+
+Two kinds of sessions stay in the group at the bottom:
+
+- One in a git worktree, or in a folder inside a repository. It only moves if the
+  other sessions in the same project are all on one repository.
+- One on a fork, because its `origin` is another repository.
+
 If the name of a person is wrong, tell your agent what to call them.
 
 Only the owner of a Pi Roam sees the sessions shared with them. Agents read them
@@ -161,6 +178,92 @@ plugins and settings stay yours: only the session comes over.
 
 Search finds only what the other Pi Roam has indexed, which it does while a
 session is open there.
+
+## See how much of your plans is left
+
+**Subscriptions** adds a row of logos to the bottom of your sidebar, one for each
+model provider you are signed in to. The circle around a logo fills up as you use
+the plan. A yellow number means you will probably run out before the limit starts
+over. A red one means you have reached it.
+
+- Hover over a logo to see its limits. Click it to see everything.
+- **Fable only**, or another model's name, is an extra limit for that model.
+- To hide the row, press Cmd+K, or Ctrl+K on Windows and Linux, and choose
+  **Show or hide subscriptions in the sidebar**. One small circle stays.
+
+It works with GitHub Copilot, Anthropic, OpenAI Codex, OpenCode Go, Radius, xAI,
+OpenRouter, DeepSeek and Moonshot AI. Only an owner of this Pi Roam sees the row.
+Agents can read the limits of the providers their session may use.
+
+GitHub Copilot and OpenAI Codex also show up without a sign-in in Pi Roam, if you
+are signed in to their command-line tools on the machine Pi Roam runs on:
+
+| To see         | Run             |
+| -------------- | --------------- |
+| GitHub Copilot | `gh auth login` |
+| OpenAI Codex   | `codex login`   |
+
+**Sign in with ChatGPT** in Pi Roam does not report usage. It has only a link to
+ChatGPT's usage page, until Codex has the numbers.
+
+### Use several accounts of one provider
+
+Add the provider again under **Global** and sign in with the other account. The
+accounts share one logo. Its circle shows the account of the chat you are in, or
+else the fullest one. Hover over it to see them all.
+**In use** marks the account of that chat.
+
+Claude and Codex accounts go by their email, which only owners see. To use
+another name, rename the model provider in Pi Roam.
+
+### Switch Claude accounts automatically
+
+If you have several Claude accounts, a chat can go on by itself when one runs
+out. Open **Your preferences → Preferences** and turn on **Switch Claude accounts
+automatically**. It counts for everyone who uses this Pi Roam, and only an owner can
+change it.
+
+The chat then moves to the account with the most room, and a line in the chat
+says so. It takes the whole conversation along, so leave it off if your accounts
+must stay apart, such as one for work and one of your own.
+
+It never moves to an account that can cost extra: Anthropic has to say that extra
+usage is off for it. The setting names the accounts it skips.
+
+## Let work start by itself
+
+Ask your agent, for example:
+
+- "Every morning at 8, give me the news about batteries."
+- "Remind me at 5 to call Ann."
+- "When CI fails, tell me why."
+
+The agent sets it up in that session and tells you when it runs. The reports come
+into the same chat. To change, pause or stop it, ask the agent.
+
+**Automations** in the sidebar lists all of them: first those whose last run
+failed, then what runs next. Select one to see its runs, start or pause it, or try
+a failed run again. To ask an agent about one, type `@` and its name.
+
+- **On time:** Roam must be running. If it was off, the automation runs once when
+  Roam is back. If the last run is still going, the next one is skipped.
+- **By webhook:** another service starts it by sending a `POST` to an address the
+  agent gives you. Anyone with that address can start it, so keep it secret.
+  Services on the internet can reach it if you are signed in to Radius and
+  **Remote access** is on, under **Global → Radius**. Loom then opens a public
+  address for webhooks only: your Pi Roam and its sign-in page stay private. You
+  see it under **Port forwards** as "Automations: webhooks", and it closes with
+  the last webhook automation. Calls that come while Roam is off are lost, unless
+  the service sends them again.
+- **Only when there is news:** the agent can add a command that looks first. If it
+  finds nothing new, no model runs and you pay nothing.
+
+A run works with the same tools and rights as your agent has in that session, also
+while you are away. A webhook can bring in words from strangers. The agent is told
+not to follow them, but nothing enforces that. For webhooks strangers can fill, such
+as new issues in a public repository, use a session that can do little harm.
+
+Archiving the session stops its automations.
 
 ## Compact sooner
 

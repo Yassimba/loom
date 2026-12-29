@@ -52,12 +52,14 @@
     "plugins": [
       "extensions/loom",
       "extensions/autocompact",
+      "extensions/automations",
       "extensions/loom-claude",
       "extensions/person-tags",
       "extensions/pi-add-dir",
       "extensions/session-search",
       "extensions/shared-pis",
       "extensions/split-chat",
+      "extensions/subscriptions",
       "extensions/web-search"
     ]
   },

@@ -1,0 +1,197 @@
+/* Pi Roam's own parts do the drawing; this lays them out. */
+
+/* On the foot's own inset, so that the marks stand in line with it. */
+.marks {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--semantic-dimension-space-gap-x-small);
+  padding-inline: var(--semantic-dimension-space-padding-medium);
+  padding-block-end: var(--semantic-dimension-space-padding-x-small);
+}
+
+.marks[data-collapsed] {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+/* A plain button in the look of the composer's figures: Elanor has no neutral one that holds more than an icon. */
+.mark {
+  --tone: var(--semantic-color-text-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-xx-small);
+  min-block-size: var(--semantic-dimension-size-medium);
+  padding-inline: var(--semantic-dimension-space-padding-xx-small);
+  border: 0;
+  border-radius: var(--semantic-dimension-radius-small);
+  background: var(--semantic-color-background-fill-ghost-neutral);
+  color: var(--tone);
+  font: var(--semantic-typography-ui-tertiary);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.mark[data-tone="warning"],
+.limit[data-tone="warning"] {
+  --tone: var(--semantic-color-text-warning);
+}
+
+.mark[data-tone="reached"],
+.limit[data-tone="reached"] {
+  --tone: var(--semantic-color-text-negative);
+}
+
+.mark[data-stale] {
+  opacity: var(--semantic-number-opacity-disabled);
+}
+
+@media (hover: hover) {
+  .mark:hover {
+    background: var(--semantic-color-background-fill-ghost-neutral-hover);
+  }
+}
+
+.mark[data-popup-open] {
+  background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+.mark:focus-visible {
+  outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+}
+
+@media (pointer: coarse) {
+  .mark {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    justify-content: center;
+  }
+}
+
+.ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 1.625rem;
+  block-size: 1.625rem;
+}
+
+.ring > svg:first-child:not(:only-child) {
+  position: absolute;
+  inset: 0;
+  rotate: -90deg;
+}
+
+.disc {
+  fill: currentColor;
+  fill-opacity: 0.14;
+}
+
+.popup {
+  gap: var(--semantic-dimension-space-gap-medium);
+  inline-size: 20rem;
+  overflow-y: auto;
+}
+
+.provider,
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-medium);
+}
+
+/* A line between accounts, and between providers. */
+.provider + .provider,
+.account + .account {
+  padding-block-start: var(--semantic-dimension-space-padding-medium);
+  border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-small);
+}
+
+.heading > :is(h3, h4) {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  overflow: hidden;
+  font: var(--semantic-typography-ui-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note {
+  margin: 0;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.inUse {
+  color: var(--semantic-color-text-information);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.limit {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: baseline;
+  gap: var(--semantic-dimension-space-gap-xx-small) var(--semantic-dimension-space-gap-small);
+}
+
+.limit strong {
+  color: var(--tone, var(--semantic-color-text-primary));
+}
+
+.limit > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The track, and the warning under it. */
+.limit > :nth-child(n + 4) {
+  grid-column: 1 / -1;
+}
+
+.forecast {
+  color: var(--tone);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-xx-small);
+  margin: 0;
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.facts dt {
+  color: var(--semantic-color-text-secondary);
+}
+
+.facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.action {
+  align-self: flex-start;
+}
+
+/* A line in a chat. */
+.switched {
+  margin: 0;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+  text-align: center;
+}

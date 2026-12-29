@@ -1,0 +1,268 @@
+/* The overview and one automation. Elanor's tokens only. The page follows its own width, not the window's: the sidebar
+ * and a chat beside it take their part. */
+
+.page,
+.automation {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.page {
+  container: automations / inline-size;
+  gap: var(--semantic-dimension-space-gap-large);
+  max-inline-size: 46rem;
+  margin-inline: auto;
+  padding-block: var(--semantic-dimension-space-padding-x-large) var(--semantic-dimension-space-padding-xxx-large);
+}
+
+.automation {
+  container: automations / inline-size;
+  gap: var(--semantic-dimension-space-padding-xx-large);
+}
+
+.title {
+  margin: 0;
+  font: var(--semantic-typography-heading-app-4);
+  letter-spacing: var(--semantic-typography-heading-app-4-letter-spacing);
+  overflow-wrap: anywhere;
+}
+
+/* On a phone the title bar says it. */
+@media (width < 48rem) {
+  .said {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.heading {
+  margin: 0 0 var(--semantic-dimension-space-gap-x-small);
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+  font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+.prose + .heading {
+  margin-block-start: var(--semantic-dimension-space-gap-large);
+}
+
+.quiet {
+  margin: 0;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.quiet:empty {
+  display: none;
+}
+
+.foot {
+  margin-block-start: var(--semantic-dimension-space-gap-large);
+}
+
+.quiet a {
+  color: var(--semantic-color-text-link);
+}
+
+.list,
+.examples {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list > li {
+  border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+/* A row: its name and plan, and at the end the one thing to know now. */
+.open {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  column-gap: var(--semantic-dimension-space-gap-large);
+  box-sizing: border-box;
+  /* The words line up with the headings; the fill reaches past them. */
+  inline-size: calc(100% + 2 * var(--semantic-dimension-space-padding-small));
+  margin-inline: calc(-1 * var(--semantic-dimension-space-padding-small));
+  padding: var(--semantic-dimension-space-padding-small);
+  border: 0;
+  border-radius: var(--semantic-dimension-radius-small);
+  background: none;
+  color: var(--semantic-color-text-primary);
+  text-align: start;
+  cursor: pointer;
+}
+
+.open:active {
+  background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+@media (hover: hover) {
+  .open:hover {
+    background: var(--semantic-color-background-fill-ghost-neutral-hover);
+  }
+}
+
+.open:focus-visible {
+  outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
+  outline-offset: calc(-1 * var(--semantic-dimension-border-width-focus-ring));
+}
+
+.name {
+  font: var(--semantic-typography-ui-primary);
+  overflow-wrap: anywhere;
+}
+
+.line {
+  grid-row: 2;
+  overflow: hidden;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.when {
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.open .when {
+  grid-row: 1 / 3;
+  grid-column: 2;
+}
+
+.when[data-state="failed"],
+.report[data-state="failed"] .state {
+  color: var(--semantic-color-text-negative);
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.plan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--semantic-dimension-space-gap-medium);
+  margin: 0;
+  font: var(--semantic-typography-ui-primary);
+}
+
+.plan .quiet {
+  font: inherit;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--semantic-dimension-space-gap-x-small);
+  margin-block-start: var(--semantic-dimension-space-gap-small);
+}
+
+/* What a finger presses. */
+@media (width < 48rem) {
+  .actions > *,
+  .again,
+  .back {
+    min-block-size: 2.75rem;
+  }
+}
+
+/* A button without a box starts where the words do. */
+.back {
+  align-self: flex-start;
+  margin-block-end: calc(-1 * var(--semantic-dimension-space-gap-small));
+  margin-inline-start: calc(-1 * var(--semantic-dimension-space-padding-small));
+}
+
+.run {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: baseline;
+  gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-large);
+  padding-block: var(--semantic-dimension-space-padding-small);
+}
+
+.report {
+  max-inline-size: 65ch;
+  margin: 0;
+  font: var(--semantic-typography-ui-primary);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.report[data-state]:not([data-state="failed"]) {
+  color: var(--semantic-color-text-secondary);
+}
+
+.again {
+  grid-column: 1;
+  justify-self: start;
+}
+
+.prose {
+  max-inline-size: 65ch;
+  margin: 0;
+  font: var(--semantic-typography-ui-primary);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.prose p {
+  margin: 0;
+}
+
+.examples {
+  display: grid;
+  gap: var(--semantic-dimension-space-gap-x-small);
+  margin-block-start: var(--semantic-dimension-space-gap-small);
+  color: var(--semantic-color-text-secondary);
+}
+
+.code {
+  margin: 0;
+  padding: var(--semantic-dimension-space-padding-small);
+  border-radius: var(--semantic-dimension-radius-small);
+  background: var(--semantic-color-background-fill-secondary);
+  font: var(--semantic-typography-code-secondary, 0.875rem / 1.5 monospace);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* The page shows: the sidebar's link says so, as its rows do. */
+.link[aria-current="page"] {
+  background: var(--semantic-color-background-fill-ghost-neutral-active);
+  font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+:global(li[data-coding-item]:not([data-coding-item-of]):has([data-automations-own-row])) {
+  display: none;
+}
+
+/* Narrow: the time goes under the plan, where long names leave it room. */
+@container automations (width < 28rem) {
+  .open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .open .when {
+    grid-row: 3;
+    grid-column: 1;
+  }
+
+  .run {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

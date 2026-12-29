@@ -1,4 +1,5 @@
 import {
+  appendedPath,
   type Context,
   type Contract,
   forbidden,
@@ -13,14 +14,17 @@ import {
   RolePlaces,
   type SessionId,
   ShareList,
+  sleep,
   ThingsList,
   until,
 } from "@earendil-works/pi-roam/v1";
+import { Files } from "@earendil-works/pi-roam/v1/files";
 import { type ConversationKey, inputAuthor, saidParts } from "@earendil-works/pi-roam/v1/harness";
 import { SessionSearch } from "@earendil-works/pi-roam/v1/search";
 import { AgentConversation, AgentKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import type { EntryId, EntryRecord } from "@earendil-works/pi-roam/v1/worker";
 import type { ReadAnswer, RemoteSession } from "./contract.ts";
+import { originIn, repoOf } from "./repo.ts";
 
 type RemoteHost = Host<PiRoamPrincipal>;
 /** The most text one read answers. */
@@ -54,7 +58,7 @@ export const personOn = (host: RemoteHost, ctx: Context) =>
 export const ownerOf = (host: RemoteHost, session: string, ctx: Context) =>
   using(host, ShareList, { workspace: session as SessionId, thing: NO_THING }, ctx, async (ref) => {
     const { rows } = await until(ref.list, now, ctx);
-    return rows.find((row) => row.owner)?.name;
+    return rows.find((row) => row.owner)?.name.trim();
   });
 
 export type Place = {
@@ -78,6 +82,7 @@ export const sessionsOf = (rows: readonly Place[]): RemoteSession[] =>
       project: projectIn(path),
       touchedAt: activity?.touchedAt ?? NO_TIME,
       attention: activity?.attention ?? ("none" as const),
+      repo: null,
     }))
     .sort((a, b) => b.touchedAt - a.touchedAt);
 
@@ -103,17 +108,70 @@ export function followSessions(host: RemoteHost, ended: Promise<unknown>, change
 export const searchMessages = (host: RemoteHost, query: string, limit: number, ctx: Context) =>
   using(host, SessionSearch, {}, ctx, (ref) => ref.search({ query, limit }, ctx));
 
-async function mainOf(host: RemoteHost, session: SessionId, ctx: Context): Promise<ConversationKey> {
+async function agentOf(host: RemoteHost, session: SessionId, ctx: Context): Promise<ParamsOf<typeof AgentKind.contract>> {
   const thing = await using(host, ThingsList, { workspace: session, kind: AgentKind.name, from: "here" }, ctx, async (ref) => {
     const { rows } = await until(ref.list, now, ctx);
     return rows.find((row) => row.letIn && !row.hidden)?.thing;
   });
   if (!thing) throw forbidden("Can't open this session. It was deleted, or you have no access.");
-  const main = await using(host, AgentKind.contract, { workspace: session, thing } as ParamsOf<typeof AgentKind.contract>, ctx, (ref) =>
-    until(ref.main, (key) => key !== null, ctx),
-  );
+  return { workspace: session, thing } as ParamsOf<typeof AgentKind.contract>;
+}
+
+async function mainOf(host: RemoteHost, session: SessionId, ctx: Context): Promise<ConversationKey> {
+  const agent = await agentOf(host, session, ctx);
+  const main = await using(host, AgentKind.contract, agent, ctx, (ref) => until(ref.main, (key) => key !== null, ctx));
   if (!main) throw forbidden("This session has no messages yet.");
   return main;
+}
+
+/** Where a session works, `null` for nowhere, and its main conversation, if it has one yet. */
+export const placeOf = async (host: RemoteHost, session: SessionId, ctx: Context) =>
+  using(host, AgentKind.contract, await agentOf(host, session, ctx), ctx, async (ref) => {
+    const [location, main] = await Promise.all([until(ref.location, now, ctx), until(ref.main, now, ctx)]);
+    return { location, main };
+  });
+
+/** What is known of the repositories of a Pi's sessions, when each session was asked, and the main conversations it told. */
+export type RepoReads = { said: Map<string, string | null>; askedAt: Map<string, number>; mains: Map<SessionId, ConversationKey> };
+/** How many sessions are asked at once, for how long, and after what time again: a session can move to another folder. */
+const REPOS_AT_ONCE = 8;
+const REPO_WAIT = 20_000;
+const REPO_AGAIN = 300_000;
+/** The most text of a git config read here. */
+const CONFIG_MAX = 65_536;
+
+/** Asks the sessions of another Pi that were not asked for a while which repository they work in. */
+export async function readRepos(host: RemoteHost, sessions: readonly string[], { said, askedAt, mains }: RepoReads, ctx: Context): Promise<void> {
+  const asked = sessions.filter((session) => Date.now() - (askedAt.get(session) ?? 0) > REPO_AGAIN);
+  for (const session of asked) askedAt.set(session, Date.now());
+  const answers: (readonly [string, string | null | undefined])[] = [];
+  for (let i = 0; i < asked.length; i += REPOS_AT_ONCE)
+    answers.push(
+      ...(await Promise.all(
+        asked.slice(i, i + REPOS_AT_ONCE).map(async (session) => {
+          const late = sleep(REPO_WAIT, ctx).then(() => undefined);
+          return [session, await Promise.race([readRepo(host, session as SessionId, mains, ctx), late]).catch(() => undefined)] as const;
+        }),
+      )),
+    );
+  // All together: a session takes the repository of the others in its project only when all of them have answered.
+  for (const [session, repo] of answers) if (repo !== undefined) said.set(session, repo);
+}
+
+/**
+ * The repository a session of another Pi works in: `null` for one with no remote, `undefined` when its folder does not
+ * say. People with Read there reach only the session's own folder, so a worktree or a folder inside a repository does not.
+ */
+async function readRepo(host: RemoteHost, session: SessionId, mains: RepoReads["mains"], ctx: Context): Promise<string | null | undefined> {
+  const { location: at, main } = await placeOf(host, session, ctx);
+  // A read of the session then starts at once.
+  if (main) mains.set(session, main);
+  const path = at && appendedPath(at.folder, ".git/config");
+  if (!path) return undefined;
+  const config = await using(host, Files, { workspace: session, machine: at.machine }, ctx, (files) => files.read({ path }, ctx));
+  if (config.kind !== "text" || config.text.length > CONFIG_MAX) return undefined;
+  // The address may hold a token: only the repository's name leaves this function.
+  return repoOf(originIn(config.text) ?? "") ?? null;
 }
 
 /** The newest messages of a conversation, the session's main one unless named, or those before `before`. */
