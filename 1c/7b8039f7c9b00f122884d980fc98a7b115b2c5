@@ -1,0 +1,26 @@
+.changeset/follow-pull-requests.md
+  h_f4f8b47c8af6c2 1-5
+package.json
+  h_f4f8b47c8af6c2 13
+scripts/pr-news.test.mjs
+  h_f4f8b47c8af6c2 1-85
+skills/release/SKILL.md
+  h_f4f8b47c8af6c2 3,16-23,27
+skills/release/scripts/pr-news.mjs
+  h_f4f8b47c8af6c2 1-124
+skills/watch/SKILL.md
+  h_f4f8b47c8af6c2 10,72
+skills/watch/WEBHOOKS.md
+  h_f4f8b47c8af6c2 7,11-14,20,23-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1c7b8039f7c9b00f122884d980fc98a7b115b2c5",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
