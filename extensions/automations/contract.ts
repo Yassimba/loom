@@ -24,6 +24,7 @@ import {
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { messages } from "./messages.ts";
 import { automations as plugin } from "./plugin.ts";
+import { BODY_MAX } from "./src/payload.ts";
 
 export const SET_TOOL = "set_automation";
 export const MANAGE_TOOL = "manage_automations";
@@ -34,8 +35,9 @@ export const When = union([
   obj({ kind: lit("webhook") }),
 ]);
 
-export const RunState = oneOf("checking", "working", "done", "quiet", "skipped", "failed");
-export const RunFrom = oneOf("schedule", "webhook", "hand");
+/** `connected`: the other service said hello, and no agent started. */
+export const RunState = oneOf("connected", "checking", "working", "done", "quiet", "skipped", "failed");
+export const RunFrom = oneOf("schedule", "webhook", "hand", "example");
 /** One run. `text` is the start of the report, or why it failed. `endedAt` is 0 while it goes on. */
 export const Run = obj({ run: str(), from: RunFrom, state: RunState, text: str(), startedAt: EpochMs, endedAt: EpochMs });
 export type Run = Static<typeof Run>;
@@ -44,6 +46,8 @@ export type Run = Static<typeof Run>;
 export const Day = obj({ day: str(), done: int(), quiet: int(), skipped: int(), failed: int() });
 export type Day = Static<typeof Day>;
 
+/** What a webhook is called with. */
+const Data = str({ min: 1, max: BODY_MAX });
 const Task = str({ min: 1, max: 20_000 });
 /** A shell command; empty for none. */
 const Check = str({ max: 10_000 });
@@ -70,12 +74,20 @@ export const AutomationKind = plugin.thing("automation", {
     runNow: method(obj({}), nul()),
     /** Runs a finished run again, with the same webhook data. */
     again: method(obj({ run: str() }), nul()),
+    /** Calls its webhook with `data` (JSON), the way another service does: the run does its task for real. */
+    example: method(obj({ data: Data }), nul()),
+    /** What the webhook was called with to start `run`; empty when that is no longer kept. */
+    data: method(obj({ run: str() }), obj({ data: str() })),
     /** Where a webhook is called. `public`: other computers can reach it. */
     address: method(obj({}), obj({ url: str(), public: bool() })),
   },
   ticks: {
     read: { label: messages.message("tickRead"), gives: ["task", "check", "when", "paused", "nextAt", "runs", "days", "planned"], atLeast: viewer },
-    edit: { label: messages.message("tickEdit"), gives: ["read", "change", "pause", "resume", "runNow", "again", "address"], atLeast: editor },
+    edit: {
+      label: messages.message("tickEdit"),
+      gives: ["read", "change", "pause", "resume", "runNow", "again", "example", "data", "address"],
+      atLeast: editor,
+    },
   },
   input: obj({ task: Task, check: opt(Check), when: When }),
   summary: AutomationSummary,
@@ -145,6 +157,12 @@ export const SetArgs = {
 export const ManageArgs = {
   action: oneOf("list", "pause", "resume", "run", "delete"),
   id: opt(described(str({ min: 1, max: 100 }), `From the list or from ${SET_TOOL}. Every action but list needs it.`)),
+  data: opt(
+    described(
+      Data,
+      "For run, of one with a webhook: JSON to call it with, like what the other service sends, to try the whole way. The task is done for real.",
+    ),
+  ),
 };
 export const ManageAnswer = obj({ automations: arr(AgentAutomation) });
 
@@ -174,7 +192,7 @@ export const SessionRuns = plugin.remote("runs", {
   methods: {
     /** Runs a command where the agent works, with the webhook's data in `AUTOMATION_EVENT`. */
     check: method(obj({ command: str(), event: str() }), obj({ code: int(), output: str(), error: str() })),
-    /** Gives the agent a task and waits for its answer. The same `request` again waits for the same answer. */
-    work: method(obj({ request: str(), note: RunNote, text: str() }), obj({ answered: bool(), text: str() })),
+    /** Gives the agent a task, with `data` in a file when it is given, and waits for its answer. The same `request` again waits for the same answer. */
+    work: method(obj({ request: str(), note: RunNote, text: str(), data: opt(str()) }), obj({ answered: bool(), text: str() })),
   },
 });

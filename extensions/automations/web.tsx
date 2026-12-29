@@ -43,7 +43,7 @@ export default defineFacet((_host, self) => {
 /** In the chat: the automation, and why it started. The task itself is on its page. */
 function Started({ note, session }: { readonly note: RunNote; readonly session: SessionId }) {
   const { t } = useMessages(messages);
-  const why = { schedule: "", webhook: t("ranWebhook"), hand: t("ranHand") }[note.from];
+  const why = { schedule: "", webhook: t("ranWebhook"), hand: t("ranHand"), example: t("ranExample") }[note.from];
   return (
     <p style={{ margin: 0 }}>
       <MessageMention label={note.name} subject={{ workspace: session, thing: note.automation }} type={thingMentionType(AutomationKind).name} /> {why}

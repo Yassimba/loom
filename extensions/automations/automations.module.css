@@ -320,6 +320,51 @@
   white-space: pre-wrap;
 }
 
+/* A webhook: where it is called, and an example to call it with. */
+.setup,
+.example {
+  display: flex;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-large);
+  min-inline-size: 0;
+}
+
+.setup + .list:not(:empty) {
+  margin-block-start: var(--semantic-dimension-space-gap-x-large);
+}
+
+.setup .quiet {
+  margin-block-start: var(--semantic-dimension-space-gap-small);
+}
+
+.address {
+  display: flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-small);
+}
+
+.address > :first-child {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.example textarea {
+  resize: vertical;
+}
+
+.exampleEnd,
+.webhook {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-small);
+}
+
+.data {
+  max-block-size: 20rem;
+  overflow: auto;
+}
+
 .links {
   display: flex;
   flex-direction: column;
@@ -398,6 +443,8 @@
   }
 
   .actions > *,
+  .exampleEnd > *,
+  .webhook > button,
   .again,
   .fold,
   .links a,

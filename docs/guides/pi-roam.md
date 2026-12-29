@@ -274,14 +274,22 @@ agent about one, type `@` and its name.
 
 - **On time:** Roam must be running. If it was off, the automation runs once when
   Roam is back. If the last run is still going, the next one is skipped.
-- **By webhook:** another service starts it by sending a `POST` to an address the
-  agent gives you. Anyone with that address can start it, so keep it secret.
+- **By webhook:** another service starts it by sending a `POST` to its address. The
+  JSON it sends goes to your agent along with the task, so let the task say what to
+  do with it: "Look into the failed build in the data." Each call can bring up to
+  100 KB. Anyone with the address can start the automation, so keep it secret.
   Services on the internet can reach it if you are signed in to Radius and
   **Remote access** is on, under **Global → Radius**. Loom then opens a public
   address for webhooks only: your Pi Roam and its sign-in page stay private. You
   see it under **Port forwards** as "Automations: webhooks", and it closes with
   the last webhook automation. Calls that come while Roam is off are lost, unless
   the service sends them again.
+- **Try a webhook:** its page shows the address and an example. Change the JSON to what
+  your service sends and select **Send example**, or **Copy as curl** to send it from a
+  terminal. The example goes through the same address as real calls, and the agent does
+  the task for real. **Data** under a run shows what it was called with, and the next
+  example starts from the last call. You can also ask your agent to try it. When you add
+  the address to GitHub, the page says **Connected**.
 - **Only when there is news:** the agent can add a command that looks first. If it
   finds nothing new, no model runs and you pay nothing.
 

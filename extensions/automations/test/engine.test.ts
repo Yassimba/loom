@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,9 +8,22 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { draftOf, emptyDraft, nameOf, whenOf } from "../src/draft.ts";
 import { type Engine, type Fire, type Outcome, openEngine, type Work } from "../src/engine.ts";
+import { curlOf, pretty } from "../src/payload.ts";
 import { checkCron, cronOf, momentOf, newsIn, planOf } from "../src/when.ts";
 
 const NOW = Date.parse("2027-01-05T08:00:00Z");
+
+describe("payload", () => {
+  it("writes a command that a shell reads back as the same data", () => {
+    const data = pretty(`{"say":"it's $HOME \\"now\\""}`);
+    const said = execFileSync("sh", ["-c", curlOf("https://a.b/hook", data).replace("curl", "printf '%s\\n'")], { encoding: "utf8" });
+    assert.ok(said.endsWith(`--data-raw\n${data}\n`), said);
+  });
+  it("leaves what it can't write better as it is", () => {
+    const large = JSON.stringify(Array(40_000).fill(1));
+    for (const data of ["a=1&b=2", '{"id":12345678901234567890}', large]) assert.equal(pretty(data), data);
+  });
+});
 
 describe("when", () => {
   it("turns a moment into the cron line that next matches it", () => {

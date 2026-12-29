@@ -108,18 +108,23 @@ export function serveDoor(host: FacetHost<PiRoamPrincipal>): void {
   });
 }
 
-const STATUS: Record<string, number> = { accepted: 202, unknown: 404, paused: 409, busy: 429 };
+const STATUS: Record<string, number> = { connected: 200, accepted: 202, unknown: 404, paused: 409, busy: 429 };
 /** What senders name a call by, so that one sent twice runs once: GitHub, GitLab, Standard Webhooks, and the common header. */
 const DELIVERY = ["x-github-delivery", "x-gitlab-event-uuid", "webhook-id", "idempotency-key"];
+
+/** Marks the call of someone who tries it from Pi. Only a name for the run: a stranger who sends it gets nothing by it. */
+export const EXAMPLE = "x-automation-example";
 
 /** Takes a call from anyone: the address itself is the secret. */
 export async function receive(
   { hook, body, header }: Call,
-  called: (args: { hook: string; event: string; delivery?: string }) => Promise<{ answer: string }>,
+  called: (args: { hook: string; event: string; from: "webhook" | "example" | "ping"; delivery?: string }) => Promise<{ answer: string }>,
 ): Promise<Answer> {
   const delivery = DELIVERY.map(header).find((value) => value);
   const kind = header("x-github-event") ?? header("x-gitlab-event") ?? "";
+  // GitHub tries a new webhook with a ping, which is about nothing.
+  const from = header("x-github-event") === "ping" ? "ping" : header(EXAMPLE) === undefined ? "webhook" : "example";
   // An empty body is a call too, so the run sees that a webhook started it.
-  const { answer } = await called({ hook, event: body || "{}", ...(delivery ? { delivery: `${kind}:${delivery}` } : {}) });
+  const { answer } = await called({ hook, event: body || "{}", from, ...(delivery ? { delivery: `${kind}:${delivery}` } : {}) });
   return { status: STATUS[answer] ?? 500, answer };
 }

@@ -6,7 +6,7 @@ import { BackendSqlite } from "openworkflow/sqlite";
 import { cronOf, type When } from "./when.ts";
 
 /** What starts a run: the automation, by whom, and a webhook's data. */
-export type Fire = { readonly automation: string; readonly from: "schedule" | "webhook" | "hand"; readonly event: string };
+export type Fire = { readonly automation: string; readonly from: "schedule" | "webhook" | "hand" | "example"; readonly event: string };
 export type Outcome = { readonly state: "done" | "quiet" | "failed"; readonly text: string; readonly seen?: string };
 
 /** The steps of a run. Each may be called again for the same `run` after a crash, and must then do no harm. */
@@ -70,6 +70,8 @@ export function openEngine(path: string, work: Work, report: (what: string, erro
     async fire(fire: Fire, delivery?: string) {
       await flow.run(fire, delivery === undefined ? {} : { idempotencyKey: `${fire.automation}:${delivery}` });
     },
+    /** What the webhook of `run` was called with; empty when none was, or when it is no longer kept. */
+    data: async (run: string) => ((await backend.getWorkflowRun({ workflowRunId: run }))?.input as Fire | undefined)?.event ?? "",
     retry: async (run: string) => void (await ow.rerunWorkflowRun(run)),
   };
 }

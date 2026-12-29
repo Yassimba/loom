@@ -34,17 +34,18 @@ import {
   Projects,
   type When,
 } from "./contract.ts";
-import { Door, receive, serveDoor } from "./door.ts";
+import { Door, EXAMPLE, receive, serveDoor } from "./door.ts";
 import { messages } from "./messages.ts";
 import { automations as plugin } from "./plugin.ts";
-import { BODY_MAX } from "./src/listener.ts";
+import { BODY_MAX, isJson } from "./src/payload.ts";
 import { momentOf } from "./src/when.ts";
-import { AutomationStore, plannedDays, serveStore } from "./store.ts";
+import { AutomationStore, plannedDays, RUNS_KEPT, serveStore } from "./store.ts";
 import { SCRIPT_PATH } from "./vendor/address.ts";
 
 const HOOKS = plugin.route("hook");
 const RUNS_SHOWN = 20;
 const DAYS_SHOWN = 31;
+const EXAMPLE_MS = 20_000;
 
 export default defineFacet((host) => {
   serveStore(host);
@@ -70,6 +71,22 @@ function serveKind(host: FacetHost<PiRoamPrincipal>): void {
       const read = self.liveQuery(store.rows.one, { automation }, { first: 1 });
       const runs = self.liveQuery(store.runs.of, { automation }, { first: RUNS_SHOWN });
       const row = self.derive([read], ([{ rows }]) => rows[0]);
+      const address = async (ctx: Ctx<PiRoamPrincipal>) => {
+        const [found] = (await store.rows.one.page({ automation }, 1, ctx)).items;
+        if (found?.when.kind !== "webhook") throw invalid("args", "automations: it has no webhook");
+        let internet = await door.origin({}, ctx);
+        // Until another service calls, somebody is setting it up. Later, one who closed it wants it closed.
+        const used = async () => (await store.runs.of.page({ automation }, RUNS_KEPT, ctx)).items.some(({ from }) => from === "webhook");
+        if (internet === null && !(await used())) {
+          await door.open({ session: sessionOf(workspace) }, ctx);
+          internet = await door.origin({}, ctx);
+        }
+        if (internet !== null) return { url: `${internet}/hook/${found.hook}`, public: true };
+        const own = addresses.value.find((address) => address.kind === "host");
+        const base = own?.kind === "host" ? own.origin : `http://localhost:${runtime.value.listening()?.port}`;
+        // A Tailscale name is one inside its own network.
+        return { url: `${base}${HOOKS}/${found.hook}`, public: own?.kind === "host" && !own.origin.endsWith(".ts.net") };
+      };
       return {
         task: () => self.derive([row], ([row]) => row?.task ?? ""),
         check: () => self.derive([row], ([row]) => row?.check ?? ""),
@@ -89,16 +106,21 @@ function serveKind(host: FacetHost<PiRoamPrincipal>): void {
         resume: (_args, ctx) => store.pause({ automation, paused: false }, ctx),
         runNow: (_args, ctx) => store.runNow({ automation }, ctx),
         again: ({ run }, ctx) => store.again({ automation, run }, ctx),
-        address: async (_args, ctx) => {
-          const [found] = (await store.rows.one.page({ automation }, 1, ctx)).items;
-          if (found?.when.kind !== "webhook") throw invalid("args", "automations: it has no webhook");
-          const internet = await door.origin({}, ctx);
-          if (internet !== null) return { url: `${internet}/hook/${found.hook}`, public: true };
-          const own = addresses.value.find((address) => address.kind === "host");
-          const base = own?.kind === "host" ? own.origin : `http://localhost:${runtime.value.listening()?.port}`;
-          // A Tailscale name is one inside its own network.
-          return { url: `${base}${HOOKS}/${found.hook}`, public: own?.kind === "host" && !own.origin.endsWith(".ts.net") };
+        example: async ({ data }, ctx) => {
+          if (!isJson(data)) throw invalid("args", "automations: `data` is not JSON", { message: messages.message("notJson") });
+          // Over the address that others call, so that it shows whether they can.
+          const { url } = await address(ctx);
+          const headers = { "content-type": "application/json", [EXAMPLE]: "1" };
+          const status = await fetch(url, { method: "POST", headers, body: data, signal: AbortSignal.timeout(EXAMPLE_MS) }).then(
+            (answer) => answer.status,
+            () => 0,
+          );
+          if (status === 202) return null;
+          const why = ({ 409: "examplePaused", 413: "exampleLarge", 429: "exampleBusy" } as const)[status] ?? "exampleLost";
+          throw invalid("args", `automations: its webhook did not take the call (${status || "no answer"})`, { message: messages.message(why) });
         },
+        data: ({ run }, ctx) => store.data({ automation, run }, ctx),
+        address: (_args, ctx) => address(ctx),
       };
     },
     making: async ({ thing, workspace, input }, ctx) => {
@@ -162,8 +184,6 @@ function serveAgents(host: FacetHost<PiRoamPrincipal>): void {
               throw invalid("args", "automations: a new automation needs `name`, `task` and `when`");
             const make = withTicks(await place(ctx), "make") ?? refuse();
             const { thing } = await make.makeThing({ kind: AutomationKind.name, name, input: { task, when, ...(check === undefined ? {} : { check }) } }, ctx);
-            // Pi may still be at the thing's own steps: without this, the address would be said before it is on the internet.
-            if (when.kind === "webhook") await (await ctx.get(Door, {})).open({ session }, ctx);
             return shown({ id: thing as unknown as AutomationId, name }, ctx);
           }
           const found = await one(id, ctx);
@@ -174,7 +194,7 @@ function serveAgents(host: FacetHost<PiRoamPrincipal>): void {
           if (name !== undefined) await (withTicks(await place(ctx), "rename") ?? refuse()).renameThing({ thing: found.id, name }, ctx);
           return shown({ id: found.id, name: name ?? found.name }, ctx);
         },
-        manage: async ({ action, id }, ctx) => {
+        manage: async ({ action, id, data }, ctx) => {
           if (action === "list") return { automations: await Promise.all((await list(ctx)).map((each) => shown(each, ctx))) };
           const found = await one(id, ctx);
           if (action === "delete") {
@@ -182,7 +202,8 @@ function serveAgents(host: FacetHost<PiRoamPrincipal>): void {
             return { automations: [] };
           }
           const ref = await editing(found.id, ctx);
-          await { pause: ref.pause, resume: ref.resume, run: ref.runNow }[action]({}, ctx);
+          if (action === "run" && data !== undefined) await ref.example({ data }, ctx);
+          else await { pause: ref.pause, resume: ref.resume, run: ref.runNow }[action]({}, ctx);
           return { automations: [await shown(found, ctx)] };
         },
       };
