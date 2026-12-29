@@ -1,4 +1,4 @@
-import { execFile, execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,58 +24,51 @@ export async function discover(signal?: AbortSignal) {
     throw Error('Start Pi Roam first: open its app, or run pi-roam start.');
   return `http://127.0.0.1:${port}`;
 }
-function tailscaleSelf(): string | undefined {
-  try {
-    const raw = execFileSync('tailscale', ['status', '--json'], {
-      encoding: 'utf8',
-      timeout: 3000,
-      stdio: ['ignore', 'pipe', 'ignore'],
-    });
-    return JSON.parse(raw).Self.DNSName.toLowerCase().replace(/\.$/, '');
-  } catch {
-    return undefined;
-  }
-}
-
-/** Whether `url` is a device link to this computer under its own Tailscale name, the one host besides loopback Loom trusts. */
-function isOwnTailscaleDeviceLink(url: URL, self: () => string | undefined) {
-  return (
-    url.protocol === 'https:' &&
-    !url.port &&
-    url.hostname.endsWith('.ts.net') &&
-    url.pathname.endsWith('/sign-in/link/') &&
-    url.hostname === self()
-  );
-}
 
 /**
- * The path and token of a sign-in link for the Roam at `origin`. The token is then redeemed at `origin` itself,
- * never at the host the link names.
+ * Trades a sign-in link for a token. Any link is tried, always at the Roam at `origin` and never at the host the link
+ * names, so its secret stays on this computer.
  */
-export function parseLink(link: string, origin: string, self = tailscaleSelf) {
-  const url = URL.parse(link.trim());
-  if (url && url.hostname === 'localhost') url.hostname = '127.0.0.1';
-  if (
-    !url ||
-    (url.origin !== origin && !isOwnTailscaleDeviceLink(url, self)) ||
-    url.username ||
-    url.password ||
-    !/^\/_pi-roam\/sign-in\/(?:link|owner)\/$/.test(url.pathname) ||
-    url.hash.length < 2
-  )
-    throw Error('Expected a sign-in link for this local Roam instance.');
-  return { path: url.pathname, token: url.hash.slice(1) };
+export async function redeem(link: string, origin: string): Promise<string> {
+  const pasted = URL.parse(link.trim());
+  const url = new URL(origin);
+  url.pathname = pasted?.pathname ?? '';
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      redirect: 'error',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token: pasted?.hash.slice(1) ?? '' }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) throw Error(`HTTP ${response.status} ${response.statusText}`);
+    const { token } = await response.json();
+    if (!token || typeof token !== 'string') throw Error('Pi Roam answered without a token.');
+    return token;
+  } catch (cause) {
+    throw Error(
+      `This link did not sign you in.
+A sign-in link works once, for 10 minutes, and only for the Pi Roam on this computer.
+The address of your Pi Roam in Radius is not a sign-in link.
+To get a new link:
+  1. Open the Pi Roam app, or ${origin} in a browser on this computer. Do not open it through Radius.
+  2. Click your name at the top right, then “Sign in another device”.
+     If you see a button “Sign in another browser on this device”, click it. Ignore the Radius link above it.
+  3. Copy the link with “/sign-in/link/” in it, run loom login again and paste it.`,
+      { cause },
+    );
+  }
 }
 const file = (origin: string) => `local-${new URL(origin).port}.token`;
 export const saved = (origin: string) => readPrivate(file(origin)) ?? '';
 export async function login(origin: string) {
   if (saved(origin)) throw Error('Already signed in. Run loom logout before signing in again.');
   if (!process.stdin.isTTY) throw Error('Run loom login in an interactive terminal.');
-  console.log('1. In Pi Roam, click your name at the top right.');
+  console.log('1. In Pi Roam on this computer (not through Radius), click your name at the top right.');
   console.log(
-    '2. Click “Sign in another device”. If you see no link, click “Sign in another browser on this device”.',
+    '2. Click “Sign in another device”. If you see a button “Sign in another browser on this device”, click it.',
   );
-  console.log('3. Click “Copy”.');
+  console.log('3. Copy the link with “/sign-in/link/” in it. A Radius link does not work here.');
   process.stdout.write(`Paste the link here and press Enter (it stays invisible): `);
   const rl = createInterface({
     input: process.stdin,
@@ -97,18 +90,7 @@ export async function login(origin: string) {
     rl.close();
     console.log();
   }
-  const { path, token } = parseLink(link, origin);
-  const response = await fetch(origin + path, {
-    method: 'POST',
-    redirect: 'error',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ token }),
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!response.ok) throw Error(`Sign-in refused (${response.status}). Create a fresh device link.`);
-  const data = await response.json();
-  if (!data.token || typeof data.token !== 'string') throw Error('Sign-in did not issue a token.');
-  writePrivate(file(origin), data.token);
+  writePrivate(file(origin), await redeem(link, origin));
 }
 export async function logout(origin: string) {
   const token = saved(origin);

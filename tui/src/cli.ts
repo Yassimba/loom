@@ -5,7 +5,7 @@ import { discover, login, logout, saved } from './roam/auth.ts';
 import { connect } from './roam/connection.ts';
 import { listSessions } from './roam/sessions.ts';
 import { run } from './app.ts';
-import { line } from './tui/text.ts';
+import { line, reason } from './tui/text.ts';
 
 async function main() {
   const { values, positionals } = parseArgs({
@@ -65,6 +65,7 @@ async function main() {
   await run(origin, { ...values, prompt: positionals.join(' ') });
 }
 main().catch((e) => {
-  console.error('loom:', line(e.message ?? String(e)));
+  console.error('loom:', reason(e).split('\n').map(line).join('\n'));
+  for (let cause = e?.cause; cause; cause = cause.cause) console.error('Error details:', line(reason(cause)));
   process.exitCode = 1;
 });

@@ -1,37 +1,43 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fc from 'fast-check';
-import { parseLink } from '../src/roam/auth.ts';
-const url = 'http://127.0.0.1:8799';
-test('device link exchange targets only the chosen local instance', () => {
-  fc.assert(
-    fc.property(fc.uuid(), (token) =>
-      assert.deepEqual(parseLink(`http://localhost:8799/_pi-roam/sign-in/link/#${token}`, url), {
-        path: '/_pi-roam/sign-in/link/',
-        token,
-      }),
-    ),
-  );
-});
-test('reject unexpected servers, endpoints and missing fragments without echoing secrets', () => {
-  for (const link of [
-    'https://example.org/_pi-roam/sign-in/link/#secret',
-    'http://localhost:9900/_pi-roam/sign-in/link/#secret',
-    url + '/admin#secret',
-    url + '/_pi-roam/sign-in/link/',
-    'secret',
-  ])
-    assert.throws(
-      () => parseLink(link, url),
-      (e: Error) => !e.message.includes('secret'),
-    );
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { redeem } from '../src/roam/auth.ts';
+
+const LINK = '/_pi-roam/sign-in/link/';
+
+test('any link is tried at the local Roam, whatever host it names', async (t) => {
+  const roam = createServer(async (req, res) => {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    const good = req.url === LINK && JSON.parse(body).token === 'secret';
+    res.writeHead(good ? 200 : req.url === LINK ? 403 : 404).end(JSON.stringify({ token: 'signed-in' }));
+  }).listen(0, '127.0.0.1');
+  await once(roam, 'listening');
+  t.after(() => roam.close());
+  const origin = `http://127.0.0.1:${(roam.address() as AddressInfo).port}`;
+
+  for (const host of [origin, 'http://localhost:1', 'https://mac.tail.ts.net', 'https://pi.example.org'])
+    assert.equal(await redeem(` ${host}${LINK}#secret\n`, origin), 'signed-in');
+
+  for (const [link, status] of [
+    ['https://radius.example.org/pi/team/123', 404],
+    [`${origin}${LINK}#used-secret`, 403],
+    ['https://example.org//other.invalid/#secret', 404],
+    ['x:@other.invalid/#secret', 404],
+    ['secret', 404],
+    ['', 404],
+  ] as const)
+    await assert.rejects(redeem(link, origin), (e: Error) => {
+      assert.match(e.message, /did not sign you in[^]*Radius[^]*To get a new link/);
+      assert.match((e.cause as Error).message, new RegExp(`^HTTP ${status} `));
+      return !`${e.message}${e.cause}`.includes('secret');
+    });
 });
 
-test('accept only the verified local Tailscale device link and retain a local path', () => {
-  const self = () => 'mac.tail.ts.net';
-  const path = '/_pi-roam/sign-in/link/';
-  assert.deepEqual(parseLink(`https://mac.tail.ts.net${path}#sample`, url, self), { path, token: 'sample' });
-  for (const host of ['https://other.tail.ts.net', 'http://mac.tail.ts.net', 'https://mac.tail.ts.net:9999'])
-    assert.throws(() => parseLink(`${host}${path}#sample`, url, self));
-  assert.throws(() => parseLink(`https://mac.tail.ts.net${path}#sample`, url, () => undefined));
+test('a Roam that is not there keeps the original error', async () => {
+  await assert.rejects(redeem(`http://localhost${LINK}#secret`, 'http://127.0.0.1:9'), (e: Error) =>
+    Boolean(e.cause),
+  );
 });
