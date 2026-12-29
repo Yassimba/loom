@@ -7,12 +7,14 @@ import { planOf } from "./src/when.ts";
 
 export type T = Translator<typeof messages.namespace, MessagesOf<typeof messages>>;
 
-export function planText(when: Static<typeof When>, t: T): string {
+export function planText(when: Static<typeof When>, now: number, t: T): string {
   if (when.kind === "webhook") return t("onWebhook");
-  if (when.kind === "once") return t("once");
+  if (when.kind === "once") return capital(momentText(when.at, now));
   const said = cronText(when.cron, t);
   return when.timezone === Intl.DateTimeFormat().resolvedOptions().timeZone ? said : t("inZone", said, when.timezone);
 }
+
+const capital = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
 function cronText(cron: string, t: T): string {
   const plan = planOf(cron);

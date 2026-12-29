@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { pluginFile } from "@earendil-works/chord/plugins";
 import {
   allow,
   type Ctx,
@@ -29,6 +31,7 @@ import {
   type AutomationId,
   AutomationKind,
   OverviewKind,
+  Projects,
   type When,
 } from "./contract.ts";
 import { Door, receive, serveDoor } from "./door.ts";
@@ -36,19 +39,25 @@ import { messages } from "./messages.ts";
 import { automations as plugin } from "./plugin.ts";
 import { BODY_MAX } from "./src/listener.ts";
 import { momentOf } from "./src/when.ts";
-import { AutomationStore, serveStore } from "./store.ts";
+import { AutomationStore, plannedDays, serveStore } from "./store.ts";
+import { SCRIPT_PATH } from "./vendor/address.ts";
 
 const HOOKS = plugin.route("hook");
 const RUNS_SHOWN = 20;
+const DAYS_SHOWN = 31;
 
 export default defineFacet((host) => {
   serveStore(host);
   serveDoor(host);
-  serveSelections(host, [AllAutomations]);
+  serveSelections(host, [AllAutomations, Projects]);
   serveKind(host);
   thingServer(host, OverviewKind, { implement: () => ({}) });
   serveAgents(host);
   serveHooks(host);
+  contribute(host, plugin.id("echarts"), (self) =>
+    // A script element carries no sign-in, and this one is the same for everybody.
+    self.contribute(Http, { routes: { [`GET ${SCRIPT_PATH}`]: { public: true, handler: echarts } }, scripts: [SCRIPT_PATH] }),
+  );
 });
 
 function serveKind(host: FacetHost<PiRoamPrincipal>): void {
@@ -68,6 +77,8 @@ function serveKind(host: FacetHost<PiRoamPrincipal>): void {
         paused: () => self.derive([row], ([row]) => row?.paused ?? false),
         nextAt: () => self.derive([row], ([row]) => row?.nextAt ?? (0 as EpochMs)),
         runs: () => self.derive([runs], ([{ rows }]) => [...rows]),
+        days: () => self.derive([self.liveQuery(store.days.of, { automation }, { first: DAYS_SHOWN })], ([{ rows }]) => [...rows]),
+        planned: () => self.derive([row], ([row]) => (row === undefined ? [] : plannedDays(row, Date.now()))),
         change: async (args, ctx) => {
           await store.change({ automation, ...args }, ctx);
           if (args.when?.kind === "webhook") await door.open({ session: sessionOf(workspace) }, ctx);
@@ -204,6 +215,18 @@ function whenOf(said: Static<typeof AgentWhen>): Static<typeof When> {
 function whenText(when: Static<typeof When>): string {
   if (when.kind === "cron") return `cron ${when.cron} (${when.timezone})`;
   return when.kind === "once" ? `once at ${new Date(when.at).toISOString()}` : "when its webhook is called";
+}
+
+async function echarts() {
+  const script = await readFile(pluginFile("vendor/echarts.js.gz"));
+  return {
+    kind: "bytes" as const,
+    mime: "text/javascript",
+    size: script.length,
+    read: async (offset: number, length: number) => script.subarray(offset, offset + length),
+    // Its address changes with its content.
+    headers: { "Content-Encoding": "gzip", "Cache-Control": "public, max-age=31536000, immutable" },
+  };
 }
 
 /** Pi's own address takes calls too, for services on this computer or its network. */

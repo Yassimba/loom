@@ -258,11 +258,19 @@ Ask your agent, for example:
 - "When CI fails, tell me why."
 
 The agent sets it up in that session and tells you when it runs. The reports come
-into the same chat. To change, pause or stop it, ask the agent.
+into the same chat.
 
-**Automations** in the sidebar lists all of them: first those whose last run
-failed, then what runs next. Select one to see its runs, start or pause it, or try
-a failed run again. To ask an agent about one, type `@` and its name.
+You can also open **Automations** in the sidebar and select **New automation**.
+Write what the agent should do and choose when. It gets a chat of its own, in the
+project you pick under **More options**.
+
+**Automations** lists all of them: first those whose last run failed, then what runs
+next. The cells beside each show the last three weeks and the coming one. Green is
+done, and stronger when there were more runs. Gray found nothing new, a cross is a
+failure, and an outline is planned. Point at a cell for the numbers.
+
+Select one to edit it, pause it, start it now, or try a failed run again. To ask an
+agent about one, type `@` and its name.
 
 - **On time:** Roam must be running. If it was off, the automation runs once when
   Roam is back. If the last run is still going, the next one is skipped.

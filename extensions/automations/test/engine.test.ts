@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
+import { draftOf, emptyDraft, nameOf, whenOf } from "../src/draft.ts";
 import { type Engine, type Fire, type Outcome, openEngine, type Work } from "../src/engine.ts";
 import { checkCron, cronOf, momentOf, newsIn, planOf } from "../src/when.ts";
 
@@ -37,6 +38,30 @@ describe("when", () => {
     assert.equal(newsIn(" \n", ""), undefined);
     assert.equal(newsIn("a\n", "a"), undefined);
     assert.equal(newsIn("b\n", "a"), "b");
+  });
+});
+
+describe("the form", () => {
+  const now = new Date(2027, 0, 5, 8, 0);
+  const plan = (cron: string) => draftOf({ name: "a", task: "b", check: "", when: { kind: "cron", cron, timezone: "UTC" } }, now, "Europe/Amsterdam");
+  it("shows a plan as its fields, and makes the same plan of them", () => {
+    const shown = { "0 * * * *": "hour", "30 8 * * *": "day", "5 9 * * 1-5": "weekdays", "0 16 * * 5": "week", "0 9 * * 1,3": "custom", "0 9 1 * *": "custom" };
+    for (const [cron, repeat] of Object.entries(shown)) {
+      const draft = plan(cron);
+      assert.equal(draft.repeat, repeat, cron);
+      assert.deepEqual(whenOf(draft), { kind: "cron", cron, timezone: "UTC" });
+    }
+    assert.deepEqual(whenOf({ ...emptyDraft(now, "UTC"), repeat: "webhook" }), { kind: "webhook" });
+    const at = new Date(2027, 0, 6, 17, 30).getTime();
+    assert.deepEqual(whenOf(draftOf({ name: "a", task: "b", check: "", when: { kind: "once", at } }, now, "UTC")), { kind: "once", at });
+  });
+  it("has no plan while its field is empty", () => {
+    for (const fields of [{ time: "" }, { repeat: "once", moment: "" }, { repeat: "custom", cron: " " }] as const)
+      assert.equal(whenOf({ ...emptyDraft(now, "UTC"), ...fields }), undefined);
+  });
+  it("names it after the start of its task", () => {
+    assert.equal(nameOf("Give me the news.\nIn Dutch"), "Give me the news");
+    assert.equal(nameOf("Look for news about solid-state batteries from the last day"), "Look for news about solid-state…");
   });
 });
 

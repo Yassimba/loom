@@ -11,9 +11,11 @@ import {
   type FacetHost,
   gt,
   inArray,
+  int,
   invalid,
   isChordError,
   json,
+  lt,
   method,
   nul,
   obj,
@@ -27,14 +29,16 @@ import {
   sessionOf,
   str,
   ThingPlace,
+  type Tx,
   until,
   untilAborted,
 } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime, setRowFacts, ThingKinds, Things, WorkspaceKindOf } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { nextScheduleOccurrence } from "openworkflow/backend";
-import { AutomationId, AutomationKind, type AutomationSummary, Run, SessionRuns, When } from "./contract.ts";
+import { AutomationId, AutomationKind, type AutomationSummary, Day, Run, SessionRuns, When } from "./contract.ts";
 import { automations as plugin } from "./plugin.ts";
+import { dayOf } from "./src/draft.ts";
 import { type Engine, type Fire, openEngine, type Work } from "./src/engine.ts";
 import { checkCron, newsIn } from "./src/when.ts";
 
@@ -72,12 +76,21 @@ const Runs = plugin.table("runs", {
   indexes: { by_automation: ["automation", "startedAt"] },
 });
 
+/** Counted apart from the runs: an automation that looks every minute has too many of those to keep. */
+const Days = plugin.table("days", {
+  version: 1,
+  columns: { automation: AutomationId, day: str(), done: int(), quiet: int(), skipped: int(), failed: int() },
+  key: ["automation", "day"],
+});
+
 const RUNS_KEPT = 50;
+const DAYS_KEPT = 60;
 const TEXT_KEPT = 500;
 /** A run that never said how it ended does not hold up the next ones for longer than this. */
 const LOST_MS = 24 * 60 * 60_000;
 /** More webhook calls than this at once are refused, so a loop elsewhere can't start runs without end. */
 const WAITING_MAX = 10;
+const WEEK_MS = 7 * 86_400_000;
 const EVENT_SHOWN = 20_000;
 const NONE = 0 as EpochMs;
 
@@ -88,6 +101,7 @@ export const AutomationStore = plugin.local("store", {
   members: {
     rows: queries(Row, { one: One }),
     runs: queries(Run, { of: One }),
+    days: queries(Day, { of: One }),
     prepare: method(obj({ automation: AutomationId, task: str(), check: str(), when: When }), nul()),
     stands: method(One, nul()),
     clear: method(One, nul()),
@@ -105,6 +119,7 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
   host.serve(AutomationStore, (_params, self) => {
     const rows = self.table(Rows);
     const runs = self.table(Runs);
+    const days = self.table(Days);
     const runtime = self.registry(ServerRuntime);
     const things = self.get(Things, {});
     const kinds = self.registry(ThingKinds);
@@ -123,6 +138,18 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
         },
         await live.promise,
       );
+
+    const count = async (tx: Tx, automation: AutomationId, state: "done" | "quiet" | "skipped" | "failed", at: number) => {
+      const day = dayOf(new Date(at));
+      const known = (await tx.get(days, { automation, day })) ?? { automation, day, done: 0, quiet: 0, skipped: 0, failed: 0 };
+      tx.put(days, { ...known, [state]: known[state] + 1 });
+      const old = dayOf(new Date(at - DAYS_KEPT * 86_400_000));
+      for await (const { day } of tx.rows(
+        days,
+        query(Days).where((row) => and(eq(row.automation, automation), lt(row.day, old))),
+      ))
+        tx.delete(days, { automation, day });
+    };
 
     const work: Work = {
       begin: async (fire, run) => {
@@ -152,6 +179,7 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
               startedAt: now,
               endedAt: homeless || busy ? now : NONE,
             });
+            if (homeless || busy) await count(tx, automation, homeless ? "failed" : "skipped", now);
             const old = await tx.page(runs, newest(automation), 1000);
             for (const { run } of old.items.slice(RUNS_KEPT)) tx.delete(runs, { run });
             return !busy && !homeless;
@@ -172,7 +200,7 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
           const { code, output, error } = await (await root.get(SessionRuns, { session })).check({ command: row.check, event: fire.event }, root);
           // How grep says that it found nothing.
           if (code === 1 && output === "" && error === "") return null;
-          if (code !== 0) throw new Error(`the check ended with code ${code}: ${error.trim() || output.trim() || "it said nothing"}`);
+          if (code !== 0) throw new Error(error.trim() || output.trim() || `exit code ${code}`);
           // Every webhook call is news of its own, also when it finds the same.
           return newsIn(output, fire.from === "schedule" ? row.seen : "") ?? null;
         });
@@ -191,7 +219,17 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
         });
       },
       end: async (fire, run, { state, text, seen }) => {
-        await mark(run, { state, text: text.slice(0, TEXT_KEPT), endedAt: epochNow() });
+        await self.tx(
+          async (tx) => {
+            const known = await tx.get(runs, { run });
+            // Ended before a crash: it is counted already.
+            if (known === undefined || known.endedAt !== NONE) return;
+            const now = epochNow();
+            tx.update(runs, { run }, { state, text: text.slice(0, TEXT_KEPT), endedAt: now });
+            await count(tx, known.automation, state, now);
+          },
+          await live.promise,
+        );
         publish(fire.automation as AutomationId);
         if (seen === undefined || fire.from === "webhook") return;
         const automation = fire.automation as AutomationId;
@@ -270,6 +308,7 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
         { one: ({ automation }) => query(Rows).where((row) => eq(row.automation, automation)) },
       ),
       runs: self.queries(runs, { map: ({ automation: _automation, ...run }) => run as Run }, { of: ({ automation }) => newest(automation) }),
+      days: self.queries(days, { map: ({ automation: _automation, ...day }) => day }, { of: ({ automation }) => daysOf(automation) }),
       prepare: async ({ automation, task, check, when }, ctx) => {
         checkWhen(when);
         const hook = randomBytes(24).toString("base64url");
@@ -287,6 +326,7 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
         await self.tx(async (tx) => {
           tx.delete(rows, { automation });
           for await (const { run } of tx.rows(runs, newest(automation))) tx.delete(runs, { run });
+          for await (const { day } of tx.rows(days, daysOf(automation))) tx.delete(days, { automation, day });
         }, ctx);
         return null;
       },
@@ -355,6 +395,26 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 
 function standing() {
   return query(Rows).where((row) => eq(row.stands, true));
+}
+
+function daysOf(automation: AutomationId) {
+  return query(Days)
+    .where((row) => eq(row.automation, automation))
+    .orderBy((row) => row.day, "desc");
+}
+
+/** The days of the coming week on which `row` runs. */
+export function plannedDays({ when, paused, nextAt }: Row, now: number): string[] {
+  if (paused || nextAt === NONE || when.kind === "webhook") return [];
+  if (when.kind === "once") return [dayOf(new Date(when.at))];
+  const found: string[] = [];
+  for (let at = new Date(now); ; ) {
+    const next = nextScheduleOccurrence(when, at);
+    if (next.getTime() > now + WEEK_MS) return found;
+    found.push(dayOf(next));
+    at = new Date(next);
+    at.setHours(23, 59, 59, 999);
+  }
 }
 
 function newest(automation: AutomationId) {

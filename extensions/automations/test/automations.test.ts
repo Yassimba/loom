@@ -41,6 +41,7 @@ import {
 } from "@earendil-works/pi-roam/v1/testing";
 import type { ConversationView } from "@earendil-works/pi-roam/v1/web";
 import { AutomationKind, MANAGE_TOOL, type Run, SET_TOOL } from "../contract.ts";
+import { dayOf } from "../src/draft.ts";
 
 // Roam builds no plugin whose folder holds the running Roam, as this repo's node_modules does: test a copy.
 const loom = mkdtempSync(join(tmpdir(), "automations-"));
@@ -171,7 +172,23 @@ describe("automations", { skip: node < 26 && "Roam's session workers need Node 2
     assert.equal(hour, "08:00");
     const [run] = await runs("done");
     assert.deepEqual([run?.from, run?.text], ["hand", "Report: it rains."]);
+    const [days, planned] = await automation(async (ref, ctx) => [await until(ref.days, (all) => all.length > 0, within("its days", ctx)), ref.planned.value]);
+    assert.deepEqual(days, [{ day: dayOf(new Date()), done: 1, quiet: 0, skipped: 0, failed: 0 }]);
+    // The coming week, whatever the time is now.
+    assert.equal(planned.length, 7);
     assert.match(await heard("Report: it rains."), /The automation \\"Morning news\\".*Sum up the news/);
+  });
+
+  it("runs one made with the form, in a chat nobody wrote in yet", async () => {
+    await open(["Report: it rains."]);
+    await asOwner(async (ctx) => {
+      const make = known(withTicks(await ctx.get(Workspace, { workspace }), "make"));
+      const input = { task: "Sum up the news", check: "", when: { kind: "cron", cron: "0 8 * * *", timezone: "UTC" } };
+      await make.makeThing({ kind: AutomationKind.name, name: "Morning news", input }, ctx);
+    });
+    await automation((ref, ctx) => ref.runNow({}, ctx));
+    const [run] = await runs("done");
+    assert.equal(run?.text, "Report: it rains.");
   });
 
   it("runs a one-off once at its time, also when the server was off then", async () => {
@@ -285,7 +302,7 @@ describe("automations", { skip: node < 26 && "Roam's session workers need Node 2
       await ref.runNow({}, ctx);
     });
     const [failed] = await runs("failed");
-    assert.equal(failed?.text, "the check ended with code 3: broken");
+    assert.equal(failed?.text, "broken");
     await automation(async (ref, ctx) => {
       await ref.change({ check: "" }, ctx);
       await ref.again({ run: known(failed).run }, ctx);

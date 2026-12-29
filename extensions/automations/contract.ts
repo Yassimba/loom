@@ -21,6 +21,7 @@ import {
   union,
   viewer,
 } from "@earendil-works/pi-roam/v1";
+import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { messages } from "./messages.ts";
 import { automations as plugin } from "./plugin.ts";
 
@@ -39,6 +40,10 @@ export const RunFrom = oneOf("schedule", "webhook", "hand");
 export const Run = obj({ run: str(), from: RunFrom, state: RunState, text: str(), startedAt: EpochMs, endedAt: EpochMs });
 export type Run = Static<typeof Run>;
 
+/** How the runs of one day went. `day` is "2027-01-05" in the time of Pi's computer. */
+export const Day = obj({ day: str(), done: int(), quiet: int(), skipped: int(), failed: int() });
+export type Day = Static<typeof Day>;
+
 const Task = str({ min: 1, max: 20_000 });
 /** A shell command; empty for none. */
 const Check = str({ max: 10_000 });
@@ -56,8 +61,8 @@ export type AutomationSummary = Static<typeof AutomationSummary.schema>;
 export const AutomationKind = plugin.thing("automation", {
   version: 1,
   make: { atLeast: editor },
-  /** `nextAt` is 0 when no run is planned. */
-  state: { task: str(), check: str(), when: When, paused: bool(), nextAt: EpochMs, runs: arr(Run) },
+  /** `nextAt` is 0 when no run is planned; `planned` are the days of the coming week that have one. */
+  state: { task: str(), check: str(), when: When, paused: bool(), nextAt: EpochMs, runs: arr(Run), days: arr(Day), planned: arr(str()) },
   methods: {
     change: method(obj({ task: opt(Task), check: opt(Check), when: opt(When) }), nul()),
     pause: method(obj({}), nul()),
@@ -69,7 +74,7 @@ export const AutomationKind = plugin.thing("automation", {
     address: method(obj({}), obj({ url: str(), public: bool() })),
   },
   ticks: {
-    read: { label: messages.message("tickRead"), gives: ["task", "check", "when", "paused", "nextAt", "runs"], atLeast: viewer },
+    read: { label: messages.message("tickRead"), gives: ["task", "check", "when", "paused", "nextAt", "runs", "days", "planned"], atLeast: viewer },
     edit: { label: messages.message("tickEdit"), gives: ["read", "change", "pause", "resume", "runNow", "again", "address"], atLeast: editor },
   },
   input: obj({ task: Task, check: opt(Check), when: When }),
@@ -92,6 +97,9 @@ export const OverviewKind = plugin.thing("overview", {
 
 /** Every automation the reader may see, in any session. */
 export const AllAutomations = plugin.selection("all", { kinds: [AutomationKind], depth: "everything", sort: [{ by: "name", dir: "asc" }] });
+
+/** Where a new automation's chat can go. */
+export const Projects = plugin.selection("projects", { kinds: [Project], depth: "everything", sort: [{ by: "name", dir: "asc" }] });
 
 /** An automation as agents see it. */
 export const AgentAutomation = obj({
