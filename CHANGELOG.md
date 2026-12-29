@@ -1,5 +1,15 @@
 # loom
 
+## 3.6.0
+
+### Minor Changes
+
+- 5272052: In Pi Roam, the folder button in the composer's footer lists your other projects on the same machine, so you can add one with a click. It then asks whether the folder is for this session or for every session in the project. `/add-dir` in the terminal client asks the same, and `/dirs` and `/rm-dir` cover both.
+
+### Patch Changes
+
+- 5272052: In Pi Roam, the button that adds folders to a session is now a folder icon in the composer's footer, next to the computer icon. A number shows how many folders you added.
+
 ## 3.5.0
 
 ### Minor Changes
