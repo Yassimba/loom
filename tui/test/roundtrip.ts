@@ -18,7 +18,7 @@ import {
 import { archiveSession, listArchived, renameSession, restoreSession } from '../src/roam/session-actions.ts';
 import { mention } from '../src/tui/completion.ts';
 import { fileAt, searchFiles, uploadFile } from '../src/roam/files.ts';
-import { findFolders, saveFolders, sessionFolders } from '../src/roam/folders.ts';
+import { findFolders, folderScopes, saveFolders, sessionFolders } from '../src/roam/folders.ts';
 import { followSubagents } from '../src/roam/subagents.ts';
 import type { Subagent, View } from '../src/types.ts';
 import { listSkills, listTemplates } from '../src/roam/skills.ts';
@@ -212,6 +212,14 @@ test(
       assert.deepEqual(await sessionFolders(b, target), [extra], 'every client sees the folder');
       await saveFolders(b, target, []);
       assert.deepEqual(await sessionFolders(a, target), []);
+      // Kept in the project by one session, for the one whose agent is asked below.
+      const [, project] = await folderScopes(a, await detail(a, first.id));
+      assert.equal(project?.label, `Every session in ${first.project}`);
+      assert.deepEqual(project?.paths, []);
+      await project?.save?.([extra]);
+      assert.deepEqual((await folderScopes(b, target))[1]?.paths, [extra], 'its other sessions list it');
+      assert.deepEqual((await folderScopes(b, await draftHere(b, nested)))[1]?.paths, [extra]);
+      assert.deepEqual(await sessionFolders(b, target), [], 'and keep their own apart');
       const name = (await models(a, target)).find((m) => m.model === 'dummy')?.key;
       assert.ok(name);
       await setModel(a, target, name);
@@ -267,6 +275,7 @@ test(
         }),
       ]);
       await delay(120);
+      assert.ok(asked.at(-1)!.includes('extra project'), 'the agent hears of the project’s folder');
       assert.match(frames, /Round trip/);
       assert.match(frames, /Thinking marker/);
       assert.match(frames, /First chunk/);
