@@ -3,7 +3,8 @@
 Pi Roam is an app where people and agents work together in sessions. Loom adds
 skills, agent prompts, a second chat, Inbox items for messages that tag you, a
 button that adds folders, and the sessions other people share with you. It also
-installs [Threads](#group-your-sessions), which groups your sessions.
+installs [Threads](#group-your-sessions), which groups your sessions, and
+[Pager](#get-notifications), which notifies you on your phone and computers.
 
 ## Install it
 
@@ -33,7 +34,7 @@ use its switch. Everyone who uses this Pi Roam gets the same parts.
 | Loom skills         | Gives your agent ready-made instructions for common tasks       |
 | Extra folders       | Lets your agent use other projects and folders                  |
 | Split chat          | Shows several chats next to each other                          |
-| Tag notifications   | Tells you when someone tags you                                 |
+| Tags in your Inbox  | Puts messages that tag you in your Inbox                        |
 | Search sessions     | Lets your agent search all your sessions                        |
 | Shared sessions     | Shows the sessions other people share with you                  |
 | Private sessions    | Keeps a session to yourself while you share the rest            |
@@ -98,20 +99,36 @@ goes away after 30 days, or when the session is archived.
 You get an item only for sessions you have access to. Tags by agents don't
 count.
 
-### Get notifications
+## Get notifications
 
-On Windows, Linux, or a Mac that opens Roam from another machine, open an item
-in your Inbox and select **Turn on notifications**. You then get one for each
-new tag while Roam is open. Select it to open the item. In a browser, Roam's
-address must start with `https://` or be on your own machine.
+Loom also installs [Pager](https://github.com/IsroilovA/pi-roam-pager) by IsroilovA.
+It notifies your phone and your computers, also while Roam is closed:
 
-On the Mac that Roam runs on, notifications for its owner are on already, also
-while Roam's window is closed. macOS shows them as coming from Script Editor,
-and selecting one does not open Roam. During a Focus such as Do Not Disturb,
-they go to Notification Center without popping up.
+| Notification         | When                                                  | At first |
+| -------------------- | ----------------------------------------------------- | -------- |
+| Needs you            | Something new is in your Inbox, such as a tag         | On       |
+| Failed               | An agent you wrote to failed                          | On       |
+| Sent you a message   | You asked an agent to tell you something              | On       |
+| Finished             | An agent is done with what you asked                  | Off      |
 
-Phones, and the Mac app when Roam runs on another machine, show only the Inbox
-item.
+To be told once when the agent is done, press the bell beside **Send**.
+
+Turn it on for each device:
+
+1. Open Roam in a browser: Chrome, Edge, Firefox or Safari. Roam's own app can't
+   show notifications, so do this in a browser also if you use the app.
+2. The address must start with `https://`, for example through
+   [Tailscale Serve](https://tailscale.com/kb/1312/serve). On the computer that Roam
+   runs on, `localhost` works too.
+3. On an iPhone or iPad, first add Roam to your Home Screen and open it there.
+4. In your own settings, open **Notifications** and turn on **Notifications on this
+   device**. Select **Send a test** to try it.
+
+You get nothing about a session that you are looking at. Messages show on your lock
+screen, unless you turn off **Show previews**.
+
+Pager is a plugin of its own, like [Threads](#group-your-sessions): Loom installs it
+once, and it stays away if you remove it.
 
 ## Find something from an earlier session
 
