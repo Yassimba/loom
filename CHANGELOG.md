@@ -1,5 +1,17 @@
 # loom
 
+## 3.11.0
+
+### Minor Changes
+
+- fdc9ae5: Shared sessions: each person is a folder you can close. A closed folder shows when a session in it is working.
+- 0ed17ea: New Pi Roam plugin **Search sessions**: ask your agent what you decided or did before, and it searches your earlier sessions in one step. Turn it on under **Plugins**.
+- 33d5f85: Terminal client: `loom` tells you when a newer version is out, and `loom update` installs it.
+
+### Patch Changes
+
+- 4fd146c: Shared sessions: errors and settings are shorter, and errors say what to do next.
+
 ## 3.10.0
 
 ### Minor Changes
