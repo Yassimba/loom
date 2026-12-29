@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test, { type TestContext } from 'node:test';
@@ -33,6 +33,8 @@ import { press } from './panel.ts';
 const home = mkdtempSync(join(tmpdir(), 'loom-app-'));
 process.env.HOME = home;
 process.env.PI_CODING_AGENT_DIR = home;
+// These tests may run in herdr themselves.
+delete process.env.HERDR_ENV;
 writeFileSync(
   join(home, 'settings.json'),
   JSON.stringify({ tuiMode: 'regular', doubleEscapeAction: 'none' }),
@@ -47,6 +49,8 @@ type Made = {
   said: string[];
   compaction?: unknown;
   archived?: boolean;
+  /** What Roam tells of the main conversation's run, once something asked. */
+  runs?: ReturnType<typeof cell>;
   subagents: { conversation: string; name: string; busy: boolean; said: string[] }[];
 };
 
@@ -245,7 +249,9 @@ class FakeRoam implements Roam {
           location: cell(() => location),
           settings: cell(() => ({ rows: [{ conversation: '1', compaction: session.compaction }] })),
           subagents: this.#subagentsOf(session),
-          conversations: cell(() => ({ rows: [] })),
+          conversations: (session.runs ??= cell(() => ({
+            rows: [{ conversation: '1', run: { kind: session.busy ? 'busy' : 'idle' } }],
+          }))),
           setCompaction: async ({ compaction }: { compaction: unknown }) => {
             session.compaction = compaction;
           },
@@ -721,3 +727,58 @@ test('the footer and /session count what every agent of the session cost', async
   await enter('/session');
   await see(/Cost: \$3\.500: scout \$2\.500, main \$1\.000/);
 });
+
+test(
+  'herdr sees Loom, its session and when the agent works',
+  { skip: process.platform === 'win32' },
+  async (t) => {
+    const bin = join(home, 'herdr');
+    const log = join(home, 'herdr.log');
+    writeFileSync(log, '');
+    writeFileSync(bin, `#!/bin/sh\necho "$@" >> '${log}'\n`, { mode: 0o700 });
+    Object.assign(process.env, { HERDR_ENV: '1', HERDR_PANE_ID: 'w1:p1', HERDR_BIN_PATH: bin });
+    t.after(() => delete process.env.HERDR_ENV);
+    const said = () =>
+      readFileSync(log, 'utf8')
+        .trim()
+        .split('\n')
+        .map((each) =>
+          each.replace(/^pane (\S+) w1:p1 --source yassimba:loom --agent loom --seq \d+ ?/, '$1 '),
+        );
+    const told = async (what: string) => {
+      for (let i = 0; i < 300 && said().at(-1) !== what; i++) await delay(10);
+      assert.equal(said().at(-1), what, said().join('\n'));
+    };
+    const state = (what: string, id: string) =>
+      `report-agent --state ${what} --agent-session-id ${id} -- loom --session ${id}`;
+
+    const roam = new FakeRoam();
+    const first = roam.add('s1');
+    first.subagents.push({ conversation: '2', name: 'scout', busy: true, said: ['look'] });
+    const { enter, key, see } = await start(t, roam, { session: 's1' });
+    await told(state('idle', 's1'));
+    first.busy = true;
+    first.runs!.changed();
+    await told(state('working', 's1'));
+
+    // A subagent on screen, or a lost connection, says nothing about the main agent.
+    const before = said().length;
+    key(press.down);
+    key(press.down);
+    key(press.enter);
+    await see(/look[^]*● scout/);
+    roam.drop();
+    await see(/Reconnecting to Roam/);
+    for (let i = 0; i < 300 && roam.connects < 2; i++) await delay(10);
+    await delay(100);
+    assert.equal(said().length, before, said().join('\n'));
+
+    first.busy = false;
+    first.runs!.changed();
+    await told(state('idle', 's1'));
+    await enter('/new');
+    await told('report-agent --state idle -- loom');
+    await enter('/quit');
+    await told('release-agent ');
+  },
+);

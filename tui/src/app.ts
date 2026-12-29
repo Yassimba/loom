@@ -5,6 +5,7 @@ import { Current, type Roam } from './current.ts';
 import { discover, saved } from './roam/auth.ts';
 import { connect } from './roam/connection.ts';
 import { draftHere, latest, listSessions } from './roam/sessions.ts';
+import { herdr } from './tui/herdr.ts';
 import { loadKeys } from './tui/keys.ts';
 import { keyDisplayText, SettingsManager } from './tui/pi.ts';
 import { shell } from './tui/shell.ts';
@@ -42,12 +43,14 @@ export async function run(origin: string, opts: Options, roam = local) {
     undefined,
     settings,
   );
+  const pane = herdr();
   const current = new Current(
     origin,
     cwd,
     ui,
     roam,
     () => settings.getShowImages() && !!getCapabilities().images,
+    pane.report,
   );
   const app: App = { current, ui, settings, cwd, quit };
   const signals = ['SIGTERM', 'SIGHUP', 'SIGINT'] as const;
@@ -55,6 +58,7 @@ export async function run(origin: string, opts: Options, roam = local) {
     if (current.closed) return;
     const session = current.close();
     ui.close();
+    pane.release();
     for (const signal of signals) process.off(signal, quit);
     if (hint && session) console.log(`Resume this session with: loom --session ${session.id}`);
   }
@@ -79,6 +83,7 @@ export async function run(origin: string, opts: Options, roam = local) {
     if (!current.closed) await current.prepare(await draftHere(current.client, cwd));
   }
 
+  pane.report(false);
   ui.footer({ folder: cwd });
   ui.status('Connecting to Roam…');
   let connected = false;
