@@ -1,5 +1,16 @@
 # loom
 
+## 3.7.0
+
+### Minor Changes
+
+- 06f2348: The Loom terminal shows up in herdr's list of agents, working or idle, so herdr can tell you when the agent finishes. When herdr restarts, it opens the same session again.
+
+### Patch Changes
+
+- 78f8483: The `loom` terminal client says which Node Pi Roam needs, instead of crashing when Node is too old.
+- f9ad6b2: Pi Roam's Plugins page now shows Loom's real version. It said 2.1.0 for every release after that one.
+
 ## 3.6.0
 
 ### Minor Changes
