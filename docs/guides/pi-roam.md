@@ -114,8 +114,9 @@ in to Radius, under **Global → Radius**.
 
 - Open the line to see their projects and sessions. A dimmed line means their
   Pi Roam cannot be reached now.
-- Select a session to open it in theirs: in the Mac app if you use that, else
-  in a browser tab.
+- Select a session to read it here. It shows new messages as they come. To
+  write in it, select **Open in Orson's Pi**: that opens theirs, in the Mac app
+  if you use that, else in a browser tab.
 - Press Cmd+K, or Ctrl+K on Windows and Linux, type a name and pick **Open
   shared session**.
 - Type `@` in a message and pick one under **Shared sessions**. Your agent then

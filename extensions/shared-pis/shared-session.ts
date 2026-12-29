@@ -1,5 +1,5 @@
 import { rankLabel } from "@earendil-works/pi-roam/v1/mentions";
-import type { RemoteSession, SharedPi, SharedSession } from "./contract.ts";
+import type { ReadAnswer, RemoteSession, SharedPi, SharedSession } from "./contract.ts";
 
 const RADIUS = "https://radius.earendil.com";
 /** The Mac app's own links. It opens the other Pi in its own window. */
@@ -40,3 +40,15 @@ export function matching(pis: readonly SharedPi[], query: string): Match[] {
       .map(({ at, name, hint, score }, i) => ({ at, name, hint, score: score - i / 1000 }))
   );
 }
+
+/** What is shown of a session with a new read of its newest entries: the older ones stay, unless entries are missing between. */
+export function withNewest(shown: ReadAnswer | undefined, newest: ReadAnswer): ReadAnswer {
+  const from = newest.entries[0]?.entry;
+  const last = shown?.entries.at(-1)?.entry;
+  if (!shown || from === undefined || last === undefined || (newest.before !== undefined && last < from)) return newest;
+  const older = shown.entries.filter(({ entry }) => entry < from);
+  return older.length ? { ...shown, entries: [...older, ...newest.entries] } : newest;
+}
+
+/** What is shown with the entries before it. */
+export const withOlder = (shown: ReadAnswer, older: ReadAnswer): ReadAnswer => ({ ...older, entries: [...older.entries, ...shown.entries] });

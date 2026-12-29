@@ -7,10 +7,10 @@ import { WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type ReactNode, useId, useState } from "react";
 import type { RemoteSession, SharedPi } from "./contract.ts";
 import { messages } from "./messages.ts";
+import { usePeekHref, useRead } from "./peek.tsx";
 import { sharedPis as shared } from "./plugin.ts";
 import styles from "./shared-pis.module.css";
-import { linkTo } from "./shared-session.ts";
-import { useInMacApp, useSharedPis } from "./use-shared.ts";
+import { useSharedPis } from "./use-shared.ts";
 
 /** What the person opened or closed, kept on this device; `null`: as it starts. */
 const Folds = plugin(shared.name).pageSlot<boolean | null>("fold", { initial: null, stored: { version: 1, schema: nullable(bool()) } });
@@ -90,9 +90,10 @@ function Mark({ status }: { status: Exclude<SessionStatus, "idle"> }) {
 }
 
 const SHOWN = 5;
-function Sessions({ pi: { pi, organization }, sessions, outside }: { pi: SharedPi; sessions: RemoteSession[]; outside?: boolean }) {
+function Sessions({ pi: { pi }, sessions, outside }: { pi: SharedPi; sessions: RemoteSession[]; outside?: boolean }) {
   const [all, setAll] = useState(false);
-  const app = useInMacApp();
+  const href = usePeekHref();
+  const { newest } = useRead();
   const { t } = useMessages(messages);
   return (
     <SideNavigation.Root className={outside ? styles.outside : styles.sessions}>
@@ -101,9 +102,8 @@ function Sessions({ pi: { pi, organization }, sessions, outside }: { pi: SharedP
           <SideNavigation.Item key={session}>
             <SideNavigation.Link
               className={styles.session}
-              href={linkTo({ pi, organization, session }, app)}
-              target={app ? undefined : "_blank"}
-              rel="noopener noreferrer"
+              href={href({ pi, session })}
+              onPointerDown={({ button }) => button === 0 && void newest({ pi, session })}
               title={name}
               iconEnd={<End attention={attention} touchedAt={touchedAt} />}
             >

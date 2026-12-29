@@ -13,11 +13,12 @@ import {
   type PersonId,
   type PiRoamPrincipal,
   reportError,
+  type SessionId,
   type Static,
   sleep,
   str,
 } from "@earendil-works/pi-roam/v1";
-import { switchesValue } from "@earendil-works/pi-roam/v1/harness";
+import { type ConversationKey, switchesValue } from "@earendil-works/pi-roam/v1/harness";
 import { admitOwner, callerKey, OwnerAccess, ServerCommands } from "@earendil-works/pi-roam/v1/server";
 import { serveToolSwitches } from "@earendil-works/pi-roam/v1/server/harness";
 import {
@@ -77,7 +78,8 @@ export default defineFacet((host) => {
     const found = self.writable<SharedPi[]>([]);
     const named = (rows: readonly SharedPi[], given: Readonly<Record<string, string>>) => rows.map((row) => ({ ...row, owner: given[row.pi] ?? row.owner }));
     const pis = self.derive([found, names], ([rows, given]) => named(rows, given));
-    const live = new Map<string, Connection>();
+    /** Each open connection, with the main conversations read through it. */
+    const live = new Map<string, { connection: Connection; mains: Map<SessionId, ConversationKey> }>();
     const known = new Map<string, { stop: AbortController }>();
     /** The sign-ins not ended yet, by Pi: one that could not be ended is used again. */
     const tokens = new Map<string, string>();
@@ -101,14 +103,20 @@ export default defineFacet((host) => {
           tokens.set(pi.server, token);
           connection = await connect(door, token, ctx);
           if (over()) break;
-          live.set(pi.server, connection);
+          live.set(pi.server, { connection, mains: new Map() });
           const { host } = connection;
-          let owner: string | undefined;
-          const show = async (sessions: RemoteSession[]) => {
+          let asked = false;
+          const show = (sessions: RemoteSession[]) => {
+            if (over()) return;
             wait = FIRST_WAIT;
+            set(pi.server, { status: "online", sessions });
             const [first] = sessions;
-            if (first) owner ??= await ownerOf(host, first.session, ctx).catch(() => undefined);
-            if (!over()) set(pi.server, { status: "online", sessions, ...(owner ? { owner } : {}) });
+            if (asked || !first) return;
+            asked = true;
+            void ownerOf(host, first.session, ctx).then(
+              (owner) => owner && !over() && set(pi.server, { owner }),
+              () => {},
+            );
           };
           await followSessions(host, Promise.race([connection.closed, stopped]), show, ctx);
         } catch (error) {
@@ -117,7 +125,7 @@ export default defineFacet((host) => {
           if (!over()) await end();
         } finally {
           // A newer connection may be in its place by now.
-          if (live.get(pi.server) === connection) live.delete(pi.server);
+          if (live.get(pi.server)?.connection === connection) live.delete(pi.server);
           connection?.close();
         }
         if (over()) break;
@@ -185,10 +193,10 @@ export default defineFacet((host) => {
           named(found.value, names.value)
             .filter((row) => pi === undefined || row.pi === pi)
             .map(async ({ pi, owner, status }) => {
-              const connection = live.get(pi);
-              if (!connection) return void failed.push({ owner, why: status });
+              const open = live.get(pi);
+              if (!open) return void failed.push({ owner, why: status });
               try {
-                for (const hit of await searchMessages(connection.host, query, limit, ctx))
+                for (const hit of await searchMessages(open.connection.host, query, limit, ctx))
                   hits.push({
                     pi,
                     owner,
@@ -210,9 +218,9 @@ export default defineFacet((host) => {
       },
       async read({ pi, ...args }, ctx) {
         await settled(ctx);
-        const connection = live.get(pi);
-        if (!connection) throw forbidden(`shared-pis: no shared Pi ${pi} is connected; list them first`);
-        return readSession(connection.host, args, ctx);
+        const open = live.get(pi);
+        if (!open) throw forbidden(`shared-pis: no shared Pi ${pi} is connected; list them first`);
+        return readSession(open.connection.host, args, open.mains, ctx);
       },
       async rename({ pi, name }, ctx) {
         await settled(ctx);
@@ -225,7 +233,14 @@ export default defineFacet((host) => {
     };
   });
 
-  host.serve(SharedPis, (_params, _principal, _admitted, self) => ({ pis: self.get(Connections, {}).pis }), { admit: admitOwner });
+  host.serve(
+    SharedPis,
+    (_params, _principal, _admitted, self) => {
+      const connections = self.get(Connections, {});
+      return { pis: connections.pis, read: (args, ctx) => connections.read(args, ctx) };
+    },
+    { admit: admitOwner },
+  );
 
   host.serve(
     AgentSharedPis,

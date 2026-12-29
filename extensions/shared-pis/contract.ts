@@ -26,21 +26,13 @@ export const SharedPi = obj({
 });
 export type SharedPi = Static<typeof SharedPi>;
 
-const Id = str({ min: 1, max: 100, pattern: "^[\\w-]+$" });
+/** A part of an address, of this Pi or another. */
+export const Id = str({ min: 1, max: 100, pattern: "^[\\w-]+$" });
 /** One session on a shared Pi. The sidebar, `@` and the command menu all name one by this. */
 export const SharedSession = obj({ pi: Id, organization: Id, session: Id });
 export type SharedSession = Static<typeof SharedSession>;
 
 export const SharedSessionMention = defineMentionType(plugin.id("session"), SharedSession);
-
-/** The shared Pis, for the owner's own page only: they are read with the owner's sign-in. */
-export const SharedPis = plugin.remote("page", {
-  version: 1,
-  params: {},
-  hostAddress: () => Server(),
-  admission: obj({}),
-  state: { pis: arr(SharedPi) },
-});
 
 export const SHARED_PIS_SWITCHES = ["list", "search", "read", "rename"] as const;
 /** The agent tools. A place switches each on or off, as Roam's own. */
@@ -74,10 +66,22 @@ export const SearchAnswer = obj({
   failed: arr(obj({ owner: str(), why: str() })),
 });
 export const ReadAnswer = obj({
-  entries: arr(obj({ entry: Entry, role: oneOf("user", "assistant"), author: opt(str()), text: str() })),
+  /** `tools`: the tools an answer called, by name. */
+  entries: arr(obj({ entry: Entry, role: oneOf("user", "assistant"), author: opt(str()), text: str(), tools: opt(arr(str())) })),
   /** Pass as `before` for the entries above these. */
   before: opt(Entry),
   truncated: bool(),
+});
+export type ReadAnswer = Static<typeof ReadAnswer>;
+
+/** The shared Pis, for the owner's own page only: they are read with the owner's sign-in. */
+export const SharedPis = plugin.remote("page", {
+  version: 1,
+  params: {},
+  hostAddress: () => Server(),
+  admission: obj({}),
+  state: { pis: arr(SharedPi) },
+  methods: { read: method(obj(ReadArgs), ReadAnswer) },
 });
 
 export const RenameArgs = { pi: str({ min: 1, max: 100 }), name: str({ min: 1, max: 60 }) };

@@ -3,9 +3,9 @@ import { test } from "node:test";
 import { checkValue } from "@earendil-works/pi-roam/v1";
 import { INPUT_ENTRY } from "@earendil-works/pi-roam/v1/harness";
 import type { EntryRecord } from "@earendil-works/pi-roam/v1/worker";
-import { type SharedPi, SharedSession } from "../contract.ts";
+import { type ReadAnswer, type SharedPi, SharedSession } from "../contract.ts";
 import { quoted, READ_BUDGET, sessionsOf } from "../remote.ts";
-import { linkTo, matching } from "../shared-session.ts";
+import { linkTo, matching, withNewest, withOlder } from "../shared-session.ts";
 import { askerIn, sharedSessionMention } from "../worker.ts";
 
 const input = (author: object) => ({ id: 1, kind: INPUT_ENTRY, data: { author } }) as unknown as EntryRecord;
@@ -107,4 +107,24 @@ test("a mention gives the agent ids and no content", async () => {
   const expanded = await sharedSessionMention.expand(at, {} as never, {} as never, {} as never);
   assert.equal(expanded.kind, "expanded");
   assert.match(JSON.stringify(expanded), /shared_pis__read/);
+});
+
+const answer = (ids: number[], before?: number) =>
+  ({
+    entries: ids.map((entry) => ({ entry, role: "assistant", text: `${entry}` })),
+    ...(before === undefined ? {} : { before }),
+    truncated: false,
+  }) as unknown as ReadAnswer;
+const idsOf = ({ entries, before }: ReadAnswer) => [entries.map(({ entry }) => Number(entry)), before];
+
+test("a session read again keeps the older messages and adds the new ones", () => {
+  assert.deepEqual(idsOf(withNewest(undefined, answer([5, 6], 5))), [[5, 6], 5]);
+  const shown = withOlder(answer([5, 6], 5), answer([2, 3], 2));
+  assert.deepEqual(idsOf(shown), [[2, 3, 5, 6], 2]);
+  assert.deepEqual(idsOf(withNewest(shown, answer([6, 7], 6))), [[2, 3, 5, 6, 7], 2]);
+});
+
+test("a session read again never hides that messages are missing", () => {
+  assert.deepEqual(idsOf(withNewest(answer([2, 3]), answer([8, 9], 8))), [[8, 9], 8]);
+  assert.deepEqual(idsOf(withNewest(answer([2, 3]), answer([4]))), [[2, 3, 4], undefined]);
 });

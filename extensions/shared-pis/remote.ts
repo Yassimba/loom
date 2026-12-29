@@ -12,7 +12,6 @@ import {
   RolePlaces,
   type SessionId,
   ShareList,
-  type Static,
   ThingsList,
   until,
 } from "@earendil-works/pi-roam/v1";
@@ -75,7 +74,7 @@ export const sessionsOf = (rows: readonly Place[]): RemoteSession[] =>
     .sort((a, b) => b.touchedAt - a.touchedAt);
 
 /** Tells `changed` the sessions the owner may see on another Pi, now and at every change, until `ended` settles. */
-export function followSessions(host: RemoteHost, ended: Promise<unknown>, changed: (rows: RemoteSession[]) => Promise<void>, ctx: Context) {
+export function followSessions(host: RemoteHost, ended: Promise<unknown>, changed: (rows: RemoteSession[]) => void, ctx: Context) {
   const params = { under: PI_WORKSPACE, kind: SessionWorkspace.name, containers: false, makes: "", activity: true };
   return using(host, RolePlaces, params, ctx, async (ref) => {
     const watch = await ref.list.watch(ctx);
@@ -83,7 +82,7 @@ export function followSessions(host: RemoteHost, ended: Promise<unknown>, change
     const failure = new Promise<never>((_, reject) => {
       failed = reject;
     });
-    await changed(sessionsOf(watch.value.rows));
+    changed(sessionsOf(watch.value.rows));
     watch.start(async (call) => (call.kind === "failed" ? failed(call.error) : changed(sessionsOf(call.value.rows))));
     try {
       await Promise.race([ended, failure]);
@@ -118,13 +117,22 @@ export async function readSession(
     before,
     limit = 30,
   }: { session: SessionId; conversation?: ConversationKey | undefined; before?: EntryId | undefined; limit?: number | undefined },
+  mains: Map<SessionId, ConversationKey>,
   ctx: Context,
-): Promise<Static<typeof ReadAnswer>> {
-  const key = conversation ?? (await mainOf(host, session, ctx));
+): Promise<ReadAnswer> {
+  const known = mains.get(session);
+  const main = async () => {
+    const found = await mainOf(host, session, ctx);
+    mains.set(session, found);
+    return found;
+  };
+  const key = conversation ?? known ?? (await main());
   const page = await using(host, AgentConversation, { session, conversation: key }, ctx, (ref) => {
     if (!ref.entries) throw forbidden("shared-pis: you may not read this session");
     return ref.entries({ ...(before === undefined ? {} : { maxEntry: (before - 1) as EntryId }), order: "descending", limit }, ctx);
   });
+  // A session's main conversation hardly ever changes, and asking for it takes as long as the read: look again for the next one.
+  if (!conversation && known) void main().catch(() => mains.delete(session));
   // The page asked for the newest, and holds them oldest first.
   return quoted(
     (page.items as EntryRecord[]).toSorted((a, b) => b.id - a.id),
@@ -133,8 +141,8 @@ export async function readSession(
 }
 
 /** What people and agents said in `records`, given newest first, within the budget and oldest first. */
-export function quoted(records: readonly EntryRecord[], more: boolean): Static<typeof ReadAnswer> {
-  const entries: Static<typeof ReadAnswer>["entries"] = [];
+export function quoted(records: readonly EntryRecord[], more: boolean): ReadAnswer {
+  const entries: ReadAnswer["entries"] = [];
   let room = READ_BUDGET;
   let oldest: EntryId | undefined;
   for (const record of records) {
@@ -153,7 +161,7 @@ export function quoted(records: readonly EntryRecord[], more: boolean): Static<t
   return { entries: entries.reverse(), ...(more && oldest !== undefined ? { before: oldest } : {}), truncated: false };
 }
 
-function saidIn(record: EntryRecord): Static<typeof ReadAnswer>["entries"][number] | undefined {
+function saidIn(record: EntryRecord): ReadAnswer["entries"][number] | undefined {
   const message = record.model?.[0];
   if (message?.role === "user") {
     const author = inputAuthor(record);
@@ -163,6 +171,7 @@ function saidIn(record: EntryRecord): Static<typeof ReadAnswer>["entries"][numbe
     return { entry: record.id, role: "user", ...(author ? { author: author.name } : {}), text };
   }
   if (message?.role !== "assistant") return undefined;
-  const text = message.content.flatMap((part) => (part.type === "text" ? [part.text] : part.type === "toolCall" ? [`[tool: ${part.name}]`] : [])).join("\n");
-  return text ? { entry: record.id, role: "assistant", text } : undefined;
+  const text = message.content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n");
+  const tools = message.content.flatMap((part) => (part.type === "toolCall" ? [part.name] : []));
+  return text || tools.length ? { entry: record.id, role: "assistant", text, ...(tools.length ? { tools } : {}) } : undefined;
 }
