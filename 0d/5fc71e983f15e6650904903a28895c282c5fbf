@@ -1,0 +1,26 @@
+.changeset/loom-login-any-link.md
+  h_f4f8b47c8af6c2 1-5
+tui/package.json
+  h_f4f8b47c8af6c2 37,39
+tui/src/cli.ts
+  h_f4f8b47c8af6c2 8,68-69
+tui/src/roam/auth.ts
+  h_f4f8b47c8af6c2 1,29-30,32-60,67,69,71,93
+tui/src/roam/connection.ts
+  h_f4f8b47c8af6c2 40-41,43,62-68
+tui/test/auth.test.ts
+  h_f4f8b47c8af6c2 3-36,39-42
+tui/test/roundtrip.ts
+  h_f4f8b47c8af6c2 33,158-160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0d5fc71e983f15e6650904903a28895c282c5fbf",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
