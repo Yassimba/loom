@@ -21,9 +21,19 @@ const local: Roam = {
 
 /** Runs Loom on the terminal: Pi's screen and session, over a session of Roam's. Settles once it is on screen. */
 export async function run(origin: string, opts: Options, roam = local, check = checkForUpdate) {
-  const cwd = realpathSync.native(process.cwd());
   const link = new Link(origin, roam);
   await link.open();
+  try {
+    await begin(link, opts, check);
+  } catch (error) {
+    // An open connection would keep a Loom that did not start from ending.
+    link.close();
+    throw error;
+  }
+}
+
+async function begin(link: Link, opts: Options, check: typeof checkForUpdate) {
+  const cwd = realpathSync.native(process.cwd());
 
   let screen: Screen;
   const sessions = new Sessions(
@@ -92,6 +102,7 @@ export async function run(origin: string, opts: Options, roam = local, check = c
   };
   void screen.run();
   await screen.init();
+  own.sayProblems();
   void newer.then((version) => version && !link.closing.aborted && screen.tellUpdate(version));
   if (choose) {
     screen.resume();

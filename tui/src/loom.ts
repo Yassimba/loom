@@ -9,7 +9,7 @@ import { herdr } from './herdr.ts';
 import type { Link } from './link.ts';
 import { pickSession } from './panels/session-picker.ts';
 import { report, Subagents } from './panels/subagents.ts';
-import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from './pi.ts';
+import type { ExtensionAPI, ExtensionCommandContext } from './pi.ts';
 import { budget, setBudget } from './roam/autocompact.ts';
 import { parseBudget } from './roam/autocompact-kind.ts';
 import { type FolderScope, findFolders, folderScopes, placeFolder } from './roam/folders.ts';
@@ -155,7 +155,9 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
       ui.setEditorText('/add-dir ');
       return ui.notify('Type a path or a project’s name · Tab opens a folder, Enter picks it');
     }
-    let { path, matches = [] } = await findFolders(client, details, input);
+    let { path, matches = [] } = await findFolders(client, details, input).catch((error) => {
+      throw /ENOENT/.test(reason(error)) ? Error(`There is no folder ${input}`) : error;
+    });
     if (!path) {
       if (!matches.length) throw Error(`No folder found for “${input}”`);
       const picked = await ui.select('Add folder', matches);
@@ -224,6 +226,22 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
     );
   }
 
+  /** Names extensions that did not load, and what others add that belongs to the agent. */
+  function sayProblems() {
+    const { extensions, errors } = screen().session.resourceLoader.getExtensions();
+    const nameOf = (path: string) => path.replace(/^<inline:(.*)>$/, '$1');
+    for (const { path, error } of errors) screen().showError(`${nameOf(path)} did not load: ${error}`);
+    for (const each of extensions) {
+      const name = nameOf(each.path);
+      const parts = each.hidden ? [] : agentParts(each);
+      if (parts.length && !told.has(name))
+        screen().showWarning(
+          `${name}: ${parts.join(', ')} ${parts.length > 1 ? 'belong' : 'belongs'} to the agent, which runs in Pi Roam. Put that in the worker.ts of a Pi Roam plugin.`,
+        );
+      told.add(name);
+    }
+  }
+
   let refollow = () => {};
   function extension(pi: ExtensionAPI) {
     let all: Subagent[] = [];
@@ -265,7 +283,7 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
       unwork = () => {};
     }
 
-    pi.on('session_start', (_event, ctx) => {
+    pi.on('session_start', (event, ctx) => {
       ctx.ui.setHeader((_tui, theme) => ({
         render: (width) => [
           '',
@@ -296,7 +314,8 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
         return subagents.handleKey(data, !editor.getText()) ? { consume: true } : undefined;
       });
       follow();
-      sayParts(ctx);
+      // At the start of Loom the conversation is drawn after this.
+      if (event.reason !== 'startup') sayProblems();
     });
     // The first message makes the session of a draft.
     pi.on('agent_start', () => {
@@ -307,22 +326,6 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
       subagents.close();
     });
     refollow = follow;
-
-    /** Names what other extensions add that belongs to the agent. */
-    function sayParts(ctx: ExtensionContext) {
-      const { extensions } = screen().session.resourceLoader.getExtensions();
-      for (const each of extensions) {
-        if (each.hidden) continue;
-        const parts = agentParts(each);
-        const name = each.path.replace(/^<inline:(.*)>$/, '$1');
-        if (parts.length && !told.has(name))
-          ctx.ui.notify(
-            `${name}: ${parts.join(', ')} ${parts.length > 1 ? 'belong' : 'belongs'} to the agent, which runs in Pi Roam. Put that in the worker.ts of a Pi Roam plugin.`,
-            'warning',
-          );
-        told.add(name);
-      }
-    }
 
     pi.registerMessageRenderer<{ name: string; outcome: Subagent['state'] }>(
       'loom.subagent',
@@ -402,6 +405,7 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
     extension,
     resume,
     reconnected: () => refollow(),
+    sayProblems,
     /** Extensions were read again. */
     reread: () => told.clear(),
     leave: () => pane.release(),

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { run } from '../src/app.ts';
-import { preferences } from '../src/roam/preferences.ts';
+import { prefer, preferences } from '../src/roam/preferences.ts';
 import { press } from './panel.ts';
 import { FakeRoam, gate, here, home, start } from './fake-roam.ts';
 
@@ -587,4 +587,43 @@ test('without Roam nothing a person does ends Loom, also while the agent worked'
   await enter('/hotkeys');
   await see(/Keyboard Shortcuts/);
   assert.equal(session.compaction, undefined);
+});
+
+test('a session that is not there ends Loom before it draws, and lets go of Roam', async (t) => {
+  const roam = new FakeRoam();
+  let closed = 0;
+  const { connect } = roam;
+  roam.connect = async (...at) => {
+    const client = (await connect.apply(roam, at)) as { close(): void };
+    const { close } = client;
+    return { ...client, close: () => (closed++, close()) } as never;
+  };
+  t.mock.method(process, 'exit', (() => {}) as never);
+  await assert.rejects(run('http://roam', { prompt: '', session: 'gone' }, roam), /Session not found/);
+  assert.equal(closed, 1);
+});
+
+test('without a model the footer names none, and a new chat takes the model of the last', async (t) => {
+  prefer({ model: undefined });
+  const roam = new FakeRoam();
+  roam.model = null;
+  const { enter, see, read } = await start(t, roam);
+  await see(/No model · \/model chooses one/);
+  assert.doesNotMatch(read(), /opus/);
+  await enter('/model opus');
+  await see(/Model: opus/);
+  await enter('hello');
+  for (let i = 0; i < 100 && !roam.submitted.length; i++) await delay(10);
+  await enter('/new');
+  await see(/New session started/);
+  await see(/opus/);
+  assert.doesNotMatch(read(), /No model/);
+});
+
+test('/add-dir says in words that a folder is not there', async (t) => {
+  const roam = new FakeRoam();
+  roam.noFolder = 'files: ENOENT: no such file or directory, realpath';
+  const { enter, see } = await start(t, roam);
+  await enter('/add-dir ~/nope');
+  await see(/There is no folder ~\/nope/);
 });

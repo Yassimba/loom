@@ -72,7 +72,7 @@ export class Replay {
   #writing = false;
   #reply: AssistantMessage | undefined;
   #results: ToolResultMessage[] = [];
-  #compacting = false;
+  #compacting: 'manual' | 'threshold' | 'overflow' | undefined;
   #waiting = '';
   #failure: string | undefined;
 
@@ -142,6 +142,8 @@ export class Replay {
     this.#started.clear();
     await tell({ type: 'agent_end', messages: [] });
     await tell({ type: 'settled' });
+    // Pi takes the word for it away with the run.
+    if (this.#compacting) await tell({ type: 'compaction_start', reason: this.#compacting });
   }
 
   async #compaction(live: Conversation['live']) {
@@ -155,7 +157,7 @@ export class Replay {
         type: 'compaction_end',
         failed: live.compactionFailure?.error,
       });
-    this.#compacting = !!now;
+    this.#compacting = now?.trigger;
   }
 
   #told = '';
@@ -167,7 +169,7 @@ export class Replay {
   async #entry(entry: Outline) {
     const { tell, pictured } = this.#listener;
     if (entry.type === 'compaction') {
-      this.#compacting = false;
+      this.#compacting = undefined;
       const { summary: text, tokensBefore } = entry;
       return tell({ type: 'compaction_end', summary: { text: clean(text), tokensBefore } });
     }

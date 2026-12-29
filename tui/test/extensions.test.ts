@@ -354,3 +354,14 @@ test('each session gets its extensions fresh, and nothing of the last one reache
   await delay(100);
   assert.doesNotMatch(read(), /Pick one|answered undefined|stale/);
 });
+
+test('an extension that does not load is named where the person looks, also after a long chat', async (t) => {
+  mkdirSync(own, { recursive: true });
+  writeFileSync(join(own, 'broken.ts'), 'export default function (pi) {');
+  const roam = new FakeRoam();
+  roam.add('one').said.push('the last thing said');
+  const { enter, see } = await start(t, roam, { session: 'one' });
+  await see(/the last thing said[^]*broken did not load/);
+  await enter('/reload');
+  await see(/the last thing said[^]*broken did not load/);
+});

@@ -38,6 +38,15 @@ const ELSEWHERE: Record<string, string> = {
 for (let i = BUILTIN_SLASH_COMMANDS.length - 1; i >= 0; i--)
   if (BUILTIN_SLASH_COMMANDS[i].name in ELSEWHERE) (BUILTIN_SLASH_COMMANDS as unknown[]).splice(i, 1);
 
+/** Where Pi's words say something else than what happens here. */
+const WORDS: Record<string, string> = {
+  tree: 'Browse this conversation and take back an earlier message',
+  quit: 'Leave without stopping the agent',
+  reload: 'Load extensions, themes and keybindings again',
+};
+for (const command of BUILTIN_SLASH_COMMANDS as { name: string; description: string }[])
+  command.description = WORDS[command.name] ?? command.description;
+
 /** Pi's settings that change this screen. The others change how Pi runs an agent, and here Roam runs it. */
 const OF_SCREEN = [
   'autocompact',
@@ -168,7 +177,11 @@ export class Screen extends PiScreen {
     const place = project
       ? ''
       : `No project · ${scratch ? 'starts in a new empty folder' : '/project makes one'}`;
-    const text = this.#link.online ? [!canSend && 'Read only', place].filter(Boolean).join(' · ') : offline;
+    const text = this.#link.online
+      ? [!canSend && 'Read only', !this.session.model && 'No model · /model chooses one', place]
+          .filter(Boolean)
+          .join(' · ')
+      : offline;
     this.footerDataProvider.setExtensionStatus('loom', line(text ?? 'Reconnecting to Roam…') || undefined);
     if (this.isInitialized) this.ui.requestRender();
   }

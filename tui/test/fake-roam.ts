@@ -140,6 +140,14 @@ export class FakeRoam implements Roam {
   machine = 'mac';
   /** The projects, and what their sessions work in. */
   projects: Record<string, { name: string; folder: string }> = { project: { name: 'loom', folder: here } };
+  /** What a session starts with. */
+  model: { provider: string; model: string; thinking: string } | null = {
+    provider: 'a',
+    model: 'opus',
+    thinking: 'off',
+  };
+  /** Why no folder is found. */
+  noFolder?: string;
   /** What a call waits for before it answers. By default nothing. */
   hold: (what: string, id?: string) => Promise<void> = async () => {};
   #lost: (() => void) | undefined;
@@ -249,7 +257,7 @@ export class FakeRoam implements Roam {
         );
       }
       const location = { machine: this.machine, folder: here };
-      const model = { provider: 'a', model: 'opus', thinking: 'off' };
+      const { model } = this;
       if (type === SessionDefaultsKind.contract) {
         const { folder } = this.projects[p.workspace] ?? {};
         const choice = folder ? { kind: 'folder', location: { machine: 'mac', folder } } : null;
@@ -379,7 +387,10 @@ export class FakeRoam implements Roam {
       if (/files/i.test(type.name))
         return answer({
           home: cell(() => ({ kind: 'found', home: '/home/me', scratch: '/scratch' })),
-          folder: async ({ path }: { path: string }) => path,
+          folder: async ({ path }: { path: string }) => {
+            if (this.noFolder) throw Error(this.noFolder);
+            return path;
+          },
           info: async () => {
             throw Error('no such file');
           },

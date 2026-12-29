@@ -146,7 +146,7 @@ export class Sessions {
     const session = 'place' in target ? undefined : target;
     const details: Detail | Draft = 'place' in target ? target : await detail(client, target.id, subagent);
     const models = await piModels(client, details).catch(() => []);
-    const favourite = preferences().model;
+    const favourite = preferences().model ?? this.current?.model()?.key;
     if ('place' in details && !details.model && models.some(({ key }) => key === favourite)) {
       const [provider, ...model] = favourite!.split('/');
       const thinking = preferences().thinking[favourite!] ?? details.thinking;
@@ -214,6 +214,8 @@ export class Sessions {
       scopedModels: scope.map((each) => ({ model: each })),
       noTools: 'all',
     });
+    // Pi would choose one itself, which Roam knows nothing of.
+    if (!model) Object.assign(made.session.agent.state, { model: undefined });
     next.attach(made.session);
     this.current = next;
     return { ...made, services, diagnostics: services.diagnostics, modelFallbackMessage: undefined };
