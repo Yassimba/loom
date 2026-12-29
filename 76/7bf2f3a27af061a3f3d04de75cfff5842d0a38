@@ -1,0 +1,58 @@
+.changeset/roam-plugins.md
+  h_f4f8b47c8af6c2 5
+.changeset/shared-pis.md
+  h_f4f8b47c8af6c2 5
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 30-39,61
+extensions/autocompact/README.md
+  h_f4f8b47c8af6c2 3,5
+extensions/autocompact/plugin.json
+  h_f4f8b47c8af6c2 6
+extensions/loom-claude/README.md
+  h_f4f8b47c8af6c2 1,3-5
+extensions/loom-claude/plugin.json
+  h_f4f8b47c8af6c2 4,6
+extensions/loom/README.md
+  h_f4f8b47c8af6c2 3,5
+extensions/loom/plugin.json
+  h_f4f8b47c8af6c2 6
+extensions/person-tags/README.md
+  h_f4f8b47c8af6c2 1,3
+extensions/person-tags/plugin.json
+  h_f4f8b47c8af6c2 4,6
+extensions/pi-add-dir/README.md
+  h_f4f8b47c8af6c2 1,3
+extensions/pi-add-dir/plugin.json
+  h_f4f8b47c8af6c2 4,6
+extensions/shared-pis/README.md
+  h_f4f8b47c8af6c2 1,3-5
+extensions/shared-pis/contract.ts
+  h_f4f8b47c8af6c2 55
+extensions/shared-pis/messages.ts
+  h_f4f8b47c8af6c2 5
+extensions/shared-pis/plugin.json
+  h_f4f8b47c8af6c2 4,6
+extensions/shared-pis/radius.ts
+  h_f4f8b47c8af6c2 26
+extensions/shared-pis/worker.ts
+  h_f4f8b47c8af6c2 87,92
+extensions/split-chat/README.md
+  h_f4f8b47c8af6c2 3
+extensions/split-chat/plugin.json
+  h_f4f8b47c8af6c2 6
+extensions/web-search/README.md
+  h_f4f8b47c8af6c2 3
+extensions/web-search/plugin.json
+  h_f4f8b47c8af6c2 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "767bf2f3a27af061a3f3d04de75cfff5842d0a38",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
