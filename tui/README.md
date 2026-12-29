@@ -1,49 +1,52 @@
 # loom
 
-Chat with your [Pi Roam](https://pi.dev/roam) agents in a terminal.
+Chat with your AI agents in a terminal. The agents run in
+[Pi Roam](https://pi.dev/roam), a separate app on your computer.
 
 ## Install
 
 1. Install [Node](https://nodejs.org) 26.15.1 or newer.
 
-2. Install Pi Roam and `loom`.
+2. Install and open Pi Roam.
 
-	**Mac:** open the [Pi Roam app](https://pi.dev/download), then run:
-
-	```sh
-	npm install -g @yassimba/loom-tui
-	```
+	**Mac:** [download the app](https://pi.dev/download) and open it.
 
 	**Windows or Linux:** run these commands, then open the link they print:
 
 	```sh
-	npm install -g @earendil-works/pi-roam@latest @yassimba/loom-tui
+	npm install -g @earendil-works/pi-roam@latest
 	pi-roam start
 	```
 
-3. In Pi Roam, sign in to an AI provider. Without one, agents can't answer.
+3. In Pi Roam, sign in to an AI provider, such as OpenAI. Without one, agents
+   can't answer.
 
-4. Connect `loom` to Pi Roam and follow the steps it shows:
+4. Install `loom` and connect it to Pi Roam:
 
 	```sh
+	npm install -g @yassimba/loom-tui
 	loom login
 	```
 
-	Don't share the sign-in link. It gives access to your Pi Roam.
+	Follow the steps it shows. Don't share the sign-in link, because it gives
+	access to your Pi Roam.
 
-5. Start `loom` in the folder you want to work in:
+## Chat
 
-	```sh
-	cd my-project
-	loom
-	```
+Go to the folder you want to work in and start `loom`:
 
-Type a message and press Enter. Type `/help` to see all commands, and `/exit` to leave.
+```sh
+cd my-folder
+loom
+```
 
-## Chat without a project
+Type a message and press Enter.
 
-The folder doesn't have to be a Pi Roam project:
-
-- `loom` in any folder starts a chat that works there.
-- `loom --scratch` starts a chat in a new empty folder.
-- `/project` makes the folder a project and moves the chat into it.
+| You want to                                   | Type             |
+| --------------------------------------------- | ---------------- |
+| Continue your last chat in this folder        | `loom -c`        |
+| Start a chat in a new, empty folder           | `loom --scratch` |
+| Start another chat, while in `loom`           | `/new`           |
+| Turn this folder into a Pi Roam project       | `/project`       |
+| See every command                             | `/help`          |
+| Leave                                         | `/exit`          |
