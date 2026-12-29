@@ -3,7 +3,7 @@
   "name": "yassimba.web-search",
   "title": "Web search",
   "version": "3.7.0",
-  "description": "Gives your agents a web search and a page reader, as the MCP server web in Global.",
+  "description": "Lets your agents search the web and read web pages.",
   "icon": "search",
   "requires": ["pi.mcp"]
 }

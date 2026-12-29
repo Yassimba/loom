@@ -1,5 +1,5 @@
-# Folders
+# Extra folders
 
-Adds a folder button below the message box. With it you give another project or folder to this session, or to every session of the project.
+Lets your agent use other projects and folders too. Click the folder button below the message box and pick one, for this session or for the whole project.
 
 [How to work in more than one folder](https://yassimba.github.io/loom/guides/add-folders/) has the steps.

@@ -3,7 +3,7 @@
   "name": "yassimba.split-chat",
   "title": "Split chat",
   "version": "3.7.0",
-  "description": "Opens more chats beside the one you are in, with Ctrl+Space and then \" or %.",
+  "description": "Shows several chats next to each other. Press Ctrl+Space, then % for a chat on the right or \" for one below.",
   "icon": "view_column_2",
   "requires": ["pi.coding", "pi.sessions", "pi.transcript"]
 }

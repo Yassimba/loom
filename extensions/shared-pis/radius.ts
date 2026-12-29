@@ -23,7 +23,7 @@ import { type ServerCommand, WebSocket } from "@earendil-works/pi-roam/v1/server
 const SIGN_IN_PATHS = ["/_pi-roam/sign-in/radius/", "/_p4/sign-in/radius/"];
 const TIMEOUT = 20_000;
 /** What the other Pi's owner reads in their list of sign-ins. */
-const AGENT = "Shared Pis, a plugin of another Pi";
+const AGENT = "Shared sessions, a plugin of another Pi";
 
 type Commands = ReadonlyMap<string, ServerCommand>;
 const open = <T>(schema: Schema<T>) => ({ ...schema, additionalProperties: true }) as Schema<T>;

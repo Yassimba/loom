@@ -1,9 +1,9 @@
 {
   "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
   "name": "yassimba.folders",
-  "title": "Folders",
+  "title": "Extra folders",
   "version": "3.7.0",
-  "description": "Adds a folder button below the message box, to give other projects and folders to a session or to every session of a project.",
+  "description": "Lets your agent use other projects and folders too. Click the folder button below the message box and pick one, for this session or for the whole project.",
   "icon": "folder",
   "requires": ["pi.coding", "pi.files", "pi.prompt", "pi.sessions", "pi.transcript"]
 }

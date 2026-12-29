@@ -52,7 +52,7 @@ export const SharedSessionMention = defineMentionType(plugin.id("session"), Shar
 
 export const SHARED_PIS_SWITCHES = ["list", "search", "read", "rename"] as const;
 /** The agent tools. A place switches each on or off, as Roam's own. */
-export const SharedPisTools = plugin.thing("shared-pis", toolSwitches(SHARED_PIS_SWITCHES, "Shared Pis"));
+export const SharedPisTools = plugin.thing("shared-pis", toolSwitches(SHARED_PIS_SWITCHES, "Shared sessions"));
 
 export const Entry = int<EntryId>({ min: 1 });
 export const SearchArgs = { query: str({ min: 1, max: 200 }), pi: opt(str({ min: 1, max: 100 })), limit: opt(int({ min: 1, max: 50 })) };

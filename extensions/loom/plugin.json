@@ -3,7 +3,7 @@
   "name": "yassimba.loom",
   "title": "Loom skills",
   "version": "3.7.0",
-  "description": "Makes Loom's skills and agent prompts available in every session, through Pi Roam's home folders.",
+  "description": "Gives your agent ready-made instructions for common tasks, such as reviewing code or finding a bug. Type @ in a message to pick one.",
   "icon": "auto_awesome",
   "requires": ["pi.prompt"]
 }

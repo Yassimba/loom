@@ -27,16 +27,16 @@ Loom is several plugins. All are on after you install it. To turn one off, open
 **Plugins** and use its switch. Everyone who uses this Pi Roam gets the same
 parts.
 
-| Plugin              | Does                                                        |
-| ------------------- | ----------------------------------------------------------- |
-| Loom skills         | Offers the skills and agent prompts                         |
-| Folders             | Adds folders to a session or a project                      |
-| Split chat          | Opens more chats side by side                               |
-| Inbox tags          | Puts messages that tag you in your Inbox                    |
-| Shared Pis          | Shows the sessions other people share with you              |
-| Web search          | Lets agents search the web                                  |
-| Auto-compact budget | Lets you choose when sessions compact                       |
-| Claude subscription | Sends requests of a Claude subscription in Loom's way       |
+| Plugin              | What it does                                                    |
+| ------------------- | --------------------------------------------------------------- |
+| Loom skills         | Gives your agent ready-made instructions for common tasks       |
+| Extra folders       | Lets your agent use other projects and folders                  |
+| Split chat          | Shows several chats next to each other                          |
+| Tag notifications   | Tells you when someone tags you                                 |
+| Shared sessions     | Shows the sessions other people share with you                  |
+| Web search          | Lets your agents search the web and read web pages              |
+| Auto-compact budget | Lets you choose how long a chat may get before Pi summarises it |
+| Claude plan billing | Counts requests toward your Claude plan, not as extra usage     |
 
 After you turn off **Web search**, also remove the MCP server **web** from the
 settings of **Global**.
@@ -58,7 +58,7 @@ and `~/.config/pi/prompts/loom-*.md` on the server machine. Other sessions
 and apps that read those folders can see them too. Turn off **Loom skills**
 to remove the links. Remote machines do not get these files.
 
-While **Claude subscription** is on, Loom sends those requests through
+While **Claude plan billing** is on, Loom sends the requests of a Claude subscription through
 [`@gotgenes/pi-anthropic-auth`](https://github.com/gotgenes/pi-anthropic-auth),
 so they bill to the plan, not to extra usage. Roam still handles sign-in.
 

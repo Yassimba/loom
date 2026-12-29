@@ -1,3 +1,3 @@
-# Inbox tags
+# Tag notifications
 
-Puts a message that tags you with `@` in your Inbox, and shows a notification.
+Tells you when someone tags you with @ in a message. The message goes to your Inbox, and you get a notification.
