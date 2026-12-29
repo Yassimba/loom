@@ -1,0 +1,20 @@
+.changeset/roam-plugins.md
+  h_f4f8b47c8af6c2 5
+.changeset/shared-pis.md
+  h_f4f8b47c8af6c2 5
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 26-28,111-115
+extensions/shared-pis/plugin.json
+  h_f4f8b47c8af6c2 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f85521916154ae4fb912dd516a86ea55c9bebf15",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
