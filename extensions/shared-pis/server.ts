@@ -308,6 +308,7 @@ export default defineFacet((host) => {
     AgentSharedPis,
     (_params, _principal, _admitted, self) => {
       const connections = self.get(Connections, {});
+      // The shared Pis open with the owner's sign-in, so nobody else may have them read.
       const ownersOnly = async (person: PersonId, ctx: Ctx<PiRoamPrincipal>) => {
         const access = await ctx.get(OwnerAccess, { callerKey: callerKey({ kind: "person", person, name: "" }) });
         if (!access.owner.value) throw forbidden("shared-pis: only this Pi's owner may have an agent read the Pis shared with them");
