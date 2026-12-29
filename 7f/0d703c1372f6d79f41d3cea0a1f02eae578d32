@@ -1,0 +1,46 @@
+.changeset/chat-without-a-project.md
+  h_f4f8b47c8af6c2 1-5
+tui/GLOSSARY.md
+  h_f4f8b47c8af6c2 5-7
+tui/README.md
+  h_f4f8b47c8af6c2 34,41-49
+tui/src/app.ts
+  h_f4f8b47c8af6c2 7,13,83-86
+tui/src/cli.ts
+  h_f4f8b47c8af6c2 18,34,36-37,43-46
+tui/src/commands.ts
+  h_f4f8b47c8af6c2 23,26-27,72,79-85,223,292-316,327-331,333-335,354
+tui/src/current.ts
+  h_f4f8b47c8af6c2 186,365,402-406,408,418
+tui/src/roam/files.ts
+  h_f4f8b47c8af6c2 5,45-46
+tui/src/roam/models.ts
+  h_f4f8b47c8af6c2 6
+tui/src/roam/session-actions.ts
+  h_f4f8b47c8af6c2 14,58-59
+tui/src/roam/sessions.ts
+  h_f4f8b47c8af6c2 17-28,31,40,42-50,62-63,72,74-75,85-91,93-102,127-143,146-162,167-168,171-173,176-192,195-198,205-209
+tui/src/roam/things.ts
+  h_f4f8b47c8af6c2 12,61-63
+tui/src/tui/shell.ts
+  h_f4f8b47c8af6c2 271
+tui/src/types.ts
+  h_f4f8b47c8af6c2 20,30,32-35
+tui/test/app.test.ts
+  h_f4f8b47c8af6c2 31,53-54,60-61,135-136,189-192,196,199,219-223,241-260,347,841-891
+tui/test/roundtrip.ts
+  h_f4f8b47c8af6c2 13,16-17,31,165-195,214,217
+tui/test/sessions.test.ts
+  h_f4f8b47c8af6c2 16-17,30-39,62-63,102-103,106,115-120,146,148,151-156,163,202-208,210-216,218-219,221-230,233-242,250,258
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7f0d703c1372f6d79f41d3cea0a1f02eae578d32",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
