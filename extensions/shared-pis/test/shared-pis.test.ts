@@ -3,9 +3,10 @@ import { test } from "node:test";
 import { checkValue } from "@earendil-works/pi-roam/v1";
 import { INPUT_ENTRY } from "@earendil-works/pi-roam/v1/harness";
 import type { EntryRecord } from "@earendil-works/pi-roam/v1/worker";
-import { type ReadAnswer, type SharedPi, SharedSession } from "../contract.ts";
+import { type SharedPi, SharedSession } from "../contract.ts";
 import { quoted, READ_BUDGET, sessionsOf } from "../remote.ts";
-import { linkTo, matching, withNewest, withOlder } from "../shared-session.ts";
+import { matching, piIn, placesNow, placesOf } from "../shared-session.ts";
+import { renamed } from "../tunnel.ts";
 import { askerIn, sharedSessionMention } from "../worker.ts";
 
 const input = (author: object) => ({ id: 1, kind: INPUT_ENTRY, data: { author } }) as unknown as EntryRecord;
@@ -59,12 +60,7 @@ test("sessions name their project, the newest first", () => {
   assert.deepEqual([second?.name, second?.project], ["hello there", null]);
 });
 
-const at = { pi: "pi-1", organization: "org_1", session: "s-1" };
-
-test("a session opens in the Mac app or in Radius", () => {
-  assert.equal(linkTo(at, true), "com.earendil.pi-roam://open/pi-1/at/w/s-1?app=pi.coding.app");
-  assert.equal(linkTo(at, false), "https://radius.earendil.com/pi/org_1/pi-1/at/w/s-1?app=pi.coding.app");
-});
+const at = { pi: "pi-1", session: "s-1" };
 
 test("a mention can't name a page outside a session's", () => {
   assert.equal(checkValue(SharedSession, at), undefined);
@@ -81,12 +77,12 @@ const row = (session: string, name: string, project: string | null, touchedAt: n
 const pis = [
   {
     pi: "o",
-    organization: "org",
+
     owner: "Orson",
     status: "online",
     sessions: [row("1", "Functions", "verifier", 1), row("2", "UI", "verifier", 5), row("3", "", null, 9)],
   },
-  { pi: "r", organization: "org", owner: "Rob", status: "offline", sessions: [row("4", "Turbine functions", "turbine", 3)] },
+  { pi: "r", owner: "Rob", status: "offline", sessions: [row("4", "Turbine functions", "turbine", 3)] },
 ] as unknown as SharedPi[];
 const names = (query: string) => matching(pis, query).map(({ name }) => name);
 
@@ -109,22 +105,39 @@ test("a mention gives the agent ids and no content", async () => {
   assert.match(JSON.stringify(expanded), /shared_pis__read/);
 });
 
-const answer = (ids: number[], before?: number) =>
-  ({
-    entries: ids.map((entry) => ({ entry, role: "assistant", text: `${entry}` })),
-    ...(before === undefined ? {} : { before }),
-    truncated: false,
-  }) as unknown as ReadAnswer;
-const idsOf = ({ entries, before }: ReadAnswer) => [entries.map(({ entry }) => Number(entry)), before];
-
-test("a session read again keeps the older messages and adds the new ones", () => {
-  assert.deepEqual(idsOf(withNewest(undefined, answer([5, 6], 5))), [[5, 6], 5]);
-  const shown = withOlder(answer([5, 6], 5), answer([2, 3], 2));
-  assert.deepEqual(idsOf(shown), [[2, 3, 5, 6], 2]);
-  assert.deepEqual(idsOf(withNewest(shown, answer([6, 7], 6))), [[2, 3, 5, 6, 7], 2]);
+const places = { "their-project": "o", "their-session": "o", "robs-session": "r" };
+test("a question goes to the Pi whose place it names, and stays here for anything else", () => {
+  assert.equal(piIn({ workspace: "their-session", thing: "" }, places), "o");
+  assert.equal(piIn({ session: "robs-session", conversation: "1" }, places), "r");
+  for (const own of [{ workspace: "mine", under: "their-session" }, { workspace: "" }, { query: "their-session" }, {}, null])
+    assert.equal(piIn(own, places), undefined);
 });
 
-test("a session read again never hides that messages are missing", () => {
-  assert.deepEqual(idsOf(withNewest(answer([2, 3]), answer([8, 9], 8))), [[8, 9], 8]);
-  assert.deepEqual(idsOf(withNewest(answer([2, 3]), answer([4]))), [[2, 3, 4], undefined]);
+test("a Pi can't say it has what is no place, or a place of someone else", () => {
+  const place = (last: string) => `01a2bdae-7da6-7156-bb37-07d6e4b26d3${last}`;
+  assert.deepEqual(placesOf({ o: [place("1"), place("1"), "", "1", "constructor"], r: [place("2")] }), { [place("1")]: "o", [place("2")]: "r" });
+  assert.deepEqual(placesOf({ o: [place("1")], r: [place("1"), place("2")] }), { [place("2")]: "r" });
+});
+
+test("a Pi keeps its places while it is away, and loses those it stops sharing", () => {
+  const pis = (o: string, r: string) =>
+    [
+      { pi: "o", status: o },
+      { pi: "r", status: r },
+    ] as never;
+  assert.deepEqual(placesNow(places, {}, []), places);
+  assert.deepEqual(placesNow(places, {}, pis("connecting", "offline")), places);
+  assert.deepEqual(placesNow(places, { "their-project": "o" }, pis("online", "failed")), { "their-project": "o", "robs-session": "r" });
+  assert.deepEqual(placesNow(places, {}, [{ pi: "r", status: "offline" }]), { "robs-session": "r" });
+});
+
+test("ids change both ways and leave a message as long as it was", () => {
+  const said = Buffer.from("in aaaa by bbbb, aaaa");
+  const there = renamed(said, [
+    ["aaaa", "xxxx"],
+    ["bbbb", "yyyy"],
+  ]);
+  assert.equal(Buffer.from(there).toString(), "in xxxx by yyyy, xxxx");
+  assert.equal(Buffer.from(renamed(said, [["aaaa", "longer"]])).toString(), said.toString());
+  assert.equal(said.toString(), "in aaaa by bbbb, aaaa");
 });

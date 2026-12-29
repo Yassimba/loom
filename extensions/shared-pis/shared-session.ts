@@ -1,16 +1,5 @@
 import { rankLabel } from "@earendil-works/pi-roam/v1/mentions";
-import type { ReadAnswer, RemoteSession, SharedPi, SharedSession } from "./contract.ts";
-
-const RADIUS = "https://radius.earendil.com";
-/** The Mac app's own links. It opens the other Pi in its own window. */
-const MAC_APP = "com.earendil.pi-roam://open";
-
-/** A session's page on the other Pi: in the Mac app, or in Radius, which signs the reader in first. */
-export function linkTo({ pi, organization, session }: SharedSession, inMacApp: boolean): string {
-  const page = `at/w/${encodeURIComponent(session)}?app=pi.coding.app`;
-  const server = encodeURIComponent(pi);
-  return inMacApp ? `${MAC_APP}/${server}/${page}` : `${RADIUS}/pi/${encodeURIComponent(organization)}/${server}/${page}`;
-}
+import type { RemoteSession, SharedPi, SharedSession } from "./contract.ts";
 
 export type Match = { at: SharedSession; name: string; hint: string; score: number };
 
@@ -20,11 +9,11 @@ const SHOWN = 20;
 
 /** The shared sessions whose name, project or owner matches `query`, the best and then the newest first. */
 export function matching(pis: readonly SharedPi[], query: string): Match[] {
-  const found = pis.flatMap(({ pi, organization, owner, sessions }) =>
+  const found = pis.flatMap(({ pi, owner, sessions }) =>
     sessions
       .filter(({ name }) => name)
       .map((row: RemoteSession) => ({
-        at: { pi, organization, session: row.session },
+        at: { pi, session: row.session },
         name: row.name,
         hint: row.project ? `${owner} › ${row.project.name}` : owner,
         touchedAt: row.touchedAt,
@@ -41,14 +30,32 @@ export function matching(pis: readonly SharedPi[], query: string): Match[] {
   );
 }
 
-/** What is shown of a session with a new read of its newest entries: the older ones stay, unless entries are missing between. */
-export function withNewest(shown: ReadAnswer | undefined, newest: ReadAnswer): ReadAnswer {
-  const from = newest.entries[0]?.entry;
-  const last = shown?.entries.at(-1)?.entry;
-  if (!shown || from === undefined || last === undefined || (newest.before !== undefined && last < from)) return newest;
-  const older = shown.entries.filter(({ entry }) => entry < from);
-  return older.length ? { ...shown, entries: [...older, ...newest.entries] } : newest;
+export type Places = Readonly<Record<string, string>>;
+
+/** What names a place in what a view asks for. The other values may be anything, and must never choose a Pi. */
+const NAMES_A_PLACE = ["workspace", "session", "under"] as const;
+/** The Pi that `params` name a place of. */
+export function piIn(params: unknown, places: Places): string | undefined {
+  if (typeof params !== "object" || params === null) return undefined;
+  const named = params as Readonly<Record<string, unknown>>;
+  // The first one named decides: a place of this Pi stays here, whatever comes after it.
+  const place = NAMES_A_PLACE.map((name) => named[name]).find((value) => typeof value === "string" && value !== "");
+  return typeof place === "string" && Object.hasOwn(places, place) ? places[place] : undefined;
 }
 
-/** What is shown with the entries before it. */
-export const withOlder = (shown: ReadAnswer, older: ReadAnswer): ReadAnswer => ({ ...older, entries: [...older.entries, ...shown.entries] });
+const PLACE_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+/**
+ * Which Pi each place is on, of the places each Pi says it has. No Pi gets one that is no id, or that another says it
+ * has too: what the owner writes there would go to the wrong person.
+ */
+export function placesOf(said: Readonly<Record<string, readonly string[]>>): Places {
+  const rows = Object.entries(said).flatMap(([pi, places]) => [...new Set(places)].map((place) => [place, pi] as const));
+  const times = Map.groupBy(rows, ([place]) => place);
+  return Object.fromEntries(rows.filter(([place]) => PLACE_ID.test(place) && times.get(place)?.length === 1));
+}
+
+/** Which Pi each place is on now. One that is away, or not looked for yet, still has the places it had. */
+export function placesNow(before: Places, now: Places, pis: readonly Pick<SharedPi, "pi" | "status">[]): Places {
+  const gone = (pi: string) => (pis.length ? (pis.find((row) => row.pi === pi)?.status ?? "online") === "online" : false);
+  return { ...Object.fromEntries(Object.entries(before).filter(([, pi]) => !gone(pi))), ...now };
+}

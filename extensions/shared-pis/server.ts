@@ -9,6 +9,7 @@ import {
   forbidden,
   map,
   method,
+  nul,
   obj,
   type PersonId,
   type PiRoamPrincipal,
@@ -17,15 +18,17 @@ import {
   type Static,
   sleep,
   str,
+  union,
+  type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { type ConversationKey, switchesValue } from "@earendil-works/pi-roam/v1/harness";
-import { admitOwner, callerKey, OwnerAccess, ServerCommands } from "@earendil-works/pi-roam/v1/server";
+import { admitOwner, callerKey, OwnerAccess, ServerCommands, Things } from "@earendil-works/pi-roam/v1/server";
 import { serveToolSwitches } from "@earendil-works/pi-roam/v1/server/harness";
 import {
   AgentSharedPis,
+  Id,
   ReadAnswer,
   ReadArgs,
-  type RemoteSession,
   RenameArgs,
   SearchAnswer,
   SearchArgs,
@@ -33,10 +36,13 @@ import {
   SharedPi,
   SharedPis,
   SharedPisTools,
+  Tunnel,
 } from "./contract.ts";
 import { sharedPis as plugin } from "./plugin.ts";
-import { type Connection, connect, type Door, enter, type ListedPi, listShared, signIn, signOut } from "./radius.ts";
-import { followSessions, ownerOf, readSession, searchMessages } from "./remote.ts";
+import { type Connection, connect, type Door, dial, enter, type ListedPi, listShared, signIn, signOut } from "./radius.ts";
+import { followSessions, ownerOf, type Place, personOn, readSession, searchMessages, sessionsOf } from "./remote.ts";
+import { placesOf } from "./shared-session.ts";
+import { tunnel } from "./tunnel.ts";
 
 const Switches = plugin.thingValue(SharedPisTools, "switches", switchesValue(SHARED_PIS_SWITCHES));
 const LOOK_AGAIN = 60_000;
@@ -62,6 +68,9 @@ const Connections = plugin.local("connections", {
   params: {},
   members: {
     pis: arr(SharedPi),
+    places: map(Id),
+    /** A way in for one more connection: only the plugin's own server code asks. */
+    way: method(obj({ pi: Id }), union([obj({ origin: str(), cookie: str(), token: str(), root: str(), person: str() }), nul()])),
     list: method(undefined, arr(SharedPi)),
     search: method(obj(SearchArgs), SearchAnswer),
     read: method(obj(ReadArgs), ReadAnswer),
@@ -75,12 +84,17 @@ export default defineFacet((host) => {
   host.serve(Connections, (_params, self) => {
     const commands = self.registry(ServerCommands);
     const names = self.document(Names);
+    const things = self.get(Things, {});
+    const placesBy = self.writable<Readonly<Record<string, readonly string[]>>>({});
+    const roots = new Map<string, string>();
+    const persons = new Map<string, string>();
     const found = self.writable<SharedPi[]>([]);
     const named = (rows: readonly SharedPi[], given: Readonly<Record<string, string>>) => rows.map((row) => ({ ...row, owner: given[row.pi] ?? row.owner }));
     const pis = self.derive([found, names], ([rows, given]) => named(rows, given));
     /** Each open connection, with the main conversations read through it. */
     const live = new Map<string, { connection: Connection; mains: Map<SessionId, ConversationKey> }>();
     const known = new Map<string, { stop: AbortController }>();
+    const shared = new Map<string, ListedPi>();
     /** The sign-ins not ended yet, by Pi: one that could not be ended is used again. */
     const tokens = new Map<string, string>();
     let looked = false;
@@ -105,10 +119,20 @@ export default defineFacet((host) => {
           if (over()) break;
           live.set(pi.server, { connection, mains: new Map() });
           const { host } = connection;
+          persons.set(pi.server, await personOn(host, ctx));
           let asked = false;
-          const show = (sessions: RemoteSession[]) => {
+          const show = async (rows: readonly Place[]) => {
+            const [root] = rows[0]?.path ?? [];
+            if (root) roots.set(pi.server, root.workspace);
+            const places = rows.flatMap(({ path }) => path.slice(1).map(({ workspace }) => workspace));
+            // A Pi that says it has a place of this one, archived or not, would get what the owner writes there.
+            const here = await things.archivedOf({ workspaces: [...new Set(places)] as WorkspaceId[] }, ctx);
+            const own = new Set<string>(here.map(({ workspace }) => workspace));
             if (over()) return;
             wait = FIRST_WAIT;
+            const theirs = places.filter((place) => !own.has(place));
+            placesBy.set({ ...placesBy.value, [pi.server]: theirs });
+            const sessions = sessionsOf(rows).filter(({ session }) => theirs.includes(session));
             set(pi.server, { status: "online", sessions });
             const [first] = sessions;
             if (asked || !first) return;
@@ -118,7 +142,16 @@ export default defineFacet((host) => {
               () => {},
             );
           };
-          await followSessions(host, Promise.race([connection.closed, stopped]), show, ctx);
+          // One after the other: an older list must not come last.
+          let shown = Promise.resolve();
+          await followSessions(
+            host,
+            Promise.race([connection.closed, stopped]),
+            (rows) => {
+              shown = shown.then(() => show(rows)).catch((error) => reportError("shared-pis: a list of sessions", error, ctx));
+            },
+            ctx,
+          );
         } catch (error) {
           if (!over()) console.warn(`shared-pis: ${pi.name ?? pi.server} is not connected: ${reason(error)}`);
           // The sign-in may be what failed.
@@ -138,6 +171,10 @@ export default defineFacet((host) => {
 
     async function look(ctx: Context) {
       const listed = await listShared(commands.value, ctx);
+      shared.clear();
+      // What is not shared any more is not asked for any more. A Pi that is only away keeps its places.
+      placesBy.set(Object.fromEntries(Object.entries(placesBy.value).filter(([server]) => listed.some((pi) => pi.server === server))));
+      for (const pi of listed) shared.set(pi.server, pi);
       for (const [server, { stop }] of known)
         if (!listed.some((pi) => pi.server === server && pi.status !== "offline")) {
           stop.abort();
@@ -147,7 +184,7 @@ export default defineFacet((host) => {
         listed.map((pi) => {
           const row = found.value.find((row) => row.pi === pi.server);
           const status = pi.status === "offline" ? "offline" : row && row.status !== "offline" ? row.status : "connecting";
-          return { pi: pi.server, organization: pi.organization?.id ?? "", owner: row?.owner ?? pi.name ?? pi.server, sessions: row?.sessions ?? [], status };
+          return { pi: pi.server, owner: row?.owner ?? pi.name ?? pi.server, sessions: row?.sessions ?? [], status };
         }),
       );
       for (const pi of listed) {
@@ -181,6 +218,14 @@ export default defineFacet((host) => {
 
     return {
       pis,
+      places: self.derive([placesBy], ([said]) => placesOf(said)),
+      async way({ pi }, ctx) {
+        const listed = shared.get(pi);
+        const token = tokens.get(pi);
+        const root = roots.get(pi);
+        const person = persons.get(pi);
+        return listed && token && root && person && live.has(pi) ? { ...(await enter(commands.value, listed, ctx)), token, root, person } : null;
+      },
       async list(ctx) {
         await settled(ctx);
         return named(found.value, names.value);
@@ -237,7 +282,24 @@ export default defineFacet((host) => {
     SharedPis,
     (_params, _principal, _admitted, self) => {
       const connections = self.get(Connections, {});
-      return { pis: connections.pis, read: (args, ctx) => connections.read(args, ctx) };
+      return { pis: connections.pis, places: connections.places };
+    },
+    { admit: admitOwner },
+  );
+
+  host.serve(
+    Tunnel,
+    ({ pi }, principal, _admitted, self) => {
+      const connections = self.get(Connections, {});
+      const things = self.get(Things, {});
+      return tunnel(self, async (ctx) => {
+        const way = await connections.way({ pi }, ctx);
+        if (!way) return null;
+        // Their top place becomes this Pi's, so the page shows their projects under its own; the owner is the same person there.
+        const names: [string, string][] = [[way.root, await things.pi({}, ctx)]];
+        if (principal.kind === "person") names.push([way.person, principal.person]);
+        return { socket: dial(way, way.token), names };
+      });
     },
     { admit: admitOwner },
   );

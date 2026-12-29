@@ -98,15 +98,18 @@ export async function signOut({ origin, cookie }: Door, token: string): Promise<
   }
 }
 
-export type Connection = { host: Host<PiRoamPrincipal>; closed: Promise<void>; close(): void };
-
-export async function connect({ origin, cookie }: Door, token: string, ctx: Context): Promise<Connection> {
-  const socket = new WebSocket(`${origin.replace(/^http/, "ws")}/chord`, [LINK_PROTOCOL, TOKEN_PROTOCOL + token], {
+export const dial = ({ origin, cookie }: Door, token: string) =>
+  new WebSocket(`${origin.replace(/^http/, "ws")}/chord`, [LINK_PROTOCOL, TOKEN_PROTOCOL + token], {
     headers: { cookie, origin, "user-agent": AGENT },
     handshakeTimeout: TIMEOUT,
   });
+
+export type Connection = { host: Host<PiRoamPrincipal>; closed: Promise<void>; close(): void };
+
+export async function connect(door: Door, token: string, ctx: Context): Promise<Connection> {
+  const socket = dial(door, token);
   const closed = new Promise<void>((done) => socket.once("close", () => done()));
-  await new Promise<void>((ok, fail) => {
+  const opened = new Promise<void>((ok, fail) => {
     socket.once("open", ok);
     socket.once("error", fail);
   });
@@ -117,7 +120,9 @@ export async function connect({ origin, cookie }: Door, token: string, ctx: Cont
     void host.close(ctx).catch(() => {});
   };
   try {
+    // Listens before the socket opens: the other Pi may speak at once, and a message nobody hears is lost.
     host.connect(webSocketLink(socket as unknown as Parameters<typeof webSocketLink>[0]), { principal: { kind: "server" } }, ctx);
+    await opened;
     await host.load([], ctx);
   } catch (error) {
     close();

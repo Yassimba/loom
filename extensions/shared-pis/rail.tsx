@@ -1,13 +1,13 @@
 import { Button, SideNavigation } from "@earendil-works/elanor-react";
-import { bool, nullable } from "@earendil-works/pi-roam/v1";
+import { bool, nullable, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { messages as sessionMessages } from "@earendil-works/pi-roam/v1/sessions";
-import { FolderIcon, FolderOpenIcon, KeyboardArrowDownIcon, plugin, useMessages, usePageSlot } from "@earendil-works/pi-roam/v1/web";
+import { FolderIcon, FolderOpenIcon, KeyboardArrowDownIcon, plugin, useLinks, useMessages, usePageSlot } from "@earendil-works/pi-roam/v1/web";
+import { useRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { markOf, SessionMark, type SessionStatus, TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type ReactNode, useId, useState } from "react";
 import type { RemoteSession, SharedPi } from "./contract.ts";
 import { messages } from "./messages.ts";
-import { usePeekHref, useRead } from "./peek.tsx";
 import { sharedPis as shared } from "./plugin.ts";
 import styles from "./shared-pis.module.css";
 import { useSharedPis } from "./use-shared.ts";
@@ -40,10 +40,10 @@ function Owner({ pi }: { pi: SharedPi }) {
       {[...projects].map(([id, sessions]) =>
         id ? (
           <Fold key={id} name={sessions[0]?.project?.name ?? ""} slot={`${pi.pi}:${id}`} open inner>
-            <Sessions pi={pi} sessions={sessions} />
+            <Sessions sessions={sessions} />
           </Fold>
         ) : (
-          <Sessions key="" pi={pi} sessions={sessions} outside />
+          <Sessions key="" sessions={sessions} outside />
         ),
       )}
     </Fold>
@@ -90,10 +90,11 @@ function Mark({ status }: { status: Exclude<SessionStatus, "idle"> }) {
 }
 
 const SHOWN = 5;
-function Sessions({ pi: { pi }, sessions, outside }: { pi: SharedPi; sessions: RemoteSession[]; outside?: boolean }) {
+function Sessions({ sessions, outside }: { sessions: RemoteSession[]; outside?: boolean }) {
   const [all, setAll] = useState(false);
-  const href = usePeekHref();
-  const { newest } = useRead();
+  const links = useLinks();
+  const route = useRoute();
+  const shown = route.kind === "target" || route.kind === "at" ? route.target.workspace : undefined;
   const { t } = useMessages(messages);
   return (
     <SideNavigation.Root className={outside ? styles.outside : styles.sessions}>
@@ -102,8 +103,8 @@ function Sessions({ pi: { pi }, sessions, outside }: { pi: SharedPi; sessions: R
           <SideNavigation.Item key={session}>
             <SideNavigation.Link
               className={styles.session}
-              href={href({ pi, session })}
-              onPointerDown={({ button }) => button === 0 && void newest({ pi, session })}
+              active={session === shown}
+              href={links.href({ kind: "workspace", workspace: session as WorkspaceId })}
               title={name}
               iconEnd={<End attention={attention} touchedAt={touchedAt} />}
             >

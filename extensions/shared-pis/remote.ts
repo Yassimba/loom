@@ -3,6 +3,7 @@ import {
   type Contract,
   forbidden,
   type Host,
+  Me,
   NO_THING,
   NO_TIME,
   type ParamsOf,
@@ -42,6 +43,13 @@ async function using<C extends Contract, T>(
 }
 const now = () => true;
 
+/** Who this Pi's owner is there. */
+export const personOn = (host: RemoteHost, ctx: Context) =>
+  using(host, Me, {}, ctx, async (ref) => {
+    const me = await until(ref.me, now, ctx);
+    return me.kind === "person" ? me.person : "";
+  });
+
 /** Whose Pi it is, as a session shared there says: its owner has access to each. */
 export const ownerOf = (host: RemoteHost, session: string, ctx: Context) =>
   using(host, ShareList, { workspace: session as SessionId, thing: NO_THING }, ctx, async (ref) => {
@@ -49,7 +57,7 @@ export const ownerOf = (host: RemoteHost, session: string, ctx: Context) =>
     return rows.find((row) => row.owner)?.name;
   });
 
-type Place = {
+export type Place = {
   workspace: string;
   name: string;
   path: { workspace: string; name: string }[];
@@ -74,7 +82,7 @@ export const sessionsOf = (rows: readonly Place[]): RemoteSession[] =>
     .sort((a, b) => b.touchedAt - a.touchedAt);
 
 /** Tells `changed` the sessions the owner may see on another Pi, now and at every change, until `ended` settles. */
-export function followSessions(host: RemoteHost, ended: Promise<unknown>, changed: (rows: RemoteSession[]) => void, ctx: Context) {
+export function followSessions(host: RemoteHost, ended: Promise<unknown>, changed: (rows: readonly Place[]) => void, ctx: Context) {
   const params = { under: PI_WORKSPACE, kind: SessionWorkspace.name, containers: false, makes: "", activity: true };
   return using(host, RolePlaces, params, ctx, async (ref) => {
     const watch = await ref.list.watch(ctx);
@@ -82,8 +90,8 @@ export function followSessions(host: RemoteHost, ended: Promise<unknown>, change
     const failure = new Promise<never>((_, reject) => {
       failed = reject;
     });
-    changed(sessionsOf(watch.value.rows));
-    watch.start(async (call) => (call.kind === "failed" ? failed(call.error) : changed(sessionsOf(call.value.rows))));
+    changed(watch.value.rows);
+    watch.start(async (call) => (call.kind === "failed" ? failed(call.error) : changed(call.value.rows)));
     try {
       await Promise.race([ended, failure]);
     } finally {

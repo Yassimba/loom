@@ -1,4 +1,22 @@
-import { arr, bool, EpochMs, int, method, nul, obj, oneOf, opt, PersonId, Server, SessionId, type Static, str, union } from "@earendil-works/pi-roam/v1";
+import {
+  arr,
+  bool,
+  bytes,
+  EpochMs,
+  int,
+  map,
+  method,
+  nul,
+  obj,
+  oneOf,
+  opt,
+  PersonId,
+  Server,
+  SessionId,
+  type Static,
+  str,
+  union,
+} from "@earendil-works/pi-roam/v1";
 import { ConversationKey, toolSwitches } from "@earendil-works/pi-roam/v1/harness";
 import { defineMentionType } from "@earendil-works/pi-roam/v1/mentions";
 import type { EntryId } from "@earendil-works/pi-roam/v1/worker";
@@ -17,8 +35,6 @@ export type RemoteSession = Static<typeof RemoteSession>;
 /** A Pi someone shares with this Pi's owner, and the sessions the owner may see there. */
 export const SharedPi = obj({
   pi: str(),
-  /** The Radius organization it opens in. */
-  organization: str(),
   /** Whose Pi it is: the name the owner gave it here, else the one there, else its computer's. */
   owner: str(),
   status: oneOf("connecting", "online", "offline", "failed"),
@@ -28,8 +44,8 @@ export type SharedPi = Static<typeof SharedPi>;
 
 /** A part of an address, of this Pi or another. */
 export const Id = str({ min: 1, max: 100, pattern: "^[\\w-]+$" });
-/** One session on a shared Pi. The sidebar, `@` and the command menu all name one by this. */
-export const SharedSession = obj({ pi: Id, organization: Id, session: Id });
+/** One session on a shared Pi, as `@` names it. */
+export const SharedSession = obj({ pi: Id, session: Id });
 export type SharedSession = Static<typeof SharedSession>;
 
 export const SharedSessionMention = defineMentionType(plugin.id("session"), SharedSession);
@@ -80,8 +96,23 @@ export const SharedPis = plugin.remote("page", {
   params: {},
   hostAddress: () => Server(),
   admission: obj({}),
-  state: { pis: arr(SharedPi) },
-  methods: { read: method(obj(ReadArgs), ReadAnswer) },
+  state: {
+    pis: arr(SharedPi),
+    /** Which Pi each place there is on, by the place's id. None of them is a place of this Pi. */
+    places: map(Id),
+  },
+});
+
+/**
+ * A page's own connection to a shared Pi, carried in the page's connection to this one: the page never gets the sign-in.
+ * `page` tells the pages apart.
+ */
+export const Tunnel = plugin.remote("tunnel", {
+  version: 1,
+  params: { pi: Id, page: Id },
+  hostAddress: () => Server(),
+  admission: obj({}),
+  methods: { send: method(bytes()), receive: method(undefined, arr(bytes())) },
 });
 
 export const RenameArgs = { pi: str({ min: 1, max: 100 }), name: str({ min: 1, max: 60 }) };

@@ -66,7 +66,6 @@ describe("all of Loom", { skip: node < 26 && "Roam's session workers need Node 2
     for (const [typed, command] of [
       ["split chat", "Split chat right"],
       ["autocompact", "Set auto-compact budget"],
-      ["shared session", "Open shared session"],
     ]) {
       await browser.wait(`document.querySelector('[role="dialog"] input')`);
       await browser.call("Runtime.evaluate", {

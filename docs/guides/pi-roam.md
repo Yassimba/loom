@@ -114,11 +114,10 @@ in to Radius, under **Global → Radius**.
 
 - Open the line to see their projects and sessions. A dimmed line means their
   Pi Roam cannot be reached now.
-- Select a session to read it here. It shows new messages as they come. To
-  write in it, select **Open in Orson's Pi**: that opens theirs, in the Mac app
-  if you use that, else in a browser tab.
-- Press Cmd+K, or Ctrl+K on Windows and Linux, type a name and pick **Open
-  shared session**.
+- Select a session to open it here, as one of your own: read along, write to its
+  agent, and open its files. What you may do there is what they gave you.
+- Press Cmd+K, or Ctrl+K on Windows and Linux, and type the name of a session, a
+  project or a person.
 - Type `@` in a message and pick one under **Shared sessions**. Your agent then
   reads that session. You can also ask in your own words: "what did Orson decide
   about the cable model?"
@@ -129,6 +128,9 @@ Only the owner of a Pi Roam sees the sessions shared with them. Agents read them
 only while they answer a message the owner wrote. After a subagent reports back,
 ask again. Everyone who can open your session can read what the agent writes
 there, and sees the name of a session you mention.
+
+The agent of a shared session works on their machine, with their models. Your
+plugins and settings stay yours: only the session comes over.
 
 Search finds only what the other Pi Roam has indexed, which it does while a
 session is open there.
