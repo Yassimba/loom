@@ -11,7 +11,7 @@ import {
 import { SessionWorkspace } from '@earendil-works/pi-roam/v1/sessions';
 import type { Client, Session } from '../types.ts';
 import { sessionName } from './sessions.ts';
-import { read, valueOnce } from './things.ts';
+import { globalPlace, read, valueOnce } from './things.ts';
 
 export async function renameSession(c: Client, workspace: SessionId, name: string) {
   await read(c, Workspace, { workspace }, async (ref) => {
@@ -55,7 +55,8 @@ export async function listArchived(c: Client): Promise<Archived[]> {
       await watched.stop();
     }
   });
-  const parents = [...new Set(rows.map((row) => row.parent))].filter((parent) => parent !== PI_WORKSPACE);
+  const global = await globalPlace(c);
+  const parents = [...new Set(rows.map((row) => row.parent))].filter((parent) => parent !== global);
   const names = new Map(
     await Promise.all(parents.map(async (parent) => [parent, (await infoOf(c, parent)).name] as const)),
   );

@@ -1,5 +1,4 @@
 import {
-  lastName,
   pathBelow,
   PI_WORKSPACE,
   QUERY_MAX,
@@ -15,10 +14,21 @@ import type { ConversationKey, Location } from '@earendil-works/pi-roam/v1/harne
 import { SessionDefaultsKind, SessionWorkspace } from '@earendil-works/pi-roam/v1/sessions';
 import { SessionSearch } from '@earendil-works/pi-roam/v1/search';
 import type { Client, Detail, Draft, Session } from '../types.ts';
-import { agentOf, isDraft, nearestThing, places, read, thingHere, thisDevice, valueOnce } from './things.ts';
+import { onMachine } from './files.ts';
+import {
+  agentOf,
+  globalPlace,
+  isDraft,
+  nearestThing,
+  places,
+  read,
+  thingHere,
+  thisDevice,
+  valueOnce,
+} from './things.ts';
 
 export async function localFolder(c: Client, d: Detail | Draft) {
-  if (d.location && d.location.machine === (await thisDevice(c))) return d.location.folder;
+  if (d.location?.folder && d.location.machine === (await thisDevice(c))) return d.location.folder;
 }
 
 // What Roam calls a session until its first message names it.
@@ -27,14 +37,17 @@ const UNNAMED = messages('newSession');
 export const sessionName = (name: string) => (name === UNNAMED ? '' : name);
 
 export async function listSessions(c: Client): Promise<Session[]> {
-  const rows = await places(c, SessionWorkspace.name);
+  const [rows, global] = await Promise.all([places(c, SessionWorkspace.name), globalPlace(c)]);
   return rows
-    .map((row) => ({
-      id: sessionOf(row.workspace),
-      name: sessionName(row.name),
-      project: row.path.at(-2)?.name ?? '',
-      updated: row.activity?.touchedAt ?? 0,
-    }))
+    .map((row) => {
+      const parent = row.path.at(-2);
+      return {
+        id: sessionOf(row.workspace),
+        name: sessionName(row.name),
+        project: parent && parent.workspace !== global ? parent.name : '',
+        updated: row.activity?.touchedAt ?? 0,
+      };
+    })
     .sort((a, b) => b.updated - a.updated);
 }
 
@@ -46,9 +59,8 @@ export function searchSessions(c: Client, query: string): Promise<SessionId[]> {
   });
 }
 
-async function projectAt(c: Client, cwd: string) {
-  const machine = await thisDevice(c);
-  if (!machine) return;
+/** The project whose folder holds this one. */
+async function projectAt(c: Client, at: Location) {
   const projects = await places(c, Project.name);
   const matches = await Promise.all(
     projects.map(async ({ workspace, name }) => {
@@ -57,10 +69,10 @@ async function projectAt(c: Client, cwd: string) {
       return read(c, SessionDefaultsKind.contract, { workspace, thing }, async (ref) => {
         if (!ref.defaults) return;
         const choice = (await valueOnce(c, ref.defaults)).location;
-        if (choice?.kind !== 'folder' || choice.location.machine !== machine) return;
+        if (choice?.kind !== 'folder' || choice.location.machine !== at.machine) return;
         const { folder } = choice.location;
-        if (!pathBelow(folder, cwd)) return;
-        return { workspace, name, folder, machine: choice.location.machine };
+        if (!pathBelow(folder, at.folder)) return;
+        return { workspace, name, folder };
       });
     }),
   );
@@ -70,9 +82,24 @@ async function projectAt(c: Client, cwd: string) {
   return sorted[0];
 }
 
+async function onThisDevice(c: Client, folder: string): Promise<Location> {
+  const machine = await thisDevice(c);
+  if (!machine) throw Error('Roam does not offer this computer.');
+  return { machine: machine as string as MachineId, folder: folder as Location['folder'] };
+}
+
+/** The newest session of the project `cwd` is in, or without one the newest in Global that works in `cwd` itself. */
 export async function latest(c: Client, rows: Session[], cwd: string): Promise<Session | undefined> {
-  const project = await projectAt(c, cwd);
-  if (!project) return;
+  if (!(await thisDevice(c))) return;
+  const here = await onThisDevice(c, cwd);
+  const project = await projectAt(c, here);
+  if (!project) {
+    for (const row of rows.filter((s) => !s.project).sort((a, b) => b.updated - a.updated)) {
+      const at = await agentOf(c, row.id, (ref) => valueOnce(c, ref.location)).catch(() => null);
+      if (at?.machine === here.machine && at.folder === cwd) return row;
+    }
+    return;
+  }
   const sessions = await places(c, SessionWorkspace.name, project.workspace);
   const ids = new Set(
     sessions.filter((s) => s.path.at(-2)?.workspace === project.workspace).map((s) => s.workspace),
@@ -97,64 +124,89 @@ async function startsWith(c: Client, workspace: WorkspaceId) {
 
 /** A new session in `cwd`, not made yet. */
 export async function draftHere(c: Client, cwd: string): Promise<Draft> {
-  const machine = await thisDevice(c);
-  if (!machine) throw Error('Roam does not offer this computer.');
-  const project = await projectAt(c, cwd);
-  const place = project?.workspace ?? PI_WORKSPACE;
-  const location = { machine: machine as string as MachineId, folder: cwd as Location['folder'] };
-  return { place, project: project?.name, location, ...(await startsWith(c, place)) };
+  const location = await onThisDevice(c, cwd);
+  const project = await projectAt(c, location);
+  const place = project?.workspace ?? (await globalPlace(c));
+  return { place, project: project?.name ?? '', location, ...(await startsWith(c, place)) };
 }
 
-/** A new session in the same project and folder as session `id`, not made yet. */
+/** The folder in which Roam makes scratch folders on the machine of `d`. */
+const scratchRoot = (c: Client, d: Detail | Draft) =>
+  onMachine(c, d, async (files) => {
+    const home = await valueOnce(c, files.home);
+    if (home.kind !== 'found') throw Error('Roam cannot find where scratch folders go on this computer.');
+    return home.scratch;
+  });
+
+/** Whether the session works in a scratch folder. */
+export async function inScratch(c: Client, d: Detail) {
+  return !!d.location && pathBelow(await scratchRoot(c, d), d.location.folder);
+}
+
+const toScratch = async (c: Client, draft: Draft): Promise<Draft> => ({
+  ...draft,
+  scratch: await scratchRoot(c, draft),
+  location: draft.location && { ...draft.location, folder: '' as Location['folder'] },
+});
+
+/** A new session in Global that gets a new empty folder, not made yet. */
+export async function draftScratch(c: Client): Promise<Draft> {
+  const place = await globalPlace(c);
+  const location = await onThisDevice(c, '');
+  return toScratch(c, { place, project: '', location, ...(await startsWith(c, place)) });
+}
+
+/**
+ * A new session in the same project and folder as session `id`, not made yet. After one in a scratch folder it gets a
+ * new scratch folder.
+ */
 export async function draftBeside(c: Client, id: SessionId): Promise<Draft> {
   const row = (await places(c, SessionWorkspace.name)).find((r) => r.workspace === id);
   const parent = row?.path.at(-2);
   if (!parent) throw Error('Cannot find the active session’s parent. Use /resume.');
-  const { location } = await detail(c, id);
+  const beside = await detail(c, id);
+  const { location } = beside;
   if (!location) throw Error('The active session has no working folder.');
   const place = parent.workspace;
-  return { place, project: parent.name, location, ...(await startsWith(c, place)) };
+  const project = place === (await globalPlace(c)) ? '' : parent.name;
+  const draft: Draft = { place, project, location, ...(await startsWith(c, place)) };
+  return (await inScratch(c, beside).catch(() => false)) ? toScratch(c, draft) : draft;
 }
 
-/** Makes the session a draft describes. `confirm` is asked before its folder becomes a project. */
-export async function createSession(
-  c: Client,
-  draft: Draft,
-  confirm: (name: string) => Promise<boolean>,
-): Promise<Session | undefined> {
-  if (draft.project !== undefined) return makeSession(c, draft.place, draft.project, draft);
-  const folder = draft.location?.folder ?? '';
-  let project = await projectAt(c, folder);
-  if (!project) {
-    const name = lastName(folder) || 'Root';
-    if (!(await confirm(name))) return;
-    project = await projectAt(c, folder);
-    if (!project) {
-      const created = await read(c, Workspace, { workspace: PI_WORKSPACE }, async (root) => {
-        if (!root.makeWorkspace) throw Error('No permission to create a project in Global.');
-        return root.makeWorkspace({ kind: Project.name, name, input: { folder } }, c.ctx);
-      });
-      return makeSession(c, created.workspace, name, draft);
-    }
-  }
-  return makeSession(c, project.workspace, project.name, draft);
+/** The project a folder is in. Makes one named `name` when there is none. */
+export async function projectFor(c: Client, location: Location, name: string) {
+  const found = await projectAt(c, location);
+  if (found) return found;
+  const made = await read(c, Workspace, { workspace: PI_WORKSPACE }, async (global) => {
+    if (!global.makeWorkspace) throw Error('You cannot create a project in Global.');
+    return global.makeWorkspace({ kind: Project.name, name, input: location }, c.ctx);
+  });
+  return { workspace: made.workspace, name };
 }
 
-function makeSession(
-  c: Client,
-  workspace: WorkspaceId,
-  project: string,
-  { location, picked }: Draft,
-): Promise<Session> {
-  return read(c, Workspace, { workspace }, async (ref) => {
-    if (!ref.makeWorkspace) throw Error(`Cannot create a session in ${project}.`);
+/** Moves a session from Global into a project. */
+export async function moveToProject(c: Client, workspace: SessionId, project: WorkspaceId) {
+  await read(c, Workspace, { workspace: PI_WORKSPACE }, async (global) => {
+    if (!global.moveWorkspace) throw Error('You cannot move sessions out of Global.');
+    await global.moveWorkspace({ workspace, to: project }, c.ctx);
+  });
+}
+
+/** Makes the session a draft describes. */
+export function createSession(c: Client, { place, project, location, picked }: Draft): Promise<Session> {
+  return read(c, Workspace, { workspace: place }, async (ref) => {
+    if (!ref.makeWorkspace) throw Error(`Cannot create a session in ${project || 'Global'}.`);
     const result = await ref.makeWorkspace(
       {
         kind: SessionWorkspace.name,
         name: UNNAMED,
         input: {
           nameFromFirstMessage: true,
-          ...(location ? { location: { kind: 'folder' as const, location } } : {}),
+          ...(location && {
+            location: location.folder
+              ? { kind: 'folder' as const, location }
+              : { kind: 'scratch' as const, machine: location.machine },
+          }),
           ...(picked ? { model: picked } : {}),
         },
       },

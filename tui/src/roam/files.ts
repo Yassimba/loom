@@ -2,7 +2,7 @@ import { type Reference, resolvedPath } from '@earendil-works/pi-roam/v1';
 import type { MachineId } from '@earendil-works/pi-roam/v1/environments';
 import { Files } from '@earendil-works/pi-roam/v1/files';
 import type { Client, Detail, Draft } from '../types.ts';
-import { inProject, placeOf, read, valueOnce } from './things.ts';
+import { placeOf, read, valueOnce } from './things.ts';
 
 /** What a file mention names. Its `path` is the machine's own spelling. */
 export type FileSubject = { machine: MachineId; path: string };
@@ -14,7 +14,6 @@ export async function onMachine<T>(
   d: Detail | Draft,
   use: (files: Reference<typeof Files>, folder: string, machine: MachineId) => Promise<T>,
 ) {
-  inProject(d);
   if (!d.location) throw Error('This session has no working folder.');
   const { machine, folder } = d.location;
   return read(c, Files, { workspace: placeOf(d), machine }, (ref) => use(ref, folder, machine));
@@ -43,10 +42,8 @@ export function fileAt(c: Client, d: Detail | Draft, input: string): Promise<Fil
 
 /** The files and folders below the working folder that match `query` best. */
 export function searchFiles(c: Client, d: Detail | Draft, query: string): Promise<Found[]> {
-  return onMachine(
-    c,
-    d,
-    async (files, folder) => (await files.search({ folder, query: query.slice(0, 200) }, c.ctx)).files,
+  return onMachine(c, d, async (files, folder) =>
+    folder ? (await files.search({ folder, query: query.slice(0, 200) }, c.ctx)).files : [],
   );
 }
 

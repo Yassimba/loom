@@ -9,6 +9,7 @@ import {
   ThingsList,
   until,
   type Watchable,
+  Workspace,
   type WorkspaceId,
 } from '@earendil-works/pi-roam/v1';
 import { ThisDevice } from '@earendil-works/pi-roam/v1/environments';
@@ -57,11 +58,9 @@ export async function follow<T>(
 export const isDraft = (d: Detail | Draft): d is Draft => 'place' in d;
 export const placeOf = (d: Detail | Draft): WorkspaceId => (isDraft(d) ? d.place : d.session);
 
-/** Roam offers no machine and no models outside a project. */
-export function inProject(d: Detail | Draft) {
-  if (isDraft(d) && d.project === undefined)
-    throw Error('This folder is no Roam project yet. Send a first message, then try again.');
-}
+/** Global's own id. `PI_WORKSPACE` stands for it only where Roam reads places and things, not where it offers models or files. */
+export const globalPlace = (c: Client) =>
+  read(c, Workspace, { workspace: PI_WORKSPACE }, async (ref) => (await valueOnce(c, ref.info)).workspace);
 
 export function places(c: Client, kind: KindName, under = PI_WORKSPACE) {
   return read(

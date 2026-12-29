@@ -13,6 +13,8 @@ import {
 } from '@earendil-works/pi-roam/v1';
 import { Project } from '@earendil-works/pi-roam/v1/coding';
 import { ThisDevice } from '@earendil-works/pi-roam/v1/environments';
+import { Files } from '@earendil-works/pi-roam/v1/files';
+import type { Location } from '@earendil-works/pi-roam/v1/harness';
 import { SessionModels } from '@earendil-works/pi-roam/v1/providers';
 import { AgentKind, SessionDefaultsKind, SessionWorkspace } from '@earendil-works/pi-roam/v1/sessions';
 import type { Client } from '../src/types.ts';
@@ -25,7 +27,16 @@ import {
   setModel,
   setThinking,
 } from '../src/roam/models.ts';
-import { createSession, detail, draftBeside, draftHere, latest, listSessions } from '../src/roam/sessions.ts';
+import {
+  createSession,
+  detail,
+  draftBeside,
+  draftHere,
+  draftScratch,
+  latest,
+  listSessions,
+  projectFor,
+} from '../src/roam/sessions.ts';
 import { preferences, saveScope } from '../src/roam/preferences.ts';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -48,6 +59,8 @@ function fixture() {
     ['inner', 'one', 1],
     ['outer', 'two', 5],
     ['inner', 'three', 4],
+    ['global', 'loose', 2],
+    ['global', 'scratched', 3],
   ] as const;
   const host = {
     async get(type: Contract, p: Record<string, string>) {
@@ -86,8 +99,11 @@ function fixture() {
               },
             }),
           };
+        if (type === Files)
+          return { home: constant({ kind: 'found', home: '/home/me', scratch: '/scratch' }) };
         if (type === Workspace)
           return {
+            info: constant({ workspace: p.workspace || 'global' }),
             makeWorkspace: async (input: unknown) => {
               writes.push([p.workspace, input]);
               return { workspace: 'new' };
@@ -96,7 +112,12 @@ function fixture() {
         if (type === AgentKind.contract)
           return {
             main: constant('7'),
-            location: constant({ machine: 'ssh', folder: '/remote/nested' }),
+            location: constant(
+              {
+                loose: { machine: 'local', folder: '/outside' },
+                scratched: { machine: 'local', folder: '/scratch/1' },
+              }[p.workspace] ?? { machine: 'ssh', folder: '/remote/nested' },
+            ),
             settings: constant({
               rows: [{ conversation: '7', model: { provider: 'a', model: 'old', thinking: 'high' } }],
             }),
@@ -122,21 +143,24 @@ test('latest uses the deepest local project id, not a duplicate name or remote p
   const rows = await listSessions(c);
   assert.deepEqual(
     rows.map((s) => s.id),
-    ['two', 'three', 'one'],
+    ['two', 'three', 'scratched', 'loose', 'one'],
   );
+  assert.equal(rows.find((s) => s.id === 'loose')?.project, '', 'Global is no project');
   assert.equal((await latest(c, rows, '/work/app/src'))?.id, 'three');
   assert.equal((await latest(c, rows, '/work/apps'))?.id, 'two');
-  assert.equal(await latest(c, rows, '/outside'), undefined);
+  assert.equal(
+    (await latest(c, rows, '/outside'))?.id,
+    'loose',
+    'without a project, the folder itself counts',
+  );
+  assert.equal(await latest(c, rows, '/outside/below'), undefined);
 });
 
 test('creation only writes a session, in the requested folder', async () => {
   const { c, writes } = fixture();
 
   const cwd = '/work/app/src';
-  assert.equal(
-    (await createSession(c, await draftHere(c, cwd), async () => assert.fail('should reuse project')))?.id,
-    'new',
-  );
+  assert.equal((await createSession(c, await draftHere(c, cwd)))?.id, 'new');
   assert.deepEqual(writes, [
     [
       'inner',
@@ -175,21 +199,47 @@ test('model picker disambiguates providers and configures the actual main conver
   ]);
 });
 
-test('declining project creation makes no changes', async () => {
-  const { c, writes } = fixture();
-  await assert.rejects(models(c, await draftHere(c, '/outside')), /no Roam project yet/);
-  assert.equal(await createSession(c, await draftHere(c, '/outside'), async () => false), undefined);
-  assert.deepEqual(writes, []);
-});
-test('confirmed project uses folder name and owns the new session', async () => {
-  const { c, writes } = fixture();
-  await createSession(c, await draftHere(c, '/outside/app'), async () => true);
-  assert.deepEqual(writes[0], [
-    PI_WORKSPACE,
-    { kind: Project.name, name: 'app', input: { folder: '/outside/app' } },
+const made = (writes: unknown[]) =>
+  (writes as [string, { input: { location: unknown } }][]).map(([place, { input }]) => [
+    place,
+    input.location,
   ]);
-  assert.equal((writes[1] as unknown[])[0], 'new');
+
+test('a folder outside every project gets a session in Global, with models before its first message', async () => {
+  const { c, writes } = fixture();
+  const draft = await draftHere(c, '/outside');
+  assert.deepEqual([draft.place, draft.project], ['global', '']);
+  assert.equal((await models(c, draft)).length, 2);
+  await createSession(c, draft);
+  assert.deepEqual(made(writes), [
+    ['global', { kind: 'folder', location: { machine: 'local', folder: '/outside' } }],
+  ]);
 });
+
+test('a scratch session asks Roam for a new folder, and /new after one asks for another', async () => {
+  const { c, writes } = fixture();
+  const scratch = { kind: 'scratch', machine: 'local' };
+  const draft = await draftScratch(c);
+  assert.equal(draft.scratch, '/scratch');
+  await createSession(c, draft);
+  await createSession(c, await draftBeside(c, 'scratched' as SessionId));
+  await createSession(c, await draftBeside(c, 'loose' as SessionId));
+  assert.deepEqual(made(writes), [
+    ['global', scratch],
+    ['global', scratch],
+    ['global', { kind: 'folder', location: { machine: 'local', folder: '/outside' } }],
+  ]);
+});
+
+test('a folder’s project is found before one is made', async () => {
+  const { c, writes } = fixture();
+  const at = (folder: string) => ({ machine: 'local', folder }) as unknown as Location;
+  assert.equal((await projectFor(c, at('/work/app/src'), 'src')).workspace, 'inner');
+  assert.deepEqual(writes, []);
+  assert.deepEqual(await projectFor(c, at('/outside'), 'Mine'), { workspace: 'new', name: 'Mine' });
+  assert.deepEqual(writes, [[PI_WORKSPACE, { kind: Project.name, name: 'Mine', input: at('/outside') }]]);
+});
+
 test('a model and thinking level chosen before the first message go into the session it makes', async (t) => {
   const { c, writes } = fixture();
   const draft = await draftHere(c, '/work/app');
@@ -197,7 +247,7 @@ test('a model and thinking level chosen before the first message go into the ses
   await setModel(c, draft, 'b/org/id');
   await setThinking(c, draft, 'low');
   assert.deepEqual([draft.model, draft.thinking, writes], ['b/org/id', 'low', []]);
-  await createSession(c, draft, async () => assert.fail('should reuse project'));
+  await createSession(c, draft);
   const [, made] = writes[0] as [string, { input: { model: unknown } }];
   assert.deepEqual(made.input.model, { provider: 'b', model: 'org/id', thinking: 'low' });
 });
@@ -205,7 +255,7 @@ test('/new uses the active parent and machine, not the launch directory', async 
   const { c, writes } = fixture();
   const draft = await draftBeside(c, 'one' as SessionId);
   assert.deepEqual(writes, [], 'nothing is made before the first message');
-  await createSession(c, draft, async () => assert.fail('the project is known'));
+  await createSession(c, draft);
   assert.deepEqual(writes, [
     [
       'inner',
