@@ -16,7 +16,7 @@ const { chord } = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) a
 // Roam builds no plugin whose folder holds the running Roam, as this repo's node_modules does: test a copy.
 const loom = mkdtempSync(join(tmpdir(), "loom-all-"));
 const TUI = ["tui/src/roam/autocompact-kind.ts"];
-const PACKAGES = ["node_modules/@gotgenes/pi-anthropic-auth", "node_modules/pi-web-access"];
+const PACKAGES = ["@gotgenes/pi-anthropic-auth", "cron-parser", "luxon", "openworkflow", "pi-web-access"].map((name) => `node_modules/${name}`);
 for (const path of ["package.json", "agents", "hosts", "skills/cleanup", ...TUI, ...PACKAGES, ...chord.plugins])
   cpSync(join(root, path), join(loom, path), { recursive: true });
 

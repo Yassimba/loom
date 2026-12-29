@@ -71,6 +71,11 @@ code makes starts with that. Never rename one: its stored data belongs to the
 name. `extensions/loom/test/loom.test.ts` loads all of them together and needs
 Node 26.
 
+A Pi Roam plugin that uses an npm package lists it under `dependencies` in its own
+`package.json`. Roam bundles it. If the build refuses the package, for example
+because it uses `import.meta.url`, also list it under `chord.external` there, as
+`automations` does. `extensions/loom/test/loom.test.ts` needs the package in `PACKAGES`.
+
 To also offer an extension on its own in Pi, give it a `package.json` with a
 name, a `version` and a `pi.extensions` entry, as `loom-mermaid` has. An
 extension for Claude Code only needs no `package.json`: its marketplace entry

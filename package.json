@@ -52,6 +52,7 @@
     "plugins": [
       "extensions/loom",
       "extensions/autocompact",
+      "extensions/automations",
       "extensions/loom-claude",
       "extensions/person-tags",
       "extensions/pi-add-dir",

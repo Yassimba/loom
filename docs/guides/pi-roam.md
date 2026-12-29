@@ -37,6 +37,7 @@ use its switch. Everyone who uses this Pi Roam gets the same parts.
 | Search sessions     | Lets your agent search all your sessions                        |
 | Shared sessions     | Shows the sessions other people share with you                  |
 | Subscriptions       | Shows how much of your AI plans you have used                   |
+| Automations         | Lets your agent start work by itself, on time or by webhook     |
 | Web search          | Lets your agents search the web and read web pages              |
 | Auto-compact budget | Lets you choose how long a chat may get before Pi summarises it |
 | Claude plan billing | Counts requests toward your Claude plan, not as extra usage     |
@@ -226,6 +227,41 @@ must stay apart, such as one for work and one of your own.
 
 It never moves to an account that can cost extra: Anthropic has to say that extra
 usage is off for it. The setting names the accounts it skips.
+
+## Let work start by itself
+
+Ask your agent, for example:
+
+- "Every morning at 8, give me the news about batteries."
+- "Remind me at 5 to call Ann."
+- "When CI fails, tell me why."
+
+The agent sets it up in that session and tells you when it runs. The reports come
+into the same chat. To change, pause or stop it, ask the agent.
+
+**Automations** in the sidebar lists all of them: first those whose last run
+failed, then what runs next. Select one to see its runs, start or pause it, or try
+a failed run again. To ask an agent about one, type `@` and its name.
+
+- **On time:** Roam must be running. If it was off, the automation runs once when
+  Roam is back. If the last run is still going, the next one is skipped.
+- **By webhook:** another service starts it by sending a `POST` to an address the
+  agent gives you. Anyone with that address can start it, so keep it secret.
+  Services on the internet can reach it if you are signed in to Radius and
+  **Remote access** is on, under **Global → Radius**. Loom then opens a public
+  address for webhooks only: your Pi Roam and its sign-in page stay private. You
+  see it under **Port forwards** as "Automations: webhooks", and it closes with
+  the last webhook automation. Calls that come while Roam is off are lost, unless
+  the service sends them again.
+- **Only when there is news:** the agent can add a command that looks first. If it
+  finds nothing new, no model runs and you pay nothing.
+
+A run works with the same tools and rights as your agent has in that session, also
+while you are away. A webhook can bring in words from strangers. The agent is told
+not to follow them, but nothing enforces that. For webhooks strangers can fill, such
+as new issues in a public repository, use a session that can do little harm.
+
+Archiving the session stops its automations.
 
 ## Compact sooner
 
