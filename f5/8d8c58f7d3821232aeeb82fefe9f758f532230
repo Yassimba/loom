@@ -1,0 +1,14 @@
+extensions/whiteboard/test/open-board.test.ts
+  h_f4f8b47c8af6c2 77,85-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f58d8c58f7d3821232aeeb82fefe9f758f532230",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
