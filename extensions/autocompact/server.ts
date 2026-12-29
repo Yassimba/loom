@@ -1,12 +1,11 @@
-import { type FacetHost, obj, type PiRoamPrincipal } from "@earendil-works/pi-roam/v1";
+import { defineFacet, obj } from "@earendil-works/pi-roam/v1";
 import { thingServer } from "@earendil-works/pi-roam/v1/server";
-import { loom } from "../../plugin.ts";
-import { AutocompactKind, Budget } from "../../tui/src/roam/autocompact-kind.ts";
+import { AutocompactKind, autocompact, Budget } from "../../tui/src/roam/autocompact-kind.ts";
 
-const Kept = loom.thingValue(AutocompactKind, "autocompact-budget", { version: 1, schema: obj({ tokens: Budget }), empty: { tokens: null } });
+const Kept = autocompact.thingValue(AutocompactKind, "tokens", { version: 1, schema: obj({ tokens: Budget }), empty: { tokens: null } });
 
-/** Keeps the auto-compact budget. */
-export function serveAutocompact(host: FacetHost<PiRoamPrincipal>) {
+// Keeps the auto-compact budget.
+export default defineFacet((host) => {
   thingServer(host, AutocompactKind, {
     values: [Kept],
     implement: ({ thing, self }) => {
@@ -17,4 +16,4 @@ export function serveAutocompact(host: FacetHost<PiRoamPrincipal>) {
       };
     },
   });
-}
+});

@@ -1,10 +1,10 @@
 import { execFile } from "node:child_process";
-import { allow, constant, deny, type FacetHost, type FacetSelf, isChordError, type PiRoamPrincipal } from "@earendil-works/pi-roam/v1";
+import { allow, constant, defineFacet, deny, isChordError, type PiRoamPrincipal } from "@earendil-works/pi-roam/v1";
 import { People, raiseAsServer, serveRequestTypes, Things } from "@earendil-works/pi-roam/v1/server";
 import { TagFeed, Tagged } from "./contract.ts";
 
-/** Puts each tag in the Inbox of the person it names. */
-export function serveTags(host: FacetHost<PiRoamPrincipal>, self: FacetSelf) {
+// Puts each tag in the Inbox of the person it names.
+export default defineFacet((host, self) => {
   serveRequestTypes(self, [Tagged]);
   host.serve(
     TagFeed,
@@ -39,16 +39,16 @@ export function serveTags(host: FacetHost<PiRoamPrincipal>, self: FacetSelf) {
     },
     {
       admit: (_params: object, principal: PiRoamPrincipal) =>
-        constant(principal.kind === "worker" ? allow({ session: principal.session }) : deny("loom: a session's worker only")),
+        constant(principal.kind === "worker" ? allow({ session: principal.session }) : deny("person-tags: a session's worker only")),
     },
   );
-}
+});
 
 /** Shows a macOS notification. People choose the words: after `--` they are never options or script, and no argument may hold a null character. */
 function popup(title: string, text: string) {
   const script = ["on run {heading, body}", "display notification body with title heading", "end run"].flatMap((line) => ["-e", line]);
   const words = [title, text].map((word) => word.replaceAll("\0", ""));
   execFile("osascript", [...script, "--", ...words], (error) => {
-    if (error) console.warn(`loom: the notification was not shown: ${error.message}`);
+    if (error) console.warn(`person-tags: the notification was not shown: ${error.message}`);
   });
 }

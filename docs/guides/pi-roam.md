@@ -1,8 +1,8 @@
 # How to use Loom in Pi Roam
 
 Pi Roam is an app where people and agents work together in sessions. Loom adds
-skills, agent prompts, a second chat, Inbox items for messages that tag you,
-and a button that adds folders.
+skills, agent prompts, a second chat, Inbox items for messages that tag you, a
+button that adds folders, and the sessions other people share with you.
 
 ## Install it
 
@@ -21,6 +21,26 @@ If you have the `pi-roam` command, you can install from a terminal instead:
 pi-roam plugin install git:github.com/Yassimba/loom
 ```
 
+## Choose the parts you want
+
+Loom is several plugins. All are on after you install it, except **Shared
+sessions**. To turn one on or off, open **Plugins** and use its switch. Everyone
+who uses this Pi Roam gets the same parts.
+
+| Plugin              | What it does                                                    |
+| ------------------- | --------------------------------------------------------------- |
+| Loom skills         | Gives your agent ready-made instructions for common tasks       |
+| Extra folders       | Lets your agent use other projects and folders                  |
+| Split chat          | Shows several chats next to each other                          |
+| Tag notifications   | Tells you when someone tags you                                 |
+| Shared sessions     | Shows the sessions other people share with you                  |
+| Web search          | Lets your agents search the web and read web pages              |
+| Auto-compact budget | Lets you choose how long a chat may get before Pi summarises it |
+| Claude plan billing | Counts requests toward your Claude plan, not as extra usage     |
+
+After you turn off **Web search**, also remove the MCP server **web** from the
+settings of **Global**.
+
 ## Start a skill
 
 Type `@` and pick a skill.
@@ -33,12 +53,12 @@ Web search does: Loom adds it as an MCP server named `web` in Global.
 
 ## Know what Loom changes
 
-While enabled, Loom links its skills and prompts into `~/.config/pi/skills/loom`
+While **Loom skills** is on, Loom links its skills and prompts into `~/.config/pi/skills/loom`
 and `~/.config/pi/prompts/loom-*.md` on the server machine. Other sessions
-and apps that read those folders can see them too. Disable or remove Loom
-in Plugins to remove the links. Remote machines do not get these files.
+and apps that read those folders can see them too. Turn off **Loom skills**
+to remove the links. Remote machines do not get these files.
 
-While enabled, Loom also sends Claude subscription requests through
+While **Claude plan billing** is on, Loom sends the requests of a Claude subscription through
 [`@gotgenes/pi-anthropic-auth`](https://github.com/gotgenes/pi-anthropic-auth),
 so they bill to the plan, not to extra usage. Roam still handles sign-in.
 
@@ -85,6 +105,40 @@ they go to Notification Center without popping up.
 
 Phones, and the Mac app when Roam runs on another machine, show only the Inbox
 item.
+
+## See what others share with you
+
+First turn on **Shared sessions** under **Plugins**. It is off by default,
+because it signs in to other Pi Roams as you and changes how Pi Roam's page
+loads sessions. If the page stops working after an update of Pi Roam, turn it
+off.
+
+When someone shares their Pi Roam with you through Radius, your sidebar gets the
+group **Shared sessions**. You need to be signed in to Radius, under **Global →
+Radius**.
+
+- Open it to see the sessions of each person, by project. **Offline** means their
+  Pi Roam cannot be reached now.
+- Select a session to open it here, as one of your own: read along, write to its
+  agent, and open its files. What you may do there is what they gave you.
+- Press Cmd+K, or Ctrl+K on Windows and Linux, and type the name of a session, a
+  project or a person.
+- Type `@` in a message and pick one under **Shared sessions**. Your agent then
+  reads that session. You can also ask in your own words: "what did Orson decide
+  about the cable model?"
+
+If the name of a person is wrong, tell your agent what to call them.
+
+Only the owner of a Pi Roam sees the sessions shared with them. Agents read them
+only while they answer a message the owner wrote. After a subagent reports back,
+ask again. Everyone who can open your session can read what the agent writes
+there, and sees the name of a session you mention.
+
+The agent of a shared session works on their machine, with their models. Your
+plugins and settings stay yours: only the session comes over.
+
+Search finds only what the other Pi Roam has indexed, which it does while a
+session is open there.
 
 ## Compact sooner
 

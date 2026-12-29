@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "yassimba.claude",
+  "title": "Claude plan billing",
+  "version": "3.7.0",
+  "description": "For people who pay for a Claude subscription. Your requests count toward that plan, not as extra usage.",
+  "icon": "bolt",
+  "requires": ["pi.providers"]
+}

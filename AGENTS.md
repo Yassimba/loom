@@ -58,11 +58,18 @@ interface. It lives in `extensions/<name>/`.
 | `opencode.ts`                          | OpenCode    | an import in `hosts/opencode.ts`  |
 | `opencode-tui.ts`                      | OpenCode 2 interface | an import in `hosts/opencode-tui.ts` |
 | `hooks/`                               | Claude Code | `.claude-plugin/marketplace.json` |
+| `plugin.json` with `web.tsx`, `server.ts` or `worker.ts` | Pi Roam | `chord.plugins` in `package.json` |
 
 Put the logic in `src/` with no host or npm imports, as plain `.mjs`, or as
 `.ts` when the extension only targets hosts that load TypeScript (Pi, Claude
 Code and OpenCode do). The host files only pass calls between the host and
 `src/`.
+
+Each folder in `chord.plugins` is a Pi Roam plugin of its own, which people turn
+on or off. Its `plugin.json` has the name `yassimba.<name>`, and every name its
+code makes starts with that. Never rename one: its stored data belongs to the
+name. `extensions/loom/test/loom.test.ts` loads all of them together and needs
+Node 26.
 
 To also offer an extension on its own in Pi, give it a `package.json` with a
 name, a `version` and a `pi.extensions` entry, as `loom-mermaid` has. An

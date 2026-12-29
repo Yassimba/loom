@@ -124,7 +124,7 @@ class FakeRoam implements Roam {
     ],
   }));
   connects = 0;
-  /** The auto-compact budget. Nothing while Roam has no Loom plugin. */
+  /** The auto-compact budget. Nothing while Roam lacks the plugin. */
   budget: { tokens: number | null } | undefined;
   /** The machine its sessions work on. This one is `mac`. */
   machine = 'mac';
@@ -411,7 +411,7 @@ test('/autocompact shows, sets and clears the budget', async (t) => {
   const roam = new FakeRoam();
   const { enter, see } = await start(t, roam);
   await enter('/autocompact 400k');
-  await see(/needs the Loom plugin/);
+  await see(/needs Loom’s Auto-compact budget/);
   roam.budget = { tokens: null };
   await enter('/autocompact');
   await see(/when the context is almost full/);

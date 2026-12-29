@@ -1,4 +1,4 @@
-// Read by Loom's plugin for Pi Roam (extensions/autocompact/) and by the terminal client. It lives in tui/ because the
+// Read by the auto-compact plugin for Pi Roam (extensions/autocompact/) and by the terminal client. It lives in tui/ because the
 // client is installed without the rest of the repo's packages.
 import {
   editor,
@@ -12,39 +12,36 @@ import {
   viewer,
 } from '@earendil-works/pi-roam/v1';
 
-const loom = plugin('yassimba.loom');
+export const autocompact = plugin('yassimba.autocompact');
 
-export const labels = loom.messages(
-  {
-    en: {
-      read: 'See the auto-compact budget',
-      use: 'Follow the auto-compact budget',
-      edit: 'Change the auto-compact budget',
-      title: 'Auto-compact budget',
-      command: 'Set auto-compact budget…',
-      search: 'autocompact context limit tokens',
-      page: 'Summarise earlier context at',
-      tokens: (count: number) => `${count.toLocaleString('en')} tokens`,
-      standard: 'Pi’s default, when the context is almost full',
-      wrong: 'Type a number of tokens from 100k to 10m, such as 400k',
-      note: 'For every session. Models with a smaller context keep Pi’s default.',
-    },
-    de: {
-      read: 'Auto-Compact-Budget sehen',
-      use: 'Auto-Compact-Budget befolgen',
-      edit: 'Auto-Compact-Budget ändern',
-      title: 'Auto-Compact-Budget',
-      command: 'Auto-Compact-Budget festlegen…',
-      search: 'autocompact Kontext Limit Tokens',
-      page: 'Früheren Kontext zusammenfassen ab',
-      tokens: (count: number) => `${count.toLocaleString('de')} Tokens`,
-      standard: 'Standard von Pi, wenn der Kontext fast voll ist',
-      wrong: 'Gib eine Anzahl Tokens von 100k bis 10m ein, etwa 400k',
-      note: 'Für jede Sitzung. Modelle mit kleinerem Kontext behalten den Standard von Pi.',
-    },
+export const labels = autocompact.messages({
+  en: {
+    read: 'See the auto-compact budget',
+    use: 'Follow the auto-compact budget',
+    edit: 'Change the auto-compact budget',
+    title: 'Auto-compact budget',
+    command: 'Set auto-compact budget…',
+    search: 'autocompact context limit tokens',
+    page: 'Summarise earlier context at',
+    tokens: (count: number) => `${count.toLocaleString('en')} tokens`,
+    standard: 'Pi’s default, when the context is almost full',
+    wrong: 'Type a number of tokens from 100k to 10m, such as 400k',
+    note: 'For every session. Models with a smaller context keep Pi’s default.',
   },
-  'autocompact-labels',
-);
+  de: {
+    read: 'Auto-Compact-Budget sehen',
+    use: 'Auto-Compact-Budget befolgen',
+    edit: 'Auto-Compact-Budget ändern',
+    title: 'Auto-Compact-Budget',
+    command: 'Auto-Compact-Budget festlegen…',
+    search: 'autocompact Kontext Limit Tokens',
+    page: 'Früheren Kontext zusammenfassen ab',
+    tokens: (count: number) => `${count.toLocaleString('de')} Tokens`,
+    standard: 'Standard von Pi, wenn der Kontext fast voll ist',
+    wrong: 'Gib eine Anzahl Tokens von 100k bis 10m ein, etwa 400k',
+    note: 'Für jede Sitzung. Modelle mit kleinerem Kontext behalten den Standard von Pi.',
+  },
+});
 
 const MIN = 100_000;
 const MAX = 10_000_000;
@@ -54,7 +51,7 @@ export const Budget = union([int({ min: MIN, max: MAX }), nul()]);
 export type Budget = Static<typeof Budget>;
 
 /** The budget of every session in this Pi. */
-export const AutocompactKind = loom.thing('autocompact', {
+export const AutocompactKind = autocompact.thing('budget', {
   version: 1,
   state: { tokens: Budget },
   methods: { set: method(obj({ tokens: Budget })) },

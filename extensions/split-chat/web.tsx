@@ -1,4 +1,4 @@
-import { checkValue, type FacetSelf, SessionId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { checkValue, defineFacet, SessionId, Translations, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { SessionMention, SessionSubject, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { SessionView } from "@earendil-works/pi-roam/v1/transcript";
 import {
@@ -28,10 +28,10 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import styles from "./split.module.css";
 import "./zoom.module.css";
 
-// The page's own maker of Loom's names: only this one makes side parts.
-const loom = plugin("yassimba.loom");
+// The page's own maker of names: only this one makes side parts.
+const split = plugin("yassimba.split-chat");
 
-const labels = loom.messages({
+const labels = split.messages({
   en: {
     below: "Split chat below",
     right: "Split chat right",
@@ -63,7 +63,7 @@ const paneRoute: RouteShape<string> = {
 };
 
 /** The chat each pane shows, kept across navigation and reloads. */
-const chats = loom.pageSlot<SessionId | null>("split-chat", {
+const chats = split.pageSlot<SessionId | null>("split-chat", {
   initial: null,
   stored: {
     version: 1,
@@ -280,21 +280,20 @@ function SplitChat({ session, route, direction }: SidePartProps<string> & { dire
   );
 }
 
-export const { translations } = labels;
-
-/** Adds the "Split chat" panes and their commands to a session. */
-export function splitChat(self: FacetSelf) {
+// Adds the "Split chat" panes and their commands to a session.
+export default defineFacet((_host, self) => {
+  self.contribute(Translations, labels.translations);
   const parts = [];
   for (const [direction, placement, key] of [
     ["below", "below", "ctrl+space shift+'"],
     ["right", "grouped", "ctrl+space shift+5"],
   ] as const) {
     const title = labels.message(direction);
-    const action = { id: loom.id(`split-${direction}`), title, keys: [key] };
+    const action = { id: split.id(`split-${direction}`), title, keys: [key] };
     command(self, action);
     parts.push(
       sidePart({
-        token: loom.sidePart<string>(`chat-${direction}`),
+        token: split.sidePart<string>(`chat-${direction}`),
         route: paneRoute,
         title,
         placement,
@@ -318,4 +317,4 @@ export function splitChat(self: FacetSelf) {
     );
   }
   self.contribute(SessionParts, parts);
-}
+});

@@ -1,4 +1,4 @@
-import { type Context, type FacetSelf, idOf, PI_WORKSPACE } from "@earendil-works/pi-roam/v1";
+import { type Context, defineFacet, idOf, PI_WORKSPACE, Translations } from "@earendil-works/pi-roam/v1";
 import {
   CheckIcon,
   type CommandResult,
@@ -18,14 +18,13 @@ import {
   useThings,
 } from "@earendil-works/pi-roam/v1/web";
 import { CommandGroup, CommandItem, useCommandMenuQuery } from "@earendil-works/pi-roam/v1/web/commands";
-import { loom } from "../../plugin.ts";
-import { AutocompactKind, type Budget, labels, parseBudget } from "../../tui/src/roam/autocompact-kind.ts";
+import { AutocompactKind, autocompact, type Budget, labels, parseBudget } from "../../tui/src/roam/autocompact-kind.ts";
 
 const PRESETS = [200_000, 300_000, 400_000, 500_000, 750_000];
 const read = ["tokens"] as const;
 
 const SetBudget = {
-  id: loom.id("set-autocompact"),
+  id: autocompact.id("set"),
   title: labels.message("command"),
   searchTerms: [labels.message("search")],
   icon: CompressIcon,
@@ -37,10 +36,9 @@ function choicesWith(now: Budget): Budget[] {
   return [...presets, null];
 }
 
-export const { translations } = labels;
-
-/** Adds the auto-compact budget to the command menu and to Pi's settings. */
-export function showBudget(self: FacetSelf) {
+// Adds the auto-compact budget to the command menu and to Pi's settings.
+export default defineFacet((_host, self) => {
+  self.contribute(Translations, labels.translations);
   command(self, SetBudget);
   pageHold(self, BudgetCommand);
   thingPage(self, AutocompactKind, {
@@ -50,7 +48,7 @@ export function showBudget(self: FacetSelf) {
     configuration: true,
     settings: { component: BudgetSettings, read },
   });
-}
+});
 
 /** Holds the budget here, not in the menu's page: the menu is closed by the time a pick is saved. */
 function BudgetCommand() {

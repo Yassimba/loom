@@ -1,0 +1,125 @@
+/* Lines on the rail's own grid: `--rail-row-*` and the ghost fills are the coding app's. */
+.fold,
+.person,
+.more {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--semantic-dimension-space-control-gap-large);
+  inline-size: 100%;
+  min-block-size: var(--semantic-dimension-size-medium);
+  padding-inline: var(--rail-row-start) var(--rail-row-end);
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.fold,
+.more {
+  --semantic-color-background-fill-ghost-hover: var(--semantic-color-background-fill-ghost-neutral-hover);
+  --semantic-color-background-fill-ghost-active: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+/* As Settled and Archived beside it. */
+.fold[data-look="threads"] {
+  gap: var(--semantic-dimension-space-gap-x-small);
+  color: color-mix(in oklab, var(--semantic-color-text-secondary), var(--semantic-color-text-primary));
+  font: var(--semantic-typography-ui-label);
+}
+
+/* A person's name heads their projects: nearer to those than to the person before. */
+.person {
+  min-block-size: var(--semantic-dimension-size-small);
+  margin-block-start: var(--semantic-dimension-space-gap-small);
+  font: var(--semantic-typography-ui-tertiary);
+}
+
+.name {
+  flex: 1;
+}
+
+.name,
+.sessionName {
+  display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron,
+.icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--semantic-color-icon-secondary);
+}
+
+.chevron {
+  transition: rotate var(--semantic-transition-movement-disclosure);
+}
+
+:is(.chevron, .icon) > svg {
+  inline-size: var(--semantic-dimension-size-icon);
+  block-size: var(--semantic-dimension-size-icon);
+}
+
+[aria-expanded="false"] > .chevron {
+  rotate: -90deg;
+}
+
+.session {
+  --side-navigation-label-clamp: none;
+
+  min-block-size: var(--semantic-dimension-size-medium);
+  padding-inline: var(--rail-row-start) var(--rail-row-end);
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.session:is(:hover, :focus-visible, [aria-current]) {
+  color: var(--semantic-color-text-primary);
+}
+
+/* Under its project's name. */
+.inProject :is(.session, .more) {
+  padding-inline-start: calc(var(--rail-row-start) + var(--semantic-dimension-size-icon) + var(--semantic-dimension-space-control-gap-large));
+}
+
+/* Their Pi can't be reached now: what is known of it stays, without looking current. */
+[data-away] :is(.icon, .session, .fold) {
+  opacity: 0.75;
+}
+
+.count,
+.time,
+.note {
+  flex: none;
+  color: var(--semantic-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.time,
+.note {
+  font: var(--semantic-typography-ui-tertiary);
+}
+
+/* A long time grows towards the name. */
+.time {
+  display: flex;
+  justify-content: flex-end;
+  inline-size: 100%;
+  white-space: nowrap;
+}
+
+/* A finger's size, as the rows around it. */
+@media (width < 48rem) {
+  .fold,
+  .more,
+  .session {
+    min-block-size: var(--semantic-dimension-size-large);
+  }
+
+  .fold[data-look="threads"] {
+    font-size: var(--semantic-typography-ui-lead-font-size);
+  }
+}
