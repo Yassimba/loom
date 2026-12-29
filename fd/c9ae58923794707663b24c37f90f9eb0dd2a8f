@@ -1,0 +1,24 @@
+.changeset/fold-shared-people.md
+  h_f4f8b47c8af6c2 1-5
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 121-123
+extensions/shared-pis/rail.tsx
+  h_f4f8b47c8af6c2 8,14,70-73,85-95,97,101-113,117-121,124,127-129,132-137,141,146-150,178,184
+extensions/shared-pis/shared-pis.module.css
+  h_f4f8b47c8af6c2 17-22,24,77,110
+extensions/shared-pis/shared-session.ts
+  h_f4f8b47c8af6c2 33-41
+extensions/shared-pis/test/shared-pis.test.ts
+  h_f4f8b47c8af6c2 8,98-112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "fdc9ae58923794707663b24c37f90f9eb0dd2a8f",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
