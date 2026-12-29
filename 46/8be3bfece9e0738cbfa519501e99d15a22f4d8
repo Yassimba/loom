@@ -1,0 +1,24 @@
+.changeset/shared-sessions-by-repository.md
+  h_f4f8b47c8af6c2 5
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 152-154,160
+extensions/shared-pis/rail.tsx
+  h_f4f8b47c8af6c2 8,42,53-59,110,115,120,124-130,174,189,210
+extensions/shared-pis/session-row.tsx
+  h_f4f8b47c8af6c2 62-63,70,86
+extensions/shared-pis/shared-pis.module.css
+  h_f4f8b47c8af6c2 22-30
+extensions/shared-pis/test/native.test.ts
+  h_f4f8b47c8af6c2 162,190-203
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "468be3bfece9e0738cbfa519501e99d15a22f4d8",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
