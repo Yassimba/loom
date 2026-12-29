@@ -108,11 +108,11 @@ async function mainOf(host: RemoteHost, session: SessionId, ctx: Context): Promi
     const { rows } = await until(ref.list, now, ctx);
     return rows.find((row) => row.letIn && !row.hidden)?.thing;
   });
-  if (!thing) throw forbidden("shared-pis: you may not read this session, or it is gone");
+  if (!thing) throw forbidden("Can't open this session. It was deleted, or you have no access.");
   const main = await using(host, AgentKind.contract, { workspace: session, thing } as ParamsOf<typeof AgentKind.contract>, ctx, (ref) =>
     until(ref.main, (key) => key !== null, ctx),
   );
-  if (!main) throw forbidden("shared-pis: this session has no conversation yet");
+  if (!main) throw forbidden("This session has no messages yet.");
   return main;
 }
 
@@ -136,7 +136,7 @@ export async function readSession(
   };
   const key = conversation ?? known ?? (await main());
   const page = await using(host, AgentConversation, { session, conversation: key }, ctx, (ref) => {
-    if (!ref.entries) throw forbidden("shared-pis: you may not read this session");
+    if (!ref.entries) throw forbidden("You have no access to this session. Ask its owner to share it.");
     return ref.entries({ ...(before === undefined ? {} : { maxEntry: (before - 1) as EntryId }), order: "descending", limit }, ctx);
   });
   // A session's main conversation hardly ever changes, and asking for it takes as long as the read: look again for the next one.

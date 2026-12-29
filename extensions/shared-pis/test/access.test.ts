@@ -94,7 +94,7 @@ describe("who may read the shared Pis", { skip: node < 26 && "Roam's session wor
   test("someone else's message gets nothing, also right after the owner's", async () => {
     const rob = await person(server, { name: "Rob", in: [harness.workspace], role: "participant" }, ctx);
     const text = await askAs({ kind: "person", person: rob.person, name: "Rob" });
-    assert.match(text, /only this Pi's owner/);
+    assert.match(text, /Only this Pi's owner/);
     assert.doesNotMatch(text, /Orson/);
   });
 

@@ -56,14 +56,14 @@ export type Door = { origin: string; cookie: string };
 
 export async function enter(commands: Commands, { server, organization }: ListedPi, ctx: Context): Promise<Door> {
   const grant = await ask(commands, "radius-open", Grant, ctx, { server, path: "/", organization: organization?.id ?? "" });
-  if (!grant) throw Error("Radius did not open this Pi.");
+  if (!grant) throw Error("Radius refused access. Check that you are signed in under Global → Radius.");
   // The answer sends the browser on to the page. Only its cookie matters here.
   const opened = await fetch(grant.url, { redirect: "manual", signal: AbortSignal.timeout(TIMEOUT) });
   const cookie = opened.headers
     .getSetCookie()
     .map((line) => line.split(";", 1)[0])
     .join("; ");
-  if (!cookie) throw Error(`Radius did not let this Pi in (${opened.status}).`);
+  if (!cookie) throw Error(`Radius refused access (HTTP ${opened.status}).`);
   return { origin: new URL(grant.url).origin, cookie };
 }
 
@@ -78,9 +78,9 @@ export async function signIn({ origin, cookie }: Door): Promise<string> {
     });
     const body = (await answer.json().catch(() => undefined)) as { token?: unknown; refused?: unknown } | undefined;
     if (typeof body?.token === "string") return body.token;
-    if (body?.refused === "no-access") throw Error("You no longer have access to this Pi.");
+    if (body?.refused === "no-access") throw Error("You no longer have access. Ask the owner to share it again.");
   }
-  throw Error("This Pi did not sign you in.");
+  throw Error("Sign-in failed.");
 }
 
 /** Ends a sign-in, and says whether it is over: not when the Pi can't be reached, so the token must be kept. */
