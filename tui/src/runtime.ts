@@ -93,9 +93,9 @@ export class Sessions {
     return this.#replace(inside, 'new', async () => this.#load(await this.draft()), withSession);
   }
 
-  fresh(): Promise<Draft> {
+  fresh(orGlobal = false): Promise<Draft> {
     const { client, elsewhere } = this.#link;
-    return elsewhere ? draftScratch(client) : draftHere(client, this.#cwd);
+    return elsewhere ? draftScratch(client) : draftHere(client, this.#cwd, orGlobal);
   }
 
   async draft(): Promise<Draft> {

@@ -57,7 +57,7 @@ export function searchSessions(c: Client, query: string): Promise<SessionId[]> {
   });
 }
 
-async function projectAt(c: Client, at: Location) {
+async function projectsAt(c: Client, at: Location) {
   const projects = await places(c, Project.name);
   const matches = await Promise.all(
     projects.map(async ({ workspace, name }) => {
@@ -73,10 +73,16 @@ async function projectAt(c: Client, at: Location) {
       });
     }),
   );
-  const sorted = matches.filter((m) => m !== undefined).sort((a, b) => b.folder.length - a.folder.length);
-  if (sorted[0] && sorted[0].folder === sorted[1]?.folder)
-    throw Error(`Several projects use ${sorted[0].folder}. Run loom sessions for the session IDs, then loom --session ID.`);
-  return sorted[0];
+  const found = matches.filter((m) => m !== undefined);
+  const deepest = Math.max(...found.map(({ folder }) => folder.length));
+  return found.filter(({ folder }) => folder.length === deepest);
+}
+
+async function projectAt(c: Client, at: Location) {
+  const [project, other] = await projectsAt(c, at);
+  if (project && other)
+    throw Error(`Several projects use ${project.folder}. Run loom -r to choose one of their sessions.`);
+  return project;
 }
 
 async function onThisDevice(c: Client, folder: string): Promise<Location> {
@@ -88,18 +94,20 @@ async function onThisDevice(c: Client, folder: string): Promise<Location> {
 export async function latest(c: Client, rows: Session[], cwd: string): Promise<Session | undefined> {
   if (!(await thisDevice(c))) return;
   const here = await onThisDevice(c, cwd);
-  const project = await projectAt(c, here);
-  if (!project) {
+  const projects = await projectsAt(c, here);
+  if (projects.length === 0) {
     for (const row of rows.filter((s) => !s.project).sort((a, b) => b.updated - a.updated)) {
       const at = await agentOf(c, row.id, (ref) => valueOnce(c, ref.location)).catch(() => null);
       if (at?.machine === here.machine && at.folder === cwd) return row;
     }
     return;
   }
-  const sessions = await places(c, SessionWorkspace.name, project.workspace);
-  const ids = new Set(
-    sessions.filter((s) => s.path.at(-2)?.workspace === project.workspace).map((s) => s.workspace),
+  const inside = await Promise.all(
+    projects.map(async ({ workspace }) =>
+      (await places(c, SessionWorkspace.name, workspace)).filter((s) => s.path.at(-2)?.workspace === workspace),
+    ),
   );
+  const ids = new Set(inside.flat().map((s) => s.workspace));
   return rows.filter((s) => ids.has(s.id)).sort((a, b) => b.updated - a.updated)[0];
 }
 
@@ -118,9 +126,11 @@ async function startsWith(c: Client, workspace: WorkspaceId) {
   };
 }
 
-export async function draftHere(c: Client, cwd: string): Promise<Draft> {
+/** With `orGlobal`, a folder that several projects share gets a draft in Global instead of an error. */
+export async function draftHere(c: Client, cwd: string, orGlobal = false): Promise<Draft> {
   const location = await onThisDevice(c, cwd);
-  const project = await projectAt(c, location);
+  const projects = orGlobal ? await projectsAt(c, location) : [await projectAt(c, location)];
+  const project = projects.length === 1 ? projects[0] : undefined;
   const place = project?.workspace ?? (await globalPlace(c));
   return { place, project: project?.name ?? '', location, ...(await startsWith(c, place)) };
 }

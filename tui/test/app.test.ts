@@ -479,6 +479,14 @@ test('--scratch leaves the project out, also inside its folder', async (t) => {
   assert.equal(roam.sessions[0].parent, 'global');
 });
 
+test('-r shows the sessions in a folder that two projects share', async (t) => {
+  const roam = new FakeRoam();
+  roam.projects.twin = { name: 'twin', folder: here };
+  roam.add('one', 'From the twin').parent = 'twin';
+  const { see } = await start(t, roam, { resume: true });
+  await see(/From the twin/);
+});
+
 test('/exit leaves as /quit does', async (t) => {
   const { enter, exit } = await start(t, new FakeRoam());
   await enter('/exit');

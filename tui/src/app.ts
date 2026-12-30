@@ -76,7 +76,7 @@ async function begin(link: Link, opts: Options, check: typeof checkForUpdate) {
   if (opts.session && !named) throw Error('Session not found. loom -r lists the sessions.');
   const last = async () => (link.elsewhere ? rows[0] : latest(client, rows, cwd));
   const session = named ?? (opts.continue ? await last() : undefined);
-  const first = session ?? (await (opts.scratch ? draftScratch(client) : sessions.fresh()));
+  const first = session ?? (await (opts.scratch ? draftScratch(client) : sessions.fresh(opts.resume || opts.continue)));
 
   const newer = check(link.closing);
   process.env.PI_SKIP_VERSION_CHECK ??= '1';
