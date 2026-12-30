@@ -33,7 +33,8 @@ Open the pane **Changed files** with **+** beside the tabs, or press ⌘O or Ctr
   just press **Explain**. The answer comes under the lines and stays out of the chat.
 - Point at a word, or click it, to see its type, its definition and where it is used.
   This needs a language server in the project or on the machine, for TypeScript,
-  JavaScript, Python, Go or Rust. If there is none, a click shows how to install it.
+  JavaScript, Python, Go or Rust. For Python it takes ty, basedpyright or pyright, in
+  that order. If there is none, a click shows how to install it.
 
 ### Change a file
 

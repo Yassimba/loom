@@ -7,12 +7,45 @@
   overflow-wrap: anywhere;
 }
 
+/* Rows and names that people press. */
+.card > header > button,
+.title,
+.file,
+.symbol,
+.places button {
+  border: 0;
+  border-radius: var(--semantic-dimension-radius-small);
+  background: none;
+  color: var(--semantic-color-text-primary);
+  text-align: start;
+  cursor: pointer;
+}
+
+.files ul,
+.symbols,
+.places {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* On one line, however little room there is. */
+.files h3,
+.name,
+.symbolName,
+.asked > span,
+.places :is(span, code) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* On the parts themselves, because a card of GenUI gives most elements the font around it. */
 .lines :is(code, .number, .sign, .gap) {
   font: var(--semantic-typography-code-secondary);
 }
 
-/* Lines. One long line scrolls them all, and the numbers stay in sight. */
+/* Lines. One long line scrolls them all. */
 .lines {
   overflow-x: auto;
   color: var(--semantic-color-text-primary);
@@ -121,11 +154,11 @@ button.number:hover {
   font-variant-numeric: tabular-nums;
 }
 
-.counts [data-change="add"] {
+:is(.counts, .symbolCounts) :is([data-change="add"], [data-change="added"]) {
   color: var(--semantic-color-text-positive);
 }
 
-.counts [data-change="remove"] {
+:is(.counts, .symbolCounts) :is([data-change="remove"], [data-change="removed"]) {
   color: var(--semantic-color-text-negative);
 }
 
@@ -175,12 +208,6 @@ button.number:hover {
   max-inline-size: 100%;
   min-block-size: var(--semantic-dimension-size-small);
   padding: 0;
-  border: 0;
-  border-radius: var(--semantic-dimension-radius-small);
-  background: none;
-  color: var(--semantic-color-text-primary);
-  text-align: start;
-  cursor: pointer;
 }
 
 .card > header > button:disabled {
@@ -267,17 +294,8 @@ button.number:hover {
 .files h3 {
   margin: 0;
   padding: var(--semantic-dimension-space-padding-xx-small) var(--semantic-dimension-space-padding-small);
-  overflow: hidden;
   color: var(--semantic-color-text-secondary);
   font: var(--semantic-typography-ui-tertiary);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.files ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .file {
@@ -287,17 +305,7 @@ button.number:hover {
   inline-size: 100%;
   min-block-size: var(--semantic-dimension-size-medium);
   padding: 0 var(--semantic-dimension-space-padding-small);
-  border: 0;
-  border-radius: var(--semantic-dimension-radius-small);
-  background: none;
-  color: var(--semantic-color-text-primary);
   font: var(--semantic-typography-ui-primary);
-  text-align: start;
-  cursor: pointer;
-}
-
-.file:hover {
-  background: var(--semantic-color-background-fill-ghost-neutral-hover);
 }
 
 .file[aria-current] {
@@ -327,9 +335,6 @@ button.number:hover {
 .name {
   flex: 1;
   min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* The folder gives way before the name. */
@@ -373,10 +378,7 @@ button.number:hover {
 div.asked > span {
   flex: none;
   max-inline-size: 45%;
-  overflow: hidden;
   font: var(--semantic-typography-code-secondary);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 div.asked > :last-child {
@@ -406,14 +408,6 @@ div.asked > :last-child {
   font: var(--semantic-typography-ui-secondary);
 }
 
-.symbolCounts [data-change="added"] {
-  color: var(--semantic-color-text-positive);
-}
-
-.symbolCounts [data-change="removed"] {
-  color: var(--semantic-color-text-negative);
-}
-
 /* Answers use the typeface of the chat, not that of long texts. */
 .explanation,
 .popup {
@@ -440,12 +434,6 @@ div.asked > :last-child {
 }
 
 /* The change as a list of symbols. */
-.symbols {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .symbol {
   display: flex;
   align-items: center;
@@ -453,15 +441,11 @@ div.asked > :last-child {
   inline-size: 100%;
   min-block-size: var(--semantic-dimension-size-large);
   padding: 0 var(--semantic-dimension-space-padding-small);
-  border: 0;
-  border-radius: var(--semantic-dimension-radius-small);
-  background: none;
-  color: var(--semantic-color-text-primary);
-  text-align: start;
-  cursor: pointer;
 }
 
+.file:hover,
 .symbol:hover,
+.places button:hover,
 .symbol[aria-expanded="true"] {
   background: var(--semantic-color-background-fill-ghost-neutral-hover);
 }
@@ -475,11 +459,8 @@ div.asked > :last-child {
 .symbolName {
   flex: 1;
   min-inline-size: 0;
-  overflow: hidden;
   color: var(--semantic-color-text-secondary);
   font: var(--semantic-typography-code-secondary);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .symbolName > b {
@@ -534,36 +515,17 @@ div.asked > :last-child {
   user-select: text;
 }
 
-.places {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .places button {
   display: flex;
   flex-direction: column;
   inline-size: 100%;
   min-inline-size: 0;
   padding: var(--semantic-dimension-space-padding-x-small);
-  border: 0;
-  border-radius: var(--semantic-dimension-radius-small);
-  background: none;
-  color: var(--semantic-color-text-primary);
-  text-align: start;
-  cursor: pointer;
-}
-
-.places button:hover {
-  background: var(--semantic-color-background-fill-ghost-neutral-hover);
 }
 
 .places span,
 .places code {
   max-inline-size: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .places span {

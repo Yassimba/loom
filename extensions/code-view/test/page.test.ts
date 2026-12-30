@@ -30,7 +30,7 @@ const root = resolve(import.meta.dirname, "../../..");
 const node = Number(process.versions.node.split(".")[0]);
 
 /** What the plugin and CodeMirror are built from. */
-const PACKAGES = ["diff", ...CODEMIRROR];
+const PACKAGES = ["diff", "vscode-jsonrpc", ...CODEMIRROR];
 
 const LOGIN = `/** Signs someone in.
  * It never says which of the two was wrong. */
@@ -55,6 +55,7 @@ process.stdin.on("data", (chunk) => {
   input += chunk;
   for (let end; (end = input.indexOf("\\r\\n\\r\\n")) >= 0; ) {
     const length = Number(/\\d+/.exec(input)[0]);
+    if (input.length < end + 4 + length) return;
     const { id, method, params } = JSON.parse(input.slice(end + 4, end + 4 + length));
     input = input.slice(end + 4 + length);
     if (method === "textDocument/didOpen") opened = params.textDocument;

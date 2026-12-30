@@ -5,7 +5,6 @@ import { BACKGROUND_CONTEXT as ctx } from "@earendil-works/pi-roam/v1";
 import type { Location } from "@earendil-works/pi-roam/v1/harness";
 import { createTwoFilesPatch } from "diff";
 import { type Review, readChange } from "../changes.ts";
-import { JsonRpc } from "../src/json-rpc.ts";
 import { hoverText, languageOf, placesIn } from "../src/language-servers.ts";
 import { explainPrompt, orderFrom, orderPrompt } from "../src/prompts.ts";
 import { byImportance, byName, byOrder, isMuted, rankOf } from "../src/rank.ts";
@@ -379,24 +378,5 @@ describe("a language server", () => {
       ],
     );
     assert.deepEqual(placesIn(null), []);
-  });
-
-  it("is understood when its messages come in pieces", async () => {
-    const sent: string[] = [];
-    const rpc = new JsonRpc(
-      (text) => sent.push(text),
-      () => "ours",
-    );
-    const answer = rpc.request("a", {}, AbortSignal.timeout(1000));
-    const message = (body: object) => {
-      const text = JSON.stringify(body);
-      return `Content-Length: ${Buffer.byteLength(text)}\r\n\r\n${text}`;
-    };
-    for (const byte of Buffer.from(message({ id: 7, method: "ask" }) + message({ id: 1, result: "é" }))) rpc.receive(Uint8Array.of(byte));
-    assert.equal(await answer, "é");
-    assert.match(sent[1] ?? "", /"id":7,"result":"ours"/);
-    const never = rpc.request("b", {}, AbortSignal.timeout(1000));
-    rpc.end(new Error("It stopped."));
-    await assert.rejects(never, /It stopped/);
   });
 });

@@ -19,6 +19,7 @@ const SERVERS = {
   },
   python: {
     programs: [
+      ["ty", "server"],
       ["basedpyright-langserver", "--stdio"],
       ["pyright-langserver", "--stdio"],
     ],

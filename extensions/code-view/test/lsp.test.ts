@@ -1,11 +1,12 @@
 // What language servers are told, and when they start and stop. The server here is a function.
 import assert from "node:assert/strict";
+import { PassThrough } from "node:stream";
 import { describe, it } from "node:test";
 import { BACKGROUND_CONTEXT as ctx } from "@earendil-works/pi-roam/v1";
 import type { ExecutionEnv } from "@earendil-works/pi-roam/v1/worker";
 import type { MachineProcessStarter } from "@earendil-works/pi-roam/v1/worker/environments";
+import { createMessageConnection, StreamMessageReader, StreamMessageWriter } from "vscode-jsonrpc/node";
 import { LanguageServers } from "../lsp.ts";
-import { JsonRpc } from "../src/json-rpc.ts";
 
 type Said = { readonly method: string; readonly params: { textDocument?: { uri: string; text?: string }; contentChanges?: [{ text: string }] } };
 
@@ -16,7 +17,7 @@ function machine({ hasServer = true, canRun = true } = {}) {
   ]);
   const said: Said[] = [];
   const exits: (() => void)[] = [];
-  const state = { hasServer, canRun };
+  const state = { hasServer, canRun, isSilent: false };
   const env = {
     cwd: "/app",
     exec: async (_script: string, { onOutput }: { onOutput: (text: string) => void }) => {
@@ -33,18 +34,13 @@ function machine({ hasServer = true, canRun = true } = {}) {
       const exited = new Promise<void>((resolve) => exits.push(resolve));
       if (!state.canRun) setImmediate(() => exits.at(-1)?.());
       // The other end of the same protocol.
-      const server = new JsonRpc(
-        (text) => state.canRun && onStdout(Buffer.from(text)),
-        (method) => (method === "textDocument/hover" ? { contents: "A type" } : []),
-      );
-      return {
-        write: (text: string) => {
-          said.push(JSON.parse(text.slice(text.indexOf("{"))));
-          server.receive(Buffer.from(text));
-        },
-        close: () => exits.at(-1)?.(),
-        exited,
-      };
+      const [input, output] = [new PassThrough(), new PassThrough()];
+      output.on("data", onStdout);
+      const server = createMessageConnection(new StreamMessageReader(input), new StreamMessageWriter(output));
+      server.onNotification((method, params) => void said.push({ method, params: params as unknown as Said["params"] }));
+      server.onRequest((method) => (state.isSilent ? new Promise(() => undefined) : method === "textDocument/hover" ? { contents: "A type" } : []));
+      if (state.canRun) server.listen();
+      return { write: (text: string) => input.write(text), close: () => exits.at(-1)?.(), exited };
     },
   } as unknown as MachineProcessStarter;
   const servers = new LanguageServers(() => starter);
@@ -86,6 +82,15 @@ describe("language servers", () => {
     await look("/app/a.ts");
     assert.equal(exits.length, 2);
     await servers.close();
+  });
+
+  it("say so when they stop before they answer", async () => {
+    const { state, exits, look } = machine();
+    await look("/app/a.ts");
+    state.isSilent = true;
+    const answer = look("/app/a.ts");
+    setTimeout(() => exits.at(-1)?.(), 20);
+    await assert.rejects(answer, /typescript-language-server stopped/);
   });
 
   it("are looked for again when there was none, or it could not run", async () => {

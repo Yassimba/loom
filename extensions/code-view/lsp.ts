@@ -1,10 +1,12 @@
 // Runs the language servers that a project already has, one per project and language, where the agent works.
+import { PassThrough, Writable } from "node:stream";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/pi-roam/v1";
 import type { ExecutionEnv } from "@earendil-works/pi-roam/v1/worker";
 import type { MachineProcess, MachineProcessStarter } from "@earendil-works/pi-roam/v1/worker/environments";
+import { createMessageConnection, StreamMessageReader, StreamMessageWriter } from "vscode-jsonrpc/node";
 import type { Looked, Place, Want } from "./own.ts";
-import { JsonRpc } from "./src/json-rpc.ts";
 import { hoverText, type Language, languageOf, placesIn } from "./src/language-servers.ts";
 
 const START_MS = 45_000;
@@ -15,7 +17,9 @@ const PLACES_MAX = 100;
 const NO_CONFIGURATION = null;
 
 type Running = {
-  readonly rpc: JsonRpc;
+  /** Fails when the server stops or takes longer than `ms`. */
+  readonly request: (method: string, params: unknown, ms: number) => Promise<unknown>;
+  readonly notify: (method: string, params: unknown) => void;
   readonly process: MachineProcess;
   /** Takes it off the list, so that the next question starts a new one. */
   readonly forget: () => void;
@@ -55,10 +59,10 @@ export class LanguageServers {
     const uri = String(pathToFileURL(path));
     show(running, uri, language.id, text);
     await refresh(running, env, uri, context);
-    const answer = await running.rpc.request(
+    const answer = await running.request(
       METHODS[want],
       { textDocument: { uri }, position: { line, character: column }, ...(want === "references" && { context: { includeDeclaration: false } }) },
-      AbortSignal.timeout(ANSWER_MS),
+      ANSWER_MS,
     );
     if (want === "type") return { kind: "type", text: hoverText(answer) };
     return { kind: "places", places: await withText(env, placesIn(answer).slice(0, PLACES_MAX), context) };
@@ -91,31 +95,47 @@ export class LanguageServers {
     let errors = "";
     let isGone = false;
     const decoder = new TextDecoder();
-    const rpc: JsonRpc = new JsonRpc(
-      (text) => process.write(text),
-      (method, params) => (method === "workspace/configuration" ? ((params as { items?: unknown[] }).items ?? []).map(() => NO_CONFIGURATION) : null),
-    );
+    const output = new PassThrough();
     const process = await this.#processes().start(
       env,
       {
         argv: found.argv,
         env: { PATH: found.searched },
-        onStdout: (bytes) => rpc.receive(bytes),
+        onStdout: (bytes) => void output.write(bytes),
         onStderr: (bytes) => {
           errors = (errors + decoder.decode(bytes, { stream: true })).slice(-500);
         },
       },
       context,
     );
+    const input = new Writable({
+      write: (chunk, _encoding, done) => {
+        process.write(String(chunk));
+        done();
+      },
+    });
+    const rpc = createMessageConnection(new StreamMessageReader(output), new StreamMessageWriter(input));
+    rpc.onRequest("workspace/configuration", ({ items = [] }: { items?: unknown[] }) => items.map(() => NO_CONFIGURATION));
+    rpc.onRequest(() => null);
+    rpc.listen();
     const gone = () => {
       isGone = true;
       forget();
-      rpc.end(new Error(`${found.argv[0]} stopped. ${errors.trim()}`));
+      throw new Error(`${found.argv[0]} stopped. ${errors.trim()}`);
     };
-    process.exited.then(gone, gone);
+    const stopped = process.exited.then(gone, gone);
+    // Only now, so that whoever waits for an answer hears why there is none.
+    stopped.catch(() => rpc.dispose());
+    const notify = (method: string, params: unknown) => void rpc.sendNotification(method, params).catch(() => undefined);
+    const request = (method: string, params: unknown, ms: number) => {
+      const late = sleep(ms, undefined, { ref: false }).then(() => {
+        throw new Error(`${found.argv[0]} did not answer in time.`);
+      });
+      return Promise.race([stopped, rpc.sendRequest(method, params), late]);
+    };
     const uri = String(pathToFileURL(env.cwd));
     try {
-      await rpc.request(
+      await request(
         "initialize",
         {
           processId: null,
@@ -124,7 +144,7 @@ export class LanguageServers {
           workspaceFolders: [{ uri, name: "project" }],
           capabilities: { textDocument: { hover: { contentFormat: ["markdown", "plaintext"] }, definition: { linkSupport: true }, references: {} } },
         },
-        AbortSignal.timeout(START_MS),
+        START_MS,
       );
     } catch (error) {
       // It is there but can't run, such as the stand-in that rustup puts in place of a missing program.
@@ -132,8 +152,8 @@ export class LanguageServers {
       process.close();
       throw error;
     }
-    rpc.notify("initialized", {});
-    return { rpc, process, forget, open: new Map() };
+    notify("initialized", {});
+    return { request, notify, process, forget, open: new Map() };
   }
 }
 
@@ -156,13 +176,13 @@ async function findProgram(env: ExecutionEnv, programs: readonly (readonly [stri
 }
 
 /** Gives the server the text that is on disk now. */
-function show({ rpc, open }: Running, uri: string, languageId: string, text: string): void {
+function show({ notify, open }: Running, uri: string, languageId: string, text: string): void {
   const before = open.get(uri);
   if (before?.text === text) return;
   const version = (before?.version ?? 0) + 1;
   open.set(uri, { version, text, languageId });
-  if (before) rpc.notify("textDocument/didChange", { textDocument: { uri, version }, contentChanges: [{ text }] });
-  else rpc.notify("textDocument/didOpen", { textDocument: { uri, languageId, version, text } });
+  if (before) notify("textDocument/didChange", { textDocument: { uri, version }, contentChanges: [{ text }] });
+  else notify("textDocument/didOpen", { textDocument: { uri, languageId, version, text } });
 }
 
 /** The agent can have changed the files that the server saw before: it trusts what it was given, not the disk. */
@@ -173,7 +193,7 @@ async function refresh(running: Running, env: ExecutionEnv, shown: string, conte
       const read = await env.readTextFile(fileURLToPath(uri), context);
       if (read.ok) return show(running, uri, languageId, read.value);
       running.open.delete(uri);
-      running.rpc.notify("textDocument/didClose", { textDocument: { uri } });
+      running.notify("textDocument/didClose", { textDocument: { uri } });
     }),
   );
 }
