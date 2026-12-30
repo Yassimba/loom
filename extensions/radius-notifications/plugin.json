@@ -2,7 +2,7 @@
   "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
   "name": "yassimba.radius-notifications",
   "title": "Notifications through Radius",
-  "version": "3.18.0",
+  "version": "3.19.0",
   "description": "Lets you turn on Pager's notifications when you open Pi through Radius. Open your settings and choose Notifications through Radius.",
   "icon": "chat_bubble",
   "requires": ["pi.preferences", "pi.radius", "pi.sign-in"]
