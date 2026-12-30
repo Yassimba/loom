@@ -159,7 +159,7 @@ describe("sessions on a board", { skip: node < 26 && "Roam's session workers nee
       const summary = { run: "idle", busy: 0, answeredAt: epochNow(), main: ROOT_CONVERSATION } as const;
       await setRowFacts(await ctx.get(Things, {}), SessionWorkspace, { row: home, attention: "none", summary }, ctx);
       await (await ctx.get(BoardStore, {})).put(
-        { board, elements: changed([{ id: "warehouse", sessions: [stock] }], await elements(ctx)).map((one) => JSON.stringify(one)) },
+        { board, elements: changed([{ id: "warehouse", sessions: { add: [stock] } }], await elements(ctx)).map((one) => JSON.stringify(one)) },
         ctx,
       );
     }, context);

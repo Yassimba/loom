@@ -80,7 +80,18 @@
   box-shadow: 0 0 0 calc(var(--size) * 0.08) var(--semantic-color-background-canvas);
   cursor: pointer;
 }
-.open svg {
+.ready {
+  display: grid;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  place-items: center;
+  border: calc(var(--size) * 0.06) dashed var(--semantic-color-text-secondary);
+  border-radius: 50%;
+  background: var(--semantic-color-background-canvas);
+  color: var(--semantic-color-text-secondary);
+}
+:is(.open, .ready) svg {
   inline-size: 50%;
   block-size: 50%;
 }

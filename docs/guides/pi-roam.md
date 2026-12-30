@@ -422,6 +422,16 @@ failed or have a new answer, the longest wait first. Click one to open it.
 To see little robots instead of markers, choose **☰ → Robots**. They type while they
 work and wave when they need you. Only you see them so.
 
+Your agent does the same when you ask: "put @Payments on Checkout", or "who works on
+what?". It can also prepare new sessions: "start a session for each of these four".
+
+1. Your agent writes a task for each item. The items get a **Ready to start** marker.
+2. Read the tasks at the bottom right of the board, and change them where needed.
+3. Press **Start 4 sessions**, or **Not now** to take the tasks away.
+
+The sessions start as you, in the same project. Each appears on its item and tells
+your agent when it is done or stuck.
+
 To have your agent work on the board, ask in the chat: "add the risks to the
 whiteboard". It finds the session's board by itself. It also knows which part you
 are looking at and what you selected, so you can say "make this one blue".

@@ -1,0 +1,53 @@
+.panel {
+  position: absolute;
+  inset-block-end: 64px;
+  inset-inline-end: 16px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  inline-size: 380px;
+  max-inline-size: calc(100% - 88px);
+  max-block-size: calc(100% - 180px);
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--semantic-color-background-surface);
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-secondary);
+  box-shadow:
+    0 0 0 1px var(--semantic-color-border-secondary),
+    0 8px 24px rgb(0 0 0 / 12%);
+}
+.title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.hint {
+  margin: 2px 0 10px;
+  color: var(--semantic-color-text-secondary);
+}
+.tasks {
+  min-block-size: 0;
+  overflow-y: auto;
+}
+.tasks details {
+  padding-block: 8px;
+  border-block-start: 1px solid var(--semantic-color-border-secondary);
+}
+.tasks summary {
+  overflow: hidden;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tasks details[open] summary {
+  margin-block-end: 8px;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--semantic-color-border-secondary);
+}

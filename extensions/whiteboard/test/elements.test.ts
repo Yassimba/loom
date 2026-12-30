@@ -157,7 +157,7 @@ describe("sessions on an item", () => {
     const moved = after(plan(), changed([{ id: "pay", x: 100, color: "green" }], plan()));
     assert.deepEqual(shown(moved).find(({ id }) => id === "pay")!.sessions, ["s1"]);
     const note = drawn([{ kind: "note", id: "n", x: 0, y: 0, text: "Idea" }], []).elements;
-    const [one] = shown(after(note, changed([{ id: "n", sessions: ["s3"] }], note)));
+    const [one] = shown(after(note, changed([{ id: "n", sessions: { add: ["s3"] } }], note)));
     assert.deepEqual([one!.kind, one!.sessions], ["note", ["s3"]]);
   });
 
@@ -174,8 +174,17 @@ describe("sessions on an item", () => {
     assert.deepEqual(worked(erased(["pay", "card"], plan())), []);
   });
 
+  it("stay when another one comes or goes", () => {
+    const on = (sessions: { add?: string[]; remove?: string[] }) =>
+      shown(after(plan(), changed([{ id: "pay", sessions }], plan()))).find(({ id }) => id === "pay")!.sessions;
+    assert.deepEqual(on({ add: ["s2", "s1"] }), ["s1", "s2"]);
+    assert.deepEqual(on({ add: ["s2"], remove: ["s1"] }), ["s2"]);
+    assert.deepEqual(on({ remove: ["s9"] }), ["s1"]);
+    assert.equal(on({ remove: ["s1"] }), undefined);
+  });
+
   it("leave the size of their item, and its words, as they are", () => {
-    const [only, ...rest] = changed([{ id: "pay", sessions: ["s1", "s2", "s3"] }], plan());
+    const [only, ...rest] = changed([{ id: "pay", sessions: { add: ["s2", "s3"] } }], plan());
     assert.deepEqual([only!.id, only!.height], ["pay", 100]);
     assert.ok(rest.every(({ type }) => type === "arrow"));
   });
@@ -184,7 +193,7 @@ describe("sessions on an item", () => {
     assert.equal(hostAt(plan(), { x: 100, y: 50 })?.id, "pay", "not on its words");
     assert.equal(hostAt(plan(), { x: 300, y: 50 })?.id, "shop");
     assert.equal(hostAt(plan(), { x: 5000, y: 0 }), undefined);
-    assert.throws(() => changed([{ id: "line", sessions: ["s1"] }], plan()), /no_sessions_on_line/);
+    assert.throws(() => changed([{ id: "line", sessions: { add: ["s1"] } }], plan()), /no_sessions_on_line/);
   });
 });
 

@@ -17,6 +17,7 @@ import { picture } from "./picture.ts";
 import { usePresence } from "./presence.ts";
 import { SessionsLayer, Worker } from "./sessions-layer.tsx";
 import { type Box, boxOf, type Color, changed, drawn, type Element, hostAt, type Item, NOTE_SIZE, type Point, type Worked, worked } from "./src/elements.ts";
+import { StartPanel } from "./start-panel.tsx";
 import { elementsOf, useSync } from "./sync.ts";
 import { type Tool, Toolbar } from "./toolbar.tsx";
 import { useDark } from "./use-dark.ts";
@@ -118,16 +119,11 @@ function Board({ engine, workspace, thing, held }: Props & { readonly engine: En
   /** Puts `sessions` to work on what is at `point`; on an item of their own where nothing is. */
   const attach = (sessions: readonly string[], point: Point) => {
     const host = hostAt(scene(), point);
-    if (host) return put(changed([{ id: host.id, sessions: [...new Set([...(host.customData?.sessions ?? []), ...sessions])] }], scene()));
+    if (host) return put(changed([{ id: host.id, sessions: { add: sessions } }], scene()));
     const card: Item = { kind: "rectangle", x: point.x - CARD.w / 2, y: point.y - CARD.h / 2, ...CARD, sessions };
     put(drawn([card], scene()).elements);
   };
-  const detach = (item: string, session: string) => {
-    const left = scene()
-      .find(({ id }) => id === item)
-      ?.customData?.sessions?.filter((one) => one !== session);
-    if (left) put(changed([{ id: item, sessions: left }], scene()));
-  };
+  const detach = (item: string, session: string) => put(changed([{ id: item, sessions: { remove: [session] } }], scene()));
 
   const pick = useCallback(
     (next: Tool) => {
@@ -243,6 +239,20 @@ function Board({ engine, workspace, thing, held }: Props & { readonly engine: En
       </Excalidraw>
       <SessionsLayer items={items} target={target} onDetach={draw && detach} />
       {items.length > 0 && <WaitingList items={items} />}
+      {draw && (
+        <StartPanel
+          items={items}
+          draw={draw}
+          onDrop={(ids) =>
+            put(
+              changed(
+                ids.map((id) => ({ id, task: "" })),
+                scene(),
+              ),
+            )
+          }
+        />
+      )}
       <FullScreen board={frame} />
       {draw && <Toolbar tool={tool} color={color} onPick={pick} onColor={setColor} />}
       {sync.error !== undefined && (

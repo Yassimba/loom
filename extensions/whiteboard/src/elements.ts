@@ -23,6 +23,8 @@ export type Element = {
     readonly estimated?: boolean;
     /** The sessions that work on this item: their ids alone, since a name or a status is not everyone's to see. */
     readonly sessions?: readonly string[];
+    /** What a new session would do here, once a person starts it. */
+    readonly task?: string;
   };
   readonly text?: string;
   readonly originalText?: string;
@@ -140,7 +142,10 @@ export type Change = {
   readonly h?: number;
   readonly text?: string;
   readonly color?: Color;
-  readonly sessions?: readonly string[];
+  /** Those it does not name stay. */
+  readonly sessions?: { readonly add?: readonly string[]; readonly remove?: readonly string[] };
+  /** "" takes it away. */
+  readonly task?: string;
 };
 
 /** A mistake in what the agent asked for: a code that stays, then what to do instead. */
@@ -386,7 +391,7 @@ export function hostAt(elements: readonly Element[], point: Point): Element | un
 }
 
 /**
- * An item that sessions work on, as the layer over the board draws it: `corner` is how far, as a share of its size, its
+ * An item that sessions work on, or that waits for one, as the layer over the board draws it: `corner` is how far, as a share of its size, its
  * outline is from the corner of its box; `bare`: a box without words, which then says whose it is.
  */
 export type Worked = Box & {
@@ -395,17 +400,18 @@ export type Worked = Box & {
   readonly corner: number;
   readonly bare: boolean;
   readonly title: string;
+  readonly task?: string;
 };
 
 export function worked(elements: readonly Element[]): Worked[] {
   return elements.flatMap((one) => {
-    const sessions = one.customData?.sessions;
-    if (!sessions?.length || !isHost(one)) return [];
+    const { sessions = [], task } = one.customData ?? {};
+    if ((sessions.length === 0 && !task) || !isHost(one)) return [];
     const corner = one.type === "ellipse" ? (1 - Math.SQRT1_2) / 2 : one.type === "diamond" ? 0.25 : 0;
     const label = one.boundElements?.find(({ type }) => type === "text")?.id;
     const words = one.type === "text" ? one : elements.find(({ id }) => id === label);
     const title = (one.type === "frame" ? one.name : (words?.originalText ?? words?.text)) ?? "";
-    return [{ id: one.id, ...boxOf(one), sessions, corner, bare: one.type === "rectangle" && title === "", title }];
+    return [{ id: one.id, ...boxOf(one), sessions, corner, bare: one.type === "rectangle" && title === "", title, ...(task ? { task } : {}) }];
   });
 }
 
@@ -596,6 +602,15 @@ function arrowLabel(arrow: Element, text: string, id: string): Element {
   );
 }
 
+const sessionsAfter = ({ customData }: Element, { add = [], remove = [] }: NonNullable<Change["sessions"]>): string[] =>
+  [...new Set([...(customData?.sessions ?? []), ...add])].filter((one) => !remove.includes(one));
+
+function dataAfter(old: Element, { sessions, task }: Change): Element["customData"] {
+  const { task: before, ...rest } = old.customData ?? {};
+  const now = task ?? before;
+  return { ...rest, ...(sessions ? { sessions: sessionsAfter(old, sessions) } : {}), ...(now ? { task: now } : {}) };
+}
+
 /** The elements that `changes` give anew: the named ones, and the labels, arrows and framed items that follow them. */
 export function changed(changes: readonly Change[], elements: readonly Element[]): Element[] {
   const all = new Map(elements.map((element) => [element.id, element]));
@@ -626,7 +641,7 @@ export function changed(changes: readonly Change[], elements: readonly Element[]
       throw new ItemError("attached", `"${change.id}" is an arrow between items. Move those, and it follows.`);
     if (old.type === "line" && change.text)
       throw new ItemError("no_text_in_line", `"${change.id}" is a line or a triangle, which holds no text. Draw a text item over it with overlap: true.`);
-    if (change.sessions && !isHost(old))
+    if ((change.sessions || change.task) && !isHost(old))
       throw new ItemError("no_sessions_on_line", `"${change.id}" is a line or a drawing. Put the sessions on a shape, a note or a frame.`);
     // Of a line, `x` and `y` are where it starts, which need not be the corner of its box.
     const box = boxOf(old);
@@ -645,7 +660,7 @@ export function changed(changes: readonly Change[], elements: readonly Element[]
         : { width: change.w ?? old.width, height: change.h ?? old.height }),
       ...(look && !old.customData?.note ? { strokeColor: look.stroke } : {}),
       ...(look && filled ? { backgroundColor: look.fill } : {}),
-      ...(change.sessions ? { customData: { ...old.customData, sessions: change.sessions } } : {}),
+      ...(change.sessions || change.task !== undefined ? { customData: dataAfter(old, change) } : {}),
     });
     moved.add(old.id);
     const now = all.get(old.id)!;
@@ -738,6 +753,7 @@ export type Shown = {
   readonly to?: string;
   readonly frame?: string;
   readonly sessions?: string[];
+  readonly task?: string;
 };
 
 /** Three corners and back to the first: also one that a person drew. */
@@ -771,6 +787,7 @@ export function shown(elements: readonly Element[], region?: Box): Shown[] {
         ...(one.endBinding ? { to: one.endBinding.elementId } : {}),
         ...(one.frameId ? { frame: one.frameId } : {}),
         ...(one.customData?.sessions?.length ? { sessions: [...one.customData.sessions] } : {}),
+        ...(one.customData?.task ? { task: one.customData.task } : {}),
       };
     });
 }

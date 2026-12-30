@@ -4,11 +4,14 @@ import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
-import { type OpenedPage, openPage, owner, TEST_MODEL_PROVIDER, type TestHarness, testHarness } from "@earendil-works/pi-roam/v1/testing";
+import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { builtInPlugin, type OpenedPage, openPage, owner, TEST_MODEL_PROVIDER, type TestHarness, testHarness } from "@earendil-works/pi-roam/v1/testing";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-roam/v1/worker";
 import { SCRIPT_PATH } from "../vendor/address.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
+type Working = { id: string; name?: string; status?: string };
 const TOOLS = "tools.yassimba__whiteboard__board__";
 const node = Number(process.versions.node.split(".")[0]);
 
@@ -32,7 +35,7 @@ describe("the session's board", { skip: node < 26 && "Roam's session workers nee
       { plugins: [ROOT, TEST_MODEL_PROVIDER], as: owner, viewport: { width: 1400, height: 850, phone: false }, ownServer: "an agent shares it" },
       context,
     );
-    agent = await testHarness(page.server, { plugins: [ROOT] }, context);
+    agent = await testHarness(page.server, { plugins: [ROOT, builtInPlugin("agent-to-agent")] }, context);
   });
   after(async () => {
     try {
@@ -86,13 +89,47 @@ describe("the session's board", { skip: node < 26 && "Roam's session workers nee
 
   it("puts its own session on an item, and reads back what it does", async () => {
     const seen = await asAgent(`
-      await ${TOOLS}change({ items: [{ id: "wall", sessions: ["${agent.workspace}"] }] });
-      const { items, sessions } = await ${TOOLS}look({});
-      return { on: items.find(({ id }) => id === "wall").sessions, sessions };`);
-    assert.deepEqual(seen.on, [agent.workspace]);
-    const [one] = seen.sessions as { id: string; name: string; status: string }[];
-    assert.equal(one?.id, agent.workspace);
-    assert.ok(one?.name && ["working", "quiet"].includes(one.status));
+      await ${TOOLS}change({ items: [{ id: "wall", sessions: { add: ["${agent.workspace}"] } }] });
+      const { items } = await ${TOOLS}look({});
+      return { on: items.find(({ id }) => id === "wall").sessions };`);
+    const [one, ...rest] = seen.on as Working[];
+    assert.deepEqual([one?.id, one?.name, rest], [agent.workspace, "Agent", []]);
+    assert.ok(["working", "quiet"].includes(one!.status!));
+  });
+
+  it("tells what a session does that it has no role in, and refuses one that does not exist", async () => {
+    const other = await page.server.host.root(async (ctx) => {
+      const things = await ctx.get(Things, {});
+      const by = { kind: "person", person: (await owner(page.server, ctx)).person } as const;
+      return (await makeWorkspace(things, SessionWorkspace, { workspace: await things.pi({}, ctx), name: "Add iDEAL", input: {}, by }, ctx)).workspace;
+    }, context);
+    const seen = await asAgent(`
+      await ${TOOLS}change({ items: [{ id: "door", sessions: { add: ["${other}"] } }] });
+      const { items } = await ${TOOLS}look({});
+      return { on: items.find(({ id }) => id === "door").sessions };`);
+    assert.deepEqual(seen.on, [{ id: other, name: "Add iDEAL", status: "quiet" }]);
+    const none = "01a2c6c0-0000-7578-a1f4-000000000000";
+    assert.match(
+      await run(`return await ${TOOLS}change({ items: [{ id: "door", sessions: { add: ["${none}"] } }] });`),
+      /no_session: .*is no session of this Pi/,
+    );
+    assert.match(
+      await run(`return await ${TOOLS}draw({ items: [{ kind: "note", x: 900, y: 0, text: "x", sessions: ["${none}"] }] });`),
+      /no_session: .*is no session of this Pi/,
+    );
+  });
+
+  it("proposes a session for an item, and takes that back", async () => {
+    const seen = await asAgent(`
+      await ${TOOLS}draw({ items: [{ kind: "note", id: "cart", x: 0, y: 600, text: "Cart" }] });
+      const task = async () => (await ${TOOLS}look({})).items.find(({ id }) => id === "cart").task ?? null;
+      await ${TOOLS}change({ items: [{ id: "cart", task: "Build the cart." }] });
+      const proposed = await task();
+      await ${TOOLS}change({ items: [{ id: "cart", x: 40 }] });
+      const kept = await task();
+      await ${TOOLS}change({ items: [{ id: "cart", task: "" }] });
+      return { proposed, kept, gone: await task() };`);
+    assert.deepEqual(seen, { proposed: "Build the cart.", kept: "Build the cart.", gone: null });
   });
 
   it("shows no errors", () => assert.deepEqual([page.browser.errors, page.server.errors], [[], []]));
