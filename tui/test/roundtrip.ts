@@ -369,7 +369,13 @@ test(
       writeFileSync(join(nested, 'my notes.md'), 'Notes marker');
       writeFileSync(join(nested, 'dot.png'), Buffer.from(png, 'base64'));
       assert.ok((await searchFiles(b, target, 'notes')).some((found) => found.path === 'my notes.md'));
-      const copy = await uploadFile(b, target, origin, 'pasted.png', new Blob([Buffer.from(png, 'base64')]));
+      const copy = await uploadFile(
+        b,
+        target,
+        (url, body) => fetch(new URL(url, origin), { method: 'PUT', body }),
+        'pasted.png',
+        new Blob([Buffer.from(png, 'base64')]),
+      );
       assert.match(copy, /pasted\.png$/);
       const file = (path: string) => fileAt(b, target, path);
       assert.equal(await file('gone.md'), undefined);

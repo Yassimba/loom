@@ -91,11 +91,12 @@ export function agentParts(extension: { tools: Map<string, unknown>; handlers: M
 const PATIENCE = 5000;
 
 /** Every extension from a file, read anew: those of the Pi Roam plugins that are on, then the person's own. */
-export async function readExtensions(client: () => Client): Promise<InlineExtension[]> {
+export async function readExtensions(client?: () => Client): Promise<InlineExtension[]> {
   const found = [
-    // Someone who does not own this Roam sees no plugins, and an older one may not tell.
+    // Someone who does not own this Roam sees no plugins, and an older one may not tell. The files of a Roam on
+    // another computer are not here.
     ...(await Promise.resolve()
-      .then(() => pluginExtensions(client()))
+      .then(() => (client ? pluginExtensions(client()) : []))
       .catch(() => [])),
     ...ownExtensions(),
   ];

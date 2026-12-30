@@ -21,15 +21,13 @@ Chat with your AI agents in a terminal. The agents run in
 3. In Pi Roam, sign in to an AI provider, such as OpenAI. Without one, agents
    can't answer.
 
-4. Install `loom` and connect it to Pi Roam:
+4. Install `loom`:
 
 	```sh
 	npm install -g @yassimba/loom-tui
-	loom login
 	```
 
-	Follow the steps it shows. Don't share the sign-in link, because it gives
-	access to your Pi Roam.
+	On this computer `loom` signs itself in to your Pi Roam.
 
 ## Chat
 
@@ -48,9 +46,38 @@ Type a message and press Enter.
 | Start a chat in a new, empty folder           | `loom --scratch` |
 | Start another chat, while in `loom`           | `/new`           |
 | Turn this folder into a Pi Roam project       | `/project`       |
+| Use a Pi Roam on another computer             | `/login`         |
 | See every command                             | `/`              |
 | Leave                                         | `/exit`          |
 | Get the newest `loom`                         | `loom update`    |
+
+## Use a Pi Roam on another computer
+
+`loom` reaches a Pi Roam of yours, or one that somebody shares with you, through
+Radius.
+
+1. On the computer it runs on, open Pi Roam and turn on **Global → Radius →
+   Remote access**.
+2. On this computer, install Pi Roam and `loom` as above. `loom` uses parts of
+   Pi Roam, which need not be running.
+3. Type `/login` in `loom`, or run `loom login` outside it, and choose the Pi
+   Roam to use. If the Pi Roam on this computer is signed in to Radius, that is
+   all. Otherwise you sign in to Radius first.
+
+From then on `loom` opens that Pi Roam, and says `On <its name>` below the
+message. The agents work on that computer, so:
+
+- a new chat starts in a new empty folder there. `/resume` lists the others;
+- `loom -c` continues the latest chat of all;
+- `!command` and the terminal parts of its plugins do not run here. Your own
+  extensions do.
+
+To go back to the Pi Roam on this computer, type `/login` and choose it, or
+`/logout`.
+
+`loom login --code` signs in to Radius with a code that you confirm on another
+device. Use it when this computer has no browser, or to use another Radius
+account than your Pi Roam has.
 
 ## Extend
 

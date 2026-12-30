@@ -7,12 +7,16 @@ import { completeDirectories } from '../../extensions/pi-add-dir/src/paths.ts';
 import { agentParts } from './extensions.ts';
 import { herdr } from './herdr.ts';
 import type { Link } from './link.ts';
+import { choosePlace, useFromNowOn } from './login.ts';
 import { pickSession } from './panels/session-picker.ts';
 import { report, Subagents } from './panels/subagents.ts';
 import type { ExtensionAPI, ExtensionCommandContext } from './pi.ts';
 import { budget, setBudget } from './roam/autocompact.ts';
 import { parseBudget } from './roam/autocompact-kind.ts';
 import { type FolderScope, findFolders, folderScopes, placeFolder } from './roam/folders.ts';
+import { addressOf, placeOf } from './roam/place.ts';
+import type { Chosen } from './roam/radius.ts';
+import { signOutOfRadius } from './roam/radius-account.ts';
 import { archiveSession, listArchived, renameSession, restoreSession } from './roam/session-actions.ts';
 import {
   inScratch,
@@ -26,7 +30,7 @@ import { followSubagents, followWork } from './roam/subagents.ts';
 import { isDraft } from './roam/things.ts';
 import type { Sessions } from './runtime.ts';
 import type { Screen } from './screen.ts';
-import { reason } from './text.ts';
+import { line, reason } from './text.ts';
 import type { Session, Subagent } from './types.ts';
 
 /** What Loom's own commands work with besides Pi's API. */
@@ -73,7 +77,8 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
     const all = await listSessions(client);
     if (!all.length) throw Error('No sessions yet: your first message starts one.');
     const { session, project } = sessions.current;
-    const near = session || project ? project : (await latest(client, all, cwd))?.project;
+    const inFolder = async () => (link.elsewhere ? undefined : (await latest(client, all, cwd))?.project);
+    const near = session || project ? project : await inFolder();
     const chosen = await pick(
       () => listSessions(client),
       {
@@ -224,6 +229,39 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
         ? 'Sessions compact when the context is almost full · /autocompact 400k'
         : `Every session compacts at ${now.toLocaleString('en')} tokens · /autocompact default`,
     );
+  }
+
+  /** Goes over to another Pi Roam, with a new chat there. The agents at the one it leaves go on. */
+  async function moveTo(pi: Chosen | undefined) {
+    const moved = await link.move(placeOf(pi), async () => {
+      await sessions.readExtensions();
+      return sessions.open(await sessions.fresh(), undefined, 'new');
+    });
+    if (moved) await useFromNowOn(pi, (text) => screen().showWarning(text));
+    return moved;
+  }
+
+  async function login({ ui }: ExtensionCommandContext) {
+    const chosen = await choosePlace({
+      signIn: () => screen().signInToRadius(),
+      select: (title, rows) => ui.select(title, rows),
+      say: (text) => ui.notify(text),
+    });
+    if (!chosen) return;
+    const { pi } = chosen;
+    const where = pi ? line(pi.name) : 'this computer';
+    const already = pi ? link.origin === addressOf(pi) : !link.elsewhere;
+    if (already && link.online) return chosen.only || ui.notify(`Already on ${where}`);
+    if (await moveTo(pi)) screen().showStatus(`On ${where} from now on · /resume lists its chats`);
+  }
+
+  async function logout({ ui }: ExtensionCommandContext) {
+    const left = link.elsewhere;
+    if (left && !(await moveTo(undefined))) return;
+    await signOutOfRadius();
+    if (left)
+      screen().showStatus(`Left ${line(left)} and signed out of Radius. Loom is on this computer again.`);
+    else ui.notify('Signed out of Radius. The Pi Roam on this computer needs no sign-in.');
   }
 
   /** Names extensions that did not load, and what others add that belongs to the agent. */
@@ -398,6 +436,10 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
     );
     command('help', 'Type / for every command, /hotkeys for the keys', (_, { ui }) =>
       ui.notify('Type / to see every command. /hotkeys lists the keys.'),
+    );
+    command('login', 'Use a Pi Roam on another computer, or go back to this one', (_, ctx) => login(ctx));
+    command('logout', 'Sign out of Radius, and go back to the Pi Roam on this computer', (_, ctx) =>
+      logout(ctx),
     );
     command('exit', 'Leave without stopping the agent. Same as /quit', (_, ctx) => ctx.shutdown());
   }

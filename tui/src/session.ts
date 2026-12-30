@@ -513,7 +513,8 @@ export class RoamSession {
   }
 
   async locate() {
-    this.directory = await localFolder(this.#link.client, this.details).catch(() => undefined);
+    const { client, elsewhere } = this.#link;
+    this.directory = elsewhere ? undefined : await localFolder(client, this.details).catch(() => undefined);
   }
 
   /** Goes on over a new connection. */

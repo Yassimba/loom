@@ -15,7 +15,7 @@ import {
 } from './pi.ts';
 import { type LoomModel, piModels, piScope, thinkingOf } from './roam/models.ts';
 import { prefer, preferences } from './roam/preferences.ts';
-import { detail, draftBeside, draftHere } from './roam/sessions.ts';
+import { detail, draftBeside, draftHere, draftScratch } from './roam/sessions.ts';
 import { RoamSession, type Voice } from './session.ts';
 import type { Detail, Draft, Session } from './types.ts';
 
@@ -64,7 +64,7 @@ export class Sessions {
 
   /** Reads the files of extensions again, for the next session. */
   async readExtensions() {
-    this.#read = await readExtensions(() => this.#link.client);
+    this.#read = await readExtensions(this.#link.elsewhere ? undefined : () => this.#link.client);
   }
 
   async start(first: Draft | Session) {
@@ -102,12 +102,18 @@ export class Sessions {
     return this.#replace(inside, 'new', async () => this.#load(await this.draft()), withSession);
   }
 
+  /** A draft in the folder Loom was started in. That folder is not on another computer, so there it gets a new one. */
+  fresh(): Promise<Draft> {
+    const { client, elsewhere } = this.#link;
+    return elsewhere ? draftScratch(client) : draftHere(client, this.#cwd);
+  }
+
   /** A draft in the project and folder of the session on screen, or in this folder when that is out of reach. */
   async draft(): Promise<Draft> {
     const { client } = this.#link;
     const { current } = this;
-    if (!current?.session) return draftHere(client, this.#cwd);
-    return draftBeside(client, current.session.id).catch(() => draftHere(client, this.#cwd));
+    if (!current?.session) return this.fresh();
+    return draftBeside(client, current.session.id).catch(() => this.fresh());
   }
 
   #replace(

@@ -4,9 +4,7 @@ import { giveRoam } from './extensions.ts';
 import { Link, type Roam } from './link.ts';
 import { loom } from './loom.ts';
 import { initTheme, SettingsManager } from './pi.ts';
-import { discover, saved } from './roam/auth.ts';
-import { connect } from './roam/connection.ts';
-import { draftHere, draftScratch, latest, listSessions } from './roam/sessions.ts';
+import { draftScratch, latest, listSessions } from './roam/sessions.ts';
 import { isDraft } from './roam/things.ts';
 import { Sessions } from './runtime.ts';
 import { Screen } from './screen.ts';
@@ -14,13 +12,8 @@ import { reason } from './text.ts';
 import { checkForUpdate } from './update.ts';
 
 type Options = { resume?: boolean; continue?: boolean; scratch?: boolean; session?: string; prompt: string };
-const local: Roam = {
-  discover,
-  connect: async (origin, lost) => connect(origin, saved(origin), lost),
-};
-
 /** Runs Loom on the terminal: Pi's screen and session, over a session of Roam's. Settles once it is on screen. */
-export async function run(origin: string, opts: Options, roam = local, check = checkForUpdate) {
+export async function run(origin: string, opts: Options, roam: Roam, check = checkForUpdate) {
   const link = new Link(origin, roam);
   await link.open();
   try {
@@ -78,8 +71,9 @@ async function begin(link: Link, opts: Options, check: typeof checkForUpdate) {
   const rows = opts.resume || opts.session || opts.continue ? await listSessions(client) : [];
   const named = opts.session ? rows.find((row) => row.id === opts.session) : undefined;
   if (opts.session && !named) throw Error('Session not found. loom -r lists the sessions.');
-  const session = named ?? (opts.continue ? await latest(client, rows, cwd) : undefined);
-  const first = session ?? (await (opts.scratch ? draftScratch(client) : draftHere(client, cwd)));
+  const last = async () => (link.elsewhere ? rows[0] : latest(client, rows, cwd));
+  const session = named ?? (opts.continue ? await last() : undefined);
+  const first = session ?? (await (opts.scratch ? draftScratch(client) : sessions.fresh()));
 
   // Pi asks for its own releases. Loom asks for Loom's.
   const newer = check(link.closing);

@@ -6,9 +6,11 @@ import {
   type AgentSessionRuntime,
   InteractiveMode,
   type InteractiveModeOptions,
+  type LoginDialogComponent,
   type SessionManager,
   type SettingsManager,
 } from '@earendil-works/pi-coding-agent';
+import type { AuthEvent, AuthPrompt } from '@earendil-works/pi-ai';
 import type {
   AutocompleteProvider,
   Component,
@@ -64,6 +66,8 @@ export interface PiScreen {
   handleFollowUp(): Promise<void>;
   handleClipboardPaste(): Promise<void>;
   handleReloadCommand(): Promise<void>;
+  showAuthPrompt(dialog: LoginDialogComponent, prompt: AuthPrompt, provider: string): Promise<string>;
+  notifyAuthDialog(dialog: LoginDialogComponent, event: AuthEvent): void;
   handleFatalRuntimeError(prefix: string, error: unknown): Promise<{ cancelled: boolean }>;
 }
 export { KeybindingsManager };
@@ -89,6 +93,7 @@ export {
   getAgentDir,
   type InlineExtension,
   initTheme,
+  LoginDialogComponent,
   ModelRuntime,
   ModelSelectorComponent,
   SessionManager,
@@ -106,6 +111,11 @@ export { createJiti } from '../node_modules/@earendil-works/pi-coding-agent/dist
 export const modulesOfPi = async (): Promise<Record<string, unknown>> =>
   (await import('../node_modules/@earendil-works/pi-coding-agent/dist/core/extensions/virtual-modules.js'))
     .VIRTUAL_MODULES;
+export { getRadiusGatewayUrl } from '../node_modules/@earendil-works/pi-coding-agent/dist/core/radius.js';
+export { createProcessLoginTerminal } from '../node_modules/@earendil-works/pi-coding-agent/dist/cli/auth-terminal.js';
+export { showStartupSelector } from '../node_modules/@earendil-works/pi-coding-agent/dist/cli/startup-ui.js';
+export type { AuthInteraction } from '@earendil-works/pi-ai';
+export { radiusProvider } from '@earendil-works/pi-ai/providers/radius';
 export { exportFromFile } from '../node_modules/@earendil-works/pi-coding-agent/dist/core/export-html/index.js';
 export {
   bashExecutionToText,

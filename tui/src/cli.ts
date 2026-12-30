@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
-import { discover, login, logout, saved } from './roam/auth.ts';
-import { connect } from './roam/connection.ts';
+import { leave, login } from './login.ts';
+import { placeOf } from './roam/place.ts';
+import { chosenPi } from './roam/radius.ts';
 import { listSessions } from './roam/sessions.ts';
 import { run } from './app.ts';
 import { line, reason } from './text.ts';
@@ -17,6 +18,7 @@ async function main() {
       continue: { type: 'boolean', short: 'c' },
       scratch: { type: 'boolean' },
       session: { type: 'string' },
+      code: { type: 'boolean' },
     },
   });
   if (values.version) {
@@ -26,7 +28,9 @@ async function main() {
   if (values.help) {
     console.log(`loom  ·  Pi Roam in your terminal
 
-  loom login          Sign in with a one-time local device link
+  loom login          Use a Pi Roam on another computer, through Radius. Same as /login in a chat
+                      --code signs in to Radius on another device, or with another account
+                      <link> signs in here with a link that Pi Roam made for you
   loom doctor         Check connection and identity
   loom sessions       List accessible sessions
   loom -r             Choose a session
@@ -35,7 +39,7 @@ async function main() {
   loom [prompt]       New chat in this folder, and in its project if it has one
   loom --scratch      New chat in a new empty folder, without a project
   loom update         Install the newest loom
-  loom logout         Revoke this client's sign-in
+  loom logout         End the sign-in, and go back to the Pi Roam on this computer
 
   /help for commands · Ctrl+D exits without stopping the agent`);
     return;
@@ -44,29 +48,40 @@ async function main() {
     Boolean,
   ).length;
   if (mode > 1 || values.session === '') throw Error('Choose one of --session ID, -r, -c or --scratch.');
-  const action = !mode && positionals.length === 1 ? positionals[0] : '';
-  const origin = await discover();
+  const [first, link] = mode ? [] : positionals;
+  const action = positionals.length === 1 || (first === 'login' && positionals.length === 2) ? first : '';
   if (action === 'logout') {
-    await logout(origin);
+    await leave();
     console.log('Signed out.');
     return;
   }
-  if (action === 'login') await login(origin);
+  // A link in quotes or not, but no message that starts with the word.
+  if (action === 'login' && link !== undefined && !/^https?:/.test(link))
+    throw Error('loom login takes a sign-in link, or nothing.');
+  if (action === 'login' && !(await login({ link, code: !!values.code }))) {
+    console.log('Nothing changed.');
+    return;
+  }
+  const roam = placeOf(chosenPi());
+  const origin = await roam.discover(AbortSignal.timeout(10_000));
+  const place = roam.elsewhere
+    ? `Pi Roam “${line(roam.elsewhere)}”, through Radius`
+    : 'the Pi Roam on this computer';
   if (action === 'doctor' || action === 'login' || action === 'sessions') {
-    if (action === 'doctor') console.log(`Roam  ${origin}`);
-    const c = await connect(origin, saved(origin), () => {});
+    const c = await roam.connect(origin, () => {});
     try {
       const rows = await listSessions(c);
       if (action === 'sessions')
         for (const s of rows) console.log(line(`${s.id}  ${s.project || 'Global'}  ${s.name}`));
-      else console.log(`Chord connected · ${line(c.name)} · ${rows.length} sessions`);
+      else console.log(`Connected to ${place} as ${line(c.name)}. It has ${rows.length} sessions.`);
+      if (action === 'login') console.log('Type loom to start.');
     } finally {
       c.close();
     }
     return;
   }
   if (!process.stdin.isTTY || !process.stdout.isTTY) throw Error('Interactive mode requires a terminal.');
-  await run(origin, { ...values, prompt: positionals.join(' ') });
+  await run(origin, { ...values, prompt: positionals.join(' ') }, roam);
 }
 main().catch((e) => {
   console.error('loom:', reason(e).split('\n').map(line).join('\n'));

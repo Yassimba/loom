@@ -20,9 +20,9 @@ test('Loom’s commands say what they need: on a draft, and without Roam', async
   await enter('/nonsense');
   await see(/Unknown command: \/nonsense/);
   key(press.ctrlC);
-  await enter('/login');
-  await see(/Sign in to AI providers in Pi Roam/);
-  await type('/log');
+  await enter('/share');
+  await see(/Share a session in Pi Roam/);
+  await type('/shar');
   await delay(100);
   key(press.escape);
   roam.discover = () => new Promise(() => {});

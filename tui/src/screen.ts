@@ -10,6 +10,7 @@ import {
   BUILTIN_SLASH_COMMANDS,
   createCompactionSummaryMessage,
   DynamicBorder,
+  LoginDialogComponent,
   ModelSelectorComponent,
   PiScreen,
   SettingsSelectorComponent,
@@ -17,6 +18,7 @@ import {
   ThemedText,
 } from './pi.ts';
 import { searchFiles, uploadFile } from './roam/files.ts';
+import { signInToRadius } from './roam/radius-account.ts';
 import { isDraft } from './roam/things.ts';
 import type { Sessions } from './runtime.ts';
 import type { RoamSession } from './session.ts';
@@ -26,8 +28,6 @@ const CHANGELOG = 'https://github.com/Yassimba/loom/blob/main/CHANGELOG.md';
 
 /** Pi's commands that have no meaning here, with what to do instead. */
 const ELSEWHERE: Record<string, string> = {
-  login: 'Sign in to AI providers in Pi Roam.',
-  logout: 'Sign out of AI providers in Pi Roam.',
   share: 'Share a session in Pi Roam.',
   trust: 'Pi Roam decides what an agent may do in a folder.',
   fork: 'Pi Roam keeps one line of conversation. /tree brings back an earlier message.',
@@ -36,8 +36,11 @@ const ELSEWHERE: Record<string, string> = {
   bug: 'Report a problem at https://github.com/Yassimba/loom/issues.',
   changelog: `See ${CHANGELOG}.`,
 };
+/** Pi's commands that Loom has its own of. */
+const OWN = ['login', 'logout'];
 for (let i = BUILTIN_SLASH_COMMANDS.length - 1; i >= 0; i--)
-  if (BUILTIN_SLASH_COMMANDS[i].name in ELSEWHERE) (BUILTIN_SLASH_COMMANDS as unknown[]).splice(i, 1);
+  if ([...OWN, ...Object.keys(ELSEWHERE)].includes(BUILTIN_SLASH_COMMANDS[i].name))
+    (BUILTIN_SLASH_COMMANDS as unknown[]).splice(i, 1);
 
 /** Where Pi's words say something else than what happens here. */
 const WORDS: Record<string, string> = {
@@ -174,12 +177,18 @@ export class Screen extends PiScreen {
   /** Says what matters about where the session is. */
   showPlace(offline?: string) {
     const { details, project, canSend } = this.#shown;
+    const { elsewhere, online } = this.#link;
     const scratch = isDraft(details) && details.scratch !== undefined;
     const place = project
       ? ''
       : `No project · ${scratch ? 'starts in a new empty folder' : '/project makes one'}`;
     const text = this.#link.online
-      ? [!canSend && 'Read only', !this.session.model && 'No model · /model chooses one', place]
+      ? [
+          elsewhere && `On ${elsewhere}`,
+          !canSend && 'Read only',
+          !this.session.model && 'No model · /model chooses one',
+          place,
+        ]
           .filter(Boolean)
           .join(' · ')
       : offline;
@@ -221,6 +230,11 @@ export class Screen extends PiScreen {
     const { onSubmit } = this.defaultEditor;
     this.defaultEditor.onSubmit = (text) => {
       const name = text.trim().match(/^\/(\S+)/)?.[1] ?? '';
+      if (OWN.includes(name)) {
+        this.editor.setText('');
+        // Pi would run its own before it looks at those of extensions.
+        return this.#caught(() => this.session.prompt(text.trim()));
+      }
       const instead = Object.hasOwn(ELSEWHERE, name) && ELSEWHERE[name];
       if (!instead) return this.#caught(async () => onSubmit?.(text));
       this.editor.setText('');
@@ -269,8 +283,8 @@ export class Screen extends PiScreen {
     const { details, directory } = this.#shown;
     if (directory || !this.#link.online) return super.handleClipboardPaste();
     try {
-      const { client, origin } = this.#link;
-      const files = await pasteElsewhere((name, body) => uploadFile(client, details, origin, name, body));
+      const { client, send } = this.#link;
+      const files = await pasteElsewhere((name, body) => uploadFile(client, details, send, name, body));
       if (!files.length) return super.handleClipboardPaste();
       this.editor.insertTextAtCursor?.(files.join(' ') + ' ');
       this.ui.requestRender();
@@ -307,6 +321,32 @@ export class Screen extends PiScreen {
         );
       return made;
     });
+  }
+
+  /** Signs in to Radius with the dialog Pi has for it. */
+  async signInToRadius(): Promise<void> {
+    let done = () => {};
+    const dialog = new LoginDialogComponent(
+      this.ui as TUI,
+      'radius',
+      () => {},
+      'Radius',
+      'Sign in to Radius',
+    );
+    this.showSelector((close) => {
+      done = close;
+      return { component: dialog, focus: dialog };
+    });
+    try {
+      await signInToRadius({
+        signal: dialog.signal,
+        prompt: (prompt) => this.showAuthPrompt(dialog, prompt, 'radius'),
+        notify: (event) => this.notifyAuthDialog(dialog, event),
+      });
+    } finally {
+      done();
+      this.ui.requestRender();
+    }
   }
 
   showSessionSelector() {

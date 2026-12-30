@@ -1,8 +1,8 @@
-// Installs Loom as people do, from the package npm would get, then signs it in to a Pi Roam of its own.
+// Installs Loom as people do, from the package npm would get, then lets it sign in to a Pi Roam of its own.
 // Give it a folder that has, or gets, both packages: `npm run installed`.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 
@@ -48,20 +48,18 @@ updatesWithoutRoam();
 
 install('@earendil-works/pi-roam@latest');
 try {
-  const started = run('pi-roam', ['start', '--port', '0'], env);
-  const link = new URL(started.match(/http:\/\/127\.0\.0\.1:\d+\/_pi-roam\/sign-in\/owner\/#\S+/)[0]);
-  const answer = await fetch(link.origin + link.pathname, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ token: link.hash.slice(1) }),
-  });
-  const { token } = await answer.json();
-  mkdirSync(join(home, '.config', 'pir'), { recursive: true });
-  writeFileSync(join(home, '.config', 'pir', `local-${link.port}.token`), token);
-
+  run('pi-roam', ['start', '--port', '0'], env);
   assert.match(loom('--version'), /loom 0\.0\.0 · Pi Roam terminal/);
-  assert.match(loom('doctor'), /Chord connected/);
+  // Nobody has to sign in to the Pi Roam of their own computer.
+  assert.match(loom('doctor'), /Connected to the Pi Roam on this computer as /);
   loom('logout');
+  assert.match(loom('sessions') + loom('doctor'), /Connected to the Pi Roam/);
+  // A sign-in that Pi Roam no longer knows is made again.
+  const kept = join(home, '.config', 'pir');
+  const tokens = readdirSync(kept).filter((name) => /^local-\d+\.token$/.test(name));
+  assert.equal(tokens.length, 1);
+  writeFileSync(join(kept, tokens[0]), 'ended');
+  assert.match(loom('doctor'), /Connected to the Pi Roam/);
   console.log('Loom updates without Roam, installs, starts and signs in.');
 } finally {
   run('pi-roam', ['stop'], env);
