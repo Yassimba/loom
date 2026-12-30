@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: "Review the changes since a fixed point (commit, branch, tag, or merge-base), or audit a whole repo or folder, along three axes: Standards (this repo's documented coding standards), Spec (what the originating issue asked for) and Quality (bugs, security, load, missing tests, speed, unneeded code). Use when the user wants to review a branch, a PR, work-in-progress changes, asks to \"review since X\", or asks to audit a codebase."
+description: Review a branch, PR, work in progress or the changes since a commit, or audit a codebase, on the repo's standards, the spec and quality.
 ---
 
 Three-axis review of a **scope**: the changes since a fixed point the user supplies, uncommitted work included, or, for an **audit**, a folder or the whole repo as it stands.

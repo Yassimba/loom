@@ -1,6 +1,6 @@
 ---
 name: blueprint
-description: "Sketch a proposed code change visually with Mermaid before implementation. Use also when designing a new system or its module boundaries."
+description: Sketch a code change, new system or module boundary in Mermaid before building it.
 ---
 
 # Blueprint

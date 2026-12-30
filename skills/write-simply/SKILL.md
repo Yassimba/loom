@@ -1,6 +1,6 @@
 ---
 name: write-simply
-description: Writing or editing prose humans read - docs, commit messages, error messages, reports, UI text. Also the register other skills invoke for compact technical prose (docstrings, comments, captions, proposals), and the pass that makes text sound human instead of AI-written ("humanize", "reads like ChatGPT").
+description: 'Write or edit prose that people read: docs, messages, reports, UI text. Use also to make AI-sounding text human, or when another skill needs compact technical prose.'
 ---
 
 # Write Simply

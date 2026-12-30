@@ -1,6 +1,6 @@
 ---
 name: jira
-description: Use when the user mentions Jira issues (e.g., "PROJ-123"), asks about tickets, wants to create/view/update issues, check sprint status, or manage their Jira workflow. Triggers on keywords like "jira", "issue", "ticket", "sprint", or issue key patterns.
+description: Read and change Jira issues and sprints. Use when the user mentions Jira, a ticket or a key such as PROJ-123.
 ---
 
 # Jira

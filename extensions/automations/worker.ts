@@ -25,10 +25,10 @@ const set = defineTool({
   // Offered to the model itself: "every morning, give me …" should take one step.
   direct: true,
   description:
-    "Sets up work that starts by itself in this session, or changes one with its `id` (only what you give). Use it when a person wants something later, regularly, or when another service calls: " +
-    '"every morning give me …", "remind me at 5", "when CI fails …". Each run gives you `task` and your answer is the report. ' +
-    "Set it up at once with sensible choices instead of asking, then say in one sentence what will happen and when, in the person's own time. " +
-    "For something that repeats, first do the task once yourself if you don't know that it works.",
+    'Sets up work that starts by itself in this session: later, regularly, or when another service calls ("remind me at 5", "every morning give me …", "when CI fails …"). ' +
+    "With an `id`, changes that one (only what you give). Each run gives you `task`, and your answer is the report. " +
+    "Set it up at once with sensible choices, then say in one sentence what will happen and when, in the person's own time. " +
+    "If it repeats and you don't know that the task works, do it once yourself first.",
   parameters: obj(SetArgs),
   structuredOutputSchema: AgentAutomation,
   scope: "main",
@@ -43,7 +43,7 @@ const manage = defineTool({
   name: MANAGE_TOOL,
   direct: true,
   description:
-    "Lists this session's automations with their last runs, or pauses, resumes, runs now or deletes the one with `id`. A run you start now reaches you after your answer. Delete one whose purpose is reached. " +
+    "Lists this session's automations with their last runs, or pauses, resumes, runs or deletes one. A run you start reaches you after your answer. Delete one whose purpose is reached. " +
     "Try a new webhook by running it with example `data`, when its task does no harm.",
   parameters: obj(ManageArgs),
   structuredOutputSchema: ManageAnswer,

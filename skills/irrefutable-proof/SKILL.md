@@ -1,6 +1,6 @@
 ---
 name: irrefutable-proof
-description: Prove that a change actually works by having a tester use the live app as a real user would, and test it against least astonishment and progressive disclosure. Use for "irrefutable proof", "prove it works", "e2e", "smoke test".
+description: Prove that a change works by using the live app as a real user would. Use for "prove it works", "e2e" or "smoke test".
 ---
 
 # Irrefutable Proof

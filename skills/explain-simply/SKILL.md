@@ -1,6 +1,6 @@
 ---
 name: explain-simply
-description: Explain something new fast for a smart adult who has never used the topic. Use for "/explain-simply [topic]", "explain this simply", "eli5 this", "break this down for me", "I know nothing about X, catch me up", or another request for a quick plain-language explanation of how something works.
+description: Explain a topic fast to a smart adult who is new to it. Use for "explain this simply", "eli5" or "catch me up".
 ---
 
 # ELI5

@@ -1,6 +1,6 @@
 ---
 name: datadog
-description: Use Datadog through the pup CLI. Use for logs, traces, APM, services, monitors, metrics, dashboards, SLOs, incidents, synthetics, security, infrastructure, authentication, documentation, or Live Debugger probes.
+description: Use Datadog through the pup CLI. Use for logs, traces, metrics, monitors, dashboards, incidents, Live Debugger probes or anything else in Datadog.
 ---
 
 # Datadog

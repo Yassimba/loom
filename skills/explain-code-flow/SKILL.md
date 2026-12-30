@@ -1,6 +1,6 @@
 ---
 name: explain-code-flow
-description: "Explain a feature's runtime flow, data transformations, and input/output contracts as a visual narrative with Mermaid. Use when explaining code flow, creating a code walkthrough, or tracing an object's full lineage."
+description: Explain with Mermaid how a feature runs and how its data changes. Use for a code walkthrough or an object's lineage.
 ---
 
 # Explain Code Flow

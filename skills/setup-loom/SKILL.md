@@ -1,6 +1,6 @@
 ---
 name: setup-loom
-description: Set up this machine and repo for the loom skills. Use when the user wants loom set up, or when another skill sends them here.
+description: Set up this machine and repo for Loom's skills. Use when asked, or when another skill sends you here.
 ---
 
 # Setup loom

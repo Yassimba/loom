@@ -136,33 +136,27 @@ export const AgentWhen = union([
 export const SetArgs = {
   id: opt(str({ min: 1, max: 100 })),
   name: opt(described(str({ min: 1, max: 100 }), "Needed for a new one: a few words people recognise it by.")),
-  task: opt(
-    described(Task, "Needed for a new one: what to do in each run, where to look and how to report. Write it for someone who has not read this conversation."),
-  ),
+  task: opt(described(Task, "Needed for a new one: what to do in each run, where to look and how to report, for someone who has not read this conversation.")),
   when: opt(
     described(
       AgentWhen,
-      'Needed for a new one. {"cron": "0 8 * * *"}: five fields, in this computer\'s time zone unless `timezone` (like "Europe/Amsterdam") says otherwise. ' +
-        '{"at": "2027-01-05T09:00:00+01:00"}: once. {"webhook": true}: the answer has the address that starts it with a POST; connect the other service to it yourself if you can. {"cron": "*/10 * * * *", "webhook": true}: both, for watching something: a call only makes the check run now, and the plan finds what calls missed, also after sleep.',
+      'Needed for a new one. {"cron": "0 8 * * *"}: repeats, in this computer\'s time zone unless `timezone` (like "Europe/Amsterdam") says otherwise. ' +
+        '{"at": "2027-01-05T09:00:00+01:00"}: once. {"webhook": true}: the answer has the address that starts it with a POST; connect the other service to it yourself if you can. ' +
+        "Both `cron` and `webhook`, to watch something: a call only makes the check run now, and the plan finds what calls missed.",
     ),
   ),
   check: opt(
     described(
       Check,
-      "A shell command that decides whether there is anything to do, so that no model runs for nothing. Use one whenever a command can tell. It runs in this session's folder for at most 2 minutes. " +
-        "Print one line for each thing that is there now and needs work, worded the same each time: you get only the lines that the last time didn't have, and with none the run ends there. A webhook's body is in $AUTOMATION_EVENT. Try it first. Empty removes it.",
+      "A shell command that tells whether there is anything to do: without news, no model runs. Use one whenever a command can tell, and try it first. " +
+        "Print one line for each thing that needs work now, worded the same each time: you get only the lines that the last time didn't have. It runs in this session's folder for at most 2 minutes, with a webhook's body in $AUTOMATION_EVENT. Empty removes it.",
     ),
   ),
 };
 export const ManageArgs = {
   action: oneOf("list", "pause", "resume", "run", "delete"),
   id: opt(described(str({ min: 1, max: 100 }), `From the list or from ${SET_TOOL}. Every action but list needs it.`)),
-  data: opt(
-    described(
-      Data,
-      "For run, of one with a webhook: JSON to call it with, like what the other service sends, to try the whole way. The task is done for real.",
-    ),
-  ),
+  data: opt(described(Data, "For run, of one with a webhook: the JSON to call it with, like what the other service sends. The task is done for real.")),
 };
 export const ManageAnswer = obj({ automations: arr(AgentAutomation) });
 

@@ -1,6 +1,6 @@
 ---
 name: excalidraw
-description: Excalidraw diagrams on the live canvas through the excalidraw MCP, with the visual type chosen from the diagram-design catalogue. Use when the user asks for a diagram in Excalidraw, or to change or redraw one on the canvas.
+description: Draw or change a diagram on the live Excalidraw canvas.
 ---
 
 # Excalidraw

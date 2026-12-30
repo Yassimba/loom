@@ -1,6 +1,6 @@
 ---
 name: architecture-documentation
-description: Write or update software architecture documentation with the arc42 template. Use when documenting a system's architecture.
+description: Write or update a system's architecture documentation with the arc42 template.
 ---
 
 # Architecture documentation

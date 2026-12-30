@@ -1,6 +1,6 @@
 ---
 name: bdd
-description: Grill the user for the behaviour of a feature, one concrete example at a time, and write their answers as Gherkin. Use when defining behaviour or acceptance criteria, writing or reviewing .feature files, or wiring pytest-bdd or behave.
+description: Grill the user for a feature's behaviour, one concrete example at a time, and write it as Gherkin. Use for acceptance criteria, .feature files, pytest-bdd or behave.
 ---
 
 # BDD

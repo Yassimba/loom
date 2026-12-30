@@ -1,6 +1,6 @@
 ---
 name: watch
-description: Watch a source and work on what is new in it, such as failed pipelines, labelled issues, a pull request, alerts or files. Use when the user wants something watched, followed, or handled as soon as it turns up, or when another skill has something to follow.
+description: Watch a source, such as pipelines, issues, a pull request, alerts or files, and work on what is new in it. Use when the user or another skill wants something followed, or handled as soon as it turns up.
 ---
 
 # Watch

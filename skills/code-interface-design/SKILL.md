@@ -1,6 +1,6 @@
 ---
 name: code-interface-design
-description: Cognitive load of a public interface, kept low for the people and agents who call it. Use when the user designs, consolidates or reviews an SDK or library, an HTTP API or a CLI, or asks for good DX or AX.
+description: Design or review a public interface that people and agents find easy to call. Use for an SDK, library, HTTP API or CLI, or for good DX or AX.
 ---
 
 # Code Interface Design
