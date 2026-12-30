@@ -42,6 +42,7 @@ use its switch. Everyone who uses this Pi Roam gets the same parts.
 | Subscriptions       | Shows how much of your AI plans you have used                   |
 | Automations         | Lets your agent start work by itself, on time or by webhook     |
 | Calm sidebar        | Gives the Threads sidebar more room                             |
+| Back to chat        | Takes you from Home, Plugins or settings to your last chat      |
 | Pipelines           | Shows what runs, failed and needs you in GitLab and GitHub      |
 | Whiteboard          | Gives people and your agent one board to draw on together       |
 | Web search          | Lets your agents search the web and read web pages              |
@@ -479,6 +480,10 @@ names, and space around each session. Hover over an icon to see what it is. For
 Threads' own look, turn off **Calm sidebar** under **Plugins**.
 
 If you remove Loom, Threads stays. Remove it under **Plugins** too.
+
+**Back to chat** adds a button to the title bar of pages without your chats, such as
+**Home** and **Plugins**, and of settings. It opens the last chat you had open in
+this tab. Without one, it opens the overview of your chats.
 
 ## Use Pi Roam in the terminal
 

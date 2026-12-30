@@ -57,6 +57,7 @@
       "extensions/loom",
       "extensions/autocompact",
       "extensions/automations",
+      "extensions/back-to-chat",
       "extensions/calm-sidebar",
       "extensions/loom-claude",
       "extensions/person-tags",

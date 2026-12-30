@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "yassimba.back-to-chat",
+  "title": "Back to chat",
+  "version": "3.18.0",
+  "description": "Adds a button to Home, Plugins and settings that takes you back to the chat you came from.",
+  "icon": "arrow_back",
+  "requires": ["pi.coding", "pi.sessions"]
+}
