@@ -1,0 +1,24 @@
+.changeset/whiteboard-too-big.md
+  h_f4f8b47c8af6c2 1-5
+extensions/whiteboard/board.module.css
+  h_f4f8b47c8af6c2 32-37,39-40
+extensions/whiteboard/board.tsx
+  h_f4f8b47c8af6c2 266,268
+extensions/whiteboard/messages.ts
+  h_f4f8b47c8af6c2 19
+extensions/whiteboard/sync.ts
+  h_f4f8b47c8af6c2 4,48,124,131-134,142,172
+extensions/whiteboard/test/board.test.ts
+  h_f4f8b47c8af6c2 223-246
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "680cdd11d497a76e41bddbe2d5d5848681416bb1",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
