@@ -5,6 +5,7 @@ import { type CSSProperties, useEffect, useRef } from "react";
 import { useAsking, type Why } from "./asking.ts";
 import { BOARDS, Workers } from "./look.ts";
 import { messages } from "./messages.ts";
+import { colorOf, numberOf, type Owner, type Owners } from "./owners.tsx";
 import styles from "./sessions-layer.module.css";
 import type { Box, Worked } from "./src/elements.ts";
 
@@ -13,11 +14,12 @@ const FACTS = ["info", "activity"] as const;
 
 export function SessionsLayer(props: {
   readonly items: readonly Worked[];
+  readonly owners: Owners;
   /** The item a dragged session would go on. */
   readonly target: Box | undefined;
   readonly onDetach: ((item: string, session: string) => void) | undefined;
 }) {
-  const { items, target, onDetach } = props;
+  const { items, owners, target, onDetach } = props;
   const layer = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = layer.current;
@@ -33,14 +35,14 @@ export function SessionsLayer(props: {
     <div className={styles.layer} data-sessions="" ref={layer}>
       <div className={styles.scene}>
         {target && <div className={styles.target} style={{ left: target.x, top: target.y, width: target.width, height: target.height }} />}
-        {items.length > 0 && <Items items={items} onDetach={onDetach} />}
+        {items.length > 0 && <Items items={items} owners={owners} onDetach={onDetach} />}
       </div>
     </div>
   );
 }
 
 /** Apart, so that a board without sessions follows nobody's. */
-function Items({ items, onDetach }: Pick<Parameters<typeof SessionsLayer>[0], "items" | "onDetach">) {
+function Items({ items, owners, onDetach }: Pick<Parameters<typeof SessionsLayer>[0], "items" | "owners" | "onDetach">) {
   const asking = useAsking();
   const [workers] = usePageSlot(Workers, BOARDS);
   return items.map(({ id, x, y, width, height, sessions, corner, bare, task }) => (
@@ -61,6 +63,7 @@ function Items({ items, onDetach }: Pick<Parameters<typeof SessionsLayer>[0], "i
           <Marker
             key={session}
             session={session as SessionId}
+            owner={owners.get(session)}
             why={asking.get(session)?.why}
             worker={workers}
             onDetach={onDetach && (() => onDetach(id, session))}
@@ -107,11 +110,13 @@ const ROOM_ABOVE = 60;
 /** A session as a round marker, with what it is doing on its edge, or as a little worker, who says it. */
 function Marker({
   session,
+  owner,
   why,
   worker,
   onDetach,
 }: {
   readonly session: SessionId;
+  readonly owner: Owner | undefined;
   readonly why: Why | undefined;
   readonly worker: boolean;
   readonly onDetach: (() => void) | undefined;
@@ -139,14 +144,14 @@ function Marker({
       className={styles.marker}
       data-board-session={session}
       data-status={data ? status : "private"}
-      style={{ "--hue": hueOf(session) } as CSSProperties}
+      style={{ ...colorOf(owner), "--beat-offset": numberOf(session) } as CSSProperties}
       onPointerEnter={(event) => place(event.currentTarget)}
       onFocus={(event) => place(event.currentTarget)}
     >
       <button
         type="button"
         className={styles.open}
-        aria-label={words ? `${name}: ${words}` : name}
+        aria-label={`${data && owner?.name ? `${name}, ${owner.name}` : name}${words ? `: ${words}` : ""}`}
         disabled={!data}
         onClick={() => links.open({ kind: "workspace", workspace: session })}
       >
@@ -160,6 +165,7 @@ function Marker({
       <span className={styles.tip}>
         <span className={styles.about}>
           <span className={styles.name}>{name}</span>
+          {data && owner?.name && <span className={styles.owner}>{owner.name}</span>}
           {words && <span className={styles.words}>{words}</span>}
           {onDetach && (
             <button type="button" className={styles.detach} aria-label={t("detach", name)} title={t("detach", name)} onClick={onDetach}>
@@ -214,11 +220,4 @@ export function initials(name: string): string {
   const words = name.match(/[\p{L}\p{N}]+/gu) ?? [];
   const letters = words.length > 1 ? words.slice(0, 2).map((word) => [...word][0]) : [...(words[0] ?? name)].slice(0, 2);
   return letters.join("").toUpperCase();
-}
-
-/** A color that stays the session's own. */
-export function hueOf(session: string): number {
-  let sum = 0;
-  for (const char of session) sum = (sum * 31 + char.charCodeAt(0)) % 360;
-  return sum;
 }

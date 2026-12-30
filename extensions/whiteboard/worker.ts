@@ -397,7 +397,7 @@ async function areSessions(ref: Pick<Required<Board>, "notSessions">, ids: reado
   const wrong = ids.length === 0 ? [] : await ref.notSessions({ ids: [...new Set(ids)] }, ctx);
   if (wrong.length > 0)
     throw new Error(
-      `no_session: ${wrong.join(", ")} is no session of this Pi. Take an id from a mention or from ${A2A.list}. A session on someone else's Pi can't be on a board yet.`,
+      `no_session: ${wrong.join(", ")} is no session of this Pi. Take an id from a mention or from ${A2A.list}. Only a person can put a session of someone else's Pi on a board, by dragging it from the sidebar.`,
     );
 }
 

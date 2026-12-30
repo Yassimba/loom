@@ -75,7 +75,7 @@
   block-size: 30px;
   place-items: center;
   border-radius: 50%;
-  background: oklch(0.52 0.14 var(--hue));
+  background: oklch(0.52 var(--chroma, 0.14) var(--hue));
   color: #fff;
   font-size: 11px;
   font-weight: 650;

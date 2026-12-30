@@ -1,4 +1,5 @@
-import { checkValue } from "@earendil-works/pi-roam/v1";
+import { checkValue, obj, SessionId, str } from "@earendil-works/pi-roam/v1";
+import type { MentionPart } from "@earendil-works/pi-roam/v1/mentions";
 import { SessionMention, SessionSubject } from "@earendil-works/pi-roam/v1/sessions";
 import {
   CheckIcon,
@@ -25,6 +26,7 @@ import { LastView } from "./last-view.ts";
 import { useEngine } from "./load.ts";
 import { BOARDS, Workers } from "./look.ts";
 import { messages } from "./messages.ts";
+import { useOwners } from "./owners.tsx";
 import { picture } from "./picture.ts";
 import { usePresence } from "./presence.ts";
 import { SessionsLayer, Worker } from "./sessions-layer.tsx";
@@ -46,7 +48,18 @@ export function BoardScreen(props: Props) {
 }
 
 const NOTE = "note";
-const SESSIONS = [SessionMention.name];
+/**
+ * What a session of another Pi is dragged as by the shared-pis plugin, which also sends what is asked of it to that Pi:
+ * its id alone is enough here. Not imported, since a plugin loaded on its own can't reach another's folder.
+ */
+const SHARED_SESSION = "yassimba.shared-pis.session";
+const SharedSubject = obj({ pi: str(), session: SessionId });
+const SESSIONS = [SessionMention.name, SHARED_SESSION];
+/** The session a dragged mention names. */
+function sessionIn({ type, subject }: MentionPart): string | undefined {
+  const schema = type === SessionMention.name ? SessionSubject : type === SHARED_SESSION ? SharedSubject : undefined;
+  return schema && checkValue(schema, subject) === undefined ? (subject as { session: string }).session : undefined;
+}
 /** What a session dropped on an empty spot gets. */
 const CARD = { w: 280, h: 60 };
 const UI = {
@@ -106,6 +119,7 @@ function Board({ engine, workspace, thing, held }: Props & { readonly engine: En
   }, [engine]);
 
   const [items, setItems] = useState<readonly Worked[]>([]);
+  const { owners, follow: followOwners } = useOwners(items);
   const [target, setTarget] = useState<Box>();
 
   const openedAt = useRef<Pick<AppState, "scrollX" | "scrollY" | "zoom">>(undefined);
@@ -211,9 +225,7 @@ function Board({ engine, workspace, thing, held }: Props & { readonly engine: En
         if (!draw || !api || !carriesMentions(event.dataTransfer, SESSIONS)) return;
         event.preventDefault();
         event.stopPropagation();
-        const sessions = (droppedMentions(event.dataTransfer)?.mentions ?? []).flatMap(({ type, subject }) =>
-          type === SessionMention.name && checkValue(SessionSubject, subject) === undefined ? [(subject as SessionSubject).session] : [],
-        );
+        const sessions = (droppedMentions(event.dataTransfer)?.mentions ?? []).flatMap((mention) => sessionIn(mention) ?? []);
         if (sessions.length > 0) attach(sessions, pointOf(event));
       }}
       ref={frame}
@@ -258,8 +270,9 @@ function Board({ engine, workspace, thing, held }: Props & { readonly engine: En
           <MainMenu.DefaultItems.Help />
         </MainMenu>
       </Excalidraw>
-      <SessionsLayer items={items} target={target} onDetach={draw && detach} />
-      {items.length > 0 && <WaitingList items={items} />}
+      {followOwners}
+      <SessionsLayer items={items} owners={owners} target={target} onDetach={draw && detach} />
+      {items.length > 0 && <WaitingList items={items} owners={owners} />}
       {draw && (
         <StartPanel
           items={items}
