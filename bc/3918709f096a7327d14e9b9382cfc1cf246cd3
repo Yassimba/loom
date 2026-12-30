@@ -1,0 +1,18 @@
+tui/src/pi.ts
+  h_f4f8b47c8af6c2 59
+tui/src/screen.ts
+  h_f4f8b47c8af6c2 195-200
+tui/test/extensions.test.ts
+  h_f4f8b47c8af6c2 399-411
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "bc3918709f096a7327d14e9b9382cfc1cf246cd3",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
