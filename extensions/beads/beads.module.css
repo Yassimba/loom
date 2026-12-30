@@ -438,7 +438,265 @@
   white-space: nowrap;
 }
 
+/* The board and the map take all the room there is, and scroll by themselves. */
+.page[data-view="board"],
+.page[data-view="graph"] {
+  block-size: 100%;
+  max-inline-size: none;
+  padding-block-end: var(--semantic-dimension-space-padding-large);
+}
+
+.view {
+  position: relative;
+  display: flex;
+  flex: 1;
+  gap: var(--semantic-dimension-space-gap-medium);
+  min-block-size: 24rem;
+}
+
+.viewMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-small);
+  min-inline-size: 0;
+}
+
+.board {
+  display: grid;
+  flex: 1;
+  grid-auto-columns: minmax(13rem, 1fr);
+  grid-auto-flow: column;
+  gap: var(--semantic-dimension-space-gap-medium);
+  min-block-size: 0;
+  margin-inline: calc(-1 * var(--semantic-dimension-space-padding-small));
+  overflow-x: auto;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  padding: var(--semantic-dimension-space-padding-small);
+  border: var(--semantic-dimension-border-width-default) dashed transparent;
+  border-radius: var(--semantic-dimension-radius-medium);
+}
+
+/* Where the card in your hand can go. */
+.column[data-drop] {
+  border-color: var(--semantic-color-border-primary);
+}
+
+.column[data-drop="over"] {
+  background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.hint {
+  margin: 0 0 var(--semantic-dimension-space-gap-small);
+  color: var(--semantic-color-text-information);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.cards {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-small);
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: start;
+  gap: var(--semantic-dimension-space-gap-x-small);
+  padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+  border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+  border-radius: var(--semantic-dimension-radius-medium);
+  background: var(--semantic-color-background-surface);
+}
+
+.card[draggable="true"] {
+  cursor: grab;
+}
+
+.card[data-moving] {
+  opacity: 0.5;
+}
+
+.card:hover,
+.card[data-opened] {
+  border-color: var(--semantic-color-border-primary);
+}
+
+.cardOpen {
+  display: -webkit-box;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-primary);
+  text-align: start;
+  cursor: inherit;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* The whole card opens it. */
+.cardOpen::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--semantic-dimension-radius-medium);
+  content: "";
+}
+
+.cardOpen:focus-visible {
+  outline: none;
+}
+
+.card .about {
+  max-inline-size: 100%;
+}
+
+.card .chat {
+  position: relative;
+  z-index: 1;
+}
+
+.graph {
+  --xy-background-color: var(--semantic-color-background-canvas);
+  --xy-edge-stroke: var(--semantic-color-text-secondary);
+  --xy-controls-button-background-color: var(--semantic-color-background-surface);
+  --xy-controls-button-background-color-hover: var(--semantic-color-background-fill-secondary);
+  --xy-controls-button-color: var(--semantic-color-text-primary);
+  --xy-controls-button-color-hover: var(--semantic-color-text-primary);
+  --xy-controls-button-border-color: var(--semantic-color-border-secondary);
+  --xy-attribution-background-color: transparent;
+  flex: 1;
+  min-block-size: 0;
+  overflow: hidden;
+  border-radius: var(--semantic-dimension-radius-medium);
+}
+
+.node {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+  inline-size: 212px;
+  block-size: 76px;
+  padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+  border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+  border-radius: var(--semantic-dimension-radius-medium);
+  background: var(--semantic-color-background-surface);
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-secondary);
+  text-align: start;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.node:hover,
+.node[aria-pressed="true"] {
+  border-color: var(--semantic-color-text-primary);
+}
+
+.node[data-faint],
+.graph .faint {
+  opacity: 0.3;
+}
+
+.nodeTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.nodeState {
+  display: flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-x-small);
+  color: var(--semantic-color-text-secondary);
+}
+
+.nodeState [data-priority] {
+  margin-inline-start: auto;
+  color: var(--semantic-color-text-warning);
+}
+
+.nodeState [data-priority="0"] {
+  color: var(--semantic-color-text-negative);
+}
+
+.node[data-group="ready"] .dot {
+  background: var(--semantic-color-text-positive);
+}
+
+.node[data-group="working"] .dot {
+  background: var(--semantic-color-text-information);
+}
+
+.node[data-group="you"] .dot {
+  background: var(--semantic-color-text-warning);
+}
+
+.node :global(.react-flow__handle) {
+  visibility: hidden;
+}
+
+/* Beside the board or the map, or over it where there is no room for both. */
+.panel {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  box-sizing: border-box;
+  overflow-y: auto;
+  border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-primary);
+  border-radius: var(--semantic-dimension-radius-medium);
+  background: var(--semantic-color-background-canvas);
+}
+
+@container beads (width >= 48rem) {
+  .panel {
+    position: static;
+    flex: none;
+    inline-size: 24rem;
+  }
+}
+
+.panelHead {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--semantic-dimension-space-gap-small);
+  padding: var(--semantic-dimension-space-padding-medium);
+  padding-block-end: 0;
+}
+
+.panelTitle {
+  margin: 0;
+  outline: none;
+  overflow-wrap: anywhere;
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-primary);
+  font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+.panel .foot {
+  --ground: transparent;
+}
+
 .open:focus-visible::after,
+.cardOpen:focus-visible::after,
+.node:focus-visible,
 .fold:focus-visible,
 .more:focus-visible,
 .link:focus-visible,

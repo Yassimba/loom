@@ -404,6 +404,16 @@ The page shows the beads of all your projects on this computer:
 3. **Ready:** what nothing holds back, the most urgent first.
 4. **Blocked**, **Later** and **Closed this week** open when you select them.
 
+At the top you choose how to see them:
+
+- **List** is the one above.
+- **Board** has a column for each of these groups. Drag a card to **In progress** to start a
+  chat on it, to **Closed this week** to close it, or back to **Ready** to release or reopen
+  it. While you drag, the columns that can take the card say what happens there.
+- **Graph** shows what waits for what: what to do first is on the left, and an arrow goes to
+  what waits for it. Select a bead to see its whole chain. A line that others already tell is
+  left out, and so are beads without lines.
+
 - **Start** makes a chat in the project, claims the bead for it and has the agent begin. The
   agent closes the bead when its work is done and checked. If it can't finish, it says in a
   comment what is left.

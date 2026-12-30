@@ -4,5 +4,9 @@
   "type": "module",
   "scripts": {
     "test": "node --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=60000 --test-force-exit test/*.test.ts"
+  },
+  "dependencies": {
+    "@dagrejs/dagre": "3.1.5",
+    "@xyflow/react": "13.1.0"
   }
 }

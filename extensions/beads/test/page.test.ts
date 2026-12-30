@@ -34,6 +34,8 @@ const program = findProgram(
     .join(delimiter),
 );
 const root = resolve(import.meta.dirname, "../../..");
+const D3 = ["color", "dispatch", "drag", "ease", "interpolate", "selection", "timer", "transition", "zoom"].map((name) => `d3-${name}`);
+const PACKAGES = ["@dagrejs", "@xyflow", "classcat", "react-compiler-runtime", "zustand", ...D3].map((name) => `node_modules/${name}`);
 
 describe("the beads of a project", { skip: program === undefined && "br is not installed", timeout: 240_000 }, () => {
   // Roam builds no plugin whose folder holds the running Roam, as this repo's node_modules does: test a copy.
@@ -99,8 +101,8 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
 
   before(
     async () => {
-      cpSync(join(root, "extensions/beads"), join(loom, "extensions/beads"), { recursive: true });
-      writeFileSync(join(loom, "package.json"), JSON.stringify({ type: "module", chord: { plugins: ["extensions/beads"] } }));
+      for (const path of ["extensions/beads", ...PACKAGES]) cpSync(join(root, path), join(loom, path), { recursive: true });
+      writeFileSync(join(loom, "package.json"), JSON.stringify({ type: "module", workspaces: ["extensions/*"], chord: { plugins: ["extensions/beads"] } }));
       mkdirSync(app, { recursive: true });
       // Where Pi installs it, which is on no PATH.
       mkdirSync(dirname(ownBr), { recursive: true });
@@ -277,6 +279,71 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
     await page.browser.call("Input.insertText", { text: "@last sync" });
     await page.browser.wait(`[...document.querySelectorAll("[role=option]")].some((it) => it.innerText.includes("Show the time of the last sync"))`);
     await shot("mention");
+  });
+
+  it("shows the beads as a map of what waits for what", async () => {
+    const first = br("create", "--title=Choose the map").id;
+    const second = br("create", "--title=Draw the map").id;
+    const third = br("create", "--title=Print the map").id;
+    br("dep", "add", second, first);
+    br("dep", "add", third, second);
+    await page.open("/?app=pi.coding.app");
+    await click("a", "Beads");
+    await click("button", "Graph");
+    const node = (id: string) => `document.querySelector('[data-beads-graph] [data-bead="${id}"]')`;
+    await page.browser.wait(`${node(first)} && ${node(second)} && document.querySelectorAll(".react-flow__edge").length === 2`);
+    const left = (id: string) => `${node(id)}.getBoundingClientRect().left`;
+    await page.browser.wait(`${left(first)} < ${left(second)} && ${left(second)} < ${left(third)}`);
+    await sees("not on the map");
+    await shot("graph");
+    await run(`${node(second)}.click()`);
+    await page.browser.wait(`document.querySelector("[data-bead-panel]")?.innerText.includes("${second}")`);
+    // It stands beside its panel, not under it.
+    await page.browser.wait(`${node(second)}.getBoundingClientRect().right < document.querySelector("[data-bead-panel]").getBoundingClientRect().left`);
+    await shot("graph-open");
+    await click("[data-bead-panel] button", "Close the panel");
+    await page.browser.wait(`!document.querySelector("[data-bead-panel]")`);
+  });
+
+  it("starts, releases and closes a bead by dragging its card", async () => {
+    // Remembered from the test before: the page comes back as you left it.
+    await page.open("/?app=pi.coding.app");
+    await click("a", "Beads");
+    await page.browser.wait(`document.querySelector("[data-beads-graph]")`);
+    await click("button", "Board");
+    const { id } = br("list").issues.find((it: { title: string }) => it.title === "Choose the map");
+    const card = `document.querySelector('[data-column] [data-bead="${id}"]')`;
+    const isIn = (column: string) => page.browser.wait(`document.querySelector('[data-column="${column}"] [data-bead="${id}"]')`);
+    const drag = (to: string, drops = true) =>
+      run(`(async () => {
+        const data = new DataTransfer();
+        const tell = (at, type) => at.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data }));
+        const card = ${card}, column = document.querySelector('[data-column="${to}"]');
+        tell(card, "dragstart");
+        await new Promise((next) => setTimeout(next, 100));
+        tell(column, "dragover");
+        await new Promise((next) => setTimeout(next, 100));
+        ${drops ? `tell(column, "drop"); tell(card, "dragend");` : ""}
+        return [...document.querySelectorAll("[data-drop]")].map((it) => it.dataset.column).join();
+      })()`) as Promise<{ result: { value: string } }>;
+    await isIn("ready");
+    await shot("board");
+    assert.equal((await drag("working", false)).result.value, "working,done");
+    await shot("board-drag");
+    await drag("working");
+    await isIn("working");
+    assert.match(br("show", id)[0].assignee, /^pi-/);
+    // The page stays, unlike after a press on Start.
+    await page.browser.wait(`document.querySelector("[data-column]")`);
+    await drag("ready");
+    await sees("Take it from its chat?");
+    await shot("board-release");
+    await click("[data-bead-panel] button", "Release");
+    await isIn("ready");
+    await drag("done");
+    await isIn("done");
+    assert.equal(br("show", id)[0].status, "closed");
+    await click("button", "List");
   });
 
   it("fits a phone", async () => {

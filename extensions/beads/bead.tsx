@@ -2,8 +2,8 @@
 import { Markdown } from "@earendil-works/elanor-markdown/react";
 import { Button, Dropdown, Field, IconButton, Input, Skeleton, TextArea } from "@earendil-works/elanor-react";
 import type { Context, SessionId, WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { ErrorLine, Menu, MoreHorizIcon, useAction, useLinks, useMessages, usePopup, useWorkspace } from "@earendil-works/pi-roam/v1/web";
-import { type ReactNode, useEffect, useState } from "react";
+import { CloseIcon, ErrorLine, Menu, MoreHorizIcon, useAction, useLinks, useMessages, usePopup, useWorkspace } from "@earendil-works/pi-roam/v1/web";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import styles from "./beads.module.css";
 import { type Bead, type Detail, TYPES } from "./contract.ts";
 import { messages } from "./messages.ts";
@@ -26,27 +26,43 @@ export type RowProps = {
   readonly onOpen: (bead: Pick<Bead, "project" | "id">) => void;
 };
 
-/** In the list only what helps to choose. The id, the type and the labels are in the open bead, and the search finds them. */
-export function BeadRow(props: RowProps) {
-  const { bead, projectName, titleOf, plain, here, open, onOpen } = props;
+/** What a view of the page shows its beads with. */
+export type ViewProps = {
+  readonly beads: readonly Bead[];
+  readonly plain: Doing;
+  /** The `keyOf` the one that is open. */
+  readonly opened: string | undefined;
+  readonly onOpen: RowProps["onOpen"];
+  readonly titleOf: (bead: Bead) => RowProps["titleOf"];
+  readonly projectNameOf: (bead: Bead) => string | undefined;
+};
+
+/** Only what helps to choose. The id, the type and the labels are in the open bead, and the search finds them. */
+export function About({ bead, projectName, titleOf }: Pick<RowProps, "bead" | "projectName" | "titleOf">) {
   const { t } = useMessages(messages);
-  const starting = useAction();
-  const [first, ...others] = bead.blockedBy.map((it) => it.replace(/:.*$/, ""));
+  const [first, ...others] = bead.blockedBy;
   const by = bead.group === "working" && bead.session === "" ? nameOf(bead.assignee) : "";
   const why = first === undefined ? by : t("waitsFor", titleOf(first), others.length);
   const urgent = bead.priority < 2 && bead.group !== "done";
+  if (!urgent && why === "" && !projectName) return null;
+  return (
+    <span className={styles.about}>
+      {why === "" ? null : <span title={why}>{why}</span>}
+      {projectName ? <span>{projectName}</span> : null}
+      {urgent ? <span data-priority={bead.priority}>P{bead.priority}</span> : null}
+    </span>
+  );
+}
+
+export function BeadRow(props: RowProps) {
+  const { bead, projectName, titleOf, plain, here, open, onOpen } = props;
+  const starting = useAction();
   return (
     <li className={styles.item} data-bead={bead.id} data-open={open ? "" : undefined}>
       <div className={styles.row}>
         <button aria-expanded={open} className={styles.open} onClick={() => onOpen(bead)} type="button">
           <span className={styles.title}>{bead.title}</span>
-          {urgent || why !== "" || projectName ? (
-            <span className={styles.about}>
-              {why === "" ? null : <span title={why}>{why}</span>}
-              {projectName ? <span>{projectName}</span> : null}
-              {urgent ? <span data-priority={bead.priority}>P{bead.priority}</span> : null}
-            </span>
-          ) : null}
+          <About bead={bead} projectName={projectName} titleOf={titleOf} />
         </button>
         <span className={styles.end}>
           {bead.session !== "" && bead.group !== "done" && bead.session !== here ? <Chat session={bead.session} /> : null}
@@ -59,8 +75,46 @@ export function BeadRow(props: RowProps) {
   );
 }
 
+type PanelProps = Omit<RowProps, "here" | "open" | "titleOf"> & {
+  /** Begins with the question whether to take it from who works on it. */
+  readonly releasing: boolean;
+  readonly onClose: () => void;
+};
+
+/** An open bead beside the board or the map. */
+export function BeadPanel(props: PanelProps) {
+  const { bead, onClose } = props;
+  const { t } = useMessages(messages);
+  const starting = useAction();
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Who opened it with the keyboard goes on from here.
+  useEffect(() => heading.current?.focus(), []);
+  return (
+    <aside
+      aria-label={bead.title}
+      className={styles.panel}
+      data-bead-panel={bead.id}
+      onKeyDown={(event) => {
+        // What is open in it, as a menu or a text, takes the key first.
+        if (event.key === "Escape" && !event.defaultPrevented && event.target === heading.current) onClose();
+      }}
+    >
+      <div className={styles.panelHead}>
+        <h2 className={styles.panelTitle} ref={heading} tabIndex={-1}>
+          {bead.title}
+        </h2>
+        <IconButton aria-label={t("closePanel")} density="compact" hierarchy="tertiary" onClick={onClose} semantic="neutral" type="button">
+          <CloseIcon />
+        </IconButton>
+      </div>
+      <Opened {...props} here={undefined} open starting={starting} titleOf={(id) => id} />
+      <ErrorLine text={starting.error} />
+    </aside>
+  );
+}
+
 /** The chat that works on it, and whether it does. */
-function Chat({ session }: { readonly session: string }) {
+export function Chat({ session }: { readonly session: string }) {
   const { t } = useMessages(messages);
   const links = useLinks();
   const held = useWorkspace(session as WorkspaceId, FACTS);
@@ -105,14 +159,22 @@ function Start({ bead: { project, id }, here, plain, starting, hierarchy, inChat
   );
 }
 
-function Opened({ bead, projectName, plain, here, onOpen, starting }: RowProps & { readonly starting: Starting }) {
+function Opened({
+  bead,
+  projectName,
+  plain,
+  here,
+  onOpen,
+  starting,
+  releasing = false,
+}: RowProps & { readonly starting: Starting; readonly releasing?: boolean }) {
   const { project, id, updatedAt, group } = bead;
   const { t } = useMessages(messages);
   const [detail, setDetail] = useState<Detail>();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
   /** What the person is about to do, which takes the place of the buttons. */
-  const [doing, setDoing] = useState<"comment" | "release">();
+  const [doing, setDoing] = useState<"comment" | "release" | undefined>(releasing ? "release" : undefined);
   const popup = usePopup();
   const { run: read, error: unread } = useAction();
   const act = useAction();

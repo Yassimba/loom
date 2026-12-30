@@ -84,7 +84,8 @@ export async function readBeads(br: Br, project: string, now = Date.now()): Prom
     br(project, ["list", "--status=closed", "--sort=updated_at", "--limit=20"]),
   ])) as [{ issues: Row[] }, Row[], { issues: { id: string; blocked_by: string[] }[] }, { issues: Row[] }];
   const readyIds = new Set(ready.map(({ id }) => id));
-  const blockers = new Map(blocked.issues.map(({ id, blocked_by }) => [id, blocked_by]));
+  // Some come with their status behind a colon.
+  const blockers = new Map(blocked.issues.map(({ id, blocked_by }) => [id, blocked_by.map((it) => it.replace(/:.*$/, ""))]));
   const blockedIds = new Set(blockers.keys());
   const beadOf = (row: Row, group: Group): Bead => ({
     id: row.id,
