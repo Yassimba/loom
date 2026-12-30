@@ -5,7 +5,7 @@ import { createPortal, useAction, useHeld, useMessages } from "@earendil-works/p
 import { useRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { useMainConversation } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useEffect, useEffectEvent, useState } from "react";
-import { byProvider, withDistinctNames } from "./account-groups.ts";
+import { byProvider, groupKey, withDistinctNames } from "./account-groups.ts";
 import { Subscriptions } from "./contract.ts";
 import { limitsOf, limitView } from "./limits.ts";
 import { messages } from "./messages.ts";
@@ -52,7 +52,7 @@ function Marks({ shown, onToggle, active }: MarksProps) {
     createPortal(
       <section aria-label={t("title")} className={styles.marks} data-collapsed={collapsed || undefined} data-subscriptions-rail="">
         {shown && !collapsed ? (
-          groups.map((group) => <ProviderButton {...shared} groups={[group]} key={group[0]?.provider} />)
+          groups.map((group) => <ProviderButton {...shared} groups={[group]} key={group[0] && groupKey(group[0])} />)
         ) : (
           <ProviderButton {...shared} groups={groups} onShow={shown ? undefined : onToggle} side={collapsed ? "inline-end" : "top"} />
         )}

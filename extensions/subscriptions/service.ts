@@ -1,7 +1,7 @@
 // Per-account subscription caching, in-flight deduplication, Retry-After backoff, and secret redaction.
 
 import { createHash } from "node:crypto";
-import type { KindName } from "@earendil-works/pi-roam/v1";
+import { checkValue, type KindName } from "@earendil-works/pi-roam/v1";
 import type { ModelProviderInfo, ProviderId } from "@earendil-works/pi-roam/v1/providers";
 import { redactedAnswer } from "@earendil-works/pi-roam/v1/server/providers";
 import {
@@ -17,7 +17,8 @@ import {
   fetchRadiusUsage,
   fetchXaiSubscriptionUsage,
 } from "./adapters.ts";
-import type { SubscriptionAccount, SubscriptionProvider, SubscriptionUsage } from "./contract.ts";
+import type { UsageFailure } from "./contract.server.ts";
+import { type SubscriptionAccount, type SubscriptionProvider, type SubscriptionUsage, SubscriptionUsageSchema } from "./contract.ts";
 import { SubscriptionUsageError } from "./window-math.ts";
 
 interface AccountIdentity {
@@ -27,7 +28,7 @@ interface AccountIdentity {
 }
 
 interface ResolvedSubscriptionCredential extends AccountIdentity {
-  readonly provider: Exclude<SubscriptionProvider, "openai">;
+  readonly provider: Exclude<SubscriptionProvider, "openai" | "other">;
   readonly token: string;
   readonly accountId?: string | undefined;
   readonly enterpriseUrl?: string | undefined;
@@ -36,8 +37,17 @@ interface ResolvedSubscriptionCredential extends AccountIdentity {
   readonly readUsage?: (() => Promise<SubscriptionUsage>) | undefined;
 }
 
-export type ResolvedSubscriptionAccount =
-  ResolvedSubscriptionCredential | (AccountIdentity & { readonly provider: "openai"; readonly status: ModelProviderInfo["status"] });
+/** An account that another plugin reads, with a key of its own. */
+interface SourcedAccount extends AccountIdentity {
+  readonly provider: "other";
+  readonly token: "";
+  /** `null`: no source knows the provider. */
+  readonly readSource: () => Promise<SubscriptionUsage | UsageFailure | null>;
+}
+
+type ReadableAccount = ResolvedSubscriptionCredential | SourcedAccount;
+
+export type ResolvedSubscriptionAccount = ReadableAccount | (AccountIdentity & { readonly provider: "openai"; readonly status: ModelProviderInfo["status"] });
 
 interface SubscriptionServiceOptions {
   readonly fetcher?: Fetcher | undefined;
@@ -54,13 +64,26 @@ function accountIdentity(cred: ResolvedSubscriptionAccount) {
   };
 }
 
-function credentialDigest(cred: ResolvedSubscriptionCredential): string {
+function credentialDigest(cred: ReadableAccount): string {
+  if (cred.provider === "other") return `other:${cred.thingKind}`;
   return createHash("sha256")
     .update(JSON.stringify([cred.provider, cred.token, cred.accountId ?? "", cred.enterpriseUrl ?? "", cred.gatewayUrl ?? ""]))
     .digest("hex");
 }
 
-async function queryProvider(cred: ResolvedSubscriptionCredential, fetchUsage: Fetcher): Promise<SubscriptionUsage> {
+/** Checks what another plugin answers: one bad value would keep every account from the page. */
+async function querySource({ readSource }: SourcedAccount): Promise<SubscriptionUsage | null> {
+  const answer = await readSource();
+  if (answer === null) return null;
+  if ("error" in answer) throw new SubscriptionUsageError(answer.error, answer.retryAfterSeconds);
+  if (checkValue(SubscriptionUsageSchema, answer) !== undefined) {
+    throw new SubscriptionUsageError("The plugin that reads this usage sent data that Loom can't read.");
+  }
+  return answer;
+}
+
+async function queryProvider(cred: ReadableAccount, fetchUsage: Fetcher): Promise<SubscriptionUsage | null> {
+  if (cred.provider === "other") return querySource(cred);
   if (cred.readUsage) return cred.readUsage();
   switch (cred.provider) {
     case "anthropic":
@@ -101,11 +124,7 @@ export function createSubscriptionService(options: SubscriptionServiceOptions = 
   >();
   const pending = new Map<ProviderId, Promise<SubscriptionAccount | null>>();
 
-  async function refreshOne(
-    cred: ResolvedSubscriptionCredential,
-    manual: boolean,
-    recheckKey: () => Promise<string | null>,
-  ): Promise<SubscriptionAccount | null> {
+  async function refreshOne(cred: ReadableAccount, manual: boolean, recheckKey: () => Promise<string | null>): Promise<SubscriptionAccount | null> {
     const key = credentialDigest(cred);
     let cached = cache.get(cred.providerId);
     if (cached?.key !== key) {
@@ -127,6 +146,10 @@ export function createSubscriptionService(options: SubscriptionServiceOptions = 
     let retryMs = 0;
     try {
       const usage = await queryProvider(cred, fetchUsage);
+      if (usage === null) {
+        cache.delete(cred.providerId);
+        return null;
+      }
       account = {
         ...accountIdentity(cred),
         usage,

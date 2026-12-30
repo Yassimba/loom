@@ -2,9 +2,12 @@ import type { ProviderId } from "@earendil-works/pi-roam/v1/providers";
 import type { SubscriptionAccount } from "./contract.ts";
 import { fullest, limitsOf } from "./limits.ts";
 
+/** What the accounts of one provider share. Accounts that other plugins read have nothing in common, so each is its own. */
+export const groupKey = ({ provider, providerId }: SubscriptionAccount): string => (provider === "other" ? providerId : provider);
+
 /** The accounts of each provider together, in the order of their first. */
 export function byProvider(accounts: readonly SubscriptionAccount[]): readonly (readonly SubscriptionAccount[])[] {
-  return [...Map.groupBy(accounts, ({ provider }) => provider).values()];
+  return [...Map.groupBy(accounts, groupKey).values()];
 }
 
 /** The accounts under names that differ within a provider: a person's own name, else the email, else a number. */

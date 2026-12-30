@@ -1,14 +1,25 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { BACKGROUND_CONTEXT, type Ctx, constant, type PiRoamPrincipal, RolePlaces, type SessionId, ThingsList, Workspace } from "@earendil-works/pi-roam/v1";
+import {
+  BACKGROUND_CONTEXT,
+  type Ctx,
+  constant,
+  type KindName,
+  type PiRoamPrincipal,
+  RolePlaces,
+  type SessionId,
+  ThingsList,
+  Workspace,
+} from "@earendil-works/pi-roam/v1";
 import { builtInKindOf, ModelProvider, type ProviderId, SessionModels } from "@earendil-works/pi-roam/v1/providers";
 import { admitOwner, OneThing, ThingRecords, Things } from "@earendil-works/pi-roam/v1/server";
 import { Secrets } from "@earendil-works/pi-roam/v1/server/secrets";
 import { fetchCodexSubscriptionUsage } from "../adapters.ts";
 import { AutoSwitch } from "../auto-switch.ts";
 import { addCliAccounts } from "../cli-accounts.ts";
-import { type SubscriptionAccount, Subscriptions, SubscriptionsWorkerReader } from "../contract.ts";
-import facet, { resolveOwnerAccounts, resolveSessionAccounts } from "../server.ts";
+import { type UsageSource, UsageSources } from "../contract.server.ts";
+import { type SubscriptionAccount, Subscriptions, SubscriptionsWorkerReader, type SubscriptionUsage, type UsageWindow } from "../contract.ts";
+import facet, { accountsFrom, resolveOwnerAccounts, resolveSessionAccounts } from "../server.ts";
 import { createSubscriptionService } from "../service.ts";
 
 const direct = "direct" as ProviderId;
@@ -21,6 +32,7 @@ const types = new Map([
   ["key", "openrouter"],
   ["radius", "radius"],
   ["copilot", "github-copilot"],
+  ["gateway", "compatible"],
 ]);
 const rows = [...types].map(([thing, type]) => ({
   thing,
@@ -240,7 +252,7 @@ it("reads Copilot's usage with a sign-in to Pi, also of a company's GitHub, and 
   }
 });
 
-function workerReader(server: Ctx<PiRoamPrincipal>) {
+function workerReader(server: Ctx<PiRoamPrincipal>, sources: readonly UsageSource[] = []) {
   type Reader = {
     list: (args: { refresh: boolean; providerId?: ProviderId }, ctx: unknown) => Promise<{ accounts: SubscriptionAccount[] }>;
   };
@@ -265,7 +277,9 @@ function workerReader(server: Ctx<PiRoamPrincipal>) {
     const admission = options.admit({}, principal).value;
     assert.deepEqual(admission, { kind: "allow", value: { session } });
     const runtime = { host: { root: async (fn: (ctx: unknown) => Promise<unknown>) => fn(server) } };
-    const service = factory({}, principal, admission.value!, { registry: () => ({ value: runtime }) });
+    const service = factory({}, principal, admission.value!, {
+      registry: (token: unknown) => ({ value: token === UsageSources ? sources : runtime }),
+    });
     return async (providerId?: ProviderId) => (await service.list({ refresh: true, ...(providerId ? { providerId } : {}) }, BACKGROUND_CONTEXT)).accounts;
   }
   return reader;
@@ -332,5 +346,82 @@ it("drops a ready status row when its Use grant is revoked during another provid
   assert.deepEqual(
     calls.filter((c) => c.startsWith("vault:")),
     ["vault:codex", "vault:codex"],
+  );
+});
+
+const BUDGET: UsageWindow = { limitName: "Budget", meteredFeature: null, kind: "primary", usedPercent: 12, durationSeconds: null, resetsAt: null };
+const USAGE: SubscriptionUsage = {
+  plan: null,
+  checkedAt: "2026-12-23T16:00:00Z",
+  allowed: null,
+  limitReached: null,
+  windows: [BUDGET],
+};
+const compatible = "pi.providers.compatible" as KindName;
+const gateway = "gateway" as ProviderId;
+
+it("shows what another plugin reads for a provider, by the first source that knows it", async () => {
+  const { owner, server } = providers();
+  const asked: string[] = [];
+  const source = (name: string, kind: KindName, answer: Awaited<ReturnType<UsageSource["read"]>>): UsageSource => ({
+    kind,
+    read: async (provider, ctx) => {
+      assert.equal(ctx, server);
+      asked.push(`${name}:${provider}`);
+      return answer;
+    },
+  });
+  const read = (...sources: UsageSource[]) =>
+    createSubscriptionService()(() =>
+      resolveOwnerAccounts(
+        owner,
+        server,
+        gateway,
+        accountsFrom(sources, (work) => work(server)),
+      ),
+    );
+  assert.deepEqual(await read(), [], "nobody reads it");
+  assert.deepEqual(await read(source("a", compatible, null)), [], "nobody knows it");
+  asked.length = 0;
+  assert.deepEqual(await read(source("other", "acme.x.y" as KindName, USAGE), source("a", compatible, null), source("b", compatible, USAGE)), [
+    { providerId: gateway, thingKind: compatible, accountName: "gateway", provider: "other", usage: USAGE, stale: false, error: null },
+  ]);
+  assert.deepEqual(asked, ["a:gateway", "b:gateway"]);
+});
+
+it("shows a source's own failure, but never the text of what it threw or data the page can't take", async () => {
+  const { owner, server } = providers();
+  const failing = async (read: UsageSource["read"]) =>
+    (
+      await createSubscriptionService()(() =>
+        resolveOwnerAccounts(
+          owner,
+          server,
+          gateway,
+          accountsFrom([{ kind: compatible, read }], (work) => work(server)),
+        ),
+      )
+    ).map(({ usage, error }) => [usage, error]);
+  assert.deepEqual(await failing(async () => ({ error: "Your key ran out." })), [[null, "Your key ran out."]]);
+  assert.deepEqual(await failing(() => Promise.reject(new Error("refused sk-secret"))), [[null, "Couldn't check your usage. Try again later."]]);
+  assert.deepEqual(await failing(async () => ({ ...USAGE, windows: [{ ...BUDGET, usedPercent: Number.NaN }] })), [
+    [null, "The plugin that reads this usage sent data that Loom can't read."],
+  ]);
+});
+
+it("asks a source only for a provider the session may use", async () => {
+  const { server, grants } = providers();
+  let reads = 0;
+  const read = async () => {
+    reads++;
+    return USAGE;
+  };
+  const list = workerReader(server, [{ kind: compatible, read }])(work);
+  assert.deepEqual(await list(gateway), []);
+  assert.equal(reads, 0);
+  grants.set(work, [gateway]);
+  assert.deepEqual(
+    (await list(gateway)).map(({ provider, usage }) => [provider, usage]),
+    [["other", USAGE]],
   );
 });
