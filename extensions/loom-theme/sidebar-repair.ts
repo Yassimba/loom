@@ -1,50 +1,41 @@
-// Going back in Safari can lose the page's place in its history: `navigation.currentEntry` is then null for good. Pi keeps showing
-// the old page, and its sheets, such as the phone's sidebar, no longer open and don't say why. Loading the page again repairs it.
+// Opens the phone's sidebar. Going back in Safari can lose the page's place in its history: `navigation.currentEntry` is then null
+// for good. Pi keeps showing the old page, and its sheets, such as this sidebar, no longer open. Loading the page again repairs it.
 // https://github.com/dhoulb/shelving/issues/547
 
 /** In this tab's storage while the page loads again to open its sidebar. */
 const REOPEN = "yassimba.loom-theme.open-sidebar";
-/** Pi's own button and ours (`phone-foot.tsx`). */
-const BUTTONS = "[data-coding-rail-open], [data-loom-sidebar]";
+const PI_BUTTON = "[data-coding-rail-open]";
 const STEP = 100;
 
-const isOpen = () => document.querySelector("[data-coding-drawer]") !== null;
+const isLost = () => window.navigation.currentEntry === null;
 
-/** Loads the page again when it is broken, or when a tap on a sidebar button opens nothing. Call the result to stop. */
-export function repairSidebar(open: () => void): () => void {
+/** Presses Pi's own button, because inside Radius Pi's command for it can't be reached from here. */
+export const openSidebar = (): void => document.querySelector<HTMLElement>(PI_BUTTON)?.click();
+
+/** Loads the page again when it is broken. Call the result to stop. */
+export function repairSidebar(): () => void {
   const stop = new AbortController();
   const { signal } = stop;
-  let timer: ReturnType<typeof setInterval> | undefined;
-  /** Waits up to `ms` for the sidebar, and calls `meanwhile` until then. */
-  const waitForSidebar = (ms: number, meanwhile: () => void, failed: () => void) => {
-    clearInterval(timer);
-    let left = ms / STEP;
-    timer = setInterval(() => {
-      if (!isOpen() && left-- > 0) return meanwhile();
-      clearInterval(timer);
-      if (!isOpen()) failed();
-    }, STEP);
-  };
   const reloadWhenLost = () => {
-    if (document.visibilityState === "visible" && window.navigation.currentEntry === null) location.reload();
+    if (document.visibilityState === "visible" && isLost()) location.reload();
   };
   const onClick = ({ target }: MouseEvent) => {
-    if (!(target instanceof Element) || target.closest(BUTTONS) === null || isOpen()) return;
-    const repair = () => {
-      sessionStorage.setItem(REOPEN, "");
-      location.reload();
-    };
-    if (window.navigation.currentEntry === null) repair();
-    else waitForSidebar(1000, () => {}, repair);
+    if (!isLost() || !(target instanceof Element) || target.closest(PI_BUTTON) === null) return;
+    sessionStorage.setItem(REOPEN, "");
+    location.reload();
   };
   window.addEventListener("popstate", reloadWhenLost, { signal });
   document.addEventListener("visibilitychange", reloadWhenLost, { signal });
   window.addEventListener("click", onClick, { capture: true, signal });
-  if (sessionStorage.getItem(REOPEN) !== null) {
-    sessionStorage.removeItem(REOPEN);
-    // Pi may still be starting. If this fails too, another load won't help.
-    waitForSidebar(10_000, open, () => {});
-  }
+  if (sessionStorage.getItem(REOPEN) === null) return () => stop.abort();
+
+  sessionStorage.removeItem(REOPEN);
+  // Pi may still be starting.
+  let tries = 100;
+  const timer = setInterval(() => {
+    if (document.querySelector("[data-coding-drawer]") !== null || isLost() || tries-- === 0) clearInterval(timer);
+    else openSidebar();
+  }, STEP);
   return () => {
     stop.abort();
     clearInterval(timer);

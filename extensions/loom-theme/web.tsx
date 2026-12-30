@@ -11,7 +11,7 @@ import { FootAccount } from "./account.tsx";
 import { AppsIcon } from "./apps-icons.tsx";
 import { RowArchive } from "./archive.tsx";
 import { AppsPane } from "./area.tsx";
-import { AppsBar, BackToChat, Bar, RailToggle, toggleSidebar } from "./bar.tsx";
+import { AppsBar, BackToChat, Bar, RailToggle } from "./bar.tsx";
 import { BarColor } from "./bar-color.tsx";
 import { arrangedList, mounted, RowDrag } from "./drag.tsx";
 // In this order: later files override earlier ones.
@@ -47,7 +47,7 @@ function RailChrome() {
 
 function PhoneGestures() {
   useEffect(trackEdge, []);
-  useEffect(() => repairSidebar(toggleSidebar), []);
+  useEffect(() => repairSidebar(), []);
   return null;
 }
 

@@ -85,7 +85,7 @@ function useCollapsed(): boolean {
 const SIDEBAR_COMMANDS = ["pi.coding.show-sidebar", "pi.coding.hide-sidebar"];
 
 /** Runs Pi's own command, because Elanor's sidebar button looks different from our other buttons. */
-export function toggleSidebar(): void {
+function toggleSidebar(): void {
   const handled = commandsAt(document.querySelector("[data-coding-app]")).find((each) => SIDEBAR_COMMANDS.includes(each.command));
   if (handled !== undefined) runCommand(handled.command, () => handled.handler.run(undefined), undefined);
 }

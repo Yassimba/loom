@@ -12,6 +12,7 @@ export default defineFacet((_host, self) => {
   style.setProperty("--titlebar-area-y", "0px");
   style.setProperty("--titlebar-area-width", `${area.width}px`);
   style.setProperty("--titlebar-area-height", `${area.height}px`);
+  for (const side of ["top", "right", "bottom", "left"]) style.setProperty(`--safe-area-inset-${side}`, "0px");
   self.contribute(LinkBase, "https://radius.example/pi/org/device");
   self.contribute(HostKeepsSignIn, true);
   self.contribute(HostPhoneRail, phone ? 48 : null);
