@@ -208,7 +208,7 @@ it("switches Claude accounts at a limit only once an owner says so, and offers i
     usage: COPILOT_ACCOUNT.usage && {
       ...COPILOT_ACCOUNT.usage,
       windows: COPILOT_ACCOUNT.usage.windows.map((limit) => ({ ...limit, usedPercent })),
-      details: [{ label: "Extra usage", value: id === "paying" ? "On" : "Off" }],
+      extraUsage: id === "paying",
     },
   });
   autoSwitch = false;
@@ -295,6 +295,7 @@ it("links a ChatGPT sign-in to its usage page without a false error", async () =
     provider: "openai",
     accountName: "OpenAI",
     usage: null,
+    usageUrl: "https://chatgpt.com/settings/usage",
     error: null,
     stale: false,
   };

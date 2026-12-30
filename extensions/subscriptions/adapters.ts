@@ -19,7 +19,46 @@ import {
   unknown,
 } from "@earendil-works/pi-roam/v1";
 import type { ReportedAllowance, SubscriptionUsage, UsageWindow } from "./contract.ts";
-import { EXTRA_USAGE_OFF, EXTRA_USAGE_ON, monthlyDurationSeconds, parseSubscriptionUsageDate, SubscriptionUsageError } from "./window-math.ts";
+
+/** Expected provider or authentication failures safe to surface in the Subscriptions UI. */
+export class SubscriptionUsageError extends Error {
+  readonly retryAfterSeconds: number | null;
+  /** The provider's HTTP status, when it answered with a refusal. */
+  readonly status: number | null;
+  constructor(message: string, retryAfterSeconds: number | null = null, status: number | null = null) {
+    super(message);
+    this.retryAfterSeconds = retryAfterSeconds;
+    this.status = status;
+  }
+}
+
+/** Parses external ISO-8601 reset timestamps without local-time or rolled-calendar guesses. */
+function parseSubscriptionUsageDate(value: string | undefined | null, invalidMessage: string): Date | null {
+  if (value == null) return null;
+  if (!/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))?$/.test(value)) {
+    throw new SubscriptionUsageError(invalidMessage);
+  }
+  const calendarDate = value.slice(0, 10);
+  const day = new Date(`${calendarDate}T00:00:00Z`);
+  if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== calendarDate) {
+    throw new SubscriptionUsageError(invalidMessage);
+  }
+  const reset = new Date(value);
+  if (!Number.isFinite(reset.getTime())) throw new SubscriptionUsageError(invalidMessage);
+  return reset;
+}
+
+/** Infers the preceding calendar-month length for monthly resets without an explicit start timestamp. */
+function monthlyDurationSeconds(reset: Date | null): number | null {
+  if (!reset) return null;
+  const start = new Date(reset);
+  start.setUTCDate(1);
+  start.setUTCMonth(start.getUTCMonth() - 1);
+  const lastDay = new Date(start);
+  lastDay.setUTCMonth(lastDay.getUTCMonth() + 1, 0);
+  start.setUTCDate(Math.min(reset.getUTCDate(), lastDay.getUTCDate()));
+  return (reset.getTime() - start.getTime()) / 1000;
+}
 
 const openSchemaCache = new WeakMap<object, Schema<unknown>>();
 
@@ -253,6 +292,7 @@ export async function fetchAnthropicSubscriptionUsage(accessToken: string, fetch
   const combined = [...named, ...scoped].map((w) => ({
     limitName: w.label ?? (w.feature ? (FEATURE_NAMES.get(w.feature) ?? w.feature.replaceAll("_", " ").replace(/^./, (ch) => ch.toUpperCase())) : "Claude"),
     meteredFeature: w.feature ?? null,
+    ...(w.feature === undefined ? { wholePlan: true } : {}),
     usedPercent: w.usedPercent,
     durationSeconds: w.count * UNIT_SECONDS.get(w.unit)!,
     resetsAt: w.resetsAt,
@@ -280,10 +320,7 @@ export async function fetchAnthropicSubscriptionUsage(accessToken: string, fetch
     });
 
   const extra = payload.extra_usage;
-  const details =
-    extra !== null && typeof extra === "object" && "is_enabled" in extra && typeof extra.is_enabled === "boolean"
-      ? [extra.is_enabled ? EXTRA_USAGE_ON : EXTRA_USAGE_OFF]
-      : undefined;
+  const isExtraKnown = extra !== null && typeof extra === "object" && "is_enabled" in extra && typeof extra.is_enabled === "boolean";
 
   return {
     plan: null,
@@ -291,7 +328,7 @@ export async function fetchAnthropicSubscriptionUsage(accessToken: string, fetch
     allowed: null,
     limitReached: null,
     windows: unique,
-    ...(details ? { details } : {}),
+    ...(isExtraKnown ? { extraUsage: extra.is_enabled === true } : {}),
   };
 }
 
@@ -390,6 +427,7 @@ function normalizeCodexWindow(
   return {
     limitName,
     meteredFeature,
+    ...(limitName === "Codex" ? { wholePlan: true } : {}),
     kind,
     usedPercent: w.used_percent,
     durationSeconds: w.limit_window_seconds || null,
@@ -826,6 +864,7 @@ export async function fetchOpenCodeGoSubscriptionUsage(apiKey: string, fetcher: 
     return {
       limitName,
       meteredFeature: null,
+      wholePlan: true,
       kind: key === "rolling" ? "primary" : "secondary",
       usedPercent: w.percent,
       durationSeconds,
@@ -1004,6 +1043,7 @@ export async function fetchXaiSubscriptionUsage(accessToken: string, fetcher: Fe
             {
               limitName: "Grok",
               meteredFeature: null,
+              wholePlan: true,
               kind: "primary",
               usedPercent,
               durationSeconds: duration !== null && duration > 0 ? duration : null,

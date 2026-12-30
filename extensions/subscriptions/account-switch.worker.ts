@@ -3,12 +3,10 @@ import { withAbortSignal, withTicks } from "@earendil-works/pi-roam/v1";
 import { type ConversationKey, conversationKey, type ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { chord, defineExtension, GenerationTask, type HookApi, hook } from "@earendil-works/pi-roam/v1/worker";
 import type { Holding, OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
+import { createClaudeSwitch } from "./claude-switch.ts";
 import { AccountSwitched, SubscriptionsWorkerReader } from "./contract.ts";
-import { isLimitRefusal, nextAccounts } from "./next-account.ts";
 import { subscriptionsPlugin } from "./plugin.ts";
 
-/** How long an account that refused a request is passed over. */
-const REFUSED_MS = 5 * 60_000;
 /** The refused request waits for the switch this long at most. */
 const SWITCH_MS = 12_000;
 
@@ -25,42 +23,35 @@ export function accountSwitch({
   readonly harness: () => OpenHarness | undefined;
   readonly chosenModel: (conversation: ConversationKey) => ModelChoice | null | undefined;
 }) {
-  const refusedUntil = new Map<string, number>();
+  const nextAccount = createClaudeSwitch();
   return defineExtension({
     name: subscriptionsPlugin.id("account-switch"),
     hooks: [
       hook(GenerationTask, {
         afterResponse: async (message, api, context) => {
-          if (message.stopReason !== "error" || !isLimitRefusal(message.errorMessage)) return;
+          if (message.stopReason !== "error") return;
           const { model, thinkingLevel } = await api.agent(context);
           if (model === undefined) return;
           const conversation = conversationKey(api.conversationId);
-          const chosen = chosenModel(conversation);
-          // Someone chose another model while the request ran.
-          if (chosen && (chosen.provider !== model.provider || chosen.model !== model.modelId)) return;
-          refusedUntil.set(model.provider, api.now() + REFUSED_MS);
-          const configure = withTicks(held()?.agent, "configure");
-          if (configure === undefined) return;
-          const refused = new Set([...refusedUntil].flatMap(([id, until]) => (until > api.now() ? [id] : [])));
+          const isStillChosen = () => {
+            const chosen = chosenModel(conversation);
+            return !chosen || (chosen.provider === model.provider && chosen.model === model.modelId);
+          };
           const move = async (ctx: Ctx<PiRoamPrincipal>) => {
+            const configure = withTicks(held()?.agent, "configure");
+            if (configure === undefined) return undefined;
             const reader = await ctx.get(SubscriptionsWorkerReader, {});
-            const { accounts, autoSwitch } = await reader.list({}, ctx);
-            if (!autoSwitch) return undefined;
-            const next = nextAccounts(accounts, { from: model.provider, model: model.modelId, refused }).find(
-              (provider) => api.models.getModel(provider, model.modelId) !== undefined,
+            const next = await nextAccount(
+              { error: message.errorMessage, provider: model.provider, model: model.modelId, at: api.now(), isStillChosen },
+              {
+                accounts: () => reader.list({}, ctx),
+                latest: async (providerId) => (await reader.list({ providerId, refresh: true }, ctx)).accounts[0],
+                offers: (provider, modelId) => api.models.getModel(provider, modelId) !== undefined,
+              },
             );
             if (next === undefined) return undefined;
-            await configure.setModel(
-              {
-                conversation,
-                model: {
-                  provider: next,
-                  model: model.modelId as ModelChoice["model"],
-                  thinking: thinkingLevel,
-                },
-              },
-              ctx,
-            );
+            const choice = { provider: next, model: model.modelId as ModelChoice["model"], thinking: thinkingLevel };
+            await configure.setModel({ conversation, model: choice }, ctx);
             return next;
           };
           try {

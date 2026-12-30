@@ -91,8 +91,8 @@ function AccountReport({
           ))}
         </dl>
       ) : null}
-      {account.provider === "openai" && !error ? (
-        <a href="https://chatgpt.com/settings/usage" rel="noopener noreferrer" target="_blank">
+      {account.usageUrl && !error ? (
+        <a href={account.usageUrl} rel="noopener noreferrer" target="_blank">
           {t("viewChatGPTUsage")}
         </a>
       ) : usage && shown.length === 0 && facts.length === 0 ? (

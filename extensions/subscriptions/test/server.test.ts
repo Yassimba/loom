@@ -22,8 +22,9 @@ import {
   fetchXaiSubscriptionUsage,
 } from "../adapters.ts";
 import { UsageSources } from "../contract.server.ts";
-import { estimatedTimeToHitLimitSeconds, RailPanelPreference, usageWindowTiming } from "../contract.ts";
-import { createSubscriptionService } from "../service.ts";
+import { RailPanelPreference } from "../contract.ts";
+import { signedInAccount } from "../provider-readers.ts";
+import { createSubscriptionService, type LinkedAccount } from "../service.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
@@ -121,7 +122,7 @@ it("normalises payloads across all eleven Pi Roam subscription and credit usage 
   assert.equal(anthropic.windows.length, 2);
   assert.equal(anthropic.windows[0]?.limitName, "Claude");
   assert.equal(anthropic.windows[0]?.kind, "primary");
-  assert.equal(anthropic.details?.[0]?.value, "On");
+  assert.equal(anthropic.extraUsage, true);
 
   const fakeJwt = `eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({ "https://api.openai.com/auth": { chatgpt_account_id: "acct_123" } })).toString(
     "base64url",
@@ -246,21 +247,17 @@ it("normalises payloads across all eleven Pi Roam subscription and credit usage 
 });
 
 it("keeps ChatGPT sign-in separate from Codex usage, including on manual refresh", async () => {
-  const direct = {
+  const direct: LinkedAccount = {
     providerId: "direct" as ProviderId,
     accountName: "OpenAI",
     provider: "openai",
-    status: "signedIn",
-    // Simulate the old resolver passing a direct token without a Codex account claim.
-    token: "header.e30.signature",
-  } as const;
-  const codex = {
-    providerId: "codex" as ProviderId,
-    accountName: "OpenAI Codex",
-    provider: "openai-codex",
-    token: "codex-token",
-    accountId: "codex-account",
-  } as const;
+    usageUrl: "https://chatgpt.com/settings/usage",
+    error: null,
+  };
+  const codex = signedInAccount(
+    { providerId: "codex" as ProviderId, accountName: "OpenAI Codex", provider: "openai-codex" },
+    { token: "codex-token", accountId: "codex-account" },
+  );
   const requests: string[][] = [];
   const poll = createSubscriptionService({
     fetcher: async (url, init) => {
@@ -272,60 +269,23 @@ it("keeps ChatGPT sign-in separate from Codex usage, including on manual refresh
     },
   });
 
-  const [chatgpt, metered] = await poll(async () => [direct, codex]);
+  const [chatgpt, metered] = await poll([direct, codex]);
   assert.equal(chatgpt?.error, null);
   assert.equal(chatgpt?.usage, null);
   assert.equal(chatgpt?.providerId, direct.providerId);
   assert.equal(metered?.usage?.plan, "pro");
-  assert.deepEqual(await poll(async () => [direct], true), [chatgpt]);
+  assert.deepEqual(await poll([direct], true), [chatgpt]);
   assert.deepEqual(requests, [["https://chatgpt.com/backend-api/wham/usage", "Bearer codex-token", "codex-account"]]);
-  assert.ok(!JSON.stringify(chatgpt).includes(direct.token));
+  assert.equal(chatgpt?.usageUrl, direct.usageUrl);
 });
 
-it("asks for ChatGPT sign-in only when Pi Roam requires it", async () => {
-  const [account] = await createSubscriptionService()(async () => [
-    { providerId: "direct" as ProviderId, accountName: "Work", provider: "openai", status: "signInAgain" },
-  ]);
-  assert.equal(account?.error, "Your OpenAI sign-in no longer works. Sign in again under Global.");
-  assert.equal(account?.usage, null);
-});
-
-it("computes linear pacing, caches with Retry-After cooldowns, and scrubs secrets from errors", async () => {
-  const timing = usageWindowTiming(
-    {
-      limitName: "Claude",
-      meteredFeature: null,
-      kind: "primary",
-      usedPercent: 60,
-      durationSeconds: 3600,
-      resetsAt: "2026-12-23T18:00:00Z",
-    },
-    new Date("2026-12-23T17:30:00Z"),
-  );
-  assert.equal(timing.state, "active");
-  if (timing.state === "active") {
-    assert.equal(Math.round(timing.elapsedPercent), 50);
-    assert.equal(Math.round(timing.paceDifferencePoints ?? 0), 10);
-  }
-  const est = estimatedTimeToHitLimitSeconds({
-    reported: {
-      limitName: "Claude",
-      meteredFeature: null,
-      kind: "primary",
-      usedPercent: 60,
-      durationSeconds: 3600,
-      resetsAt: "2026-12-23T18:00:00Z",
-    },
-    timing,
-  });
-  assert.equal(Math.round(est), 1200);
-
+it("caches with Retry-After cooldowns, and scrubs secrets from errors", async () => {
   let clock = 1_000_000;
   let calls = 0;
   let shouldFail = false;
   const p1 = "prov-ant-1" as ProviderId;
 
-  const work = async () => [{ providerId: p1, accountName: "Anthropic Work", provider: "anthropic", token: "secret-ant-token" } as const];
+  const work = [signedInAccount({ providerId: p1, accountName: "Anthropic Work", provider: "anthropic" }, { token: "secret-ant-token" })];
   const poll = createSubscriptionService({
     now: () => clock,
     fetcher: async () => {
