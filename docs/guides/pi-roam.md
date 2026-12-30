@@ -31,7 +31,7 @@ use its switch. Everyone who uses this Pi Roam gets the same parts.
 
 | Plugin              | What it does                                                    |
 | ------------------- | --------------------------------------------------------------- |
-| Loom skills         | Gives your agent ready-made instructions for common tasks       |
+| Loom skills         | Gives your agent instructions for common tasks, and ADHD mode   |
 | Extra folders       | Lets your agent use other projects and folders                  |
 | Split chat          | Shows several chats next to each other                          |
 | Tags in your Inbox  | Puts messages that tag you in your Inbox                        |
@@ -462,6 +462,19 @@ To see the board, the agent opens it beside the chat. When nobody has the sessio
 open, it reads the items, which leaves out what is on images and in pen drawings.
 
 Anyone who may only look at the session can watch the board, not draw on it.
+
+## Get answers shaped for ADHD
+
+With **ADHD mode**, your agent puts the next action first, numbers the steps and
+leaves out tangents. It is off until you turn it on:
+
+- **In one chat:** press the brain beside **Send**, or type `/adhd` in the
+  terminal client. Do it again to turn it off.
+- **In every new chat you start:** click your name, open **Preferences** and turn
+  on **ADHD mode in new chats**, or type `/adhd always` in the terminal client.
+
+Everyone in a chat gets the same answers, so anyone who may write there can turn
+it on or off.
 
 ## Compact sooner
 

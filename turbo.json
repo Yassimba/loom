@@ -28,6 +28,7 @@
         "$TURBO_ROOT$/agents/**",
         "$TURBO_ROOT$/hosts/**",
         "$TURBO_ROOT$/skills/cleanup/**",
+        "$TURBO_ROOT$/skills/i-have-adhd/**",
         "$TURBO_ROOT$/tui/src/roam/autocompact-kind.ts",
         "$TURBO_ROOT$/extensions/**"
       ]
