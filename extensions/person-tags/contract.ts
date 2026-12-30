@@ -22,8 +22,15 @@ export const Tagged = personTags.request("tagged", { ...item, input: obj(message
 
 /** What this Pi can't look up of a session on another: that Pi's id, the session's name, and who tagged. */
 const from = opt(obj({ pi: str({ min: 1, max: 100 }), name: str({ max: NAME_MAX }), by: str({ max: NAME_MAX }) }));
+const elsewhere = obj({ ...message, session: SessionId, from });
 /** The same for a session on another Pi, which is no place here. Shared sessions raises it. */
-export const TaggedElsewhere = personTags.request("tagged-elsewhere", { ...item, input: obj({ ...message, session: SessionId, from }) });
+export const TaggedElsewhere = personTags.request("tagged-elsewhere", {
+  ...item,
+  input: elsewhere,
+  version: 2,
+  // Version 1 had no `from`.
+  migrate: { input: (old) => old as Static<typeof elsewhere>, answer: () => ({}) },
+});
 
 /**
  * Puts a tag from a session on another Pi in the owner's Inbox, for server code of this Pi. `key` finds one raised

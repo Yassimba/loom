@@ -72,6 +72,10 @@ code makes starts with that. Never rename one: its stored data belongs to the
 name. `extensions/loom/test/loom.test.ts` loads all of them together and needs
 Node 26.
 
+Every schema change to data Roam stores, even a new optional field or unreleased
+data, raises its `version` and extends its `migrate`. Otherwise Roam refuses the
+data, and only its log says so.
+
 A Pi Roam plugin that uses an npm package lists it under `dependencies` in its own
 `package.json`. Roam bundles it. If the build refuses the package, for example
 because it uses `import.meta.url`, also list it under `chord.external` there, as
