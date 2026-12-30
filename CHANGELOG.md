@@ -1,5 +1,16 @@
 # loom
 
+## 3.17.0
+
+### Minor Changes
+
+- 0151394: Your agent can propose a session for each item on a whiteboard, which you start with one press. It also sees who works on what, and no longer takes other sessions off an item when it adds one.
+
+### Patch Changes
+
+- 874bceb: Whiteboard: a session's name no longer floats over the other items when its box has no text of its own but holds or is covered by them. The round marker on the box still shows the name.
+- 7b73b55: The whiteboard keeps its zoom and position when you switch to another chat and back.
+
 ## 3.16.0
 
 ### Minor Changes
