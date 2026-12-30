@@ -1,0 +1,16 @@
+.changeset/shared-below-skills.md
+  h_f4f8b47c8af6c2 1-5
+extensions/shared-pis/pick.tsx
+  h_f4f8b47c8af6c2 1-4,21-29,31-36,39,41-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4b069a0b34dcefe43531c7e13b3d18061efb90ad",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
