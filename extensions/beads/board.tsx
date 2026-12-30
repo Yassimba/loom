@@ -11,14 +11,13 @@ import { keyOf } from "./use-beads.ts";
 const COLUMNS: readonly Group[] = ["you", "ready", "working", "blocked", "later", "done"];
 /** They show only when there is something in them. */
 const RARE: ReadonlySet<Group> = new Set(["you", "later"]);
-const HINTS = { start: "dropStart", release: "release", close: "close", reopen: "reopen" } as const;
 
 type Props = ViewProps & {
   /** Asks in the panel of the bead before it is taken from who works on it. */
   readonly onRelease: (bead: Bead) => void;
 };
 
-export function Board({ beads, plain, opened, onOpen, onRelease, titleOf, projectNameOf }: Props) {
+export function Board({ beads, plain, opened, onOpen, onRelease, projectNameOf }: Props) {
   const { t } = useMessages(messages);
   const [dragged, setDragged] = useState<Bead>();
   const [over, setOver] = useState<Group>();
@@ -69,10 +68,8 @@ export function Board({ beads, plain, opened, onOpen, onRelease, titleOf, projec
                 setOver(undefined);
               }}
             >
-              <h2 className={styles.heading}>
-                {t(group)} <span className={styles.count}>{cards.length}</span>
-              </h2>
-              {move ? <p className={styles.hint}>{t(HINTS[move])}</p> : null}
+              <h2 className={styles.heading}>{t(group)}</h2>
+              {move === "start" ? <p className={styles.hint}>{t("dropStart")}</p> : null}
               <ul className={styles.cards}>
                 {cards.map((bead) => {
                   const key = keyOf(bead);
@@ -97,7 +94,7 @@ export function Board({ beads, plain, opened, onOpen, onRelease, titleOf, projec
                       <button aria-pressed={key === opened} className={styles.cardOpen} onClick={() => onOpen(bead)} type="button">
                         {bead.title}
                       </button>
-                      <About bead={bead} projectName={projectNameOf(bead)} titleOf={titleOf(bead)} />
+                      <About bead={bead} projectName={projectNameOf(bead)} />
                       {bead.session !== "" && group !== "done" ? <Chat session={bead.session} /> : null}
                     </li>
                   );

@@ -402,31 +402,34 @@ The page shows the beads of all your projects on this computer:
 2. **In progress:** what is worked on. Select the state at the end of the line to open the chat.
    **Stopped** means that the chat ended its turn without closing the bead.
 3. **Ready:** what nothing holds back, the most urgent first.
-4. **Blocked**, **Later** and **Closed this week** open when you select them.
+4. **Blocked**, **Later** and **Closed** open when you select them. **Closed** goes back a week.
 
 At the top you choose how to see them:
 
 - **List** is the one above.
 - **Board** has a column for each of these groups. Drag a card to **In progress** to start a
-  chat on it, to **Closed this week** to close it, or back to **Ready** to release or reopen
-  it. While you drag, the columns that can take the card say what happens there.
-- **Graph** shows what waits for what: what to do first is on the left, and an arrow goes to
-  what waits for it. Select a bead to see its whole chain. A line that others already tell is
-  left out, and so are beads without lines.
+  chat on it, to **Closed** to close it, or back to **Ready** to release or reopen it. While
+  you drag, the columns that can take the card light up.
+- **Graph** shows what waits for what. The first column waits for no other bead, and an arrow
+  goes to what waits for it. A green dot means ready, blue in progress, and yellow that it
+  needs you. Select a bead to see its whole chain. Beads without arrows are left out. The parts
+  of an epic get no arrow to it: open the epic to see them.
+
+In every view:
 
 - **Start** makes a chat in the project, claims the bead for it and has the agent begin. The
   agent closes the bead when its work is done and checked. If it can't finish, it says in a
   comment what is left.
-- Select a bead to read it, comment or close it. Under **⋯** you can edit it, or **Release**
-  it: that takes it from whoever works on it, for example when its chat is gone.
+- Select a bead to read it. Under **⋯** you can comment, edit, close or **Release** it: that
+  last one takes it from whoever works on it, for example when its chat is gone.
 - Beside a chat, select **+** and **Beads** for those of its project. Open a bead there to
-  give it to the chat you are in, with **Start in this chat**.
+  give it to the chat you are in: **⋯**, then **Start in this chat**.
 - Type `@` in a message to name a bead. The agent then gets its text.
 - In the terminal, `/beads` lists them and starts a chat, and `/bead` shows the one of this chat.
 
 If `br` is not on your computer, select **Install** on the page. That works on macOS, Linux and
 Windows, though not on Windows for ARM. If a project has no
-beads yet, select **Set up**. The page never commits: share your beads by committing
+beads yet, choose it at the top and select **Set up beads**. The page never commits: share your beads by committing
 `.beads`. Beads of `bd`, the Go version, are not shown.
 
 ## Draw together on a whiteboard

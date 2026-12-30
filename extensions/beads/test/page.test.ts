@@ -169,7 +169,7 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
     await inGroup("Ready", "Load the map in parts");
     await inGroup("Needs you", "Which colour is the legend?");
     await click("button", "Blocked 1");
-    await sees("Waits for Load the map in parts");
+    await sees("Show the time of the last sync");
     await shot("list");
   });
 
@@ -208,7 +208,9 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
   });
 
   it("starts a chat that has the bead, and follows it", async () => {
-    await run(`document.querySelector("[data-bead]:has([data-priority='1']) button[title='Start in a new chat']").click()`);
+    await run(
+      `[...document.querySelectorAll("[data-bead]")].find((it) => it.innerText.includes("Load the map")).querySelector("button[title='Start in a new chat']").click()`,
+    );
     await page.browser.wait(`document.querySelector("[data-chat-bead]")`);
     await sees("Work on");
     await shot("chat");
@@ -219,7 +221,8 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
     await run(`document.querySelector("[data-chat-bead]").click()`);
     await inGroup("In progress", "Load the map in parts");
     await shot("pane");
-    await click("[data-open] button", "Close bead");
+    await click("[data-open] button", "More");
+    await click('[role="menuitem"]', "Close");
     await page.browser.wait(`!document.querySelector("[data-chat-bead]")`);
     assert.equal(br("show", bead.id)[0].status, "closed");
     // What waited for it can start now.
@@ -287,6 +290,8 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
     const third = br("create", "--title=Print the map").id;
     br("dep", "add", second, first);
     br("dep", "add", third, second);
+    const epic = br("create", "--title=All maps", "--type=epic").id;
+    br("dep", "add", first, epic, "--type=parent-child");
     await page.open("/?app=pi.coding.app");
     await click("a", "Beads");
     await click("button", "Graph");
@@ -294,7 +299,8 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
     await page.browser.wait(`${node(first)} && ${node(second)} && document.querySelectorAll(".react-flow__edge").length === 2`);
     const left = (id: string) => `${node(id)}.getBoundingClientRect().left`;
     await page.browser.wait(`${left(first)} < ${left(second)} && ${left(second)} < ${left(third)}`);
-    await sees("not on the map");
+    // An epic has its parts inside it: they are no line.
+    assert.equal(((await run(`document.querySelectorAll("[data-beads-graph] [data-bead]").length`)) as { result: { value: number } }).result.value, 3);
     await shot("graph");
     await run(`${node(second)}.click()`);
     await page.browser.wait(`document.querySelector("[data-bead-panel]")?.innerText.includes("${second}")`);
@@ -336,7 +342,7 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
     // The page stays, unlike after a press on Start.
     await page.browser.wait(`document.querySelector("[data-column]")`);
     await drag("ready");
-    await sees("Take it from its chat?");
+    await sees("This does not stop its chat.");
     await shot("board-release");
     await click("[data-bead-panel] button", "Release");
     await isIn("ready");

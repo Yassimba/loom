@@ -40,6 +40,12 @@
   padding: 0;
 }
 
+/* As high as what is beside it. */
+.head > button:last-child {
+  inline-size: var(--semantic-dimension-size-medium);
+  block-size: var(--semantic-dimension-size-medium);
+}
+
 .space {
   flex: 1;
 }
@@ -191,15 +197,6 @@
   font: var(--semantic-typography-ui-secondary);
 }
 
-.about [data-priority] {
-  flex: none;
-  color: var(--semantic-color-text-warning);
-}
-
-.about [data-priority="0"] {
-  color: var(--semantic-color-text-negative);
-}
-
 /* Beside a chat and on a phone it goes below the title. */
 @container beads (width < 36rem) {
   .open {
@@ -239,6 +236,30 @@
 /* A quiet button has air around its word: the word lines up with the edge. */
 .end > button {
   margin-inline-end: calc(-1 * var(--semantic-dimension-space-padding-x-small));
+}
+
+/* On each line it would be the loudest word: with the pointer or the focus it takes the place of what is there. */
+@media (hover: hover) {
+  .item:not([data-open]) .end:has(> button) {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: var(--semantic-dimension-space-padding-medium);
+  }
+
+  .item:not(:hover, :focus-within) .end > button:not([aria-busy="true"]) {
+    opacity: 0;
+  }
+
+  .item:not([data-open]):is(:hover, :focus-within):has(.end > button) .about {
+    visibility: hidden;
+  }
+}
+
+/* Without a pointer that can be over it, the open bead has it. */
+@media (hover: none) {
+  .item:not([data-open]) .end:has(> button) {
+    display: none;
+  }
 }
 
 .chat {
@@ -573,12 +594,6 @@
 .graph {
   --xy-background-color: var(--semantic-color-background-canvas);
   --xy-edge-stroke: var(--semantic-color-text-secondary);
-  --xy-controls-button-background-color: var(--semantic-color-background-surface);
-  --xy-controls-button-background-color-hover: var(--semantic-color-background-fill-secondary);
-  --xy-controls-button-color: var(--semantic-color-text-primary);
-  --xy-controls-button-color-hover: var(--semantic-color-text-primary);
-  --xy-controls-button-border-color: var(--semantic-color-border-secondary);
-  --xy-attribution-background-color: transparent;
   flex: 1;
   min-block-size: 0;
   overflow: hidden;
@@ -587,13 +602,13 @@
 
 .node {
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-small);
   box-sizing: border-box;
-  inline-size: 212px;
-  block-size: 76px;
-  padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
-  border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+  inline-size: 192px;
+  block-size: 56px;
+  padding: 0 var(--semantic-dimension-space-padding-medium);
+  border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-primary);
   border-radius: var(--semantic-dimension-radius-medium);
   background: var(--semantic-color-background-surface);
   color: var(--semantic-color-text-primary);
@@ -601,6 +616,16 @@
   text-align: start;
   cursor: pointer;
   pointer-events: auto;
+}
+
+/* Not yet to be done: what can be done now stands out. */
+.node:is([data-group="blocked"], [data-group="later"]) {
+  border-color: var(--semantic-color-border-secondary);
+  color: var(--semantic-color-text-secondary);
+}
+
+.node .dot {
+  flex: none;
 }
 
 .node:hover,
@@ -615,25 +640,10 @@
 
 .nodeTitle {
   display: -webkit-box;
+  flex: 1;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-}
-
-.nodeState {
-  display: flex;
-  align-items: center;
-  gap: var(--semantic-dimension-space-gap-x-small);
-  color: var(--semantic-color-text-secondary);
-}
-
-.nodeState [data-priority] {
-  margin-inline-start: auto;
-  color: var(--semantic-color-text-warning);
-}
-
-.nodeState [data-priority="0"] {
-  color: var(--semantic-color-text-negative);
 }
 
 .node[data-group="ready"] .dot {

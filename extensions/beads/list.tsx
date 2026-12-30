@@ -1,5 +1,5 @@
 // The beads in the order they ask for attention, and what to do first when there are none.
-import { Button, ButtonLink, Collapsible, EmptyState, SegmentedControl, Skeleton } from "@earendil-works/elanor-react";
+import { Button, ButtonLink, Collapsible, EmptyState, IconButton, SegmentedControl, Skeleton } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { AddIcon, ChevronRightIcon, ErrorLine, SearchField, useAction, useMessages, usePageSlot } from "@earendil-works/pi-roam/v1/web";
 import { type ReactNode, useDeferredValue, useEffect, useRef, useState } from "react";
@@ -44,47 +44,53 @@ export function BeadList({ program, projects, beads, readAt, plain, project: wan
   if (readAt === 0)
     return (
       <div className={styles.page}>
-        <p className={styles.quiet} role="status">
+        <p className={styles.hidden} role="status">
           {t("reading")}
         </p>
         <Skeleton loading style={{ blockSize: "6rem" }} />
       </div>
     );
   if (program !== "ready") return <Install canInstall={program === "missing"} plain={plain} />;
-  if (projects.length === 0) return <Empty about={t("noProjectsAbout")} title={t("noProjects")} />;
+  if (projects.length === 0) return <Empty title={t("noProjects")} />;
 
   const kept = projects.filter(({ hasBeads }) => hasBeads);
   const bare = projects.filter(({ hasBeads }) => !hasBeads);
   // The one chosen last can be gone from Pi.
   const project = projects.find(({ folder }) => folder === wanted);
-  if (project && !project.hasBeads) return <SetUp plain={plain} projects={[project]} />;
+  const choice =
+    onProject && projects.length > 1 ? (
+      <Choice
+        label={t("project")}
+        onChange={onProject}
+        options={[{ value: "", label: t("allProjects") }, ...[...kept, ...bare].map(({ folder, name }) => ({ value: folder, label: name }))]}
+        value={project?.folder ?? ""}
+      />
+    ) : null;
+  if (project && !project.hasBeads)
+    return (
+      <div className={styles.page}>
+        {choice ? <header className={styles.head}>{choice}</header> : null}
+        <SetUp plain={plain} projects={[project]} />
+      </div>
+    );
   if (kept.length === 0) return <SetUp plain={plain} projects={bare} />;
 
   const names = new Map(projects.map(({ folder, name }) => [folder, name]));
   const inProject = project ? beads.filter((bead) => bead.project === project.folder) : beads;
   const found = (bead: Bead) => query === "" || matches(query, bead, names.get(bead.project) ?? "");
   const shown = inProject.filter(found);
-  const titles = new Map(beads.map((bead) => [keyOf(bead), bead.title]));
   const onOpen = (bead: Pick<Bead, "project" | "id">) => {
     setReleasing(undefined);
     onOpened(keyOf(bead) === opened ? undefined : bead);
   };
-  const titleOf = (bead: Bead) => (id: string) => titles.get(keyOf({ project: bead.project, id })) ?? id;
-  const projectNameOf = (bead: Bead) => (project || kept.length === 1 ? undefined : names.get(bead.project));
-  const all = { beads: shown, plain, opened, onOpen, titleOf, projectNameOf };
+  const projectNameOf = (bead: Pick<Bead, "project">) => (project || kept.length === 1 ? undefined : names.get(bead.project));
+  const all = { beads: shown, plain, opened, onOpen, projectNameOf };
   const inPanel = view === "list" ? undefined : inProject.find((bead) => keyOf(bead) === opened);
   return (
     <div className={styles.page} data-view={view} ref={page}>
       <header className={styles.head}>
         <SearchField autoFocus={false} clearLabel={t("clear")} data={{ "data-beads-search": "" }} onChange={setTyped} placeholder={t("search")} value={typed} />
-        {onProject && kept.length > 1 ? (
-          <Choice
-            label={t("project")}
-            onChange={onProject}
-            options={[{ value: "", label: t("allProjects") }, ...kept.map(({ folder, name }) => ({ value: folder, label: name }))]}
-            value={project?.folder ?? ""}
-          />
-        ) : null}
+        {choice}
         {onProject ? (
           <SegmentedControl.Root
             aria-label={t("view")}
@@ -101,9 +107,9 @@ export function BeadList({ program, projects, beads, readAt, plain, project: wan
             ))}
           </SegmentedControl.Root>
         ) : null}
-        <Button disabled={adding} hierarchy="secondary" iconStart={<AddIcon />} onClick={() => setAdding(true)} semantic="neutral">
-          {t("add")}
-        </Button>
+        <IconButton aria-label={t("add")} disabled={adding} hierarchy="tertiary" onClick={() => setAdding(true)} title={t("add")} type="button">
+          <AddIcon />
+        </IconButton>
       </header>
       {adding ? <NewBead onDone={() => setAdding(false)} plain={plain} projects={project ? [project] : kept} /> : null}
       {projects
@@ -128,7 +134,6 @@ export function BeadList({ program, projects, beads, readAt, plain, project: wan
                         onOpen={onOpen}
                         open={keyOf(bead) === opened}
                         plain={plain}
-                        titleOf={titleOf(bead)}
                         projectName={projectNameOf(bead)}
                       />
                     ))
@@ -136,20 +141,7 @@ export function BeadList({ program, projects, beads, readAt, plain, project: wan
               </Section>
             );
           })}
-          {shown.length > 0 ? null : query !== "" ? (
-            <p className={styles.quiet}>{t("noMatch")}</p>
-          ) : adding ? null : (
-            <Empty about={t("emptyAbout")} title={t("empty")} />
-          )}
-          {!project && bare.length > 0 && query === "" ? (
-            <Fold title={t("withoutBeads", bare.length)}>
-              <ul className={styles.bare}>
-                {bare.map((it) => (
-                  <Bare key={it.folder} plain={plain} project={it} />
-                ))}
-              </ul>
-            </Fold>
-          ) : null}
+          {shown.length > 0 ? null : query !== "" ? <p className={styles.quiet}>{t("noMatch")}</p> : adding ? null : <Empty title={t("empty")} />}
         </>
       ) : (
         <div className={styles.view}>
@@ -163,7 +155,7 @@ export function BeadList({ program, projects, beads, readAt, plain, project: wan
                 }}
               />
             ) : (
-              <Graph beads={inProject} found={found} key={project?.folder} onOpen={onOpen} opened={opened} />
+              <Graph beads={inProject} found={found} key={project?.folder} onOpen={onOpen} opened={opened} projectNameOf={projectNameOf} query={query} />
             )}
           </div>
           {inPanel ? (
@@ -173,7 +165,6 @@ export function BeadList({ program, projects, beads, readAt, plain, project: wan
               onClose={() => onOpened(undefined)}
               onOpen={onOpen}
               plain={plain}
-              projectName={projectNameOf(inPanel)}
               releasing={releasing === opened}
             />
           ) : null}
@@ -201,7 +192,8 @@ function Section({ group, count, folded, children }: SectionProps) {
   );
   const title = (
     <>
-      {t(group)} <span className={styles.count}>{count}</span>
+      {t(group)}
+      {folded ? <span className={styles.count}> {count}</span> : null}
     </>
   );
   if (folded) return <Fold title={title}>{list}</Fold>;
@@ -245,13 +237,13 @@ function NewBead({ projects, plain, onDone }: { readonly projects: readonly Bead
   );
 }
 
-export function Empty({ title, about, children }: { readonly title: string; readonly about: string; readonly children?: ReactNode }) {
+export function Empty({ title, about, children }: { readonly title: string; readonly about?: string; readonly children?: ReactNode }) {
   return (
     <EmptyState.Root className={styles.empty}>
       <EmptyState.Body className={styles.emptyBody}>
         <EmptyState.Copy>
           <EmptyState.Title level={2}>{title}</EmptyState.Title>
-          <EmptyState.Description>{about}</EmptyState.Description>
+          {about === undefined ? null : <EmptyState.Description>{about}</EmptyState.Description>}
         </EmptyState.Copy>
         {children}
       </EmptyState.Body>

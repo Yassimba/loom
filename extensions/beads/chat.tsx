@@ -38,7 +38,7 @@ function Pane({ session, route }: SidePartProps<string | undefined>) {
   const project = useProjectOf(session, data?.projects ?? []);
   if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
   if (hold.kind !== "ready" || !data || !hold.held.plain) return null;
-  if (data.readAt > 0 && data.program === "ready" && !project) return <Empty about={t("notAProjectAbout")} title={t("notAProject")} />;
+  if (data.readAt > 0 && data.program === "ready" && !project) return <Empty title={t("notAProject")} />;
   return (
     <div className={styles.pane}>
       <ErrorLine text={error} />

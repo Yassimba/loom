@@ -55,7 +55,7 @@ type Row = {
   updated_at: string;
 };
 type Link = { id: string; title: string; status: string; dependency_type: string };
-type Shown = Row & {
+export type Shown = Row & {
   description?: string;
   acceptance_criteria?: string;
   design?: string;
@@ -75,6 +75,18 @@ export function groupOf({ id, status, labels = [] }: Pick<Row, "id" | "status" |
   return status === "blocked" ? "blocked" : "later";
 }
 
+/** What each bead waits for. br also counts the parts of an epic, which are inside it and not before it. */
+export function blockersOf(
+  blocked: readonly { id: string; blocked_by: string[] }[],
+  waiting: readonly Pick<Shown, "id" | "dependencies">[],
+): ReadonlyMap<string, string[]> {
+  const before = new Map(
+    waiting.map(({ id, dependencies = [] }) => [id, new Set(dependencies.filter((it) => it.dependency_type !== "parent-child").map((it) => it.id))]),
+  );
+  // Some come with their status behind a colon.
+  return new Map(blocked.map(({ id, blocked_by }) => [id, blocked_by.map((it) => it.replace(/:.*$/, "")).filter((it) => before.get(id)?.has(it))]));
+}
+
 /** The beads of a folder: all that are open, and those closed lately. */
 export async function readBeads(br: Br, project: string, now = Date.now()): Promise<Bead[]> {
   const [open, ready, blocked, closed] = (await Promise.all([
@@ -84,9 +96,9 @@ export async function readBeads(br: Br, project: string, now = Date.now()): Prom
     br(project, ["list", "--status=closed", "--sort=updated_at", "--limit=20"]),
   ])) as [{ issues: Row[] }, Row[], { issues: { id: string; blocked_by: string[] }[] }, { issues: Row[] }];
   const readyIds = new Set(ready.map(({ id }) => id));
-  // Some come with their status behind a colon.
-  const blockers = new Map(blocked.issues.map(({ id, blocked_by }) => [id, blocked_by.map((it) => it.replace(/:.*$/, ""))]));
-  const blockedIds = new Set(blockers.keys());
+  const blockedIds = new Set(blocked.issues.map(({ id }) => id));
+  const waiting = blockedIds.size === 0 ? [] : ((await br(project, ["show", ...blockedIds])) as Shown[]);
+  const blockers = blockersOf(blocked.issues, waiting);
   const beadOf = (row: Row, group: Group): Bead => ({
     id: row.id,
     project,

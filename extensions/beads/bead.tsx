@@ -17,8 +17,6 @@ export type RowProps = {
   readonly bead: Bead;
   /** Said when beads of several projects are shown. */
   readonly projectName: string | undefined;
-  /** What a bead that this one waits for is called. */
-  readonly titleOf: (id: string) => string;
   readonly plain: Doing;
   /** The chat this list is beside. */
   readonly here: SessionId | undefined;
@@ -33,36 +31,30 @@ export type ViewProps = {
   /** The `keyOf` the one that is open. */
   readonly opened: string | undefined;
   readonly onOpen: RowProps["onOpen"];
-  readonly titleOf: (bead: Bead) => RowProps["titleOf"];
   readonly projectNameOf: (bead: Bead) => string | undefined;
 };
 
-/** Only what helps to choose. The id, the type and the labels are in the open bead, and the search finds them. */
-export function About({ bead, projectName, titleOf }: Pick<RowProps, "bead" | "projectName" | "titleOf">) {
-  const { t } = useMessages(messages);
-  const [first, ...others] = bead.blockedBy;
+/** Only what nothing else in the view says. The rest is in the open bead, and the search finds it. */
+export function About({ bead, projectName }: Pick<RowProps, "bead" | "projectName">) {
   const by = bead.group === "working" && bead.session === "" ? nameOf(bead.assignee) : "";
-  const why = first === undefined ? by : t("waitsFor", titleOf(first), others.length);
-  const urgent = bead.priority < 2 && bead.group !== "done";
-  if (!urgent && why === "" && !projectName) return null;
+  if (by === "" && !projectName) return null;
   return (
     <span className={styles.about}>
-      {why === "" ? null : <span title={why}>{why}</span>}
+      {by === "" ? null : <span>{by}</span>}
       {projectName ? <span>{projectName}</span> : null}
-      {urgent ? <span data-priority={bead.priority}>P{bead.priority}</span> : null}
     </span>
   );
 }
 
 export function BeadRow(props: RowProps) {
-  const { bead, projectName, titleOf, plain, here, open, onOpen } = props;
+  const { bead, projectName, plain, here, open, onOpen } = props;
   const starting = useAction();
   return (
     <li className={styles.item} data-bead={bead.id} data-open={open ? "" : undefined}>
       <div className={styles.row}>
         <button aria-expanded={open} className={styles.open} onClick={() => onOpen(bead)} type="button">
           <span className={styles.title}>{bead.title}</span>
-          <About bead={bead} projectName={projectName} titleOf={titleOf} />
+          <About bead={bead} projectName={projectName} />
         </button>
         <span className={styles.end}>
           {bead.session !== "" && bead.group !== "done" && bead.session !== here ? <Chat session={bead.session} /> : null}
@@ -75,7 +67,7 @@ export function BeadRow(props: RowProps) {
   );
 }
 
-type PanelProps = Omit<RowProps, "here" | "open" | "titleOf"> & {
+type PanelProps = Omit<RowProps, "here" | "open" | "projectName"> & {
   /** Begins with the question whether to take it from who works on it. */
   readonly releasing: boolean;
   readonly onClose: () => void;
@@ -107,7 +99,7 @@ export function BeadPanel(props: PanelProps) {
           <CloseIcon />
         </IconButton>
       </div>
-      <Opened {...props} here={undefined} open starting={starting} titleOf={(id) => id} />
+      <Opened {...props} here={undefined} open starting={starting} />
       <ErrorLine text={starting.error} />
     </aside>
   );
@@ -123,9 +115,15 @@ export function Chat({ session }: { readonly session: string }) {
   const { attention } = held.held.data.activity;
   const state = attention === "working" ? "chatWorking" : attention === "failed" ? "chatFailed" : "chatStopped";
   return (
-    <a className={styles.chat} data-state={state} href={links.href({ kind: "workspace", workspace: session as WorkspaceId })} title={held.held.data.info.name}>
+    <a
+      className={styles.chat}
+      data-state={state}
+      href={links.href({ kind: "workspace", workspace: session as WorkspaceId })}
+      title={`${held.held.data.info.name} (${t(state)})`}
+    >
       <span aria-hidden="true" className={styles.dot} />
-      {t(state)}
+      {/* That it works is what its place says already. */}
+      <span className={state === "chatWorking" ? styles.hidden : undefined}>{t(state)}</span>
     </a>
   );
 }
@@ -134,40 +132,36 @@ type Starting = ReturnType<typeof useAction>;
 type StartProps = Pick<RowProps, "bead" | "here" | "plain"> & {
   readonly starting: Starting;
   readonly hierarchy: "primary" | "tertiary";
-  /** In the chat this list is beside, not in a new one. */
-  readonly inChat?: boolean;
 };
 
-function Start({ bead: { project, id }, here, plain, starting, hierarchy, inChat = false }: StartProps) {
-  const { t } = useMessages(messages);
+/** Starts a chat on a bead and goes there; `inChat`: in the chat this list is beside, not in a new one. */
+function useStart({ bead: { project, id }, here, plain, starting }: Omit<StartProps, "hierarchy">) {
   const links = useLinks();
+  return (inChat: boolean) =>
+    void starting.run(async (ctx) => {
+      const { session } = await plain.start({ project, id, session: inChat && here ? here : null }, ctx);
+      if (session !== here) links.open({ kind: "workspace", workspace: session });
+    });
+}
+
+function Start({ hierarchy, ...props }: StartProps) {
+  const { t } = useMessages(messages);
+  const start = useStart(props);
   return (
-    <Button
-      density="compact"
-      hierarchy={hierarchy}
-      onClick={() =>
-        void starting.run(async (ctx) => {
-          const { session } = await plain.start({ project, id, session: inChat && here ? here : null }, ctx);
-          if (session !== here) links.open({ kind: "workspace", workspace: session });
-        })
-      }
-      pending={starting.pending}
-      title={t(inChat ? "startHere" : "startNew")}
-    >
-      {t(inChat ? "startHere" : "start")}
+    <Button density="compact" hierarchy={hierarchy} onClick={() => start(false)} pending={props.starting.pending} title={t("startNew")}>
+      {t("start")}
     </Button>
   );
 }
 
 function Opened({
   bead,
-  projectName,
   plain,
   here,
   onOpen,
   starting,
   releasing = false,
-}: RowProps & { readonly starting: Starting; readonly releasing?: boolean }) {
+}: Omit<RowProps, "projectName"> & { readonly starting: Starting; readonly releasing?: boolean }) {
   const { project, id, updatedAt, group } = bead;
   const { t } = useMessages(messages);
   const [detail, setDetail] = useState<Detail>();
@@ -176,6 +170,7 @@ function Opened({
   /** What the person is about to do, which takes the place of the buttons. */
   const [doing, setDoing] = useState<"comment" | "release" | undefined>(releasing ? "release" : undefined);
   const popup = usePopup();
+  const start = useStart({ bead, here, plain, starting });
   const { run: read, error: unread } = useAction();
   const act = useAction();
   // biome-ignore lint/correctness/useExhaustiveDependencies: `updatedAt` says that there is something new to read.
@@ -229,29 +224,28 @@ function Opened({
       </Part>
     );
   const how = group === "you" ? "answer" : "comment";
-  const facts = [bead.id, `P${bead.priority}`, bead.type, ...bead.labels.filter((it) => it !== "human"), projectName];
   const writing = how === "answer" || doing === "comment";
   const rest = (
-    <>
-      <Act onClick={() => void act.run((ctx) => plain.close(one, ctx))}>{t("close")}</Act>
-      <Menu.Root popup={popup}>
-        <Menu.Trigger render={<IconButton aria-label={t("more")} density="compact" hierarchy="tertiary" semantic="neutral" type="button" />}>
-          <MoreHorizIcon />
-        </Menu.Trigger>
-        <Menu.Portal>
-          <Menu.Positioner align="start" sideOffset={4}>
-            <Menu.Popup>
-              <Menu.Item onClick={() => setEditing(true)}>{t("edit")}</Menu.Item>
-              {bead.assignee === "" ? null : <Menu.Item onClick={() => setDoing("release")}>{t("release")}</Menu.Item>}
-            </Menu.Popup>
-          </Menu.Positioner>
-        </Menu.Portal>
-      </Menu.Root>
-    </>
+    <Menu.Root popup={popup}>
+      <Menu.Trigger render={<IconButton aria-label={t("more")} density="compact" hierarchy="tertiary" semantic="neutral" type="button" />}>
+        <MoreHorizIcon />
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner align="start" sideOffset={4}>
+          <Menu.Popup>
+            {group === "ready" && here ? <Menu.Item onClick={() => start(true)}>{t("startHere")}</Menu.Item> : null}
+            {writing ? null : <Menu.Item onClick={() => setDoing("comment")}>{t("comment")}</Menu.Item>}
+            <Menu.Item onClick={() => setEditing(true)}>{t("edit")}</Menu.Item>
+            {bead.assignee === "" ? null : <Menu.Item onClick={() => setDoing("release")}>{t("release")}</Menu.Item>}
+            <Menu.Item onClick={() => void act.run((ctx) => plain.close(one, ctx))}>{t("close")}</Menu.Item>
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
   );
   return (
     <div className={styles.detail}>
-      <p className={styles.facts}>{facts.filter(Boolean).join(" · ")}</p>
+      <p className={styles.facts}>{bead.id}</p>
       {detail.description === "" ? null : <Markdown text={detail.description} />}
       {(
         [
@@ -289,9 +283,7 @@ function Opened({
           </div>
         ) : doing === "release" ? (
           <>
-            <p className={styles.quiet}>
-              {t("releaseTitle", bead.session === "" ? nameOf(bead.assignee) : t("itsChat"))} {t("releaseText")}
-            </p>
+            <p className={styles.quiet}>{t("releaseText", bead.session === "" ? nameOf(bead.assignee) : t("itsChat"))}</p>
             <div className={styles.actions}>
               <Button
                 autoFocus
@@ -321,14 +313,7 @@ function Opened({
               if (text.trim() !== "" && !act.pending) say(how);
             }}
           >
-            <TextArea
-              aria-label={t(how)}
-              autoFocus={doing === "comment"}
-              onValueChange={setText}
-              placeholder={how === "answer" ? t("answerAbout") : undefined}
-              rows={2}
-              value={text}
-            />
+            <TextArea aria-label={t(how)} autoFocus={doing === "comment"} onValueChange={setText} rows={2} value={text} />
             <div className={styles.actions}>
               <Button density="compact" disabled={text.trim() === ""} pending={act.pending} type="submit">
                 {t(how)}
@@ -339,9 +324,7 @@ function Opened({
         ) : (
           <div className={styles.actions}>
             {group === "ready" ? <Start bead={bead} here={here} hierarchy="primary" plain={plain} starting={starting} /> : null}
-            {group === "ready" && here ? <Start bead={bead} here={here} hierarchy="tertiary" inChat plain={plain} starting={starting} /> : null}
             {bead.session === "" || bead.session === here ? null : <OpenChat session={bead.session} />}
-            <Act onClick={() => setDoing("comment")}>{t("comment")}</Act>
             {rest}
           </div>
         )}
@@ -418,14 +401,8 @@ export function BeadForm({ title = "", description = "", acceptance, priority = 
         if (ready && !saving.pending) void saving.run((ctx) => onSave({ ...fields, title: fields.title.trim() }, ctx));
       }}
     >
-      <Field.Root>
-        <Field.Label>{t("fieldTitle")}</Field.Label>
-        <Input autoFocus maxLength={500} onValueChange={set("title")} value={fields.title} />
-      </Field.Root>
-      <Field.Root>
-        <Field.Label>{t("fieldText")}</Field.Label>
-        <TextArea onValueChange={set("description")} rows={isNew ? 3 : 8} value={fields.description} />
-      </Field.Root>
+      <Input aria-label={t("fieldTitle")} autoFocus maxLength={500} onValueChange={set("title")} placeholder={t("fieldTitle")} value={fields.title} />
+      <TextArea aria-label={t("fieldText")} onValueChange={set("description")} placeholder={t("fieldText")} rows={isNew ? 3 : 8} value={fields.description} />
       {isNew ? null : (
         <Field.Root>
           <Field.Label>{t("fieldAcceptance")}</Field.Label>

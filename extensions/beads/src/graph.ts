@@ -3,7 +3,10 @@ import { graphlib, layout } from "@dagrejs/dagre";
 import type { Bead } from "../contract.ts";
 
 /** As in the stylesheet. Told, the map need not measure and draw all again at each change. */
-export const SIZE = { width: 212, height: 76 };
+export const SIZE = { width: 192, height: 56 };
+/** Between two chains, and above the first of a project for its name. */
+const GAP = 32;
+const NAME = 32;
 
 type Point = { readonly x: number; readonly y: number };
 
@@ -37,24 +40,80 @@ export function neededLines(lines: readonly Line[]): Line[] {
   return lines.filter(({ from, to }) => !isToldBy(from, to));
 }
 
-/** Where the beads that a line leads to or from stand, and how each line runs, past the cards that are in between. */
-export function mapOf(beads: readonly Bead[], lines: readonly Line[]): { places: Place[]; routes: Route[] } {
-  const linked = new Set(lines.flatMap(({ from, to }) => [from, to]));
+/** The beads that hang together, each a drawing of its own. One without lines is in none. */
+export function piecesOf(beads: readonly Bead[], lines: readonly Line[]): Bead[][] {
+  const near = new Map<string, string[]>();
+  for (const { from, to } of lines) {
+    near.set(from, [...(near.get(from) ?? []), to]);
+    near.set(to, [...(near.get(to) ?? []), from]);
+  }
+  const placed = new Set<string>();
+  return beads.flatMap((bead) => {
+    const key = keyIn(bead.project, bead.id);
+    if (!near.has(key) || placed.has(key)) return [];
+    const piece = new Set([key]);
+    for (const at of piece) for (const it of near.get(at) ?? []) piece.add(it);
+    for (const it of piece) placed.add(it);
+    return [beads.filter(({ project, id }) => piece.has(keyIn(project, id)))];
+  });
+}
+
+export type Drawing = {
+  readonly places: readonly Place[];
+  readonly routes: readonly Route[];
+  /** Where each project begins. */
+  readonly names: readonly { readonly project: string; readonly y: number }[];
+  readonly width: number;
+  readonly height: number;
+};
+
+/** The pieces below each other, those of a project together. `named` leaves room for the names of the projects. */
+export function mapOf(pieces: readonly (readonly Bead[])[], lines: readonly Line[], named = false): Drawing {
+  const places: Place[] = [];
+  const routes: Route[] = [];
+  const names: { project: string; y: number }[] = [];
+  let width = 0;
+  let y = 0;
+  for (const project of new Set(pieces.map(([bead]) => bead?.project ?? ""))) {
+    if (named) {
+      names.push({ project, y });
+      y += NAME;
+    }
+    for (const piece of pieces.filter(([bead]) => bead?.project === project)) {
+      const drawn = drawingOf(piece, lines, y);
+      places.push(...drawn.places);
+      routes.push(...drawn.routes);
+      width = Math.max(width, drawn.width);
+      y += drawn.height + GAP;
+    }
+  }
+  return { places, routes, names, width, height: Math.max(0, y - GAP) };
+}
+
+/** One piece, from `top` down. A line runs past the cards that are between its ends. */
+function drawingOf(piece: readonly Bead[], all: readonly Line[], top: number) {
   const graph = new graphlib.Graph();
-  graph.setGraph({ rankdir: "LR", nodesep: 24, ranksep: 56 });
+  // Told from the end to the start: that puts all that waits for nothing in the first column, not next to what waits for it.
+  graph.setGraph({ rankdir: "RL", ranker: "longest-path", nodesep: 12, ranksep: 48 });
   graph.setDefaultEdgeLabel(() => ({}));
-  const shown = beads.map((bead) => ({ bead, key: keyIn(bead.project, bead.id) })).filter(({ key }) => linked.has(key));
+  const shown = piece.map((bead) => ({ bead, key: keyIn(bead.project, bead.id) }));
   for (const { key } of shown) graph.setNode(key, { ...SIZE });
-  for (const { from, to } of lines) graph.setEdge(from, to);
+  const lines = all.filter(({ from }) => graph.hasNode(from));
+  for (const { from, to } of lines) graph.setEdge(to, from);
   layout(graph);
   // The layout tells the middle of each.
-  const middles = new Map(shown.map(({ key }) => [key, graph.node(key) as Point]));
+  const middles = new Map(
+    shown.map(({ key }) => {
+      const { x, y } = graph.node(key) as Point;
+      return [key, { x, y: y + top }];
+    }),
+  );
   const columns = [...new Set([...middles.values()].map(({ x }) => x))];
   const routes = lines.map(({ from, to }) => {
     const [start, end] = [middles.get(from), middles.get(to)] as [Point, Point];
-    const between = (graph.edge(from, to).points as Point[]).flatMap(({ x, y }) => {
+    const between = [...(graph.edge(to, from).points as Point[])].reverse().flatMap(({ x, y }) => {
       const column = columns.find((it) => Math.abs(it - x) < SIZE.width / 2 && it !== start.x && it !== end.x);
-      return column === undefined ? [] : [{ x: column, y }];
+      return column === undefined ? [] : [{ x: column, y: y + top }];
     });
     const stops = [start, ...between, end];
     // Level beside each card, and a curve from one column to the next.
@@ -71,7 +130,8 @@ export function mapOf(beads: readonly Bead[], lines: readonly Line[]): { places:
     const { x, y } = middles.get(key) as Point;
     return { bead, key, x: x - SIZE.width / 2, y: y - SIZE.height / 2 };
   });
-  return { places, routes };
+  const { width = 0, height = 0 } = graph.graph();
+  return { places, routes, width, height };
 }
 
 /** A bead with all that has to be done before it, and all that waits for it, however far. */

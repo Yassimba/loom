@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { actorOf, nameOf, sessionIn } from "../src/actor.ts";
-import { groupOf } from "../src/br.ts";
+import { blockersOf, groupOf } from "../src/br.ts";
 import { briefOf } from "../src/brief.ts";
 import { holderOf, isOfBd } from "../src/folders.ts";
 import { checkSum } from "../src/program.ts";
@@ -23,6 +23,22 @@ describe("which part of the page a bead is in", () => {
     assert.equal(group("in_progress"), "working");
     assert.equal(group("deferred"), "later");
   });
+});
+
+it("knows the parts of an epic from what it waits for", () => {
+  const link = (id: string, dependency_type: string) => ({ id, title: id, status: "open", dependency_type });
+  const blocked = [
+    { id: "epic", blocked_by: ["part:open", "before:in_progress"] },
+    { id: "whole", blocked_by: ["part"] },
+  ];
+  const shown = [{ id: "epic", dependencies: [link("before", "blocks"), link("above", "parent-child")] }, { id: "whole" }];
+  assert.deepEqual(
+    [...blockersOf(blocked, shown)],
+    [
+      ["epic", ["before"]],
+      ["whole", []],
+    ],
+  );
 });
 
 it("knows a chat of Pi by its name in br, and nobody else", () => {

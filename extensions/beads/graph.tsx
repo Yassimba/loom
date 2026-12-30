@@ -1,9 +1,7 @@
 // The beads as a map of what waits for what.
 import { useMessages } from "@earendil-works/pi-roam/v1/web";
 import {
-  Background,
   BaseEdge,
-  Controls,
   type Edge,
   type EdgeProps,
   Handle,
@@ -16,40 +14,63 @@ import {
   useViewportStore,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { createContext, type FocusEvent, useContext, useEffect, useMemo } from "react";
+import { createContext, type FocusEvent, useCallback, useContext, useEffect, useMemo } from "react";
 import type { ViewProps } from "./bead.tsx";
 import styles from "./beads.module.css";
 import type { Bead } from "./contract.ts";
 import { messages } from "./messages.ts";
-import { chainOf, linesOf, mapOf, neededLines, type Place, SIZE } from "./src/graph.ts";
+import { chainOf, linesOf, mapOf, neededLines, type Place, piecesOf, SIZE } from "./src/graph.ts";
 
 type BeadEdge = Edge<{ path: string }, "route">;
 type BeadNode = Node<{ bead: Bead; faint: boolean; opened: boolean }, "bead">;
+type NameNode = Node<{ name: string }, "name">;
 /** From this zoom on the words of a card can be read. */
 const READABLE = 0.85;
+/** Around the drawing, for the ring of a card that has the focus. */
+const EDGE = 4;
 const Open = createContext<(bead: Bead) => void>(() => {});
 
 type Props = Pick<ViewProps, "beads" | "opened" | "onOpen"> & {
-  /** Whether the search finds it. The others stay, faint: without them the lines lead nowhere. */
+  readonly query: string;
+  /** Whether the search finds it. What hangs together with it stays, faint: without that its lines lead nowhere. */
   readonly found: (bead: Bead) => boolean;
+  /** Undefined when all are of one project. */
+  readonly projectNameOf: (bead: Pick<Bead, "project">) => string | undefined;
 };
 
-export function Graph({ beads, opened, onOpen, found }: Props) {
+export function Graph({ beads, opened, onOpen, query, found, projectNameOf }: Props) {
   const { t } = useMessages(messages);
-  const { lines, places, routes } = useMemo(() => {
+  const { lines, pieces } = useMemo(() => {
     const lines = neededLines(linesOf(beads));
-    return { lines, ...mapOf(beads, lines) };
+    return { lines, pieces: piecesOf(beads, lines) };
   }, [beads]);
-  const chain = opened !== undefined && places.some(({ key }) => key === opened) ? chainOf(opened, lines) : undefined;
-  const nodes = places.map(
-    ({ bead, key, x, y }): BeadNode => ({
-      id: key,
-      type: "bead",
-      position: { x, y },
-      measured: SIZE,
-      data: { bead, faint: !found(bead) || chain?.has(key) === false, opened: key === opened },
-    }),
+  const shown = pieces.filter((piece) => piece.some(found));
+  const { places, routes, names, width, height } = mapOf(
+    shown,
+    lines,
+    shown.some(([bead]) => bead && projectNameOf(bead) !== undefined),
   );
+  if (places.length === 0) return <p className={styles.quiet}>{t(query === "" ? "noLines" : "noMatch")}</p>;
+  const chain = places.some(({ key }) => key === opened) ? chainOf(opened ?? "", lines) : undefined;
+  const nodes = [
+    ...names.map(
+      ({ project, y }): NameNode => ({
+        id: `name ${project}`,
+        type: "name",
+        position: { x: 0, y },
+        data: { name: projectNameOf({ project }) ?? "" },
+      }),
+    ),
+    ...places.map(
+      ({ bead, key, x, y }): BeadNode => ({
+        id: key,
+        type: "bead",
+        position: { x, y },
+        measured: SIZE,
+        data: { bead, faint: !found(bead) || chain?.has(key) === false, opened: key === opened },
+      }),
+    ),
+  ];
   const edges = routes.map(({ from, to, path }): BeadEdge => {
     const faint = chain && !(chain.has(from) && chain.has(to));
     return {
@@ -62,83 +83,107 @@ export function Graph({ beads, opened, onOpen, found }: Props) {
       className: (faint ? styles.faint : undefined) ?? "",
     };
   });
-  const alone = beads.filter(({ group }) => group !== "done").length - places.length;
   return (
     <Open value={onOpen}>
       <div className={styles.graph} data-beads-graph="">
-        {places.length === 0 ? (
-          <p className={styles.quiet}>{t("noLines")}</p>
-        ) : (
-          <ReactFlow
-            edges={edges}
-            edgesFocusable={false}
-            elementsSelectable={false}
-            fitView
-            fitViewOptions={{ maxZoom: 1, padding: 0.08 }}
-            minZoom={0.2}
-            edgeTypes={EDGE_TYPES}
-            nodes={nodes}
-            nodesConnectable={false}
-            nodesDraggable={false}
-            nodesFocusable={false}
-            nodeTypes={NODE_TYPES}
-            panOnScroll
-          >
-            <Background />
-            <Controls showInteractive={false} />
-            <Middle place={places.find(({ key }) => key === opened)} />
-          </ReactFlow>
-        )}
+        <ReactFlow
+          edges={edges}
+          edgesFocusable={false}
+          edgeTypes={EDGE_TYPES}
+          elementsSelectable={false}
+          maxZoom={1.5}
+          minZoom={0.3}
+          nodes={nodes}
+          nodesConnectable={false}
+          nodesDraggable={false}
+          nodesFocusable={false}
+          nodeTypes={NODE_TYPES}
+          panOnScroll
+          proOptions={{ hideAttribution: true }}
+        >
+          <View height={height} place={places.find(({ key }) => key === opened)} query={query} width={width} />
+        </ReactFlow>
       </div>
-      {places.length > 0 && alone > 0 ? <p className={styles.quiet}>{t("alone", alone)}</p> : null}
     </Open>
   );
 }
 
-/** Brings the bead that opens to the middle of the room that its panel leaves; draws nothing. */
-function Middle({ place }: { readonly place: Pick<Place, "x" | "y"> | undefined }) {
-  const { getZoom, setCenter } = useReactFlow();
+type ViewSize = { readonly width: number; readonly height: number };
+
+/** Moves the map no further than it takes to have all of a card in sight. */
+function useShow() {
+  const { getViewport, setViewport } = useReactFlow();
+  return useCallback(
+    (card: Pick<Place, "x" | "y">, view: ViewSize) => {
+      const { x, y, zoom } = getViewport();
+      const into = (start: number, size: number, room: number) => Math.max(EDGE - start, Math.min(0, room - EDGE - start - size));
+      const right = into(card.x * zoom + x, SIZE.width * zoom, view.width);
+      const down = into(card.y * zoom + y, SIZE.height * zoom, view.height);
+      if (right !== 0 || down !== 0) void setViewport({ x: x + right, y: y + down, zoom }, { duration: 200 });
+    },
+    [getViewport, setViewport],
+  );
+}
+
+const useView = (): ViewSize => {
   const width = useViewportStore(({ width }) => width);
+  const height = useViewportStore(({ height }) => height);
+  return useMemo(() => ({ width, height }), [width, height]);
+};
+
+type ViewProp = ViewSize & { readonly query: string; readonly place: Pick<Place, "x" | "y"> | undefined };
+
+/** Begins at the top left, as wide as fits, and keeps the bead that opens in sight beside its panel; draws nothing. */
+function View({ width, query, place }: ViewProp) {
+  const { setViewport } = useReactFlow();
+  const view = useView();
+  const show = useShow();
+  const measured = view.width > 0;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only for another search. A bead that changes, or a panel that opens, must not move the map.
+  useEffect(() => {
+    if (measured) void setViewport({ x: EDGE, y: EDGE, zoom: Math.max(READABLE, Math.min(1, (view.width - 2 * EDGE) / width)) });
+  }, [measured, query]);
   const { x, y } = place ?? {};
   useEffect(() => {
-    if (x !== undefined && y !== undefined && width > 0)
-      void setCenter(x + SIZE.width / 2, y + SIZE.height / 2, { zoom: Math.max(getZoom(), READABLE), duration: 200 });
-  }, [x, y, width, getZoom, setCenter]);
+    if (measured && x !== undefined && y !== undefined) show({ x, y }, view);
+  }, [measured, x, y, view, show]);
   return null;
 }
 
 const EDGE_TYPES = {
   route: ({ data, markerEnd }: EdgeProps<BeadEdge>) => <BaseEdge markerEnd={markerEnd} path={data?.path ?? ""} />,
 };
-const NODE_TYPES = { bead: NodeView };
+const NODE_TYPES = {
+  bead: NodeView,
+  name: ({ data: { name } }: NodeProps<NameNode>) => <h2 className={styles.heading}>{name}</h2>,
+};
 
 function NodeView({ data: { bead, faint, opened }, positionAbsoluteX: x, positionAbsoluteY: y }: NodeProps<BeadNode>) {
   const { t } = useMessages(messages);
   const open = useContext(Open);
-  const { getZoom, setCenter } = useReactFlow();
+  const show = useShow();
+  const view = useView();
   // One that Tab reaches may be out of sight, and the map does not scroll to it.
-  const show = (event: FocusEvent<HTMLElement>) =>
-    event.currentTarget.matches(":focus-visible") && void setCenter(x + SIZE.width / 2, y + SIZE.height / 2, { zoom: getZoom() });
+  const onFocus = (event: FocusEvent<HTMLElement>) => event.currentTarget.matches(":focus-visible") && show({ x, y }, view);
+  const words = `${bead.title} (${t(bead.group)})`;
   // "nopan": else the smallest move of a press drags the map, and the bead does not open.
   return (
     <button
+      aria-label={words}
       aria-pressed={opened}
       className={`nopan ${styles.node}`}
       data-bead={bead.id}
       data-faint={faint ? "" : undefined}
       data-group={bead.group}
       onClick={() => open(bead)}
-      onFocus={show}
-      title={bead.title}
+      onFocus={onFocus}
+      title={words}
       type="button"
     >
       <Handle position={Position.Left} type="target" />
       <span className={styles.nodeTitle}>{bead.title}</span>
-      <span className={styles.nodeState}>
-        <span aria-hidden="true" className={styles.dot} />
-        {t(bead.group)}
-        {bead.priority < 2 ? <span data-priority={bead.priority}>P{bead.priority}</span> : null}
-      </span>
+      {/* What waits has a line that says so. */}
+      {bead.group === "blocked" || bead.group === "later" ? null : <span aria-hidden="true" className={styles.dot} />}
       <Handle position={Position.Right} type="source" />
     </button>
   );
