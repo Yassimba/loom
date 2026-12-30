@@ -1,0 +1,1044 @@
+.beads/.gitignore
+  h_f4f8b47c8af6c2 1-57
+.beads/config.yaml
+  h_f4f8b47c8af6c2 1-4
+.beads/issues.jsonl
+  h_f4f8b47c8af6c2 1-12
+.beads/metadata.json
+  h_f4f8b47c8af6c2 1-4
+.changeset/adhd-mode.md
+  h_f4f8b47c8af6c2 5
+.changeset/agent-graph.md
+  h_f4f8b47c8af6c2 5
+.changeset/back-to-chat.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/beads.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/cite.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/code-view.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/fuller-shared-reads.md
+  h_f4f8b47c8af6c2 5
+.changeset/genui.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/inbox-notifications.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/lighter-prompts.md
+  h_f4f8b47c8af6c2 6
+.changeset/line-count.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/loom-theme.md
+  h_f4f8b47c8af6c2 5
+.changeset/mermaid-names-and-links.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/model-picker.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/no-lost-tags.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/one-question-at-a-time.md
+  h_f4f8b47c8af6c2 5
+.changeset/one-sessions-plugin.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/open-session.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/phone-sidebar-button.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/pick-tagged-sessions.md
+  h_f4f8b47c8af6c2 5
+.changeset/pipelines-gitlab-token.md
+  h_f4f8b47c8af6c2 5
+.changeset/pipelines-only-your-projects.md
+  h_f4f8b47c8af6c2 5
+.changeset/proof-and-risk.md
+  h_f4f8b47c8af6c2 5
+.changeset/read-own-sessions.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/review-uncommitted-work.md
+  h_f4f8b47c8af6c2 5
+.changeset/rtk-roam.md
+  h_f4f8b47c8af6c2 5
+.changeset/shared-below-skills.md
+  h_f4f8b47c8af6c2 5
+.changeset/shared-on-whiteboard.md
+  h_f4f8b47c8af6c2 5
+.changeset/subscriptions-look.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/swipe-to-archive.md
+  h_f4f8b47c8af6c2 5
+.changeset/tagged-on-top.md
+  h_f4f8b47c8af6c2 5
+.changeset/theme-on-phone.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/theme-phone-harden.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/theme-phone-reach.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/undisputed-sessions.md
+  h_f4f8b47c8af6c2 5
+.changeset/whiteboard-owners.md
+  h_f4f8b47c8af6c2 5
+.changeset/whiteboard-simpler.md
+  h_f4f8b47c8af6c2 5
+.changeset/zoom-anywhere.md
+  h_f4f8b47c8af6c2 5
+.github/workflows/ci.yml
+  h_f4f8b47c8af6c2 57-58
+.github/workflows/line-count.yml
+  h_f4f8b47c8af6c2 1-42
+AGENTS.md
+  h_f4f8b47c8af6c2 189-190,198-199
+README.md
+  h_f4f8b47c8af6c2 8,51,96
+"designs/Pi Roam.html"
+  h_f4f8b47c8af6c2 1-504
+"designs/Pottery shop.html"
+  h_f4f8b47c8af6c2 1-119
+docs/about-one-repo.md
+  h_f4f8b47c8af6c2 7,9,22,26,28,32,34,50-52,54
+docs/extras.md
+  h_f4f8b47c8af6c2 3-16,21-22,36-38,40,42,45,51-52,54,58,66-67,70,74,81,83-84,86-87,89,94-95,105,116-118
+docs/guides/add-a-skill.md
+  h_f4f8b47c8af6c2 3,5,15,21,32,40,44,58,62,70,72,76,82,84
+docs/guides/add-folders.md
+  h_f4f8b47c8af6c2 8-14,16,18-19,21-23,27,29-34,37-41
+docs/guides/build-a-feature.md
+  h_f4f8b47c8af6c2 3-4,6-8,14-15,19-20,25-26,28-30,33-34,54,57-58,60-61,65-66
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 3-6,10,12-14,16-18,20,28-53,59-60,66-71,75-79,81-82,84-87,89,93-95,100-116,119-120,122,124,126-130,132-141,143,145-148,150,152,154-155,157,159,161-163,165-169,171-172,174-175,177,179-180,182-193,197-198,200-202,204,206-211,215-217,219-222,224-225,227-229,236,241-242,244-245,249-251,253-254,256-257,267-297,306-307,309-311,315-330,333,335,337,340,342-348,350,352-412,416-418,420,424-431,434-438,440-441,443-451,453-454,456-457,459,461,463-470,472-475,477-478,480-481,483-487,491-492,494-497,499,503-504,506,508,510-511,513-514,518-551,553-554,556-558,560-561,565-566,568-569,573
+docs/guides/set-up-a-repo.md
+  h_f4f8b47c8af6c2 3,5,11-12,14,18,22,25,29,35-39,41-43,50,52-53,55,67,72
+docs/roles.md
+  h_f4f8b47c8af6c2 4,12-13,15-16,20,34-35,39-40,44
+docs/tutorial.md
+  h_f4f8b47c8af6c2 3,15,17,20,31,35,41,43,51,54,56,59,61,69,71,79,87,95,97-99,101,109,115-119,123,127,129
+extensions/autocompact/README.md
+  h_f4f8b47c8af6c2 3,5
+extensions/autocompact/plugin.json
+  h_f4f8b47c8af6c2 6
+extensions/autocompact/web.tsx
+  h_f4f8b47c8af6c2 51
+extensions/autocompact/worker.ts
+  h_f4f8b47c8af6c2 53
+extensions/automations/README.md
+  h_f4f8b47c8af6c2 3
+extensions/automations/automation.tsx
+  h_f4f8b47c8af6c2 11,79
+extensions/automations/build-echarts.mjs
+  h_f4f8b47c8af6c2 1,18
+extensions/automations/contract.ts
+  h_f4f8b47c8af6c2 46,71,120-126,130-132,138-139,145-148
+extensions/automations/days.tsx
+  h_f4f8b47c8af6c2 47
+extensions/automations/door.ts
+  h_f4f8b47c8af6c2 1-2,27,60,82,88-89
+extensions/automations/messages.ts
+  h_f4f8b47c8af6c2 39,47,82,92,95,117-119
+extensions/automations/overview.tsx
+  h_f4f8b47c8af6c2 54
+extensions/automations/server.ts
+  h_f4f8b47c8af6c2 59,76,78-79,83,86,110-111,120,128,146,154,175,213,218-224,227
+extensions/automations/src/engine.ts
+  h_f4f8b47c8af6c2 9,48,59,69,76
+extensions/automations/src/payload.ts
+  h_f4f8b47c8af6c2 1
+extensions/automations/src/when.ts
+  h_f4f8b47c8af6c2 10,19,21-23,27,59
+extensions/automations/store.ts
+  h_f4f8b47c8af6c2 92-93,163,180-181,183,185,189,204,274,357,402-403,448,475,480,483,486,488,490-491
+extensions/automations/test/automations.test.ts
+  h_f4f8b47c8af6c2 27,61,63-67,237-238,337-342,346,350
+extensions/automations/webhook.tsx
+  h_f4f8b47c8af6c2 6,14-16,28
+extensions/automations/worker.ts
+  h_f4f8b47c8af6c2 27-30,35,44-45,81,115,126,135
+extensions/beads/README.md
+  h_f4f8b47c8af6c2 1-11
+extensions/beads/bead.tsx
+  h_f4f8b47c8af6c2 1-421
+extensions/beads/beads.module.css
+  h_f4f8b47c8af6c2 1-958
+extensions/beads/board.tsx
+  h_f4f8b47c8af6c2 1-107
+extensions/beads/card-parts.ts
+  h_f4f8b47c8af6c2 1-36
+extensions/beads/cards.module.css
+  h_f4f8b47c8af6c2 1-189
+extensions/beads/cards.tsx
+  h_f4f8b47c8af6c2 1-273
+extensions/beads/chat.tsx
+  h_f4f8b47c8af6c2 1-116
+extensions/beads/contract.ts
+  h_f4f8b47c8af6c2 1-114
+extensions/beads/contract.web.ts
+  h_f4f8b47c8af6c2 1-8
+extensions/beads/graph.tsx
+  h_f4f8b47c8af6c2 1-186
+extensions/beads/list.tsx
+  h_f4f8b47c8af6c2 1-333
+extensions/beads/mark.module.css
+  h_f4f8b47c8af6c2 1-32
+extensions/beads/mark.tsx
+  h_f4f8b47c8af6c2 1-21
+extensions/beads/mention.ts
+  h_f4f8b47c8af6c2 1-10
+extensions/beads/messages.ts
+  h_f4f8b47c8af6c2 1-100
+extensions/beads/package.json
+  h_f4f8b47c8af6c2 2,7-10
+extensions/beads/page.tsx
+  h_f4f8b47c8af6c2 1-105
+extensions/beads/plugin.json
+  h_f4f8b47c8af6c2 1-9
+extensions/beads/plugin.ts
+  h_f4f8b47c8af6c2 3
+extensions/beads/server.ts
+  h_f4f8b47c8af6c2 1-338
+extensions/beads/src/actor.ts
+  h_f4f8b47c8af6c2 1-9
+extensions/beads/src/br.ts
+  h_f4f8b47c8af6c2 1-138
+extensions/beads/src/brief.ts
+  h_f4f8b47c8af6c2 1-34
+extensions/beads/src/folders.ts
+  h_f4f8b47c8af6c2 1-40
+extensions/beads/src/graph.ts
+  h_f4f8b47c8af6c2 1-139
+extensions/beads/src/moves.ts
+  h_f4f8b47c8af6c2 1-12
+extensions/beads/src/program.ts
+  h_f4f8b47c8af6c2 1-64
+extensions/beads/test/br.test.ts
+  h_f4f8b47c8af6c2 1-109
+extensions/beads/test/graph.test.ts
+  h_f4f8b47c8af6c2 1-104
+extensions/beads/test/install.ts
+  h_f4f8b47c8af6c2 1-8
+extensions/beads/test/page.test.ts
+  h_f4f8b47c8af6c2 1-565
+extensions/beads/tui.ts
+  h_f4f8b47c8af6c2 1-253
+extensions/beads/use-beads.ts
+  h_f4f8b47c8af6c2 1-54
+extensions/beads/web.tsx
+  h_f4f8b47c8af6c2 1-61
+extensions/beads/worker.ts
+  h_f4f8b47c8af6c2 1-119
+extensions/beads/workers.tsx
+  h_f4f8b47c8af6c2 1-128
+extensions/cite/LICENSE
+  h_f4f8b47c8af6c2 1-23
+extensions/cite/README.md
+  h_f4f8b47c8af6c2 1-23
+extensions/cite/citation-chip.tsx
+  h_f4f8b47c8af6c2 1-71
+extensions/cite/cite.module.css
+  h_f4f8b47c8af6c2 1-148
+extensions/cite/citing.tsx
+  h_f4f8b47c8af6c2 1-278
+extensions/cite/comment-panel.tsx
+  h_f4f8b47c8af6c2 1-129
+extensions/cite/contract.ts
+  h_f4f8b47c8af6c2 1-39
+extensions/cite/expansion.ts
+  h_f4f8b47c8af6c2 1-60
+extensions/cite/messages.ts
+  h_f4f8b47c8af6c2 1,3,5-36
+extensions/cite/package.json
+  h_f4f8b47c8af6c2 1-12
+extensions/cite/passage.ts
+  h_f4f8b47c8af6c2 1-138
+extensions/cite/place.ts
+  h_f4f8b47c8af6c2 1-38
+extensions/cite/plugin.json
+  h_f4f8b47c8af6c2 3-4,6,8
+extensions/cite/plugin.ts
+  h_f4f8b47c8af6c2 3
+extensions/cite/quote-icon.tsx
+  h_f4f8b47c8af6c2 1-8
+extensions/cite/test/page.e2e.ts
+  h_f4f8b47c8af6c2 1-131
+extensions/cite/test/passage.test.ts
+  h_f4f8b47c8af6c2 1-68
+extensions/cite/test/plugin-copy.ts
+  h_f4f8b47c8af6c2 1-13
+extensions/cite/test/worker.e2e.ts
+  h_f4f8b47c8af6c2 1-90
+extensions/cite/web.tsx
+  h_f4f8b47c8af6c2 2-6,8-9,13-19,21-22
+extensions/cite/worker.ts
+  h_f4f8b47c8af6c2 2-4,7-14
+extensions/code-view/README.md
+  h_f4f8b47c8af6c2 1-63
+extensions/code-view/ask.ts
+  h_f4f8b47c8af6c2 1-85
+extensions/code-view/card-parts.ts
+  h_f4f8b47c8af6c2 1-25
+extensions/code-view/cards.tsx
+  h_f4f8b47c8af6c2 1-121
+extensions/code-view/changes.ts
+  h_f4f8b47c8af6c2 1-94
+extensions/code-view/code-view.module.css
+  h_f4f8b47c8af6c2 1-624
+extensions/code-view/contract.web.ts
+  h_f4f8b47c8af6c2 1-7
+extensions/code-view/editor.tsx
+  h_f4f8b47c8af6c2 1-178
+extensions/code-view/helper.ts
+  h_f4f8b47c8af6c2 1-111
+extensions/code-view/lines.tsx
+  h_f4f8b47c8af6c2 1-117
+extensions/code-view/look.tsx
+  h_f4f8b47c8af6c2 1-214
+extensions/code-view/lsp.ts
+  h_f4f8b47c8af6c2 1-207
+extensions/code-view/messages.ts
+  h_f4f8b47c8af6c2 1-81
+extensions/code-view/opened-file.tsx
+  h_f4f8b47c8af6c2 1-295
+extensions/code-view/own.ts
+  h_f4f8b47c8af6c2 1-42
+extensions/code-view/own.web.ts
+  h_f4f8b47c8af6c2 1-26
+extensions/code-view/package.json
+  h_f4f8b47c8af6c2 1-23
+extensions/code-view/pane.tsx
+  h_f4f8b47c8af6c2 1-272
+extensions/code-view/parts.tsx
+  h_f4f8b47c8af6c2 1-90
+extensions/code-view/plugin.json
+  h_f4f8b47c8af6c2 1-9
+extensions/code-view/plugin.ts
+  h_f4f8b47c8af6c2 3
+extensions/code-view/src/json-rpc.ts
+  h_f4f8b47c8af6c2 1-86
+extensions/code-view/src/language-servers.ts
+  h_f4f8b47c8af6c2 1-77
+extensions/code-view/src/prompts.ts
+  h_f4f8b47c8af6c2 1-76
+extensions/code-view/src/rank.ts
+  h_f4f8b47c8af6c2 1-54
+extensions/code-view/src/rows.ts
+  h_f4f8b47c8af6c2 1-140
+extensions/code-view/src/symbols.ts
+  h_f4f8b47c8af6c2 1-161
+extensions/code-view/symbols.tsx
+  h_f4f8b47c8af6c2 1-89
+extensions/code-view/test/codemirror.ts
+  h_f4f8b47c8af6c2 1-2
+extensions/code-view/test/logic.test.ts
+  h_f4f8b47c8af6c2 1-402
+extensions/code-view/test/lsp.test.ts
+  h_f4f8b47c8af6c2 1-100
+extensions/code-view/test/page.test.ts
+  h_f4f8b47c8af6c2 1-450
+extensions/code-view/use-helper.ts
+  h_f4f8b47c8af6c2 1-11
+extensions/code-view/use-read.ts
+  h_f4f8b47c8af6c2 1-54
+extensions/code-view/web.tsx
+  h_f4f8b47c8af6c2 1-18
+extensions/code-view/worker.ts
+  h_f4f8b47c8af6c2 1-42
+extensions/genui/LICENSE
+  h_f4f8b47c8af6c2 1-21
+extensions/genui/README.md
+  h_f4f8b47c8af6c2 1-101
+extensions/genui/answer.ts
+  h_f4f8b47c8af6c2 1-43
+extensions/genui/build-echarts.mjs
+  h_f4f8b47c8af6c2 1-46
+extensions/genui/build-openui.mjs
+  h_f4f8b47c8af6c2 1-133
+extensions/genui/card.module.css
+  h_f4f8b47c8af6c2 1-12
+extensions/genui/card.tsx
+  h_f4f8b47c8af6c2 1-95
+extensions/genui/catalog.ts
+  h_f4f8b47c8af6c2 1-76
+extensions/genui/chart-options.ts
+  h_f4f8b47c8af6c2 1-628
+extensions/genui/chart-view.tsx
+  h_f4f8b47c8af6c2 1-116
+extensions/genui/charts.ts
+  h_f4f8b47c8af6c2 1-110
+extensions/genui/check-card.ts
+  h_f4f8b47c8af6c2 1-86
+extensions/genui/contract.ts
+  h_f4f8b47c8af6c2 1-35
+extensions/genui/contract.web.ts
+  h_f4f8b47c8af6c2 1-32
+extensions/genui/contract.worker.ts
+  h_f4f8b47c8af6c2 1-36
+extensions/genui/draw-tool.ts
+  h_f4f8b47c8af6c2 1-75
+extensions/genui/echarts.d.ts
+  h_f4f8b47c8af6c2 1-10
+extensions/genui/extended.tsx
+  h_f4f8b47c8af6c2 1-132
+extensions/genui/guide.ts
+  h_f4f8b47c8af6c2 1-100
+extensions/genui/in-openui.js
+  h_f4f8b47c8af6c2 1-30
+extensions/genui/load.ts
+  h_f4f8b47c8af6c2 1-60
+extensions/genui/messages.ts
+  h_f4f8b47c8af6c2 1,3,5-22
+extensions/genui/openui.d.ts
+  h_f4f8b47c8af6c2 1-29
+extensions/genui/own.ts
+  h_f4f8b47c8af6c2 1-23
+extensions/genui/package.json
+  h_f4f8b47c8af6c2 2,6-7
+extensions/genui/plugin.json
+  h_f4f8b47c8af6c2 3-4,6-8
+extensions/genui/plugin.ts
+  h_f4f8b47c8af6c2 1-3
+extensions/genui/schema.ts
+  h_f4f8b47c8af6c2 1-18
+extensions/genui/server.ts
+  h_f4f8b47c8af6c2 1-37
+extensions/genui/signature.ts
+  h_f4f8b47c8af6c2 1-30
+extensions/genui/test/answer.test.ts
+  h_f4f8b47c8af6c2 1-14
+extensions/genui/test/catalog.test.ts
+  h_f4f8b47c8af6c2 1-141
+extensions/genui/test/charts.test.ts
+  h_f4f8b47c8af6c2 1-76
+extensions/genui/test/gauge/components.ts
+  h_f4f8b47c8af6c2 1-21
+extensions/genui/test/gauge/plugin.json
+  h_f4f8b47c8af6c2 1-8
+extensions/genui/test/gauge/web.tsx
+  h_f4f8b47c8af6c2 1-19
+extensions/genui/test/gauge/worker.ts
+  h_f4f8b47c8af6c2 1-14
+extensions/genui/test/page.test.ts
+  h_f4f8b47c8af6c2 1-251
+extensions/genui/theme.ts
+  h_f4f8b47c8af6c2 1-23
+extensions/genui/too-old.tsx
+  h_f4f8b47c8af6c2 1-14
+extensions/genui/vendor/ECHARTS-LICENSE
+  h_f4f8b47c8af6c2 1-222
+extensions/genui/vendor/ECHARTS-NOTICE
+  h_f4f8b47c8af6c2 1-5
+extensions/genui/vendor/LICENSE
+  h_f4f8b47c8af6c2 1-4427
+extensions/genui/vendor/address.ts
+  h_f4f8b47c8af6c2 1-3
+extensions/genui/vendor/echarts-address.ts
+  h_f4f8b47c8af6c2 1-3
+extensions/genui/vendor/parser.d.ts
+  h_f4f8b47c8af6c2 1-8
+extensions/genui/vendor/parser.js
+  h_f4f8b47c8af6c2 1-74
+extensions/genui/vendor/schema.json
+  h_f4f8b47c8af6c2 1-2909
+extensions/genui/web.tsx
+  h_f4f8b47c8af6c2 1-34
+extensions/genui/worker.ts
+  h_f4f8b47c8af6c2 1-66
+extensions/line-count/README.md
+  h_f4f8b47c8af6c2 1-46
+extensions/line-count/package.json
+  h_f4f8b47c8af6c2 2
+extensions/line-count/pi.ts
+  h_f4f8b47c8af6c2 1-33
+extensions/line-count/plugin.json
+  h_f4f8b47c8af6c2 3-4,6-8
+extensions/line-count/plugin.ts
+  h_f4f8b47c8af6c2 1-3
+extensions/line-count/src/changes.ts
+  h_f4f8b47c8af6c2 1-147
+extensions/line-count/src/files.ts
+  h_f4f8b47c8af6c2 1-68
+extensions/line-count/src/tokei.ts
+  h_f4f8b47c8af6c2 1-135
+extensions/line-count/src/tool.ts
+  h_f4f8b47c8af6c2 1-50
+extensions/line-count/test/changes.test.ts
+  h_f4f8b47c8af6c2 1-102
+extensions/line-count/test/count.test.ts
+  h_f4f8b47c8af6c2 1-69
+extensions/line-count/test/project.test.ts
+  h_f4f8b47c8af6c2 1-114
+extensions/line-count/test/repository.ts
+  h_f4f8b47c8af6c2 1-45
+extensions/line-count/test/roam.test.ts
+  h_f4f8b47c8af6c2 1-49
+extensions/line-count/worker.ts
+  h_f4f8b47c8af6c2 1-87
+extensions/loom-banner/hooks/register.tsx
+  h_f4f8b47c8af6c2 45
+extensions/loom-claude/README.md
+  h_f4f8b47c8af6c2 3
+extensions/loom-claude/plugin.json
+  h_f4f8b47c8af6c2 6
+extensions/loom-claude/worker.ts
+  h_f4f8b47c8af6c2 10,15-16
+extensions/loom-mermaid/README.md
+  h_f4f8b47c8af6c2 3-4,16-17,29,37-38,47-48,56,58,62,72-73,75-76,80
+extensions/loom-mermaid/hooks/register.tsx
+  h_f4f8b47c8af6c2 77,88,92,98,116-117
+extensions/loom-mermaid/opencode-tui.ts
+  h_f4f8b47c8af6c2 39,46,52,56
+extensions/loom-mermaid/src/loom-mermaid/canvas.ts
+  h_f4f8b47c8af6c2 19,69,251-252
+extensions/loom-mermaid/src/loom-mermaid/diagrams/c4.ts
+  h_f4f8b47c8af6c2 9-21,51,53-54,75
+extensions/loom-mermaid/src/loom-mermaid/diagrams/quadrant.ts
+  h_f4f8b47c8af6c2 58
+extensions/loom-mermaid/src/loom-mermaid/diagrams/sequence.ts
+  h_f4f8b47c8af6c2 265
+extensions/loom-mermaid/src/loom-mermaid/diagrams/state.ts
+  h_f4f8b47c8af6c2 62
+extensions/loom-mermaid/src/loom-mermaid/labels.ts
+  h_f4f8b47c8af6c2 19,26-27
+extensions/loom-mermaid/src/loom-mermaid/layout-rank.ts
+  h_f4f8b47c8af6c2 76
+extensions/loom-mermaid/src/loom-mermaid/layout.ts
+  h_f4f8b47c8af6c2 99
+extensions/loom-mermaid/src/loom-mermaid/source-box.ts
+  h_f4f8b47c8af6c2 24
+extensions/loom-mermaid/src/loom-mermaid/statements.ts
+  h_f4f8b47c8af6c2 53,134-135
+extensions/loom-mermaid/src/loom-mermaid/width.ts
+  h_f4f8b47c8af6c2 3
+extensions/loom-mermaid/src/shared.ts
+  h_f4f8b47c8af6c2 6
+extensions/loom-mermaid/test/labels.test.ts
+  h_f4f8b47c8af6c2 4,92-108
+extensions/loom-theme/README.md
+  h_f4f8b47c8af6c2 3-27,31-36
+extensions/loom-theme/account.tsx
+  h_f4f8b47c8af6c2 1,31,45
+extensions/loom-theme/apps-icons.tsx
+  h_f4f8b47c8af6c2 1,25,28,31-34,56,58-66
+extensions/loom-theme/apps.module.css
+  h_f4f8b47c8af6c2 1,52-53,72,94-111,117-119,124,138,145,158
+extensions/loom-theme/apps.ts
+  h_f4f8b47c8af6c2 1,3,7-8,14,22,38,41,51,65,71,79-80,90,96,104,112,123
+extensions/loom-theme/archive.tsx
+  h_f4f8b47c8af6c2 1-2,11,19,72
+extensions/loom-theme/area.tsx
+  h_f4f8b47c8af6c2 1,14,26-27,58,82,106
+extensions/loom-theme/areas.ts
+  h_f4f8b47c8af6c2 1-2,6,9,13-14,23,29,46,59,71,77
+extensions/loom-theme/back.ts
+  h_f4f8b47c8af6c2 1-44
+extensions/loom-theme/bar-color.tsx
+  h_f4f8b47c8af6c2 1-26
+extensions/loom-theme/bar.tsx
+  h_f4f8b47c8af6c2 1,12,15,20-21,24,28,31-32,46-51,54,59-60,65,84,87-88,95,104,115,149-160,180,198,202,247,251,307-308,320
+extensions/loom-theme/colors.css
+  h_f4f8b47c8af6c2 377-378
+extensions/loom-theme/controls.css
+  h_f4f8b47c8af6c2 1-2,4,14,24
+extensions/loom-theme/drag.tsx
+  h_f4f8b47c8af6c2 1-2,12,18,21,30,35,40,42,70,81,104,107,120,131,134,157,182,191
+extensions/loom-theme/edge-swipe.ts
+  h_f4f8b47c8af6c2 1-71
+extensions/loom-theme/icons.ts
+  h_f4f8b47c8af6c2 1-2,160-165
+extensions/loom-theme/icons.tsx
+  h_f4f8b47c8af6c2 1-2,18,37
+extensions/loom-theme/launcher.tsx
+  h_f4f8b47c8af6c2 1,27,96-97
+extensions/loom-theme/layout.css
+  h_f4f8b47c8af6c2 1-2,4,10,13,16,19,24,62,73,79,84,90,96,101,107,113,117,124,144-145,176,190,219-220,229-230,253,260,266,277,290,294,296-299,301-303,305-307,309-317,319-320,323,350-351,399-403,411-412,418,434,460,476,482,502,516,548,564-565,578,583,586,591,610,622,644-659,664,670-687,694-695,706,731,749,761,767,772,777
+extensions/loom-theme/merge.ts
+  h_f4f8b47c8af6c2 1-2,8,11,14,20-21,35-36,52,63-65,84,86,102-103,118,126,130
+extensions/loom-theme/merge.tsx
+  h_f4f8b47c8af6c2 1-2,15,24,29-30,50,53,57,68,71,75-76,85,107
+extensions/loom-theme/messages.ts
+  h_f4f8b47c8af6c2 9,12-26
+extensions/loom-theme/model-parts.tsx
+  h_f4f8b47c8af6c2 1-96
+extensions/loom-theme/model-picker.module.css
+  h_f4f8b47c8af6c2 1-285
+extensions/loom-theme/model-picker.tsx
+  h_f4f8b47c8af6c2 1-313
+extensions/loom-theme/model-sheet.module.css
+  h_f4f8b47c8af6c2 1-265
+extensions/loom-theme/model-sheet.tsx
+  h_f4f8b47c8af6c2 1-232
+extensions/loom-theme/models.ts
+  h_f4f8b47c8af6c2 1-83
+extensions/loom-theme/move.tsx
+  h_f4f8b47c8af6c2 1,12,18,26,37,122,129,134-135
+extensions/loom-theme/order.ts
+  h_f4f8b47c8af6c2 1,5,8,13,21,24
+extensions/loom-theme/own.ts
+  h_f4f8b47c8af6c2 1-2,5,7-13
+extensions/loom-theme/phone-foot.css
+  h_f4f8b47c8af6c2 1-6
+extensions/loom-theme/phone-foot.tsx
+  h_f4f8b47c8af6c2 1,3-8,10-11,14-21
+extensions/loom-theme/phone.css
+  h_f4f8b47c8af6c2 1-257
+extensions/loom-theme/plugin.json
+  h_f4f8b47c8af6c2 6,8
+extensions/loom-theme/row-swipe.tsx
+  h_f4f8b47c8af6c2 1-2,10,13,21,24,38,51-53,59,71-74,80,82-84,88-112,120-123,126,129,143-146,157,162-166,172,199
+extensions/loom-theme/rows.tsx
+  h_f4f8b47c8af6c2 1,8,17,22,38
+extensions/loom-theme/server.ts
+  h_f4f8b47c8af6c2 3-4,6,8
+extensions/loom-theme/sidebar-repair.ts
+  h_f4f8b47c8af6c2 1-52
+extensions/loom-theme/swipe.ts
+  h_f4f8b47c8af6c2 1-3,5,7,9,11,14,16,18-20,27-32,35,39,49-56,58,61,64,66-69,75-76,78,81,83-91,97,111-113,117-119,121,139,144,153,160
+extensions/loom-theme/test/back.test.ts
+  h_f4f8b47c8af6c2 1-56
+extensions/loom-theme/test/model-picker.test.ts
+  h_f4f8b47c8af6c2 1-279
+extensions/loom-theme/test/models.test.ts
+  h_f4f8b47c8af6c2 1-73
+extensions/loom-theme/test/phone-foot.test.ts
+  h_f4f8b47c8af6c2 1-84
+extensions/loom-theme/test/phone.test.ts
+  h_f4f8b47c8af6c2 1-107
+extensions/loom-theme/test/swipe.test.ts
+  h_f4f8b47c8af6c2 12,25-31,52-62,94,103-118,144-159
+extensions/loom-theme/threads.css
+  h_f4f8b47c8af6c2 1,6,17,42,74,78,92
+extensions/loom-theme/threads.tsx
+  h_f4f8b47c8af6c2 6
+extensions/loom-theme/typing.tsx
+  h_f4f8b47c8af6c2 1-2,8,15
+extensions/loom-theme/unread.ts
+  h_f4f8b47c8af6c2 3,10,15
+extensions/loom-theme/unread.tsx
+  h_f4f8b47c8af6c2 1-2,17,21,39,56,89
+extensions/loom-theme/web.tsx
+  h_f4f8b47c8af6c2 7,9,13-15,17,22-23,28-29,33,48-54,77,79-80,85,95-96,98
+extensions/loom/README.md
+  h_f4f8b47c8af6c2 3,5-6,8-9,13,15-16
+extensions/loom/adhd/server.ts
+  h_f4f8b47c8af6c2 65,69,76,89,96
+extensions/loom/community.ts
+  h_f4f8b47c8af6c2 10,13-14,39,46
+extensions/loom/plugin.json
+  h_f4f8b47c8af6c2 6
+extensions/loom/test/home.ts
+  h_f4f8b47c8af6c2 6
+extensions/loom/test/loom.test.ts
+  h_f4f8b47c8af6c2 11,20-22,55
+extensions/loom/web.tsx
+  h_f4f8b47c8af6c2 65
+extensions/loom/worker.ts
+  h_f4f8b47c8af6c2 11,41
+extensions/person-tags/README.md
+  h_f4f8b47c8af6c2 1,3-4,6,8-9,11-12,14-36
+extensions/person-tags/follow.ts
+  h_f4f8b47c8af6c2 14,21-26,30
+extensions/person-tags/form.tsx
+  h_f4f8b47c8af6c2 12
+extensions/person-tags/marks.tsx
+  h_f4f8b47c8af6c2 42,49-50
+extensions/person-tags/mention.ts
+  h_f4f8b47c8af6c2 19,21-22,37
+extensions/person-tags/messages.ts
+  h_f4f8b47c8af6c2 7-67
+extensions/person-tags/notifications/THIRD_PARTY_NOTICES.md
+  h_f4f8b47c8af6c2 1-33
+extensions/person-tags/notifications/bell.tsx
+  h_f4f8b47c8af6c2 1-61
+extensions/person-tags/notifications/bells.ts
+  h_f4f8b47c8af6c2 1-140
+extensions/person-tags/notifications/browser.ts
+  h_f4f8b47c8af6c2 1-61
+extensions/person-tags/notifications/choices.ts
+  h_f4f8b47c8af6c2 1-42
+extensions/person-tags/notifications/commands.tsx
+  h_f4f8b47c8af6c2 1-73
+extensions/person-tags/notifications/contract.ts
+  h_f4f8b47c8af6c2 1-100,103,108
+extensions/person-tags/notifications/devices.ts
+  h_f4f8b47c8af6c2 1-108
+extensions/person-tags/notifications/icons.tsx
+  h_f4f8b47c8af6c2 1-14
+extensions/person-tags/notifications/my-bell.ts
+  h_f4f8b47c8af6c2 1-44
+extensions/person-tags/notifications/my-choices.ts
+  h_f4f8b47c8af6c2 1-46
+extensions/person-tags/notifications/my-devices.ts
+  h_f4f8b47c8af6c2 1-32
+extensions/person-tags/notifications/notify.ts
+  h_f4f8b47c8af6c2 1-52
+extensions/person-tags/notifications/pages.tsx
+  h_f4f8b47c8af6c2 1-128
+extensions/person-tags/notifications/push.ts
+  h_f4f8b47c8af6c2 1-64
+extensions/person-tags/notifications/server.ts
+  h_f4f8b47c8af6c2 1-197
+extensions/person-tags/notifications/sounds.ts
+  h_f4f8b47c8af6c2 1-12
+extensions/person-tags/notifications/tell.ts
+  h_f4f8b47c8af6c2 1-74
+extensions/person-tags/notifications/web.tsx
+  h_f4f8b47c8af6c2 1-270
+extensions/person-tags/notifications/worker-path.ts
+  h_f4f8b47c8af6c2 1-6
+extensions/person-tags/notifications/worker-script.ts
+  h_f4f8b47c8af6c2 1-22
+extensions/person-tags/notifications/worker.ts
+  h_f4f8b47c8af6c2 1-59
+extensions/person-tags/pick.module.css
+  h_f4f8b47c8af6c2 1
+extensions/person-tags/pick.tsx
+  h_f4f8b47c8af6c2 18
+extensions/person-tags/plugin.json
+  h_f4f8b47c8af6c2 4,6,8
+extensions/person-tags/send-tags.ts
+  h_f4f8b47c8af6c2 1-105
+extensions/person-tags/server.ts
+  h_f4f8b47c8af6c2 4,8,56
+extensions/person-tags/test/choices.test.ts
+  h_f4f8b47c8af6c2 1-65
+extensions/person-tags/test/notifications.test.ts
+  h_f4f8b47c8af6c2 1-343
+extensions/person-tags/test/page.test.ts
+  h_f4f8b47c8af6c2 1-199
+extensions/person-tags/test/people.ts
+  h_f4f8b47c8af6c2 1,23-24
+extensions/person-tags/test/push-service.ts
+  h_f4f8b47c8af6c2 1-42
+extensions/person-tags/test/push.test.ts
+  h_f4f8b47c8af6c2 1-28
+extensions/person-tags/test/quiet/notify-send
+  h_f4f8b47c8af6c2 1
+extensions/person-tags/test/quiet/osascript
+  h_f4f8b47c8af6c2 1
+extensions/person-tags/test/send-tags.test.ts
+  h_f4f8b47c8af6c2 1-71
+extensions/person-tags/test/sign-in.test.ts
+  h_f4f8b47c8af6c2 4
+extensions/person-tags/test/stored.test.ts
+  h_f4f8b47c8af6c2 1-65
+extensions/person-tags/test/windows.test.ts
+  h_f4f8b47c8af6c2 1-3,5-6
+extensions/person-tags/web.tsx
+  h_f4f8b47c8af6c2 8,18
+extensions/person-tags/worker.ts
+  h_f4f8b47c8af6c2 1-3,6,8,10,13,31,33-58,64-66,71,74-77,84
+extensions/pi-add-dir/README.md
+  h_f4f8b47c8af6c2 5
+extensions/pi-add-dir/pi.ts
+  h_f4f8b47c8af6c2 47,59-60,66,69,77,81,83
+extensions/pi-add-dir/src/paths.ts
+  h_f4f8b47c8af6c2 41
+extensions/pi-add-dir/web.tsx
+  h_f4f8b47c8af6c2 56,140,167,271
+extensions/pi-fast/README.md
+  h_f4f8b47c8af6c2 3,5,19,23,25,29,31
+extensions/pi-fast/package.json
+  h_f4f8b47c8af6c2 4
+extensions/pipelines/README.md
+  h_f4f8b47c8af6c2 3,7,9-10,14
+extensions/pipelines/connect.tsx
+  h_f4f8b47c8af6c2 10
+extensions/pipelines/contract.ts
+  h_f4f8b47c8af6c2 16
+extensions/pipelines/messages.ts
+  h_f4f8b47c8af6c2 83,91,94
+extensions/pipelines/page.tsx
+  h_f4f8b47c8af6c2 64
+extensions/pipelines/pipeline.tsx
+  h_f4f8b47c8af6c2 27
+extensions/pipelines/pipelines.module.css
+  h_f4f8b47c8af6c2 169,346,944
+extensions/pipelines/plugin.json
+  h_f4f8b47c8af6c2 6
+extensions/pipelines/server.ts
+  h_f4f8b47c8af6c2 45,74,86,95
+extensions/pipelines/src/ask.ts
+  h_f4f8b47c8af6c2 16,22,24
+extensions/pipelines/src/folders.ts
+  h_f4f8b47c8af6c2 20
+extensions/pipelines/src/forge.ts
+  h_f4f8b47c8af6c2 39
+extensions/pipelines/src/github.ts
+  h_f4f8b47c8af6c2 77,151,154
+extensions/pipelines/src/gitlab.ts
+  h_f4f8b47c8af6c2 150,156,211
+extensions/pipelines/src/reader.ts
+  h_f4f8b47c8af6c2 18,113,254,271,277,377,384-385,387,390,395,507,516,548,564,580,598,612
+extensions/pipelines/src/request.ts
+  h_f4f8b47c8af6c2 45,98,105,120
+extensions/pipelines/test/reader.test.ts
+  h_f4f8b47c8af6c2 335
+extensions/pipelines/tokens.ts
+  h_f4f8b47c8af6c2 27
+extensions/rtk/README.md
+  h_f4f8b47c8af6c2 4-5,8-9,12-13,15-18
+extensions/rtk/plugin.json
+  h_f4f8b47c8af6c2 6
+extensions/rtk/src/wrap.ts
+  h_f4f8b47c8af6c2 4-5,8
+extensions/shared-pis/README.md
+  h_f4f8b47c8af6c2 1,3,5-7
+extensions/shared-pis/contract.ts
+  h_f4f8b47c8af6c2 55-56,67,81,89,130-156
+extensions/shared-pis/for-asker.ts
+  h_f4f8b47c8af6c2 1-12
+extensions/shared-pis/messages.ts
+  h_f4f8b47c8af6c2 6-7,12-15,23-29
+extensions/shared-pis/other-pis.ts
+  h_f4f8b47c8af6c2 21,64
+extensions/shared-pis/own-chats.ts
+  h_f4f8b47c8af6c2 1,13,15-30,32-36,38-41,48,63,65-67,76,80-93,102-118,124
+extensions/shared-pis/own-repos.ts
+  h_f4f8b47c8af6c2 51
+extensions/shared-pis/own-search-tool.ts
+  h_f4f8b47c8af6c2 1-6,9,12-15,17-18,20,23,26-36,38-43
+extensions/shared-pis/own-search.ts
+  h_f4f8b47c8af6c2 2,6,12-13,20-22,24-27,29,32-40,42-51,53-59,63,65,67
+extensions/shared-pis/package.json
+  h_f4f8b47c8af6c2 6
+extensions/shared-pis/pick.tsx
+  h_f4f8b47c8af6c2 20,23,34
+extensions/shared-pis/plugin.json
+  h_f4f8b47c8af6c2 4,6
+extensions/shared-pis/private.tsx
+  h_f4f8b47c8af6c2 2,19,23-24,26-33,35,39,41,43,46-47,51,57,59,87,94,100-101,114
+extensions/shared-pis/radius.ts
+  h_f4f8b47c8af6c2 62,124
+extensions/shared-pis/rail.tsx
+  h_f4f8b47c8af6c2 41,64
+extensions/shared-pis/remote-pi.ts
+  h_f4f8b47c8af6c2 55,123,130,171
+extensions/shared-pis/remote.ts
+  h_f4f8b47c8af6c2 115,155-156,189,192
+extensions/shared-pis/repo.ts
+  h_f4f8b47c8af6c2 4
+extensions/shared-pis/server.ts
+  h_f4f8b47c8af6c2 42,81,134,151,153,180,271,275
+extensions/shared-pis/shared-session.ts
+  h_f4f8b47c8af6c2 7,28
+extensions/shared-pis/tags.ts
+  h_f4f8b47c8af6c2 14,30
+extensions/shared-pis/test/native.test.ts
+  h_f4f8b47c8af6c2 13,29,33-34,110-112,114-115,120-121,264-292
+extensions/shared-pis/test/own-chats.test.ts
+  h_f4f8b47c8af6c2 7,13,16,29,31-33,36,41-43,69,97-170
+extensions/shared-pis/test/own-search.test.ts
+  h_f4f8b47c8af6c2 22,24-25,56-58,82,93-113,116,127-129
+extensions/shared-pis/test/private.test.ts
+  h_f4f8b47c8af6c2 2,13-16
+extensions/shared-pis/tunnel.ts
+  h_f4f8b47c8af6c2 58
+extensions/shared-pis/web.tsx
+  h_f4f8b47c8af6c2 5-6,11,17,19,24-32
+extensions/shared-pis/worker.ts
+  h_f4f8b47c8af6c2 1-2,18-19,24-25,30-31,36,41-42,47,55,60,64,69,74,76-78
+extensions/split-chat/split.module.css
+  h_f4f8b47c8af6c2 15
+extensions/split-chat/web.tsx
+  h_f4f8b47c8af6c2 59-60,119,163,171,174,188,194-195,200,208,211,303-304
+extensions/split-chat/zoom.tsx
+  h_f4f8b47c8af6c2 1-2,7,10,33-36
+extensions/subscriptions/LICENSE
+  h_f4f8b47c8af6c2 5
+extensions/subscriptions/README.md
+  h_f4f8b47c8af6c2 9-11
+extensions/subscriptions/account-switch.worker.ts
+  h_f4f8b47c8af6c2 7,13,43,65
+extensions/subscriptions/adapters.ts
+  h_f4f8b47c8af6c2 1,833,852
+extensions/subscriptions/cli-accounts.ts
+  h_f4f8b47c8af6c2 29
+extensions/subscriptions/limits.ts
+  h_f4f8b47c8af6c2 82
+extensions/subscriptions/mark.tsx
+  h_f4f8b47c8af6c2 1-14
+extensions/subscriptions/messages.ts
+  h_f4f8b47c8af6c2 12,20-21
+extensions/subscriptions/next-account.ts
+  h_f4f8b47c8af6c2 11
+extensions/subscriptions/provider-button.tsx
+  h_f4f8b47c8af6c2 2,7,12,68,72,76-82,85,87-88,90-107
+extensions/subscriptions/provider-details.tsx
+  h_f4f8b47c8af6c2 6,23,27,29,38,42,97,102-103
+extensions/subscriptions/rail-slot.ts
+  h_f4f8b47c8af6c2 2,7-8,18-19,21
+extensions/subscriptions/server.ts
+  h_f4f8b47c8af6c2 74,81,94,135,184,202-203,217
+extensions/subscriptions/styles.module.css
+  h_f4f8b47c8af6c2 1-19,24,28-36,38-41,45-46,49-50,53-54,57-58,61-62,67,71-74,79-84,87-89,92-93,97-100,102-103,106-107,113,116-122,126,131-143,148-165,169,171-174,177-178,183,188-209,211,214-225,252
+extensions/subscriptions/test/limits.test.ts
+  h_f4f8b47c8af6c2 25
+extensions/subscriptions/test/next-account.test.ts
+  h_f4f8b47c8af6c2 5,48,54-58,63-66,71-72
+extensions/subscriptions/test/server.test.ts
+  h_f4f8b47c8af6c2 107
+extensions/subscriptions/test/subscriptions-view.test.tsx
+  h_f4f8b47c8af6c2 124,131,134
+extensions/subscriptions/window-math.ts
+  h_f4f8b47c8af6c2 1
+extensions/subscriptions/worker.ts
+  h_f4f8b47c8af6c2 15,36
+extensions/web-search/README.md
+  h_f4f8b47c8af6c2 5
+extensions/web-search/server.ts
+  h_f4f8b47c8af6c2 16-17,29
+extensions/whiteboard/README.md
+  h_f4f8b47c8af6c2 4,6,10,12
+extensions/whiteboard/agent-graph/agent-graph.tsx
+  h_f4f8b47c8af6c2 40,124,127
+extensions/whiteboard/board.module.css
+  h_f4f8b47c8af6c2 41,100-102
+extensions/whiteboard/board.tsx
+  h_f4f8b47c8af6c2 105,176,189,192,275,278
+extensions/whiteboard/build-excalidraw.mjs
+  h_f4f8b47c8af6c2 10,31,96
+extensions/whiteboard/contract.ts
+  h_f4f8b47c8af6c2 32,71
+extensions/whiteboard/load.ts
+  h_f4f8b47c8af6c2 1,13,25
+extensions/whiteboard/open-board.module.css
+  h_f4f8b47c8af6c2 37
+extensions/whiteboard/open-board.tsx
+  h_f4f8b47c8af6c2 60-61,127,142
+extensions/whiteboard/owners.tsx
+  h_f4f8b47c8af6c2 34
+extensions/whiteboard/picture.ts
+  h_f4f8b47c8af6c2 12-13,20
+extensions/whiteboard/plugin.json
+  h_f4f8b47c8af6c2 6
+extensions/whiteboard/sessions-layer.tsx
+  h_f4f8b47c8af6c2 24
+extensions/whiteboard/src/drawing.ts
+  h_f4f8b47c8af6c2 122,138,197,199-202,292,325,327,329
+extensions/whiteboard/src/elements.ts
+  h_f4f8b47c8af6c2 152
+extensions/whiteboard/store.ts
+  h_f4f8b47c8af6c2 93,127
+extensions/whiteboard/sync.ts
+  h_f4f8b47c8af6c2 16,25-26
+extensions/whiteboard/test/elements.test.ts
+  h_f4f8b47c8af6c2 95
+extensions/whiteboard/tool-cards.tsx
+  h_f4f8b47c8af6c2 39
+extensions/whiteboard/worker.ts
+  h_f4f8b47c8af6c2 53,65,71,85-90,92,94,102,118,124-125,146,148,152,219,249,254-256,299,342,386
+hosts/opencode-tui.ts
+  h_f4f8b47c8af6c2 21
+hosts/pi-roam.mjs
+  h_f4f8b47c8af6c2 35
+hosts/pi.ts
+  h_f4f8b47c8af6c2 16,39
+package-lock.json
+  h_f4f8b47c8af6c2 3,9,46-75,1321-1333,1360-1372,1400-1414,2218-2235,2614-2624,3406,3416,3899-3929,4167-4170,4177-4180,4357,4474-4487,4556-4562,5014-5026,5618-5621,5898-5910,6092-6117,6230-6240,6330-6336,6524-6561,6662-6665,7282-7307,7440-7443,7583-7592,7876-7888,8324-8343,8353-8378,8686,8737-8749,8759-8793,8925-8941
+package.json
+  h_f4f8b47c8af6c2 56-60
+scripts/add-dir.test.mjs
+  h_f4f8b47c8af6c2 7,57-63
+scripts/check.mjs
+  h_f4f8b47c8af6c2 18,25
+scripts/docs-reference.mjs
+  h_f4f8b47c8af6c2 63,65,67-69,79,83,89,95
+scripts/plugin-version.mjs
+  h_f4f8b47c8af6c2 1
+scripts/update-skills.mjs
+  h_f4f8b47c8af6c2 1-2
+tui/README.md
+  h_f4f8b47c8af6c2 30,34,56-57,59-64,66-67,69-72,74,76-78,82-92,95-97,99-100,158-159
+tui/src/app.ts
+  h_f4f8b47c8af6c2 56,65-69,103
+tui/src/cli.ts
+  h_f4f8b47c8af6c2 31-35,37-42,44,59,82
+tui/src/events.ts
+  h_f4f8b47c8af6c2 198,230
+tui/src/extensions.ts
+  h_f4f8b47c8af6c2 19,21,24,27-28,109,114
+tui/src/herdr.ts
+  h_f4f8b47c8af6c2 13-14
+tui/src/link.ts
+  h_f4f8b47c8af6c2 13,105
+tui/src/login.ts
+  h_f4f8b47c8af6c2 21,50,71
+tui/src/loom.ts
+  h_f4f8b47c8af6c2 45,72,112,130,190,198,201,219-220,252,265,381,397,411,413,416
+tui/src/main.ts
+  h_f4f8b47c8af6c2 27-28,34
+tui/src/mentions.ts
+  h_f4f8b47c8af6c2 32
+tui/src/panels/session-picker.ts
+  h_f4f8b47c8af6c2 28,31-32,46,50,68,76
+tui/src/panels/subagents.ts
+  h_f4f8b47c8af6c2 83,140-141,158,215
+tui/src/paste.ts
+  h_f4f8b47c8af6c2 12
+tui/src/roam/auth.ts
+  h_f4f8b47c8af6c2 11,26,35,79,98
+tui/src/roam/autocompact-kind.ts
+  h_f4f8b47c8af6c2 23,25-27,36,38-40
+tui/src/roam/autocompact.ts
+  h_f4f8b47c8af6c2 10
+tui/src/roam/connection.ts
+  h_f4f8b47c8af6c2 18,21,38-40,56,61,64
+tui/src/roam/conversation.ts
+  h_f4f8b47c8af6c2 24,48,129,206,232,255,261,280,282,294,312
+tui/src/roam/files.ts
+  h_f4f8b47c8af6c2 55
+tui/src/roam/folders.ts
+  h_f4f8b47c8af6c2 28
+tui/src/roam/install.ts
+  h_f4f8b47c8af6c2 10,25,41-42
+tui/src/roam/models.ts
+  h_f4f8b47c8af6c2 10-11,30,92
+tui/src/roam/preferences.ts
+  h_f4f8b47c8af6c2 24
+tui/src/roam/radius-account.ts
+  h_f4f8b47c8af6c2 22,82
+tui/src/roam/radius.ts
+  h_f4f8b47c8af6c2 22,66
+tui/src/roam/session-actions.ts
+  h_f4f8b47c8af6c2 35
+tui/src/roam/sessions.ts
+  h_f4f8b47c8af6c2 34,78,84,131,183
+tui/src/roam/skills.ts
+  h_f4f8b47c8af6c2 25-26,74,125
+tui/src/roam/spend.ts
+  h_f4f8b47c8af6c2 10
+tui/src/roam/subagents.ts
+  h_f4f8b47c8af6c2 76,89
+tui/src/roam/things.ts
+  h_f4f8b47c8af6c2 58-61,95
+tui/src/runtime.ts
+  h_f4f8b47c8af6c2 75,78,81,92,123,155,212
+tui/src/screen.ts
+  h_f4f8b47c8af6c2 30,32-34,44,46,109,118,143,181,190,219,229,252,260,296,299,353,367
+tui/src/session.ts
+  h_f4f8b47c8af6c2 66,70,73,94,184,199,203,222,237,240,251-252,258,272,314,371-373,376-379,382,522
+tui/src/update.ts
+  h_f4f8b47c8af6c2 29,44,49,55,63,70
+tui/test/app.test.ts
+  h_f4f8b47c8af6c2 24,30,33,44,46,51,61,80,239,242,423,552,565,567,571,665,675
+tui/test/conversation.test.ts
+  h_f4f8b47c8af6c2 238,241
+tui/test/extensions.test.ts
+  h_f4f8b47c8af6c2 45-62,126,170,402,412
+tui/test/radius-roam.ts
+  h_f4f8b47c8af6c2 130
+tui/test/update.test.ts
+  h_f4f8b47c8af6c2 47
+turbo.json
+  h_f4f8b47c8af6c2 22-24,26-28
+zensical.toml
+  h_f4f8b47c8af6c2 29-32,34-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3e58a7aec9f8eec30a9b1d81be5f387b0369e462",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
