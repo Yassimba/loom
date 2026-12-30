@@ -22,7 +22,9 @@ afterEach(() => {
 
 function tool(name: string, script: string): void {
   const file = join(folder, name);
-  writeFileSync(file, `#!${process.execPath}\n${script}`);
+  // Not Node itself after #!, because its path may have a space.
+  writeFileSync(`${file}.cjs`, script);
+  writeFileSync(file, `#!/bin/sh\nexec "${process.execPath}" "${file}.cjs" "$@"\n`);
   chmodSync(file, 0o755);
 }
 
