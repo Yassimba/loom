@@ -1,0 +1,18 @@
+.changeset/review-uncommitted-work.md
+  h_f4f8b47c8af6c2 1-5
+skills/code-review/SKILL.md
+  h_f4f8b47c8af6c2 6,24,26,63,69,75
+skills/tdd/SKILL.md
+  h_f4f8b47c8af6c2 56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "974046b7a8f01dab0a117e978e69bf2f8e990194",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
