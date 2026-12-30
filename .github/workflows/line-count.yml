@@ -1,0 +1,45 @@
+# Loom is developed on macOS. This counts with the real tokei and git on the other two.
+name: Line count
+
+on:
+  pull_request:
+    paths: [extensions/line-count/**, .github/workflows/line-count.yml]
+  push:
+    branches: [main]
+    paths: [extensions/line-count/**, .github/workflows/line-count.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, tokei: 14.0.0, target: x86_64-unknown-linux-gnu }
+          - { os: ubuntu-latest, tokei: 15.0.0, target: x86_64-unknown-linux-gnu }
+          - { os: windows-latest, tokei: 15.0.0, target: x86_64-pc-windows-msvc }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: extensions/line-count
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      # tokei's own releases have no programs to download.
+      - run: |
+          mkdir -p ~/tokei
+          curl -fsSL "https://github.com/cargo-bins/cargo-quickinstall/releases/download/tokei-$VERSION/tokei-$VERSION-$TARGET.tar.gz" | tar -xz -C ~/tokei
+          (cd ~/tokei && pwd -W 2>/dev/null || pwd) >> "$GITHUB_PATH"
+        env:
+          VERSION: ${{ matrix.tokei }}
+          TARGET: ${{ matrix.target }}
+      # Without tokei the tests skip themselves: fail here instead.
+      - run: tokei --version
+      # They need no `npm ci`: only the test of Pi Roam does, which runs in CI.
+      - run: node --test test/count.test.ts test/changes.test.ts test/project.test.ts

@@ -54,6 +54,7 @@
       "extensions/autocompact",
       "extensions/automations",
       "extensions/calm-sidebar",
+      "extensions/line-count",
       "extensions/loom-claude",
       "extensions/person-tags",
       "extensions/pi-add-dir",

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "yassimba.line-count",
+  "title": "Line count",
+  "version": "3.19.0",
+  "description": "Lets your agent count lines of code with tokei, so that the numbers it gives you are never a guess.",
+  "icon": "build",
+  "requires": ["pi.harness"]
+}
