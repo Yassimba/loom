@@ -91,7 +91,7 @@ export function Board({ beads, plain, opened, onOpen, onRelease, projectNameOf }
                         setDragged(bead);
                       }}
                     >
-                      <button aria-pressed={key === opened} className={styles.cardOpen} onClick={() => onOpen(bead)} type="button">
+                      <button aria-pressed={key === opened} className={styles.cardOpen} onClick={() => onOpen(bead)} title={bead.title} type="button">
                         {bead.title}
                       </button>
                       <About bead={bead} projectName={projectNameOf(bead)} />

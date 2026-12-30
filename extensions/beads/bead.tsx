@@ -52,7 +52,7 @@ export function BeadRow(props: RowProps) {
   return (
     <li className={styles.item} data-bead={bead.id} data-open={open ? "" : undefined}>
       <div className={styles.row}>
-        <button aria-expanded={open} className={styles.open} onClick={() => onOpen(bead)} type="button">
+        <button aria-expanded={open} className={styles.open} onClick={() => onOpen(bead)} title={bead.title} type="button">
           <span className={styles.title}>{bead.title}</span>
           <About bead={bead} projectName={projectName} />
         </button>
@@ -79,16 +79,25 @@ export function BeadPanel(props: PanelProps) {
   const { t } = useMessages(messages);
   const starting = useAction();
   const heading = useRef<HTMLHeadingElement>(null);
-  // Who opened it with the keyboard goes on from here.
-  useEffect(() => heading.current?.focus(), []);
+  // Who opened it with the keyboard goes on from here, and afterwards from where it was opened.
+  useEffect(() => {
+    const opener = document.activeElement;
+    heading.current?.focus();
+    return () => {
+      // Unless the focus went elsewhere: what had it in the panel is gone by now.
+      if (document.activeElement === document.body && opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+    };
+  }, []);
   return (
     <aside
       aria-label={bead.title}
       className={styles.panel}
       data-bead-panel={bead.id}
       onKeyDown={(event) => {
-        // What is open in it, as a menu or a text, takes the key first.
-        if (event.key === "Escape" && !event.defaultPrevented && event.target === heading.current) onClose();
+        // A menu and a text take the key first. React also passes on the keys of a menu, which is drawn outside the panel.
+        const { currentTarget, target } = event;
+        const isOwn = target instanceof Element && currentTarget.contains(target) && !target.closest("form");
+        if (event.key === "Escape" && !event.defaultPrevented && isOwn) onClose();
       }}
     >
       <div className={styles.panelHead}>
@@ -418,11 +427,12 @@ export function BeadForm({ title = "", description = "", acceptance, priority = 
           value={String(fields.priority)}
         />
         {isNew ? <Choice label={t("fieldType")} onChange={set("type")} options={TYPES.map((it) => ({ value: it, label: it }))} value={fields.type} /> : null}
-        <span className={styles.space} />
-        <Act onClick={onCancel}>{t("cancel")}</Act>
-        <Button disabled={!ready} pending={saving.pending} type="submit">
-          {t(isNew ? "create" : "save")}
-        </Button>
+        <span className={styles.finish}>
+          <Act onClick={onCancel}>{t("cancel")}</Act>
+          <Button disabled={!ready} pending={saving.pending} type="submit">
+            {t(isNew ? "create" : "save")}
+          </Button>
+        </span>
       </div>
       <ErrorLine text={saving.error} />
     </form>

@@ -52,6 +52,7 @@ export function Graph({ beads, opened, onOpen, query, found, projectNameOf }: Pr
   );
   if (places.length === 0) return <p className={styles.quiet}>{t(query === "" ? "noLines" : "noMatch")}</p>;
   const chain = places.some(({ key }) => key === opened) ? chainOf(opened ?? "", lines) : undefined;
+  const isFaint = new Map(places.map(({ bead, key }) => [key, !found(bead) || chain?.has(key) === false]));
   const nodes = [
     ...names.map(
       ({ project, y }): NameNode => ({
@@ -67,19 +68,19 @@ export function Graph({ beads, opened, onOpen, query, found, projectNameOf }: Pr
         type: "bead",
         position: { x, y },
         measured: SIZE,
-        data: { bead, faint: !found(bead) || chain?.has(key) === false, opened: key === opened },
+        data: { bead, faint: isFaint.get(key) === true, opened: key === opened },
       }),
     ),
   ];
   const edges = routes.map(({ from, to, path }): BeadEdge => {
-    const faint = chain && !(chain.has(from) && chain.has(to));
+    const faint = isFaint.get(from) || isFaint.get(to);
     return {
       id: `${from}\n${to}`,
       type: "route",
       source: from,
       target: to,
       data: { path },
-      markerEnd: { type: MarkerType.ArrowClosed },
+      markerEnd: { type: MarkerType.ArrowClosed, color: "var(--xy-edge-stroke)" },
       className: (faint ? styles.faint : undefined) ?? "",
     };
   });
@@ -119,7 +120,8 @@ function useShow() {
       const into = (start: number, size: number, room: number) => Math.max(EDGE - start, Math.min(0, room - EDGE - start - size));
       const right = into(card.x * zoom + x, SIZE.width * zoom, view.width);
       const down = into(card.y * zoom + y, SIZE.height * zoom, view.height);
-      if (right !== 0 || down !== 0) void setViewport({ x: x + right, y: y + down, zoom }, { duration: 200 });
+      if (right !== 0 || down !== 0)
+        void setViewport({ x: x + right, y: y + down, zoom }, { duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 200 });
     },
     [getViewport, setViewport],
   );

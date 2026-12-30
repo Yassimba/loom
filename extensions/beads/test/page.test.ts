@@ -307,8 +307,13 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
     // It stands beside its panel, not under it.
     await page.browser.wait(`${node(second)}.getBoundingClientRect().right < document.querySelector("[data-bead-panel]").getBoundingClientRect().left`);
     await shot("graph-open");
-    await click("[data-bead-panel] button", "Close the panel");
+    // Escape closes it from any button, and the keyboard goes on from the bead.
+    await run(`${node(second)}.focus(), ${node(second)}.click()`);
     await page.browser.wait(`!document.querySelector("[data-bead-panel]")`);
+    await run(`${node(second)}.click()`);
+    await page.browser.wait(`document.querySelector("[data-bead-panel] [aria-label=More]")`);
+    await key("Escape", 27, `document.querySelector("[data-bead-panel] [aria-label=More]")`);
+    await page.browser.wait(`!document.querySelector("[data-bead-panel]") && document.activeElement === ${node(second)}`);
   });
 
   it("starts, releases and closes a bead by dragging its card", async () => {
@@ -333,6 +338,10 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
         return [...document.querySelectorAll("[data-drop]")].map((it) => it.dataset.column).join();
       })()`) as Promise<{ result: { value: string } }>;
     await isIn("ready");
+    await type("[data-beads-search]", "nothing has this");
+    await sees("No results");
+    await click("button", "Clear the search");
+    await isIn("ready");
     await shot("board");
     assert.equal((await drag("working", false)).result.value, "working,done");
     await shot("board-drag");
@@ -342,7 +351,7 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
     // The page stays, unlike after a press on Start.
     await page.browser.wait(`document.querySelector("[data-column]")`);
     await drag("ready");
-    await sees("This does not stop its chat.");
+    await sees("Its chat may still be working on it.");
     await shot("board-release");
     await click("[data-bead-panel] button", "Release");
     await isIn("ready");

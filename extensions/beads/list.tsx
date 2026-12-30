@@ -146,7 +146,9 @@ export function BeadList({ program, projects, beads, readAt, plain, project: wan
       ) : (
         <div className={styles.view}>
           <div className={styles.viewMain}>
-            {view === "board" ? (
+            {view === "board" && shown.length === 0 && query !== "" ? (
+              <p className={styles.quiet}>{t("noMatch")}</p>
+            ) : view === "board" ? (
               <Board
                 {...all}
                 onRelease={(bead) => {

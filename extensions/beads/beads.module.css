@@ -48,13 +48,14 @@
 }
 
 .head > :has([data-beads-search]) {
-  flex: 0 1 18rem;
+  flex: 1 1 12rem;
   min-inline-size: 0;
+  max-inline-size: 18rem;
   padding: 0;
 }
 
 .pane .head > :has([data-beads-search]) {
-  flex: 1;
+  max-inline-size: none;
 }
 
 .head > .choice {
@@ -77,11 +78,15 @@
 
   .head > :has([data-beads-search]) {
     flex: 1 1 60%;
+    max-inline-size: none;
   }
 }
 
-.space {
-  flex: 1;
+.finish {
+  display: flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-small);
+  margin-inline-start: auto;
 }
 
 /* As the page: it stands alone, or below the search. */
@@ -404,7 +409,8 @@
 }
 
 .detail,
-.item .form {
+.item .form,
+.panel .form {
   padding: 0 var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-large);
 }
 
@@ -485,6 +491,12 @@
 
 .choice {
   max-inline-size: 14rem;
+}
+
+/* Side by side on a phone, too. */
+.form .choice {
+  flex: 1 1 6rem;
+  min-inline-size: 0;
 }
 
 .bare {
@@ -621,6 +633,7 @@
 }
 
 .cardOpen {
+  overflow-wrap: anywhere;
   display: -webkit-box;
   padding: 0;
   overflow: hidden;
@@ -705,10 +718,11 @@
 
 .node[data-faint],
 .graph .faint {
-  opacity: 0.3;
+  opacity: 0.4;
 }
 
 .nodeTitle {
+  overflow-wrap: anywhere;
   display: -webkit-box;
   flex: 1;
   overflow: hidden;
@@ -770,6 +784,10 @@
   font-weight: var(--semantic-font-weight-ui-selected);
 }
 
+.panel .form {
+  padding-block-start: var(--semantic-dimension-space-padding-medium);
+}
+
 .panel .foot {
   --ground: transparent;
   padding-block-start: var(--semantic-dimension-space-padding-large);
@@ -784,6 +802,31 @@
 .chat:focus-visible,
 .chip:focus-visible {
   outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
+}
+
+/* A finger needs more than a pointer. */
+@media (pointer: coarse) {
+  .foot button,
+  .panelHead button,
+  .fold,
+  .more {
+    min-block-size: var(--semantic-dimension-size-large);
+  }
+
+  .foot button,
+  .panelHead button {
+    min-inline-size: var(--semantic-dimension-size-large);
+  }
+
+  .foot button[data-hierarchy="primary"] {
+    padding-inline: var(--semantic-dimension-space-padding-x-large);
+  }
+
+  /* Its cross stays where it is without the extra room. */
+  .panelHead button {
+    margin-block: calc(-1 * var(--semantic-dimension-space-padding-medium));
+    margin-inline-end: calc(-1 * var(--semantic-dimension-space-padding-medium));
+  }
 }
 
 /* The page shows: the sidebar's link says so, as its rows do. */
