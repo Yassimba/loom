@@ -1,0 +1,32 @@
+.changeset/zoom-anywhere.md
+  h_f4f8b47c8af6c2 1-5
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 80-85
+extensions/split-chat/README.md
+  h_f4f8b47c8af6c2 4-5
+extensions/split-chat/package.json
+  h_f4f8b47c8af6c2 1-8
+extensions/split-chat/plugin.json
+  h_f4f8b47c8af6c2 8
+extensions/split-chat/test/zoom.test.ts
+  h_f4f8b47c8af6c2 1-87
+extensions/split-chat/web.tsx
+  h_f4f8b47c8af6c2 13,31,288
+extensions/split-chat/zoom.module.css
+  h_f4f8b47c8af6c2 1-5,9-14
+extensions/split-chat/zoom.tsx
+  h_f4f8b47c8af6c2 1-56
+package-lock.json
+  h_f4f8b47c8af6c2 79,7883-7886
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6de92837bf629bdd6a9109f33e81950ad289ad3a",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
