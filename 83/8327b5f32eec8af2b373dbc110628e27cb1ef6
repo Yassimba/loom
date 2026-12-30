@@ -1,0 +1,30 @@
+extensions/code-view/README.md
+  h_f4f8b47c8af6c2 36-37
+extensions/code-view/code-view.module.css
+  h_f4f8b47c8af6c2 10-42,48,157,161,446,448
+extensions/code-view/lsp.ts
+  h_f4f8b47c8af6c2 2-3,8,20-22,62,65,98,104,111-120,124-134,138,147,155-156,179,184-185,196
+extensions/code-view/package.json
+  h_f4f8b47c8af6c2 21-22
+extensions/code-view/src/language-servers.ts
+  h_f4f8b47c8af6c2 22
+extensions/code-view/test/lsp.test.ts
+  h_f4f8b47c8af6c2 3,8,20,37-43,87-95
+extensions/code-view/test/page.test.ts
+  h_f4f8b47c8af6c2 33,58
+extensions/loom/test/loom.test.ts
+  h_f4f8b47c8af6c2 20-31
+package-lock.json
+  h_f4f8b47c8af6c2 71-72,8732-8740
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "838327b5f32eec8af2b373dbc110628e27cb1ef6",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
