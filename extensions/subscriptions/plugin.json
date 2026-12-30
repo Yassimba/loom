@@ -2,7 +2,7 @@
   "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
   "name": "yassimba.subscriptions",
   "title": "Subscriptions",
-  "version": "3.17.0",
+  "version": "3.18.0",
   "description": "Shows in your sidebar how much of each AI plan or credit you have used, and when it starts over.",
   "icon": "speed",
   "requires": ["pi.chrome", "pi.coding", "pi.commands", "pi.harness", "pi.preferences", "pi.providers", "pi.secrets", "pi.sessions", "pi.transcript"]

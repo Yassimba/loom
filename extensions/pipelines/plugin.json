@@ -2,7 +2,7 @@
   "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
   "name": "yassimba.pipelines",
   "title": "Pipelines",
-  "version": "3.17.0",
+  "version": "3.18.0",
   "description": "One page with what runs, what failed and what needs you, over all your GitLab and GitHub projects. Pi can fix a failed pipeline for you.",
   "icon": "monitoring",
   "requires": ["pi.coding", "pi.environments", "pi.harness", "pi.secrets", "pi.sessions", "pi.shell-env"]
