@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import { actorOf, sessionIn } from "../src/actor.ts";
+import { groupOf } from "../src/br.ts";
+import { briefOf } from "../src/brief.ts";
+import { holderOf, isOfBd } from "../src/folders.ts";
+import { checkSum } from "../src/program.ts";
+
+describe("which part of the page a bead is in", () => {
+  const group = (status: string, labels: string[] = [], { ready = false, blocked = false } = {}) =>
+    groupOf({ id: "a", status, labels }, new Set(ready ? ["a"] : []), new Set(blocked ? ["a"] : []));
+  it("asks a person only for what can go on", () => {
+    assert.equal(group("open", ["human"], { ready: true }), "you");
+    assert.equal(group("in_progress", ["human"]), "you");
+    assert.equal(group("open", ["human"], { blocked: true }), "blocked");
+  });
+  it("offers only what br calls ready", () => {
+    assert.equal(group("open", [], { ready: true }), "ready");
+    assert.equal(group("open"), "later");
+    assert.equal(group("in_progress"), "working");
+    assert.equal(group("deferred"), "later");
+  });
+});
+
+it("knows a chat of Pi by its name in br, and nobody else", () => {
+  const session = "01a2c80a-7d16-723c-afa8-f03b0a6939b1";
+  assert.equal(sessionIn(actorOf(session)), session);
+  for (const other of ["yassin", `codex-${session}`, "pi-you"]) assert.equal(sessionIn(other), "");
+});
+
+it("gives an agent as much of a bead as fits, never half a character", () => {
+  const json = JSON.stringify([{ title: "T", status: "open", priority: 1, issue_type: "task", description: "één twee", acceptance_criteria: "Done" }]);
+  const whole = briefOf(json, { bytes: 1000, lines: 100 });
+  assert.equal(whole?.text, "## Description\n\néén twee\n\n## Acceptance criteria\n\nDone");
+  assert.equal(whole?.cut, false);
+  const cut = briefOf(json, { bytes: 17, lines: 100 });
+  assert.deepEqual([cut?.text, cut?.cut], ["## Description\n\n", true]);
+});
+
+it("finds the beads above a project, and leaves those of bd alone", () => {
+  const root = mkdtempSync(join(tmpdir(), "beads-"));
+  try {
+    mkdirSync(join(root, "repo/.beads"), { recursive: true });
+    mkdirSync(join(root, "repo/packages/app"), { recursive: true });
+    assert.equal(holderOf(join(root, "repo/packages/app")), join(root, "repo"));
+    assert.equal(isOfBd(join(root, "repo")), false);
+    writeFileSync(join(root, "repo/.beads/metadata.json"), '{"backend":"dolt"}');
+    assert.equal(isOfBd(join(root, "repo")), true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it("refuses a download that is not the release", () => {
+  assert.throws(() => checkSum(new TextEncoder().encode("other"), "00"), /Nothing was installed/);
+});

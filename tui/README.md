@@ -88,7 +88,7 @@ tools are drawn.
 
 **With a Pi Roam plugin.** Put a `tui.ts` beside the plugin's `plugin.json`. It
 loads while the plugin is on, for the owner of the Pi Roam. `ctx.roam` reaches
-the plugin's own server code.
+the plugin's own server code, and `ctx.roam.open(session)` shows another session.
 
 As an example, this plugin asks its server a question. Make a folder with a
 `README.md` that starts with `# Polls`, and these files:

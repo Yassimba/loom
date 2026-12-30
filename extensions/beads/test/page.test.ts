@@ -1,0 +1,272 @@
+// The page in a real Pi Roam, with the real br: it sets a project up, adds beads, starts a chat and follows it.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, delimiter, dirname, join, resolve } from "node:path";
+import { after, before, describe, it } from "node:test";
+import { inspect } from "node:util";
+import { type Ctx, BACKGROUND_CONTEXT as context, type PiRoamPrincipal, type TypedPath, until } from "@earendil-works/pi-roam/v1";
+import { Project } from "@earendil-works/pi-roam/v1/coding";
+import { type MachineId, ThisDevice } from "@earendil-works/pi-roam/v1/environments";
+import type { Location } from "@earendil-works/pi-roam/v1/harness";
+import { makeWorkspace, OneThing, Things } from "@earendil-works/pi-roam/v1/server";
+import {
+  builtInPlugin,
+  DESKTOP,
+  owner as machineOwner,
+  type OpenedPage,
+  openPage,
+  PHONE,
+  TEST_MODEL_PROVIDER,
+  testHarness,
+} from "@earendil-works/pi-roam/v1/testing";
+import { NodeExecutionEnv } from "@earendil-works/pi-roam/v1/worker";
+import { type ExpandAt, MentionExpanders } from "@earendil-works/pi-roam/v1/worker/mentions";
+import { BeadMention } from "../mention.ts";
+import { findProgram } from "../src/program.ts";
+
+// The binary itself: a script around it would need the home folder of whoever runs this.
+const program = findProgram(
+  (process.env.PATH ?? "")
+    .split(delimiter)
+    .filter((it) => !it.includes(".agent-bin"))
+    .join(delimiter),
+);
+const root = resolve(import.meta.dirname, "../../..");
+
+describe("the beads of a project", { skip: program === undefined && "br is not installed", timeout: 240_000 }, () => {
+  // Roam builds no plugin whose folder holds the running Roam, as this repo's node_modules does: test a copy.
+  const loom = mkdtempSync(join(tmpdir(), "beads-plugin-"));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), "beads-home-")));
+  const app = join(home, "app");
+  const ownBr = join(home, ".local/bin", basename(program ?? "br"));
+  const { HOME, USERPROFILE, SHELL, APPDATA, LOCALAPPDATA } = process.env;
+  let page: OpenedPage;
+
+  const br = (...args: string[]) => JSON.parse(execFileSync(ownBr, [...args, "--json"], { cwd: app, encoding: "utf8" }));
+  const asServer = <T>(act: (ctx: Ctx<PiRoamPrincipal>) => Promise<T>) => page.server.host.root(act, context);
+  const run = (expression: string) => page.browser.call("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+  const sees = (words: string) => page.browser.wait(`document.body.innerText.includes(${JSON.stringify(words)})`);
+  const found = (kind: string, words: string) =>
+    `[...document.querySelectorAll(${JSON.stringify(kind)})].find((it) => it.innerText.trim() === ${JSON.stringify(words)} || it.getAttribute("aria-label") === ${JSON.stringify(words)})`;
+  const click = async (kind: string, words: string) => {
+    await page.browser.wait(found(kind, words));
+    await run(`${found(kind, words)}.click()`);
+  };
+  const open = async (title: string) => {
+    const line = `[...document.querySelectorAll("[data-bead] button[aria-expanded]")].find((it) => it.innerText.includes(${JSON.stringify(title)}))`;
+    await page.browser.wait(line);
+    await run(`${line}.click()`);
+    await page.browser.wait(`${line}.getAttribute("aria-expanded") === "true"`);
+  };
+  const type = async (field: string, text: string) => {
+    await page.browser.wait(`document.querySelector(${JSON.stringify(field)})`);
+    await run(`document.querySelector(${JSON.stringify(field)}).focus()`);
+    await page.browser.call("Input.insertText", { text });
+  };
+  const inGroup = (group: string, title: string) =>
+    page.browser.wait(
+      `[...document.querySelectorAll("section")].some((it) => it.querySelector("h2")?.innerText.startsWith(${JSON.stringify(group)}) && it.innerText.includes(${JSON.stringify(title)}))`,
+    );
+  const command = async (words: string) => {
+    const key = { key: "k", code: "KeyK", windowsVirtualKeyCode: 75, modifiers: process.platform === "darwin" ? 4 : 2 };
+    const choice = `[...document.querySelectorAll('[role="dialog"] button, [role="option"]')].find((it) => it.textContent.includes(${JSON.stringify(words)}))`;
+    // A page that is still loading misses the key.
+    await sees("Archive");
+    await page.browser.wait(`!${found("a", "Beads")}`);
+    await new Promise((next) => setTimeout(next, 500));
+    for (const type of ["keyDown", "keyUp"]) await page.browser.call("Input.dispatchKeyEvent", { type, ...key });
+    await page.browser.wait(`document.querySelector('[role="dialog"] input')`);
+    await run(`document.querySelector('[role="dialog"] input').focus()`);
+    await page.browser.call("Input.insertText", { text: words });
+    await page.browser.wait(choice);
+    await run(`${choice}.click()`);
+  };
+  const shot = async (name: string) => {
+    if (process.env.BEADS_SHOTS) await page.browser.screenshot(join(process.env.BEADS_SHOTS, `${name}.png`));
+  };
+
+  before(
+    async () => {
+      cpSync(join(root, "extensions/beads"), join(loom, "extensions/beads"), { recursive: true });
+      writeFileSync(join(loom, "package.json"), JSON.stringify({ type: "module", chord: { plugins: ["extensions/beads"] } }));
+      mkdirSync(app, { recursive: true });
+      // Where Pi installs it, which is on no PATH.
+      mkdirSync(dirname(ownBr), { recursive: true });
+      cpSync(realpathSync(program as string), ownBr);
+      writeFileSync(join(home, ".profile"), "");
+      Object.assign(process.env, { HOME: home, USERPROFILE: home, SHELL: "/bin/sh" });
+      if (process.platform === "win32") {
+        // Chrome never starts there when these are not in the home folder.
+        Object.assign(process.env, { APPDATA: join(home, "AppData/Roaming"), LOCALAPPDATA: join(home, "AppData/Local") });
+        for (const name of ["Roaming", "Local"]) mkdirSync(join(home, "AppData", name), { recursive: true });
+      }
+      page = await openPage({ plugins: [loom, TEST_MODEL_PROVIDER], as: machineOwner, viewport: DESKTOP }, context);
+      await asServer(async (ctx) => {
+        const things = await ctx.get(Things, {});
+        const by = { kind: "person", person: page.as.person } as const;
+        await makeWorkspace(things, Project, { workspace: await things.pi({}, ctx), name: "App", input: { folder: app as TypedPath }, by }, ctx);
+      });
+      await page.open("/?app=pi.coding.app");
+      // Nobody has beads yet, so the sidebar does not name them: the command menu has the way.
+      await command("Open Beads");
+    },
+    { timeout: 180_000 },
+  );
+
+  after(async () => {
+    await page?.close(context);
+    for (const [name, value] of Object.entries({ HOME, USERPROFILE, SHELL, APPDATA, LOCALAPPDATA })) if (value !== undefined) process.env[name] = value;
+    for (const dir of [loom, home]) rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("sets up a project that has none", async () => {
+    await sees("Set up beads");
+    await shot("set-up");
+    await click("button", "Set up: App");
+    await sees("No beads yet");
+    assert.deepEqual(br("list").issues, []);
+  });
+
+  it("adds a bead, and shows one that a terminal added", async () => {
+    await click("button", "New bead");
+    await type("form input", "Show the time of the last sync");
+    await type("form textarea", "Below the **map**.");
+    await shot("new");
+    await click("button", "Add");
+    await inGroup("Ready", "Show the time of the last sync");
+    const { id } = br("create", "--title=Load the map in parts", "--priority=1", "--type=feature");
+    const first = br("list").issues.find((it: { title: string }) => it.title.startsWith("Show"));
+    br("dep", "add", first.id, id);
+    br("create", "--title=Which colour is the legend?", "--labels=human");
+    await inGroup("Ready", "Load the map in parts");
+    await inGroup("Needs you", "Which colour is the legend?");
+    await click("button", "Blocked 1");
+    await sees(`waits for ${id}`);
+    await shot("list");
+  });
+
+  it("gives a question back to the agents with its answer", async () => {
+    await open("Which colour is the legend?");
+    await type("[data-open] textarea", "Blue");
+    await shot("answer");
+    await click("button", "Answer");
+    await inGroup("Ready", "Which colour is the legend?");
+    const { id } = br("list").issues.find((it: { title: string }) => it.title.startsWith("Which"));
+    const [bead] = br("show", id);
+    assert.deepEqual([bead.labels ?? [], bead.comments[0].text], [[], "Blue"]);
+    assert.notEqual(bead.comments[0].author, "");
+  });
+
+  it("does not write over what somebody else wrote", async () => {
+    // The answer leaves it open.
+    await click("[data-open] button", "Edit");
+    const { id } = br("list").issues.find((it: { title: string }) => it.title.startsWith("Which"));
+    br("update", id, "--description=From the terminal");
+    await type("form input", " Really?");
+    // Long enough for the page to read the other text.
+    await new Promise((next) => setTimeout(next, 5_000));
+    await click("button", "Save");
+    await sees("Somebody changed this bead");
+    assert.equal(br("show", id)[0].description, "From the terminal");
+    await click("button", "Cancel");
+    await sees("From the terminal");
+    // A person may empty a text, which br refuses by itself.
+    await click("[data-open] button", "Edit");
+    await run(`document.querySelector("form textarea").focus(), document.activeElement.select()`);
+    await page.browser.call("Input.insertText", { text: "Short" });
+    await click("button", "Save");
+    await page.browser.wait(`!document.querySelector("form input") && document.querySelector("[data-open]").innerText.includes("Short")`);
+    assert.equal(br("show", id)[0].description, "Short");
+  });
+
+  it("starts a chat that has the bead, and follows it", async () => {
+    await run(`document.querySelector("[data-bead]:has([data-priority='1']) button[title='Start in a new chat']").click()`);
+    await page.browser.wait(`document.querySelector("[data-chat-bead]")`);
+    await sees("Work on");
+    await shot("chat");
+    const bead = br("list").issues.find((it: { title: string }) => it.title.startsWith("Load"));
+    assert.equal(bead.status, "in_progress");
+    assert.match(bead.assignee, /^pi-[0-9a-f-]{36}$/);
+    // Its bead is beside the chat.
+    await run(`document.querySelector("[data-chat-bead]").click()`);
+    await inGroup("Working", "Load the map in parts");
+    await shot("pane");
+    await click("[data-open] button", "Close");
+    await page.browser.wait(`!document.querySelector("[data-chat-bead]")`);
+    assert.equal(br("show", bead.id)[0].status, "closed");
+    // What waited for it can start now.
+    await inGroup("Ready", "Show the time of the last sync");
+  });
+
+  it("tells an agent its name in br, only where there are beads", async () => {
+    const machine = await asServer(async (ctx) => (await ctx.get(OneThing, { kind: ThisDevice.name })).thing.value as MachineId);
+    const told = async (folder: string) => {
+      const plugins = [join(loom, "extensions/beads"), builtInPlugin("environments")];
+      const harness = await testHarness(page.server, { plugins, location: { machine, folder: folder as TypedPath } as Location }, context);
+      try {
+        await harness.ask("Hello", context);
+        return { said: harness.sections().get("beads"), session: harness.session };
+      } finally {
+        await harness.close(context);
+      }
+    };
+    const { said, session } = await told(app);
+    assert.ok(said?.includes(`--actor pi-${session} update <id> --claim`), said);
+    assert.equal((await told(dirname(ownBr))).said, undefined);
+    // Pi's own shell here can still have a br, so ask only where it does not.
+    if (findProgram(process.env.PATH ?? "") === ownBr) {
+      renameSync(ownBr, `${ownBr}.away`);
+      try {
+        assert.match((await told(app)).said ?? "", /open Beads in Pi and select Install/);
+      } finally {
+        renameSync(`${ownBr}.away`, ownBr);
+      }
+    }
+  });
+
+  it("gives an agent the text of a bead that a message names", async () => {
+    const machine = await asServer(async (ctx) => (await ctx.get(OneThing, { kind: ThisDevice.name })).thing.value as MachineId);
+    const plugins = [join(loom, "extensions/beads"), builtInPlugin("environments"), builtInPlugin("mentions")];
+    const location = { machine, folder: app as TypedPath } as Location;
+    const harness = await testHarness(page.server, { plugins, location }, context);
+    try {
+      const { id } = br("list").issues.find((it: { title: string }) => it.title.startsWith("Show"));
+      const expanders = await until(await harness.host.registry(MentionExpanders, context), (all) => all.has(BeadMention.name), context);
+      const env = new NodeExecutionEnv({ cwd: app });
+      const at = { tools: async () => ({ location, env }) } as unknown as ExpandAt;
+      const beads = expanders.get(BeadMention.name);
+      assert.ok(beads);
+      const expand = (bead: string) =>
+        beads.value.worker.expand({ machine, folder: app, id: bead }, at, { bytes: 10_000, lines: 100, images: 0 }, context as never);
+      const read = await expand(id);
+      assert.match(JSON.stringify(read), /Below the \*\*map\*\*/);
+      assert.equal((await expand("app-gone")).kind, "failed");
+    } finally {
+      await harness.close(context);
+    }
+  });
+
+  it("finds beads with @", async () => {
+    await run(`document.querySelector("[data-composer] [contenteditable], [contenteditable=true]").focus()`);
+    await page.browser.call("Input.insertText", { text: "@last sync" });
+    await page.browser.wait(`[...document.querySelectorAll("[role=option]")].some((it) => it.innerText.includes("Show the time of the last sync"))`);
+    await shot("mention");
+  });
+
+  it("fits a phone", async () => {
+    await page.open("/?app=pi.coding.app");
+    await click("a", "Beads");
+    await sees("Show the time of the last sync");
+    await page.browser.call("Emulation.setDeviceMetricsOverride", { width: PHONE.width, height: PHONE.height, deviceScaleFactor: 2, mobile: true });
+    await page.browser.wait(`document.documentElement.scrollWidth <= innerWidth`);
+    await shot("phone");
+    // Roam has no SSH on Windows yet, and says so as an error.
+    assert.deepEqual(
+      page.server.errors.filter((it) => !inspect(it).includes("pi.ssh.access")),
+      [],
+    );
+    assert.deepEqual(page.browser.errors, []);
+  });
+});

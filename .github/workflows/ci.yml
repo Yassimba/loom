@@ -67,9 +67,27 @@ jobs:
           # It installs thousands of small files. On Windows the disk of the checkout is much faster at that than C:.
           TEMP: ${{ runner.os == 'Windows' && runner.temp || '' }}
 
+  beads:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          check-latest: true
+          cache: npm
+      - run: npm ci
+      - run: node extensions/beads/test/install.ts
+      - run: npm test -w beads
+
   docs:
     if: github.event_name == 'push'
-    needs: [check, tui]
+    needs: [check, tui, beads]
     runs-on: ubuntu-latest
     permissions:
       pages: write

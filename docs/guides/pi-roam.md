@@ -391,6 +391,34 @@ bottom, the page says which sites it did not read. Select that line to see why.
 Only an owner of this Pi Roam sees the page, as it can do what you can do on those
 sites.
 
+## Work from your beads
+
+If you keep your issues with [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`),
+select **Beads** in the sidebar. If you have no beads yet, press `Cmd+K` and select **Open Beads**.
+The page shows the beads of all your projects on this computer:
+
+1. **Needs you:** beads with the label `human`, where an agent asks you something. Write your
+   answer and select **Answer**: the label goes, and an agent can take the bead again.
+2. **Working:** what is in progress. Select the state at the end of the line to open the chat.
+   **Stopped** means that the chat ended its turn without closing the bead.
+3. **Ready:** what nothing holds back, the most urgent first.
+4. **Blocked**, **Later** and **Closed this week** open when you select them.
+
+- **Start** makes a chat in the project, claims the bead for it and has the agent begin. The
+  agent closes the bead when its work is done and checked. If it can't finish, it says in a
+  comment what is left.
+- Select a bead to read it, comment, edit or close it. **Release** takes it from whoever
+  works on it, for example when its chat is gone.
+- Beside a chat, select **+** and **Beads** for those of its project. There the arrow beside
+  **Start** can also give a bead to the chat you are in.
+- Type `@` in a message to name a bead. The agent then gets its text.
+- In the terminal, `/beads` lists them and starts a chat, and `/bead` shows the one of this chat.
+
+If `br` is not on your computer, select **Install** on the page. That works on macOS, Linux and
+Windows, though not on Windows for ARM. If a project has no
+beads yet, select **Set up**. The page never commits: share your beads by committing
+`.beads`. Beads of `bd`, the Go version, are not shown.
+
 ## Draw together on a whiteboard
 
 Every session has a **Whiteboard** button at the top right. Press it to open the

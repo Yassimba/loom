@@ -64,6 +64,11 @@ async function begin(link: Link, opts: Options, check: typeof checkForUpdate) {
       host,
       context,
       ...(!isDraft(details) && { session: details.session, conversation: details.conversation }),
+      open: async (id) => {
+        const row = (await listSessions(link.client)).find((row) => row.id === id);
+        if (!row) throw Error('Session not found. /resume lists the sessions.');
+        await sessions.open(row);
+      },
     };
   });
 

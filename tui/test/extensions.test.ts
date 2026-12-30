@@ -42,6 +42,24 @@ test('a Pi Roam plugin that is on brings its terminal part, and one that is off 
   await see(/Unknown command/);
 });
 
+test('an extension shows another session', async (t) => {
+  put(
+    join(own, 'open.ts'),
+    `pi.registerCommand('show', { async handler(id, ctx) {
+      await ctx.roam.open(id).catch((error) => ctx.ui.notify(error.message));
+    } });`,
+  );
+  const roam = new FakeRoam();
+  roam.add('one').said.push('words of one');
+  roam.add('two').said.push('words of two');
+  const { enter, see } = await start(t, roam, { session: 'one' });
+  await see(/words of one/);
+  await enter('/show two');
+  await see(/words of two/);
+  await enter('/show three');
+  await see(/Session not found/);
+});
+
 test('the person’s own extensions draw, ask, and follow the session', async (t) => {
   put(
     join(own, 'mine.ts'),

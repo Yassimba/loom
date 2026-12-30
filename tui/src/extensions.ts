@@ -24,6 +24,8 @@ export type RoamContext = {
   /** Nothing while the first message has not been sent. */
   session?: SessionId;
   conversation?: ConversationKey;
+  /** Shows another session. */
+  open(session: SessionId): Promise<void>;
 };
 
 /** Gives the `ctx` of every extension a `roam`. */

@@ -53,6 +53,7 @@
       "extensions/loom",
       "extensions/autocompact",
       "extensions/automations",
+      "extensions/beads",
       "extensions/calm-sidebar",
       "extensions/loom-claude",
       "extensions/person-tags",
