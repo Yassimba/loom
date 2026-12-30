@@ -1,0 +1,58 @@
+extensions/shared-pis/pick.tsx
+  h_f4f8b47c8af6c2 1-4,21-29,31-36,39,41-43
+.changeset/shared-below-skills.md
+  h_f4f8b47c8af6c2 1-5
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 429,433,435
+extensions/pipelines/pipelines.module.css
+  h_f4f8b47c8af6c2 367,369,371,373-374,377-378,456,463,465-466,481-482,487
+extensions/pipelines/rows.tsx
+  h_f4f8b47c8af6c2 281,295-297
+extensions/whiteboard/README.md
+  h_f4f8b47c8af6c2 16
+extensions/whiteboard/board.tsx
+  h_f4f8b47c8af6c2 32,143,147,263-276
+extensions/whiteboard/contract.ts
+  h_f4f8b47c8af6c2 20,94-98,121-124,129
+extensions/whiteboard/messages.ts
+  h_f4f8b47c8af6c2 35,37-38
+extensions/whiteboard/server.ts
+  h_f4f8b47c8af6c2 3-5,9-10,20-21,38,43,60-82,93-101
+extensions/whiteboard/sessions-layer.module.css
+  h_f4f8b47c8af6c2 83-94
+extensions/whiteboard/sessions-layer.tsx
+  h_f4f8b47c8af6c2 46,69,75-93
+extensions/whiteboard/src/elements.ts
+  h_f4f8b47c8af6c2 26-27,145-148,404,409-410,609-617,648,667,760,794
+extensions/whiteboard/start-panel.module.css
+  h_f4f8b47c8af6c2 2-8,11-12,14-21,22-25,26-27,30-33,43-47,48
+extensions/whiteboard/start-panel.tsx
+  h_f4f8b47c8af6c2 3-30,32,35-56,58-72
+extensions/whiteboard/start.ts
+  h_f4f8b47c8af6c2 1-89
+extensions/whiteboard/test/elements.test.ts
+  h_f4f8b47c8af6c2 160,177-185,187,196
+extensions/whiteboard/test/session-board.test.ts
+  h_f4f8b47c8af6c2 7-9,14,38,92-132
+extensions/whiteboard/test/sessions.test.ts
+  h_f4f8b47c8af6c2 162
+extensions/whiteboard/test/start.test.ts
+  h_f4f8b47c8af6c2 1-89,91-92,95-102,105-151
+extensions/whiteboard/worker.ts
+  h_f4f8b47c8af6c2 21,42,46-47,52,60,80-81,85-86,102-104,123-127,140-141,236,238-245,277-281,307,315-319,395-407,410,414,416,420-448
+extensions/pipelines/server.ts
+  h_f4f8b47c8af6c2 80
+extensions/pipelines/test/forges.test.ts
+  h_f4f8b47c8af6c2 171,177-178
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3cb866813192bdb3e8292d1bc7faba8233b7d957",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
