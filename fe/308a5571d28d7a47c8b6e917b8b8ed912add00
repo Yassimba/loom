@@ -1,0 +1,20 @@
+.changeset/one-question-at-a-time.md
+  h_f4f8b47c8af6c2 1-5
+skills-lock.json
+  h_f4f8b47c8af6c2 62-63,66
+skills/bdd/SKILL.md
+  h_f4f8b47c8af6c2 12,18,35,39
+skills/grilling/SKILL.md
+  h_f4f8b47c8af6c2 3,6,8,10,12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "fe308a5571d28d7a47c8b6e917b8b8ed912add00",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
