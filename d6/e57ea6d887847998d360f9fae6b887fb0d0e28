@@ -1,0 +1,14 @@
+tui/tsconfig.json
+  h_f4f8b47c8af6c2 10-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d6e57ea6d887847998d360f9fae6b887fb0d0e28",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
