@@ -2,7 +2,7 @@
   "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
   "name": "yassimba.calm-sidebar",
   "title": "Calm sidebar",
-  "version": "3.16.0",
+  "version": "3.17.0",
   "description": "Gives the Threads sidebar more room: one line of tools at the top, quiet group names, and space around each thread.",
   "icon": "dock-to-right",
   "requires": ["pi.coding"]
