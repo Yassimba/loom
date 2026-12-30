@@ -1,9 +1,11 @@
-import { Button, ButtonLink } from "@earendil-works/elanor-react";
+import { Button, ButtonLink, Collapsible, PageHeader } from "@earendil-works/elanor-react";
 import { PI_WORKSPACE, type SelectionRow, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import {
+  AddIcon,
   ArrowBackIcon,
   CalendarMonthIcon,
+  ChevronRightIcon,
   ErrorLine,
   NotAvailable,
   type RouteShape,
@@ -11,18 +13,23 @@ import {
   useLinks,
   useMessages,
   useSelection,
+  useSheet,
   useThing,
   useThings,
   useWorkspace,
   type ViewRoute,
 } from "@earendil-works/pi-roam/v1/web";
 import { useRoute } from "@earendil-works/pi-roam/v1/web/kit";
+import { useState } from "react";
 import { Automation, type AutomationProps, READ } from "./automation.tsx";
 import styles from "./automations.module.css";
 import { AllAutomations, type AutomationId, AutomationKind, type AutomationSummary, OverviewKind } from "./contract.ts";
+import { DaysAxis, DaysChart, daysText } from "./days.tsx";
+import { NewAutomation } from "./form.tsx";
 import { messages } from "./messages.ts";
 import { automations as plugin } from "./plugin.ts";
-import { momentText, planText, useNow } from "./words.ts";
+import { type Draft, emptyDraft, whenOf } from "./src/draft.ts";
+import { planText, useNow } from "./words.ts";
 
 /** The automation the page shows; none: the list. */
 export type Shown = { readonly workspace: WorkspaceId; readonly thing: AutomationId } | undefined;
@@ -72,53 +79,98 @@ export function OwnRow() {
 }
 
 type Row = { readonly thing: AutomationId; readonly workspace: WorkspaceId; readonly name: string; readonly summary: AutomationSummary | null };
-type Group = "attention" | "comingUp" | "byWebhook" | "off";
+/** Whether it can still start by itself. A one-off that failed counts too: it asks for a look. */
+const isOn = ({ summary }: Row) =>
+  summary !== null && (summary.phase === "waiting" || summary.phase === "webhook" || (summary.phase === "done" && summary.last === "failed"));
 
-/** What asks for a look comes first, then what runs next. */
-function groupOf({ summary }: Row): Group {
-  if (summary === null || summary.phase === "paused" || summary.phase === "done")
-    return summary?.last === "failed" && summary.phase === "done" ? "attention" : "off";
-  if (summary.last === "failed") return "attention";
-  return summary.phase === "webhook" ? "byWebhook" : "comingUp";
+/** Those whose last run failed first, then what runs next, then what waits for a call. */
+function byUrgency(a: Row, b: Row): number {
+  const rank = ({ summary }: Row) => (summary?.last === "failed" ? 0 : (summary?.nextAt ?? Number.MAX_SAFE_INTEGER));
+  return rank(a) - rank(b);
 }
 
 export function Overview({ route }: { readonly route: ViewRoute<Shown> }) {
   const { t } = useMessages(messages);
   const action = useAction();
+  const now = useNow();
+  const sheet = useSheet();
+  const [start, setStart] = useState<Partial<Draft>>({});
+  const open = (draft: Partial<Draft>) => {
+    setStart(draft);
+    sheet.open("new");
+  };
   const list = useSelection(AllAutomations, { workspace: PI_WORKSPACE, screen: plugin.id("overview") });
   if (list.kind === "failed") return <ErrorLine text={list.error} />;
   if (list.kind !== "ready") return null;
   const rows = list.rows.map(rowOf);
   const shown = route.value;
   if (shown !== undefined) return <One {...shown} />;
-  if (rows.length === 0) return <None />;
-  const groups = Map.groupBy(rows, groupOf);
+  const add = (
+    <Button hierarchy="primary" iconStart={<AddIcon />} onClick={() => open({})}>
+      {t("new")}
+    </Button>
+  );
+  const form = sheet.isOpen("new") ? (
+    <NewAutomation
+      onClose={sheet.close}
+      onMade={(made) => {
+        sheet.close();
+        route.go(made);
+      }}
+      start={start}
+    />
+  ) : null;
+  if (rows.length === 0)
+    return (
+      <>
+        <None onStart={open} />
+        {form}
+      </>
+    );
+  const { on = [], off = [] } = Object.groupBy(rows.toSorted(byUrgency), (row) => (isOn(row) ? "on" : "off"));
+  const items = (some: readonly Row[]) => (
+    <ul className={styles.list}>
+      {some.map((row) => (
+        <Item key={row.thing} onOpen={() => route.go({ workspace: row.workspace, thing: row.thing })} row={row} />
+      ))}
+    </ul>
+  );
   return (
     <div className={styles.page}>
-      <h1 className={`${styles.title} ${styles.said}`}>{t("all")}</h1>
-      {(["attention", "comingUp", "byWebhook", "off"] as const).map((group) => {
-        const found = groups.get(group);
-        if (found === undefined) return null;
-        return (
-          <section key={group}>
-            <h2 className={styles.heading}>{t(group)}</h2>
-            <ul className={styles.list}>
-              {found
-                .toSorted((a, b) => (a.summary?.nextAt ?? 0) - (b.summary?.nextAt ?? 0))
-                .map((row) => (
-                  <Item key={row.thing} onOpen={() => route.go({ workspace: row.workspace, thing: row.thing })} row={row} />
-                ))}
-            </ul>
-          </section>
-        );
-      })}
+      <PageHeader.Root>
+        <PageHeader.Row>
+          <PageHeader.Title className={styles.said} level={1}>
+            {t("all")}
+          </PageHeader.Title>
+          <PageHeader.Actions>{add}</PageHeader.Actions>
+        </PageHeader.Row>
+      </PageHeader.Root>
+      <div>
+        {on.length === 0 ? null : (
+          <>
+            <div className={styles.columns}>
+              <DaysAxis dates={false} now={now} t={t} />
+            </div>
+            {items(on)}
+          </>
+        )}
+        {off.length === 0 ? null : (
+          <Collapsible.Root className={styles.off} defaultOpen={on.length === 0}>
+            <Collapsible.Trigger className={styles.fold}>
+              {t("off")}
+              <ChevronRightIcon />
+            </Collapsible.Trigger>
+            <Collapsible.Panel>{items(off)}</Collapsible.Panel>
+          </Collapsible.Root>
+        )}
+      </div>
       {list.moreAfter ? (
         <Button hierarchy="tertiary" onClick={() => void action.run((ctx) => list.more(ctx))} pending={action.pending}>
           {t("more")}
         </Button>
       ) : null}
       <ErrorLine text={action.error} />
-      <p className={styles.quiet}>{t("addMore")}</p>
+      {form}
     </div>
   );
 }
@@ -131,35 +183,42 @@ function rowOf({ row, parent, name, summary }: SelectionRow): Row {
 function Item({ row, onOpen }: { readonly row: Row; readonly onOpen: () => void }) {
   const { t } = useMessages(messages);
   const now = useNow();
-  const place = useWorkspace(row.workspace, INFO);
-  const session = place.kind === "ready" ? place.held.data.info.name : "";
   const { summary } = row;
-  const plan = summary?.when === undefined ? "" : planText(summary.when, t);
   return (
-    <li className={styles.item}>
+    <li>
       <button className={styles.open} onClick={onOpen} type="button">
         <span className={styles.name}>{row.name}</span>
-        <span className={styles.line}>{[plan, session].filter((part) => part !== "").join(" · ")}</span>
-        <Side now={now} summary={summary} />
+        <span className={styles.line}>
+          {summary?.when === undefined ? null : planText(summary.when, now, t)}
+          <State summary={summary} />
+        </span>
+        <Strip row={row} />
       </button>
     </li>
   );
 }
 
-/** At the end of a row: the one thing to know now. */
-function Side({ summary, now }: { readonly summary: AutomationSummary | null; readonly now: number }) {
+function Strip({ row }: { readonly row: Row }) {
   const { t } = useMessages(messages);
-  if (summary === null) return null;
-  if (summary.last === "working" || summary.last === "checking") return <span className={styles.when}>{t("working")}</span>;
-  if (summary.phase === "paused") return <span className={styles.when}>{t("paused")}</span>;
-  if (summary.last === "failed")
-    return (
-      <span className={styles.when} data-state="failed">
-        {t("lastFailed")}
-      </span>
-    );
-  if (summary.phase === "done") return <span className={styles.when}>{t("done")}</span>;
-  return summary.nextAt === undefined ? null : <span className={styles.when}>{momentText(summary.nextAt, now)}</span>;
+  const now = useNow();
+  const hold = useThing(AutomationKind, row.workspace, row.thing, ["days", "planned"]);
+  if (hold.kind !== "ready") return <span className={styles.strip} />;
+  const { days, planned } = hold.held.data;
+  return (
+    <span className={styles.strip}>
+      <DaysChart days={days} now={now} planned={planned} t={t} />
+      <span className={styles.hidden}>{daysText(days, now, t)}</span>
+    </span>
+  );
+}
+
+/** Only what the plan and the days don't say. */
+function State({ summary }: { readonly summary: AutomationSummary | null }) {
+  const { t } = useMessages(messages);
+  if (summary?.last === "working" || summary?.last === "checking") return <span>{t("working")}</span>;
+  if (summary?.phase === "paused") return <span>{t("paused")}</span>;
+  if (summary?.last === "failed") return <span data-state="failed">{t("failed")}</span>;
+  return summary?.phase === "done" ? <span>{t("finished")}</span> : null;
 }
 
 function One({ workspace, thing }: NonNullable<Shown>) {
@@ -187,19 +246,40 @@ export function AutomationPage({ workspace, thing, held }: AutomationProps) {
   );
 }
 
-function None() {
+const EXAMPLES = [
+  { name: "example1", task: "example1Task", draft: { repeat: "day", time: "08:00" } },
+  { name: "example2", task: "example2Task", draft: { repeat: "weekdays", time: "09:30" } },
+  { name: "example3", task: "example3Task", draft: { repeat: "week", weekday: 5, time: "16:00" } },
+] as const;
+
+function None({ onStart }: { readonly onStart: (draft: Partial<Draft>) => void }) {
   const { t } = useMessages(messages);
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>{t("noneTitle")}</h1>
-      <div className={styles.prose}>
-        <p>{t("none")}</p>
-        <ul className={styles.examples}>
-          {(["example1", "example2", "example3"] as const).map((example) => (
-            <li key={example}>{t(example)}</li>
-          ))}
-        </ul>
-      </div>
+      <PageHeader.Root>
+        <PageHeader.Row>
+          <PageHeader.Title level={1}>{t("noneTitle")}</PageHeader.Title>
+          <PageHeader.Actions>
+            <Button hierarchy="primary" iconStart={<AddIcon />} onClick={() => onStart({})}>
+              {t("new")}
+            </Button>
+          </PageHeader.Actions>
+        </PageHeader.Row>
+        <PageHeader.Description className={styles.quiet}>{t("none")}</PageHeader.Description>
+      </PageHeader.Root>
+      <ul className={styles.list}>
+        {EXAMPLES.map(({ name, task, draft }) => {
+          const when = whenOf({ ...emptyDraft(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone), ...draft });
+          return (
+            <li key={name}>
+              <button className={styles.open} onClick={() => onStart({ ...draft, name: t(name), task: t(task) })} type="button">
+                <span className={styles.name}>{t(name)}</span>
+                <span className={styles.line}>{when === undefined || when.kind === "once" ? null : planText(when, 0, t)}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

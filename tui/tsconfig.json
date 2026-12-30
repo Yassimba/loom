@@ -7,7 +7,9 @@
     "strict": true,
     "skipLibCheck": true,
     "erasableSyntaxOnly": true,
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    // For the extensions Loom brings along, whose own packages may not be installed.
+    "paths": { "@earendil-works/pi-coding-agent": ["./node_modules/@earendil-works/pi-coding-agent/dist/index.d.ts"] }
   },
   "include": ["src", "test"]
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
 import { stripTerminalSequences, visibleWidth } from '@earendil-works/pi-tui';
-import { report, Subagents } from '../src/tui/subagents.ts';
+import { report, Subagents } from '../src/panels/subagents.ts';
 import type { Subagent } from '../src/types.ts';
 import { press } from './panel.ts';
 

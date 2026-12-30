@@ -1,8 +1,7 @@
 // A server for webhook calls only, on a port of its own. It can be on the internet while Pi itself is not.
 import { createServer, type Server } from "node:http";
+import { BODY_MAX } from "./payload.ts";
 
-/** A larger one would not fit the environment of a check on Linux. */
-export const BODY_MAX = 100_000;
 export type Answer = { readonly status: number; readonly answer: string };
 export type Call = { readonly hook: string; readonly body: string; readonly header: (name: string) => string | undefined };
 

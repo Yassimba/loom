@@ -1,116 +1,107 @@
 import { realpathSync } from 'node:fs';
-import { getCapabilities } from '@earendil-works/pi-tui';
-import { type App, commands, execute, resume } from './commands.ts';
-import { Current, type Roam } from './current.ts';
-import { discover, saved } from './roam/auth.ts';
-import { connect } from './roam/connection.ts';
-import { draftHere, draftScratch, latest, listSessions } from './roam/sessions.ts';
-import { herdr } from './tui/herdr.ts';
-import { loadKeys } from './tui/keys.ts';
-import { keyDisplayText, SettingsManager } from './tui/pi.ts';
-import { shell } from './tui/shell.ts';
+import mermaid from '../../extensions/loom-mermaid/pi.ts';
+import { giveRoam } from './extensions.ts';
+import { Link, type Roam } from './link.ts';
+import { loom } from './loom.ts';
+import { initTheme, SettingsManager } from './pi.ts';
+import { draftScratch, latest, listSessions } from './roam/sessions.ts';
+import { isDraft } from './roam/things.ts';
+import { Sessions } from './runtime.ts';
+import { Screen } from './screen.ts';
+import { reason } from './text.ts';
 import { checkForUpdate } from './update.ts';
 
 type Options = { resume?: boolean; continue?: boolean; scratch?: boolean; session?: string; prompt: string };
-const local: Roam = {
-  discover,
-  connect: async (origin, lost) => connect(origin, saved(origin), lost),
-};
-
-/** Runs Loom on the terminal. Settles once the first session or draft is open. */
-export async function run(origin: string, opts: Options, roam = local, check = checkForUpdate) {
-  const cwd = realpathSync.native(process.cwd());
-  const keyWarning = loadKeys();
-  const settings = SettingsManager.create(cwd);
-  const hint = settings.getTuiMode() === 'fullscreen' && settings.getFullscreenExitOutput() === 'resume-hint';
-  const ui = shell(
-    {
-      commands,
-      submit: (text, mode) => execute(app, text, mode),
-      upload: () => current.uploader(),
-      openSubagent(conversation) {
-        const session = current.visit?.session;
-        if (session) current.alone(() => current.open(session, conversation)).catch((e) => current.report(e));
-      },
-      stopSubagent: (subagent) => void current.stopSubagent(subagent).catch((e) => current.report(e)),
-      run(action) {
-        if (action === 'quit') quit();
-        else
-          (action === 'abort' ? current.abort() : execute(app, '/' + action)).catch((error) =>
-            current.report(error),
-          );
-      },
-    },
-    undefined,
-    settings,
-  );
-  const pane = herdr();
-  const current = new Current(
-    origin,
-    cwd,
-    ui,
-    roam,
-    () => settings.getShowImages() && !!getCapabilities().images,
-    pane.report,
-  );
-  const app: App = { current, ui, settings, cwd, quit };
-  const signals = ['SIGTERM', 'SIGHUP', 'SIGINT'] as const;
-  function quit() {
-    if (current.closed) return;
-    const session = current.close();
-    ui.close();
-    pane.release();
-    for (const signal of signals) process.off(signal, quit);
-    if (hint && session) console.log(`Resume this session with: loom --session ${session.id}`);
-  }
-  for (const signal of signals) process.once(signal, quit);
-
-  /** Whether the first message goes to what the person asked for, and not to a picker they left. */
-  let chosen = !(opts.resume || opts.continue);
-  async function open() {
-    ui.status('Opening…');
-    if (opts.resume || opts.session || opts.continue) {
-      const rows = await listSessions(current.client);
-      const session = opts.session
-        ? rows.find((row) => row.id === opts.session)
-        : opts.continue && (await latest(current.client, rows, cwd));
-      if (opts.session && !session) throw Error('Session not found · /resume to choose another');
-      if (session) await current.open(session);
-      if (session || (rows.length && (await resume(app)))) {
-        chosen = true;
-        return;
-      }
-    }
-    if (!current.closed) {
-      const { client } = current;
-      await current.prepare(await (opts.scratch ? draftScratch(client) : draftHere(client, cwd)));
-    }
-  }
-
-  pane.report(false);
-  ui.footer({ folder: cwd });
-  ui.status('Connecting to Roam…');
-  void check(current.closing).then((version) => version && ui.tellUpdate(version));
-  let connected = false;
+/** Runs Loom on the terminal: Pi's screen and session, over a session of Roam's. Settles once it is on screen. */
+export async function run(origin: string, opts: Options, roam: Roam, check = checkForUpdate) {
+  const link = new Link(origin, roam);
+  await link.open();
   try {
-    await current.start(async () => {
-      connected = true;
-      await open();
-    });
+    await begin(link, opts, check);
   } catch (error) {
-    if (!connected) {
-      quit();
-      throw error;
-    }
-    if (opts.prompt) ui.draft(opts.prompt);
-    current.report(error);
-    return;
+    // An open connection would keep a Loom that did not start from ending.
+    link.close();
+    throw error;
   }
-  if (current.closed) return;
-  if (keyWarning) ui.status(keyWarning);
-  else if (!chosen)
-    ui.status(`Type to start a new session · /resume to choose one · ${keyDisplayText('app.exit')} to exit`);
-  if (!opts.prompt) return;
-  if (chosen) await ui.submit(opts.prompt);
-  else ui.draft(opts.prompt);
+}
+
+async function begin(link: Link, opts: Options, check: typeof checkForUpdate) {
+  const cwd = realpathSync.native(process.cwd());
+
+  let screen: Screen;
+  const sessions = new Sessions(
+    link,
+    cwd,
+    {
+      error: (text) => screen?.showError(text),
+      giveBack: (text, from) => sessions.giveBack(text, from, (back) => screen?.giveBack(back)),
+      summary: (text, tokensBefore) => screen?.showSummary(text, tokensBefore),
+      changed() {
+        screen?.showPlace();
+        screen?.updateTerminalTitle();
+      },
+      completions: () => screen?.setupAutocompleteProvider(),
+    },
+    [],
+  );
+  const own = loom({ link, sessions, screen: () => screen, cwd });
+  sessions.own.push(
+    { name: 'loom', factory: own.extension, hidden: true },
+    { name: 'mermaid', factory: mermaid, hidden: true },
+  );
+  link.changed = (state, why) => {
+    if (state === 'lost') sessions.current?.disconnected();
+    else {
+      sessions.current?.reconnected().catch((error) => screen?.showError(reason(error)));
+      own.reconnected();
+    }
+    screen?.showPlace(why && `Reconnecting to Roam… ${why}`);
+  };
+  const forget = giveRoam(() => {
+    const { host, ctx: context } = link.client;
+    const { details } = sessions.current;
+    return {
+      host,
+      context,
+      ...(!isDraft(details) && { session: details.session, conversation: details.conversation }),
+    };
+  });
+
+  const { client } = link;
+  const rows = opts.resume || opts.session || opts.continue ? await listSessions(client) : [];
+  const named = opts.session ? rows.find((row) => row.id === opts.session) : undefined;
+  if (opts.session && !named) throw Error('Session not found. loom -r lists the sessions.');
+  const last = async () => (link.elsewhere ? rows[0] : latest(client, rows, cwd));
+  const session = named ?? (opts.continue ? await last() : undefined);
+  const first = session ?? (await (opts.scratch ? draftScratch(client) : sessions.fresh()));
+
+  // Pi asks for its own releases. Loom asks for Loom's.
+  const newer = check(link.closing);
+  process.env.PI_SKIP_VERSION_CHECK ??= '1';
+  initTheme(SettingsManager.create(cwd).getTheme(), true);
+  const runtime = await sessions.start(first);
+  /** Whether the first message goes to what the person asked for, and not to a picker they left. */
+  const choose = (opts.resume || opts.continue) && !session && rows.length > 0;
+  screen = new Screen(
+    runtime,
+    { initialMessage: choose ? undefined : opts.prompt || undefined },
+    link,
+    sessions,
+  );
+  screen.resume = () => void own.resume().catch((error) => screen.showError(reason(error)));
+  screen.reread = own.reread;
+  screen.leaving = () => {
+    own.leave();
+    link.close();
+    forget();
+  };
+  void screen.run();
+  await screen.init();
+  own.sayProblems();
+  void newer.then((version) => version && !link.closing.aborted && screen.tellUpdate(version));
+  if (opts.continue && !session) screen.showStatus('No chat to go on with in this folder');
+  if (choose) {
+    screen.resume();
+    if (opts.prompt) screen.giveBack(opts.prompt);
+  }
 }

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -17,6 +17,9 @@ export function readPrivate(name: string): string | undefined {
     throw error;
   }
 }
+
+/** Removes Loom's own file `name`. */
+export const removePrivate = (name: string) => rmSync(privatePath(name), { force: true });
 
 /** Replaces Loom's own file `name` in one step, readable by this user only. */
 export function writePrivate(name: string, text: string) {

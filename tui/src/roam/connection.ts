@@ -2,6 +2,7 @@ import {
   BACKGROUND_CONTEXT as ctx,
   createHost,
   LINK_PROTOCOL,
+  SIGN_OUT_PATH,
   TOKEN_PROTOCOL,
   Me,
   webSocketLink,
@@ -10,17 +11,39 @@ import {
 
 export class SignInRequired extends Error {
   constructor() {
-    super('Sign in with loom login. If your sign-in expired, run loom logout first.');
+    super('Your sign-in to Pi Roam has ended. Sign in again with /login, or with loom login outside a chat.');
   }
 }
 
-export async function connect(origin: string, token: string, lost: () => void) {
+/** Pi Roam's route that answers 401 once a token signs nobody in. Its API leaves out the name. */
+const SIGNED_IN_PATH = SIGN_OUT_PATH.replace(/sign-out$/, 'signed-in');
+
+/** Whether Pi Roam refuses `token`. A socket does not tell: it closes the same way when nobody answers. */
+async function refuses(origin: string, token: string, headers?: Record<string, string>) {
+  const answer = await fetch(origin + SIGNED_IN_PATH, {
+    headers: { ...headers, authorization: `Bearer ${token}` },
+    redirect: 'error',
+    signal: AbortSignal.timeout(8000),
+  }).catch(() => undefined);
+  return answer?.status === 401;
+}
+
+/** `headers` are what a way through Radius asks for. */
+export async function connect(
+  origin: string,
+  token: string,
+  lost: () => void,
+  headers?: Record<string, string>,
+) {
   if (!token) throw new SignInRequired();
-  const host = createHost<PiRoamPrincipal>({ readyTimeout: 8000, onError: () => {} });
-  const socket = new WebSocket(origin.replace('http:', 'ws:') + '/chord', [
-    LINK_PROTOCOL,
-    TOKEN_PROTOCOL + token,
-  ]);
+  // The way through Radius is longer.
+  const patience = headers ? 20_000 : 8000;
+  const host = createHost<PiRoamPrincipal>({ readyTimeout: patience, onError: () => {} });
+  // Node takes headers here, which its types leave out.
+  const socket = new WebSocket(origin.replace(/^http/, 'ws') + '/chord', {
+    protocols: [LINK_PROTOCOL, TOKEN_PROTOCOL + token],
+    ...(headers && { headers }),
+  } as unknown as string[]);
   let active = false;
   socket.addEventListener('close', () => {
     if (active) lost();
@@ -32,7 +55,7 @@ export async function connect(origin: string, token: string, lost: () => void) {
   };
   try {
     await new Promise<void>((ok, fail) => {
-      const timer = setTimeout(() => fail(Error('Roam did not respond')), 8000);
+      const timer = setTimeout(() => fail(Error('Roam did not respond')), patience);
       socket.onopen = () => {
         clearTimeout(timer);
         ok();
@@ -60,10 +83,11 @@ export async function connect(origin: string, token: string, lost: () => void) {
   } catch (e) {
     close();
     if (e instanceof SignInRequired) throw e;
+    if (await refuses(origin, token, headers)) throw new SignInRequired();
     throw Error(
-      `Could not connect to Pi Roam.
-  1. Check that Pi Roam is open on this computer.
-  2. If it is, your sign-in may have ended. Run loom logout, then loom login.`,
+      headers
+        ? 'Could not connect to Pi Roam through Radius. Check that the computer it runs on is awake and online, or choose another with loom login.'
+        : `Could not connect to Pi Roam. Check that it is open on this computer.`,
       { cause: e },
     );
   }

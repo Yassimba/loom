@@ -1,5 +1,9 @@
-import { type Component, stripTerminalSequences, type TUI } from '@earendil-works/pi-tui';
-import type { Panel } from '../src/tui/panels/panel.ts';
+import { type Component, setKeybindings, stripTerminalSequences, type TUI } from '@earendil-works/pi-tui';
+import { initTheme, KeybindingsManager } from '../src/pi.ts';
+import type { Panel } from '../src/panels/panel.ts';
+
+initTheme('dark');
+setKeybindings(new KeybindingsManager());
 
 export function panel() {
   let shown: Component | undefined;

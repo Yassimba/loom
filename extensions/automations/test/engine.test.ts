@@ -1,14 +1,29 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
+import { draftOf, emptyDraft, nameOf, whenOf } from "../src/draft.ts";
 import { type Engine, type Fire, type Outcome, openEngine, type Work } from "../src/engine.ts";
+import { curlOf, pretty } from "../src/payload.ts";
 import { checkCron, cronOf, momentOf, newsIn, planOf } from "../src/when.ts";
 
 const NOW = Date.parse("2027-01-05T08:00:00Z");
+
+describe("payload", () => {
+  it("writes a command that a shell reads back as the same data", () => {
+    const data = pretty(`{"say":"it's $HOME \\"now\\""}`);
+    const said = execFileSync("sh", ["-c", curlOf("https://a.b/hook", data).replace("curl", "printf '%s\\n'")], { encoding: "utf8" });
+    assert.ok(said.endsWith(`--data-raw\n${data}\n`), said);
+  });
+  it("leaves what it can't write better as it is", () => {
+    const large = JSON.stringify(Array(40_000).fill(1));
+    for (const data of ["a=1&b=2", '{"id":12345678901234567890}', large]) assert.equal(pretty(data), data);
+  });
+});
 
 describe("when", () => {
   it("turns a moment into the cron line that next matches it", () => {
@@ -37,6 +52,33 @@ describe("when", () => {
     assert.equal(newsIn(" \n", ""), undefined);
     assert.equal(newsIn("a\n", "a"), undefined);
     assert.equal(newsIn("b\n", "a"), "b");
+    // Only what was added, in any order; what is gone is no news.
+    assert.equal(newsIn("c\nb\na\n", "a\nb"), "c");
+    assert.equal(newsIn("a\n", "a\nb"), undefined);
+  });
+});
+
+describe("the form", () => {
+  const now = new Date(2027, 0, 5, 8, 0);
+  const plan = (cron: string) => draftOf({ name: "a", task: "b", check: "", when: { kind: "cron", cron, timezone: "UTC" } }, now, "Europe/Amsterdam");
+  it("shows a plan as its fields, and makes the same plan of them", () => {
+    const shown = { "0 * * * *": "hour", "30 8 * * *": "day", "5 9 * * 1-5": "weekdays", "0 16 * * 5": "week", "0 9 * * 1,3": "custom", "0 9 1 * *": "custom" };
+    for (const [cron, repeat] of Object.entries(shown)) {
+      const draft = plan(cron);
+      assert.equal(draft.repeat, repeat, cron);
+      assert.deepEqual(whenOf(draft), { kind: "cron", cron, timezone: "UTC" });
+    }
+    assert.deepEqual(whenOf({ ...emptyDraft(now, "UTC"), repeat: "webhook" }), { kind: "webhook" });
+    const at = new Date(2027, 0, 6, 17, 30).getTime();
+    assert.deepEqual(whenOf(draftOf({ name: "a", task: "b", check: "", when: { kind: "once", at } }, now, "UTC")), { kind: "once", at });
+  });
+  it("has no plan while its field is empty", () => {
+    for (const fields of [{ time: "" }, { repeat: "once", moment: "" }, { repeat: "custom", cron: " " }] as const)
+      assert.equal(whenOf({ ...emptyDraft(now, "UTC"), ...fields }), undefined);
+  });
+  it("names it after the start of its task", () => {
+    assert.equal(nameOf("Give me the news.\nIn Dutch"), "Give me the news");
+    assert.equal(nameOf("Look for news about solid-state batteries from the last day"), "Look for news about solid-state…");
   });
 });
 
@@ -73,7 +115,7 @@ describe("the engine", () => {
       begin: async () => steps.push("begin") > 0,
       check: async () => {
         steps.push("check");
-        return "news";
+        return { news: "news", seen: "old\nnews" };
       },
       agent: async (_fire, _run, news) => {
         steps.push(`agent:${news}`);
@@ -92,11 +134,11 @@ describe("the engine", () => {
     await engine.fire(fire);
     await ended();
     assert.deepEqual(steps, ["begin", "check", "agent:news"]);
-    assert.deepEqual(ends, [{ state: "done", text: "report", seen: "news" }]);
+    assert.deepEqual(ends, [{ state: "done", text: "report", seen: "old\nnews" }]);
   });
 
   it("wakes no agent without news", async () => {
-    work.check = async () => null;
+    work.check = async () => ({ news: null, seen: "" });
     await engine.fire(fire);
     await ended();
     assert.deepEqual([steps, ends], [["begin"], [{ state: "quiet", text: "" }]]);

@@ -282,24 +282,55 @@ Ask your agent, for example:
 - "When CI fails, tell me why."
 
 The agent sets it up in that session and tells you when it runs. The reports come
-into the same chat. To change, pause or stop it, ask the agent.
+into the same chat.
 
-**Automations** in the sidebar lists all of them: first those whose last run
-failed, then what runs next. Select one to see its runs, start or pause it, or try
-a failed run again. To ask an agent about one, type `@` and its name.
+You can also open **Automations** in the sidebar and select **New automation**.
+Write what the agent should do and choose when. It gets a chat of its own, in the
+project you pick under **More options**.
+
+**Automations** lists all of them: first those whose last run failed, then what runs
+next. The cells beside each show the last three weeks and the coming one. Green is
+done, and stronger when there were more runs. Gray found nothing new, a cross is a
+failure, and an outline is planned. Point at a cell for the numbers.
+
+Select one to edit it, pause it, start it now, or try a failed run again. To ask an
+agent about one, type `@` and its name.
 
 - **On time:** Roam must be running. If it was off, the automation runs once when
   Roam is back. If the last run is still going, the next one is skipped.
-- **By webhook:** another service starts it by sending a `POST` to an address the
-  agent gives you. Anyone with that address can start it, so keep it secret.
+- **By webhook:** another service starts it by sending a `POST` to its address. The
+  JSON it sends goes to your agent along with the task, so let the task say what to
+  do with it: "Look into the failed build in the data." Each call can bring up to
+  100 KB. Anyone with the address can start the automation, so keep it secret.
   Services on the internet can reach it if you are signed in to Radius and
   **Remote access** is on, under **Global → Radius**. Loom then opens a public
   address for webhooks only: your Pi Roam and its sign-in page stay private. You
   see it under **Port forwards** as "Automations: webhooks", and it closes with
   the last webhook automation. Calls that come while Roam is off are lost, unless
   the service sends them again.
-- **Only when there is news:** the agent can add a command that looks first. If it
-  finds nothing new, no model runs and you pay nothing.
+- **Try a webhook:** its page shows the address and an example. Change the JSON to what
+  your service sends and select **Send example**, or **Copy as curl** to send it from a
+  terminal. The example goes through the same address as real calls, and the agent does
+  the task for real. **Data** under a run shows what it was called with, and the next
+  example starts from the last call. You can also ask your agent to try it. When you add
+  the address to GitHub, the page says **Connected**.
+- **Only when there is news:** the agent can add a command that looks first, and lists
+  what needs work. The agent only gets the lines that are new since the last time. With
+  none, no model runs and you pay nothing.
+- **Both at once:** a schedule can also have a webhook, under **More options**. A call
+  then only means "look now", and the schedule finds what calls missed, also after your
+  computer slept.
+
+### Have it watch something
+
+Ask your agent in the right project, for example:
+
+- "Watch GitLab and fix my failed pipelines."
+- "Watch the issues with the label `agent` and open a draft pull request for each."
+
+It works for anything a command can list. The `/watch` skill sets it up: it shows you
+what it finds today and asks what to work on. Each new item then goes to a helper of its
+own, on its own branch and in its own copy of the repo. You review what comes out.
 
 A run works with the same tools and rights as your agent has in that session, also
 while you are away. A webhook can bring in words from strangers. The agent is told

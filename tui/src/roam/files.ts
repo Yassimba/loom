@@ -48,10 +48,16 @@ export function searchFiles(c: Client, d: Detail | Draft, query: string): Promis
 }
 
 /** Puts a file in Roam's uploads folder on the session's machine. Answers its path there. */
-export function uploadFile(c: Client, d: Detail | Draft, origin: string, name: string, body: Blob) {
+export function uploadFile(
+  c: Client,
+  d: Detail | Draft,
+  send: (url: string, body: Blob) => Promise<Response>,
+  name: string,
+  body: Blob,
+) {
   return onMachine(c, d, async (files) => {
     const { url, path } = await files.attach({ name }, c.ctx);
-    const response = await fetch(new URL(url, origin), { method: 'PUT', body, redirect: 'error' });
+    const response = await send(url, body);
     if (!response.ok) throw Error(`Upload of ${name} refused (${response.status})`);
     return path;
   });

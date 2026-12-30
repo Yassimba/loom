@@ -14,7 +14,7 @@ import type {
 } from '@earendil-works/pi-roam/v1/harness';
 import type { ModelId, ProviderId } from '@earendil-works/pi-roam/v1/providers';
 import type { Step } from '@earendil-works/pi-roam/v1/sessions';
-import type { EntryRecord, NestedToolSlot, ToolSlot } from '@earendil-works/pi-durable';
+import type { EntryRecord, LiveState } from '@earendil-works/pi-durable';
 export type Client = { host: Host<PiRoamPrincipal>; ctx: Context; person?: string };
 export type Target = { session: SessionId; conversation: ConversationKey };
 /** `project` is empty for a session in Global. */
@@ -39,37 +39,17 @@ export type Draft = Omit<Detail, keyof Target> & {
 };
 type Message = NonNullable<EntryRecord['model']>[number];
 export type ToolResult = Extract<Message, { role: 'toolResult' }>;
-export type ToolCall = {
-  id: string;
-  args: unknown;
-  /** Set once the call has ended. */
-  result?: ToolResult;
-  /** Progress while the call runs. */
-  live?: ToolSlot | NestedToolSlot;
-};
 /** One entry of a conversation in the shape of Pi's session entries, which its tree browser draws. */
 export type Outline =
-  | { type: 'message'; id: string; timestamp: string; message: Message }
+  | {
+      type: 'message';
+      id: string;
+      timestamp: string;
+      message: Message;
+      /** Who sent it, when it was not a person. */
+      from?: Exclude<InputAuthor, { kind: 'person' }>;
+    }
   | { type: 'compaction'; id: string; timestamp: string; summary: string; tokensBefore: number };
-type Row = {
-  text: string;
-  title?: string;
-  streaming?: boolean;
-  /** Stable for saved messages. Live rows have none. */
-  id?: string;
-  /** Only a `tool` row has one. */
-  tool?: undefined;
-};
-export type Item =
-  | (Row & { kind: 'assistant' | 'thinking' | 'error' })
-  /** `from` is who sent it, when it was not a person. */
-  | (Row & { kind: 'user'; from?: Exclude<InputAuthor, { kind: 'person' }> })
-  /** Something Loom says about the conversation itself, such as a context reset. */
-  | (Row & { kind: 'note' })
-  /** `text` is the summary Roam kept, `tokens` how full the context was before it, when Loom can tell. */
-  | (Row & { kind: 'compaction'; tokens?: number })
-  /** A tool call with its result or its progress. */
-  | (Omit<Row, 'tool'> & { kind: 'tool'; tool: ToolCall });
 /** Token counts as Pi and Roam record them for a reply, or summed over several. */
 export type Usage = {
   input: number;
@@ -96,17 +76,17 @@ export type Subagent = {
   step?: Static<typeof Step>;
   usage?: Usage;
 };
-export type View = {
-  items: Item[];
-  busy: boolean;
+/** An open conversation as Roam tells it. */
+export type Conversation = {
+  said: Outline[];
+  /** What the agent does now, and why its last run failed. */
+  live: LiveState;
+  /** Messages that wait for the agent. */
+  queued: { steer: string[]; followUp: string[] };
+  /** Everything the conversation has used. */
+  usage?: Usage;
   canSend: boolean;
   canStop: boolean;
-  /** Messages waiting for the agent, in the order it will take them. */
-  queued?: { mode: 'steer' | 'followUp'; text: string }[];
-  /** Why the agent is compacting, while that is what it is busy with. */
-  compacting?: 'manual' | 'threshold' | 'overflow';
-  /** Everything the conversation has used, and its newest reply's share while that still says how full the context is. */
-  usage?: { total: Usage; last?: Usage };
 };
 /** A model a session may use. `key` is what Loom stores: Roam's provider id and the model's own id. */
 export type ModelEntry = {
@@ -123,6 +103,8 @@ export type ModelEntry = {
 export type ModelFacts = {
   model: string;
   provider: string;
+  /** What Pi calls that provider. */
+  piProvider: string;
   providers: number;
   thinkingLevels: ModelEntry['thinkingLevels'];
   contextWindow: number;

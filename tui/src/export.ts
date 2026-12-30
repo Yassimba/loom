@@ -1,7 +1,7 @@
 import { mkdtempDisposableSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { CURRENT_SESSION_VERSION, exportFromFile, theme } from './tui/pi.ts';
+import { CURRENT_SESSION_VERSION, exportFromFile, theme } from './pi.ts';
 import type { Outline } from './types.ts';
 
 type Exported = { id: string; name: string; folder: string };

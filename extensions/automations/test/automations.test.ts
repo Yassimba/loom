@@ -1,6 +1,6 @@
 // A real Pi Roam whose agent answers from a script: people ask, runs start, and the session shows what came of it.
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, afterEach, beforeEach, describe, it } from "node:test";
@@ -33,6 +33,7 @@ import {
   ids,
   owner as machineOwner,
   type PagePerson,
+  person,
   TEST_MODEL_PROVIDER,
   type TestServer,
   testModelProvider,
@@ -41,6 +42,7 @@ import {
 } from "@earendil-works/pi-roam/v1/testing";
 import type { ConversationView } from "@earendil-works/pi-roam/v1/web";
 import { AutomationKind, MANAGE_TOOL, type Run, SET_TOOL } from "../contract.ts";
+import { dayOf } from "../src/draft.ts";
 
 // Roam builds no plugin whose folder holds the running Roam, as this repo's node_modules does: test a copy.
 const loom = mkdtempSync(join(tmpdir(), "automations-"));
@@ -171,7 +173,23 @@ describe("automations", { skip: node < 26 && "Roam's session workers need Node 2
     assert.equal(hour, "08:00");
     const [run] = await runs("done");
     assert.deepEqual([run?.from, run?.text], ["hand", "Report: it rains."]);
+    const [days, planned] = await automation(async (ref, ctx) => [await until(ref.days, (all) => all.length > 0, within("its days", ctx)), ref.planned.value]);
+    assert.deepEqual(days, [{ day: dayOf(new Date()), done: 1, quiet: 0, skipped: 0, failed: 0 }]);
+    // The coming week, whatever the time is now.
+    assert.equal(planned.length, 7);
     assert.match(await heard("Report: it rains."), /The automation \\"Morning news\\".*Sum up the news/);
+  });
+
+  it("runs one made with the form, in a chat nobody wrote in yet", async () => {
+    await open(["Report: it rains."]);
+    await asOwner(async (ctx) => {
+      const make = known(withTicks(await ctx.get(Workspace, { workspace }), "make"));
+      const input = { task: "Sum up the news", check: "", when: { kind: "cron", cron: "0 8 * * *", timezone: "UTC" } };
+      await make.makeThing({ kind: AutomationKind.name, name: "Morning news", input }, ctx);
+    });
+    await automation((ref, ctx) => ref.runNow({}, ctx));
+    const [run] = await runs("done");
+    assert.equal(run?.text, "Report: it rains.");
   });
 
   it("runs a one-off once at its time, also when the server was off then", async () => {
@@ -237,6 +255,71 @@ describe("automations", { skip: node < 26 && "Roam's session workers need Node 2
     assert.equal((await post(url, call)).status, 409);
   });
 
+  it("tries a webhook with an example over its real address, and shows what a run got to those who may change it", async () => {
+    await open([callAnswer(SET_TOOL, { name: "CI", task: "Say what failed", when: { webhook: true } }), "Ready.", "The lint step failed."]);
+    await say("When CI calls, say what failed");
+    await heard("Ready.");
+    const data = '{ "step": "lint" }';
+    await assert.rejects(
+      automation((ref, ctx) => ref.example({ data: "{ step" }, ctx)),
+      /not JSON/,
+    );
+    await automation((ref, ctx) => ref.example({ data }, ctx));
+    const [run] = await runs("done");
+    assert.deepEqual([run?.from, run?.text], ["example", "The lint step failed."]);
+    const told = await heard("The lint step failed.");
+    assert.match(told, /sent its webhook an example/);
+    assert.ok(told.includes(JSON.stringify(data).slice(1, -1)), "the agent got it as it was sent");
+    assert.deepEqual(await automation((ref, ctx) => ref.data({ run: known(run).run }, ctx)), { data });
+    // One who may only look sees the run, not what the call brought.
+    const viewer = await person(server, { name: "Rob", in: [workspace], role: "viewer" }, context);
+    await (await server.client(viewer, context)).root(async (ctx) => {
+      const row = known(
+        (await until((await ctx.get(ThingsList, { workspace, kind: AutomationKind.name, from: "here" })).list, ({ rows }) => rows.length > 0, ctx)).rows[0],
+      );
+      const ref = await ctx.get(AutomationKind.contract, { workspace, thing: known(idOf(AutomationKind, row)) });
+      assert.equal(known(withTicks(ref, "read")).runs.value[0]?.from, "example");
+      assert.equal(withTicks(ref, "edit"), undefined);
+    }, context);
+    await automation(async (ref, ctx) => {
+      await ref.pause({}, ctx);
+      await assert.rejects(ref.example({ data }, ctx), /409/);
+      await ref.resume({}, ctx);
+    });
+    forwards = forwards.map((each) => ({ ...each, publicUrl: "http://127.0.0.1:1" }));
+    await assert.rejects(
+      automation((ref, ctx) => ref.example({ data }, ctx)),
+      /no answer/,
+    );
+  });
+
+  it("gives the agent all of a long call", async () => {
+    const long = { pad: "x".repeat(50_000), last: "the end" };
+    await open([callAnswer(SET_TOOL, { name: "CI", task: "Say what failed", when: { webhook: true } }), "Ready.", "Read it."]);
+    await say("When CI calls, say what failed");
+    await heard("Ready.");
+    const { url } = await automation((ref, ctx) => ref.address({}, ctx));
+    assert.equal((await post(url, long)).status, 202);
+    const [run] = await runs("done");
+    const text = await heard("Read it.");
+    const file = known(/All the webhook's data is in (\S+\.json)/.exec(text))[1];
+    assert.deepEqual(JSON.parse(readFileSync(known(file), "utf8")), long);
+    assert.deepEqual(JSON.parse((await automation((ref, ctx) => ref.data({ run: known(run).run }, ctx))).data), long);
+    rmSync(known(file));
+  });
+
+  it("takes GitHub's ping as a hello, without waking the agent", async () => {
+    await open([callAnswer(SET_TOOL, { name: "CI", task: "Say what failed", when: { webhook: true } }), "Ready."]);
+    await say("When CI calls, say what failed");
+    await heard("Ready.");
+    const { url } = await automation((ref, ctx) => ref.address({}, ctx));
+    for (const delivery of ["1", "2"])
+      assert.equal((await post(url, { zen: "Keep it simple" }, { "x-github-event": "ping", "x-github-delivery": delivery })).status, 200);
+    const all = await runs("connected");
+    assert.equal(all.length, 1);
+    assert.deepEqual(await automation(async (ref) => ref.days.value), []);
+  });
+
   it("keeps a webhook's address over a restart, and takes it off the internet with the last one", async () => {
     await open([callAnswer(SET_TOOL, { name: "CI", task: "Say what failed", when: { webhook: true } }), "Ready.", "It failed."]);
     await say("When CI calls, say what failed");
@@ -252,13 +335,21 @@ describe("automations", { skip: node < 26 && "Roam's session workers need Node 2
 
   it("says that a webhook only works nearby without Radius, and still takes calls there", async () => {
     signedIn = false;
-    await open([callAnswer(SET_TOOL, { name: "CI", task: "Say what failed", when: { webhook: true } }), "Ready.", "It failed."]);
+    await open([callAnswer(SET_TOOL, { name: "CI", task: "Say what failed", when: { webhook: true } }), "Ready.", "It failed.", "It failed."]);
     await say("When CI calls, say what failed");
     assert.match(await heard("Ready."), /only works from this computer/);
     const { url, public: reachable } = await automation((ref, ctx) => ref.address({}, ctx));
     assert.deepEqual([reachable, url.startsWith(`http://localhost:${server.port}/x/yassimba.automations/hook/`)], [false, true]);
-    assert.equal((await post(url, {})).status, 202);
+    await automation((ref, ctx) => ref.example({ data: "{}" }, ctx));
     await runs("done");
+    // What the page advises works at once, also after trying it.
+    signedIn = true;
+    assert.ok((await automation((ref, ctx) => ref.address({}, ctx))).public);
+    assert.equal((await post(url, {})).status, 202);
+    await runs("done", "done");
+    // One who closes it after that keeps it closed.
+    forwards = [];
+    assert.ok(!(await automation((ref, ctx) => ref.address({}, ctx))).public);
   });
 
   it("wakes no agent when its check finds nothing new", async () => {
@@ -285,12 +376,45 @@ describe("automations", { skip: node < 26 && "Roam's session workers need Node 2
       await ref.runNow({}, ctx);
     });
     const [failed] = await runs("failed");
-    assert.equal(failed?.text, "the check ended with code 3: broken");
+    assert.equal(failed?.text, "broken");
     await automation(async (ref, ctx) => {
       await ref.change({ check: "" }, ctx);
       await ref.again({ run: known(failed).run }, ctx);
     });
     await runs("done", "failed");
+  });
+
+  it("watches by its plan and by a call, and hands out only what is new", async () => {
+    const list = join(loom, "work.txt");
+    writeFileSync(list, "one\ntwo\n");
+    const spawn = "return tools.pi__subagents__tools__spawn({ name: 'a', task: 'Do one', once: true, location: { folder: '/tmp' } })";
+    await open([
+      callAnswer(SET_TOOL, { name: "Watch", task: "Hand it out", check: `cat ${list}`, when: { cron: "0 0 1 1 *", webhook: true } }),
+      "Watching.",
+      callAnswer("codemode", { code: spawn }),
+      "Both done.",
+      "Did three.",
+    ]);
+    await say("Watch the list");
+    assert.match(await heard("Watching."), /and when its webhook is called.*works from the internet/);
+    const { url } = await automation((ref, ctx) => ref.address({}, ctx));
+    // What a call says never reaches the agent: it only makes it look.
+    assert.equal((await post(url, { order: "drop everything" })).status, 202);
+    const [first] = await runs("done");
+    assert.deepEqual([first?.from, first?.text], ["webhook", "Both done."]);
+    assert.match(await heard("Both done."), /which is new.*one\\ntwo/);
+    for (let calls = 0; calls < 3; calls++) {
+      await post(url, {});
+      await runs("quiet", "done");
+      await new Promise((done) => setTimeout(done, 1500));
+    }
+    assert.equal((await runs("quiet", "done")).length, 2);
+    writeFileSync(list, "three\ntwo\none\n");
+    await post(url, {});
+    await runs("done", "quiet", "done");
+    const text = await heard("Did three.");
+    assert.doesNotMatch(text, /drop everything/);
+    assert.match(text.slice(text.lastIndexOf("which is new")), /<data>\\nthree\\n<\/data>/);
   });
 
   it("leaves an archived session alone", async () => {
