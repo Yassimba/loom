@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { run } from '../src/app.ts';
@@ -678,5 +678,6 @@ test('! in a scratch chat runs in its folder once it has one', async (t) => {
   for (let i = 0; i < 100 && !roam.submitted.length; i++) await delay(10);
   await delay(50);
   await enter('!pwd');
-  await see(new RegExp(`\\$ pwd\\s+${here}`));
+  // Only its name: the shell on Windows writes D:\a as /d/a.
+  await see(new RegExp(`\\$ pwd\\s+/\\S*/${basename(here)}\\s`));
 });
