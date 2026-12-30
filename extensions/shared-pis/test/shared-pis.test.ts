@@ -83,14 +83,14 @@ const pis = [
     status: "online",
     sessions: [row("1", "Functions", "verifier", 1), row("2", "UI", "verifier", 5), row("3", "", null, 9)],
   },
-  { pi: "r", owner: "Rob", status: "offline", sessions: [row("4", "Turbine functions", "turbine", 3)] },
+  { pi: "r", owner: "Rob", status: "offline", sessions: [row("4", "Mill functions", "mill", 3)] },
 ] as unknown as SharedPi[];
 const names = (query: string) => matching(pis, query).map(({ name }) => name);
 
 test("shared sessions match by name, project or person", () => {
-  assert.deepEqual(names("").toSorted(), ["Functions", "Turbine functions", "UI"]);
+  assert.deepEqual(names("").toSorted(), ["Functions", "Mill functions", "UI"]);
   assert.equal(names("")[0], "UI");
-  assert.deepEqual(names("functions").toSorted(), ["Functions", "Turbine functions"]);
+  assert.deepEqual(names("functions").toSorted(), ["Functions", "Mill functions"]);
   assert.deepEqual(names("orson"), ["UI", "Functions"]);
   assert.deepEqual(names("zzz"), []);
   assert.deepEqual(matching(pis, "ui")[0]?.hint, "Orson › verifier");
