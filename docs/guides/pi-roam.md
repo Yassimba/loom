@@ -45,6 +45,7 @@ use its switch. Everyone who uses this Pi Roam gets the same parts.
 | Pipelines           | Shows what runs, failed and needs you in GitLab and GitHub      |
 | Whiteboard          | Gives people and your agent one board to draw on together       |
 | Web search          | Lets your agents search the web and read web pages              |
+| RTK                 | Shortens the output of your agent's commands, to use fewer tokens|
 | Auto-compact budget | Lets you choose how long a chat may get before Pi summarises it |
 | Claude plan billing | Counts requests toward your Claude plan, not as extra usage     |
 

@@ -61,6 +61,7 @@
       "extensions/private-sessions",
       "extensions/radius-notifications",
       "extensions/session-search",
+      "extensions/rtk",
       "extensions/shared-pis",
       "extensions/split-chat",
       "extensions/subscriptions",

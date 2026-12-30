@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "yassimba.rtk",
+  "title": "RTK",
+  "version": "3.17.0",
+  "description": "Shortens the output of your agent's commands with rtk, so that a chat uses fewer tokens.",
+  "icon": "bolt",
+  "requires": ["pi.harness"]
+}
