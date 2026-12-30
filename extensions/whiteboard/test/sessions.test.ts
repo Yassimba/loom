@@ -8,6 +8,7 @@ import {
   BACKGROUND_CONTEXT as context,
   epochNow,
   MyMarks,
+  type PersonId,
   type PiRoamPrincipal,
   Question,
   type SessionId,
@@ -29,6 +30,7 @@ const VIEWPORT = { width: 1400, height: 850, phone: false };
 describe("sessions on a board", { skip: node < 26 && "Roam's session workers need Node 26" }, () => {
   let page: OpenedPage;
   let other: Browser;
+  let bob: PersonId;
   let board: BoardId;
   let home: SessionId;
   let pay: SessionId;
@@ -68,8 +70,9 @@ describe("sessions on a board", { skip: node < 26 && "Roam's session workers nee
         [],
       ).elements;
       await (await ctx.get(BoardStore, {})).put({ board, elements: made.map((one) => JSON.stringify(one)) }, ctx);
-      const bob = await person(page.server, { name: "Bob", in: [home] }, ctx);
-      const signIn = { person: bob.person, name: bob.name, provider: "test", subject: bob.person, label: "browser test", kind: "browser" } as const;
+      const { person: his, name } = await person(page.server, { name: "Bob", in: [home] }, ctx);
+      bob = his;
+      const signIn = { person: his, name, provider: "test", subject: his, label: "browser test", kind: "browser" } as const;
       return (await ctx.get(SignIns, {})).issue(signIn, ctx);
     }, context);
     other = await Browser.start();
@@ -146,6 +149,36 @@ describe("sessions on a board", { skip: node < 26 && "Roam's session workers nee
     await shot(page.browser, "sessions-card");
     await page.browser.evaluate(`[...document.querySelectorAll('[aria-label="Take Count the stock off this item"]')].at(-1).click()`);
     await until("it to be off", async () => (await items()).some(({ id, sessions }) => id === "warehouse" && !sessions));
+  });
+
+  it("shows whose each session is by one color for each person, and their name", async () => {
+    const [refund, invoice] = await page.server.host.root(async (ctx) => {
+      const things = await ctx.get(Things, {});
+      const parent = await things.pi({}, ctx);
+      const by = { kind: "person", person: bob } as const;
+      const session = async (name: string) =>
+        sessionOf((await makeWorkspace(things, SessionWorkspace, { workspace: parent, name, input: {}, by }, ctx)).workspace);
+      const made = [await session("Refund"), await session("Invoice")] as const;
+      const item = { kind: "rectangle", id: "billing", x: 0, y: 150, w: 240, h: 80, text: "Billing", color: "violet", sessions: made } as const;
+      const { elements: next } = drawn([item], await elements(ctx));
+      await (await ctx.get(BoardStore, {})).put({ board, elements: next.map((one) => JSON.stringify(one)) }, ctx);
+      return made;
+    }, context);
+    const look = (browser: Browser, session: string) =>
+      browser.evaluate<[string, string]>(
+        `(() => { const open = ${chip(session)}.querySelector("button"); return [getComputedStyle(open).backgroundColor, open.getAttribute("aria-label")]; })()`,
+      );
+    await page.browser.wait(`${chip(invoice)}?.querySelector("button").getAttribute("aria-label") === "Invoice, Bob"`);
+    const [mine, his, too] = [await look(page.browser, pay), await look(page.browser, refund), await look(page.browser, invoice)];
+    assert.equal(his[0], too[0]);
+    assert.notEqual(mine[0], his[0]);
+    assert.doesNotMatch(mine[1], /,/, "your own says no name");
+    // The same board as Bob sees it: his own are in the color that yours have here.
+    await other.wait(`${chip(refund)}?.querySelector("button").getAttribute("aria-label") === "Refund"`);
+    await until("his color", async () => (await look(other, refund))[0] === mine[0]);
+    await page.browser.evaluate(`${chip(refund)}.querySelector("button").focus()`);
+    await shot(page.browser, "owners-markers");
+    await page.browser.evaluate("document.activeElement.blur()");
   });
 
   it("lists who waits for you, those who need you first", async () => {

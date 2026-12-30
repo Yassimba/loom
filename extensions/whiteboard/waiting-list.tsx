@@ -2,16 +2,16 @@
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { Popover, useLinks, useMessages, usePopup, useTargetNames } from "@earendil-works/pi-roam/v1/web";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
-import type { CSSProperties } from "react";
 import { useAsking } from "./asking.ts";
 import { messages } from "./messages.ts";
-import { hueOf, initials, WORDS } from "./sessions-layer.tsx";
+import { colorOf, type Owners } from "./owners.tsx";
+import { initials, WORDS } from "./sessions-layer.tsx";
 import type { Worked } from "./src/elements.ts";
 import styles from "./waiting-list.module.css";
 
 const FIRST = { "needs-you": 0, failed: 1, "new-answer": 2 } as const;
 
-export function WaitingList({ items }: { readonly items: readonly Worked[] }) {
+export function WaitingList({ items, owners }: { readonly items: readonly Worked[]; readonly owners: Owners }) {
   const { t } = useMessages(messages);
   const popup = usePopup();
   const links = useLinks();
@@ -57,7 +57,7 @@ export function WaitingList({ items }: { readonly items: readonly Worked[] }) {
                     links.open({ kind: "workspace", workspace: session });
                   }}
                 >
-                  <span className={styles.face} style={{ "--hue": hueOf(session) } as CSSProperties} aria-hidden="true">
+                  <span className={styles.face} style={colorOf(owners.get(session))} aria-hidden="true">
                     {initials(name)}
                   </span>
                   <span className={styles.about}>

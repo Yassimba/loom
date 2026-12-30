@@ -20,7 +20,9 @@
     "test": { "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/hosts/**"] },
     "autocompact#test": { "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tui/src/roam/autocompact-kind.ts"] },
     "person-tags#test": { "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/extensions/shared-pis/**"] },
-    "shared-pis#test": { "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/hosts/**", "$TURBO_ROOT$/extensions/person-tags/**"] },
+    "shared-pis#test": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/hosts/**", "$TURBO_ROOT$/extensions/person-tags/**", "$TURBO_ROOT$/extensions/whiteboard/**"]
+    },
     "loom#test": {
       "inputs": [
         "$TURBO_DEFAULT$",
