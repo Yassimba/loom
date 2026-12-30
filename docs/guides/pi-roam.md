@@ -399,8 +399,7 @@ The page shows the beads of all your projects on this computer:
 
 1. **Needs you:** beads with the label `human`, where an agent asks you something. Write your
    answer and select **Answer**: the label goes, and an agent can take the bead again.
-2. **In progress:** what is worked on. Select the state at the end of the line to open the chat.
-   **Stopped** means that the chat ended its turn without closing the bead.
+2. **In progress:** what is worked on, and by which chats. See [below](#who-works-on-what).
 3. **Ready:** what nothing holds back, the most urgent first.
 4. **Blocked**, **Later** and **Closed** open when you select them. **Closed** goes back a week.
 
@@ -411,8 +410,7 @@ At the top you choose how to see them:
   chat on it, to **Closed** to close it, or back to **Ready** to release or reopen it. While
   you drag, the columns that can take the card light up.
 - **Graph** shows what waits for what. The first column waits for no other bead, and an arrow
-  goes to what waits for it. A green dot means ready, blue in progress, and yellow that it
-  needs you. Select a bead to see its whole chain. Beads without arrows are left out. The parts
+  goes to what waits for it. A green dot means ready, and yellow that it needs you. Select a bead to see its whole chain. Beads without arrows are left out. The parts
   of an epic get no arrow to it: open the epic to see them.
 
 In every view:
@@ -426,6 +424,21 @@ In every view:
   give it to the chat you are in: **⋯**, then **Start in this chat**.
 - Type `@` in a message to name a bead. The agent then gets its text.
 - In the terminal, `/beads` lists them and starts a chat, and `/bead` shows the one of this chat.
+
+### Who works on what
+
+Every bead shows the chats on it, in all three views. A blue marker that turns is at work, a
+red one failed, and a hollow one rests. Select it to open the chat.
+
+- An agent puts its own chat on a bead before it starts, also when you ask for the work
+  without naming the bead.
+- Drag a chat from the sidebar onto a bead to put it there yourself. This tells the chat
+  nothing. To take it off, open the bead and select **×** behind its name.
+- Ask an agent "which sessions work on what? Put them on the beads". It compares the names
+  and last answers of the chats it can see with your open beads.
+
+A bead can have several chats. `br` keeps the first as its assignee, and the others as labels
+that start with `pi-`.
 
 If `br` is not on your computer, select **Install** on the page. That works on macOS, Linux and
 Windows, though not on Windows for ARM. If a project has no

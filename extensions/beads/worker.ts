@@ -24,26 +24,37 @@ async function programOn(env: ExecutionEnv, context: Context): Promise<string | 
   return undefined;
 }
 
+/** The tools that tell an agent of the other chats. */
+const CHATS = { list: "pi__agent_to_agent__messages__list", answer: "pi__agent_to_agent__messages__answer" };
+
 const MISSING =
   "This project keeps its work in beads, but the `br` command that reads them is not installed on this computer. When the person asks for a bead, tell them to open Beads in Pi and select Install. Don't edit .beads yourself.";
 
 const instructions = (
   br: string,
   actor: string,
-) => `This project keeps its work in beads, with the \`br\` command line. Your name there is ${actor}: pass it with every command that writes, as Pi finds your chat by it.
+) => `This project keeps its work in beads, with the \`br\` command line. Start every command that writes with \`${br} --actor ${actor}\`, as Pi finds your chat by it.
 
 ${br} ready --json                            # what can be started
 ${br} show <id> --json                        # one bead: its text, blockers and comments
 ${br} --actor ${actor} update <id> --claim
-${br} --actor ${actor} comments add <id> --message="…"
-${br} --actor ${actor} create --title="…" --description="…" --type=task --priority=2
-${br} --actor ${actor} dep add <blocked> <blocker>
-${br} --actor ${actor} close <id> --reason="…"
 
-- Take a bead only when the person asks for it. Claim it before you work on it, unless you have it already. If the claim is refused, somebody else works on it: say so and stop.
-- Close it once all it asks for is done and checked, with what you did as the reason. If you stop earlier, say in a comment what is left, and leave it open.
-- If only a person can go on, comment with your question and add the label \`human\` (update <id> --add-label=human). The person sees it on the Beads page.
-- br writes .beads/issues.jsonl. It never runs git: commit that file along with the work.`;
+The others that write:
+comments add <id> --message="…"
+create --title="…" --description="…" --type=task --priority=2
+dep add <blocked> <blocker>
+close <id> --reason="…"
+
+- Before you start on what the person asks, look whether a bead is about it (\`list --json\`), also when they name none. If so, claim it in a command of its own before you read or change anything else: that puts your chat on its card, where people see now who works on what. Never take up a bead that nobody asked for.
+- If the claim is refused, somebody else works on it: say so and stop. If the person wants you on it too, put your chat beside theirs.
+- The chats on a bead are its assignee and each label \`pi-<session id>\`. To put one on or take it off:
+  update <id> --status=in_progress --add-label=pi-<session id>
+  update <id> --remove-label=pi-<session id>
+  Leave out --status when the bead is blocked.
+- Asked which chats work on what: find them with ${CHATS.list} and ${CHATS.answer}, compare them with the open beads, and put each on its bead only when its name or answer makes that clear. Say which you were not sure of.
+- Close it once all it asks for is done and checked, with what you did as the reason. If you stop earlier, comment what is left.
+- If only a person can go on, comment your question and add the label \`human\` (update <id> --add-label=human): the Beads page shows it to them.
+- br never runs git: commit .beads/issues.jsonl along with the work.`;
 
 /** Whether `folder` is in a project with beads that br can read. Those of bd, the Go version, are in Dolt. */
 async function hasBeads(env: ExecutionEnv, folder: string, context: Context): Promise<boolean> {

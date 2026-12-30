@@ -5,7 +5,7 @@ import { chainOf, linesOf, mapOf, neededLines, piecesOf, SIZE } from "../src/gra
 import { moveOf } from "../src/moves.ts";
 
 const bead = (id: string, blockedBy: string[] = [], group: Bead["group"] = "ready", project = "/a"): Bead => ({
-  ...{ id, project, title: id, type: "task", priority: 2, status: "open", assignee: "", session: "", labels: [], updatedAt: "" },
+  ...{ id, project, title: id, type: "task", priority: 2, status: "open", assignee: "", sessions: [], labels: [], updatedAt: "" },
   blockedBy,
   group,
 });

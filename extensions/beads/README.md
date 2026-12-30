@@ -14,6 +14,7 @@ The issues you keep with [beads_rust](https://github.com/Dicklesworthstone/beads
 - `src/program.ts` installs `br` from its GitHub release, at a fixed version whose checksums are in that file.
 - `list.tsx` is the page, with `board.tsx` and `graph.tsx` as its other views. `src/moves.ts` says what each drag on the board means.
 - [React Flow](https://reactflow.dev) draws the map and [dagre](https://github.com/dagrejs/dagre) lays it out, both through `src/graph.ts`.
+- `workers.tsx` shows who works on a bead, and takes the chats that are dropped on one. `br` keeps the first as the assignee and the others as labels, both as `pi-<session id>`.
 - `tui.ts` is the part in `loom`. It uses the same server as the page.
 
 It does not touch the beads of `bd`, the Go version, which are in Dolt.

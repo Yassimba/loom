@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { actorOf, nameOf, sessionIn } from "../src/actor.ts";
-import { blockersOf, groupOf } from "../src/br.ts";
+import { blockersOf, groupOf, readBeads } from "../src/br.ts";
 import { briefOf } from "../src/brief.ts";
 import { holderOf, isOfBd } from "../src/folders.ts";
 import { checkSum } from "../src/program.ts";
@@ -46,6 +46,17 @@ it("knows a chat of Pi by its name in br, and nobody else", () => {
   assert.equal(sessionIn(actorOf(session)), session);
   for (const other of ["yassin", `codex-${session}`, "pi-you"]) assert.equal(sessionIn(other), "");
   assert.deepEqual([actorOf(session), `claude-${session}`, "yassin", "pi-you"].map(nameOf), ["Pi", "Claude", "yassin", "pi-you"]);
+});
+
+it("reads who works on a bead from its assignee and its labels", async () => {
+  const [one, two] = ["01a2c80a-7d16-723c-afa8-f03b0a6939b1", "01a2c81d-c56c-723c-afa9-23296a02456a"];
+  const row = { id: "a", title: "A", status: "in_progress", priority: 2, issue_type: "task", updated_at: "" };
+  const issues = [{ ...row, assignee: actorOf(one), labels: ["map", actorOf(two), actorOf(one)] }];
+  const [bead] = await readBeads(async (_folder, [command, ...args]) => {
+    if (command === "ready") return [];
+    return { issues: command === "list" && !args.includes("--status=closed") ? issues : [] };
+  }, "/a");
+  assert.deepEqual([bead?.sessions, bead?.labels, bead?.group], [[one, two], ["map"], "working"]);
 });
 
 it("gives an agent as much of a bead as fits, never half a character", () => {

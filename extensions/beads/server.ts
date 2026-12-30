@@ -196,6 +196,13 @@ export default defineFacet((host) => {
         await reading?.catch(() => undefined);
         await refresh(ctx);
       };
+      const beadAt = (project: string, id: string) => {
+        const bead = snapshot.beads.find((it) => it.project === project && it.id === id);
+        if (!bead) throw invalid("args", `beads: no ${id}`, { message: messages.message("noBead", id) });
+        return bead;
+      };
+      /** What takes everyone off a bead. */
+      const nobodyOn = (project: string, id: string) => ["--assignee=", ...beadAt(project, id).sessions.map((it) => `--remove-label=${actorOf(it)}`)];
       const me = principal.kind === "person" ? principal.name : "pi";
 
       return {
@@ -243,16 +250,31 @@ export default defineFacet((host) => {
         },
         reopen: async ({ project, id }, ctx) => {
           await change(project, ["reopen", id], ctx);
+          await change(project, ["update", id, ...nobodyOn(project, id)], ctx);
           return null;
         },
         unclaim: async ({ project, id }, ctx) => {
-          await change(project, ["update", id, "--status=open", "--assignee="], ctx);
+          await change(project, ["update", id, "--status=open", ...nobodyOn(project, id)], ctx);
+          return null;
+        },
+        assign: async ({ project, id, session, on }, ctx) => {
+          await inProject(project, ctx);
+          const bead = beadAt(project, id);
+          const actor = actorOf(session);
+          if (on) {
+            const starts = bead.group === "ready" || bead.group === "later";
+            await change(project, ["update", id, `--add-label=${actor}`, ...(starts ? ["--status=in_progress"] : [])], ctx);
+            return null;
+          }
+          const isItsOwn = bead.assignee === actor;
+          const isLast = bead.sessions.every((it) => it === session) && (isItsOwn || bead.assignee === "");
+          const rest = [...(isItsOwn ? ["--assignee="] : []), ...(isLast && bead.status === "in_progress" ? ["--status=open"] : [])];
+          await change(project, ["update", id, `--remove-label=${actor}`, ...rest], ctx);
           return null;
         },
         start: async ({ project: folder, id, session }, ctx) => {
           const { run, project } = await inProject(folder, ctx);
-          const bead = snapshot.beads.find((it) => it.project === folder && it.id === id);
-          if (!bead) throw invalid("args", `beads: no ${id}`, { message: messages.message("noBead", id) });
+          const bead = beadAt(folder, id);
           const chat = session ? { session, undo: async () => {} } : await makeChat(project, bead, snapshot.machine as MachineId, ctx);
           try {
             const feed = await feedOf(chat.session, ctx);

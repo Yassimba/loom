@@ -6,11 +6,12 @@ import { tmpdir } from "node:os";
 import { basename, delimiter, dirname, join, resolve } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { inspect } from "node:util";
-import { type Ctx, BACKGROUND_CONTEXT as context, type PiRoamPrincipal, type TypedPath, until } from "@earendil-works/pi-roam/v1";
+import { type Ctx, BACKGROUND_CONTEXT as context, epochNow, type PiRoamPrincipal, type TypedPath, until, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { type MachineId, ThisDevice } from "@earendil-works/pi-roam/v1/environments";
 import type { Location } from "@earendil-works/pi-roam/v1/harness";
-import { makeWorkspace, OneThing, Things } from "@earendil-works/pi-roam/v1/server";
+import { makeWorkspace, OneThing, setRowFacts, Things } from "@earendil-works/pi-roam/v1/server";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
   builtInPlugin,
   DESKTOP,
@@ -45,6 +46,7 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
   const ownBr = join(home, ".local/bin", basename(program ?? "br"));
   const { HOME, USERPROFILE, SHELL, APPDATA, LOCALAPPDATA } = process.env;
   let page: OpenedPage;
+  let inApp: WorkspaceId;
 
   const br = (...args: string[]) => JSON.parse(execFileSync(ownBr, [...args, "--json"], { cwd: app, encoding: "utf8" }));
   const asServer = <T>(act: (ctx: Ctx<PiRoamPrincipal>) => Promise<T>) => page.server.host.root(act, context);
@@ -118,7 +120,8 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
       await asServer(async (ctx) => {
         const things = await ctx.get(Things, {});
         const by = { kind: "person", person: page.as.person } as const;
-        await makeWorkspace(things, Project, { workspace: await things.pi({}, ctx), name: "App", input: { folder: app as TypedPath }, by }, ctx);
+        const made = await makeWorkspace(things, Project, { workspace: await things.pi({}, ctx), name: "App", input: { folder: app as TypedPath }, by }, ctx);
+        inApp = made.workspace;
       });
       await page.open("/?app=pi.coding.app");
       // Nobody has beads yet, so the sidebar does not name them: the command menu has the way.
@@ -358,6 +361,68 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
     await drag("done");
     await isIn("done");
     assert.equal(br("show", id)[0].status, "closed");
+    await click("button", "List");
+  });
+
+  it("shows the chats on a bead, and takes those that are dropped on it", async () => {
+    const { id } = br("create", "--title=Colour the map");
+    const make = (name: string) =>
+      asServer(async (ctx) => {
+        const things = await ctx.get(Things, {});
+        const by = { kind: "person", person: page.as.person } as const;
+        const { workspace } = await makeWorkspace(things, SessionWorkspace, { workspace: inApp, name, input: {}, by }, ctx);
+        return workspace;
+      });
+    const [paint, legend] = [await make("Paint the rivers"), await make("Legend check")];
+    await click("button", "Board");
+    const card = `document.querySelector('[data-column] [data-bead="${id}"]')`;
+    const on = (session: string) => `${card}?.querySelector('[data-session="${session}"]')`;
+    const drop = (session: string) =>
+      run(`(async () => {
+        const row = document.querySelector('[data-coding-row="${session}"]');
+        const data = new DataTransfer();
+        const tell = (at, type) => at.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data }));
+        tell(row, "dragstart");
+        tell(${card}.querySelector("button"), "dragover");
+        const taken = ${card}.hasAttribute("data-taking");
+        tell(${card}.querySelector("button"), "drop");
+        return taken;
+      })()`) as Promise<{ result: { value: boolean } }>;
+    await page.browser.wait(card);
+    await run(`document.querySelector('[aria-label="Show what is in App"]')?.click()`);
+    await page.browser.wait(`document.querySelector('[data-coding-row="${paint}"]')`);
+    assert.equal((await drop(paint)).result.value, true);
+    await page.browser.wait(`${on(paint)}?.innerText.includes("Paint the rivers") && ${card}.closest("[data-column]").dataset.column === "working"`);
+    assert.deepEqual([br("show", id)[0].status, br("show", id)[0].labels], ["in_progress", [`pi-${paint}`]]);
+    // As an agent does it, who was asked to find out who works on what.
+    br("update", id, `--add-label=pi-${legend}`);
+    await page.browser.wait(`${on(legend)} && ${on(paint)}`);
+    const act = (row: WorkspaceId, attention: "working" | "failed") =>
+      asServer(async (ctx) => setRowFacts(await ctx.get(Things, {}), SessionWorkspace, { row, touchedAt: epochNow(), attention }, ctx));
+    await act(paint, "working");
+    await act(legend, "failed");
+    await page.browser.wait(`${on(paint)}.dataset.state === "chatWorking" && ${on(legend)}.dataset.state === "chatFailed"`);
+    await shot("workers-board");
+    await run(`${card}.querySelector("button").click()`);
+    await page.browser.wait(`document.querySelector("[data-bead-panel] [data-session]")`);
+    await shot("workers-open");
+    await click("[data-bead-panel] button", "Take Legend check off this bead");
+    await page.browser.wait(`!${on(legend)}`);
+    assert.equal(br("show", id)[0].status, "in_progress");
+    br("dep", "add", id, br("create", "--title=Buy paint").id);
+    await click("[data-bead-panel] button", "Close the panel");
+    await click("button", "List");
+    await click("button", "Blocked 2");
+    await page.browser.wait(`document.querySelector('[data-bead="${id}"] [data-session="${paint}"]')?.innerText.includes("Paint")`);
+    await shot("workers-list");
+    await click("button", "Graph");
+    await page.browser.wait(`document.querySelector('[data-beads-graph] [data-session="${paint}"]')`);
+    await shot("workers-graph");
+    await run(`document.querySelector('[data-beads-graph] [data-bead="${id}"]').click()`);
+    await click("[data-bead-panel] button", "Take Paint the rivers off this bead");
+    await page.browser.wait(`!document.querySelector('[data-beads-graph] [data-session="${paint}"]')`);
+    assert.equal(br("show", id)[0].status, "open");
+    await click("[data-bead-panel] button", "Close the panel");
     await click("button", "List");
   });
 

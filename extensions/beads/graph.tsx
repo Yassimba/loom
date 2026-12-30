@@ -20,14 +20,15 @@ import styles from "./beads.module.css";
 import type { Bead } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { chainOf, linesOf, mapOf, neededLines, type Place, piecesOf, SIZE } from "./src/graph.ts";
+import { takesChats, Workers } from "./workers.tsx";
 
 type BeadEdge = Edge<{ path: string }, "route">;
 type BeadNode = Node<{ bead: Bead; faint: boolean; opened: boolean }, "bead">;
 type NameNode = Node<{ name: string }, "name">;
 /** From this zoom on the words of a card can be read. */
 const READABLE = 0.85;
-/** Around a card in sight, for its ring. The stylesheet moves the map by as much, so that it lines up with the page. */
-const EDGE = 4;
+/** Around a card in sight, for its ring and who works on it. The stylesheet moves the map by as much, so that it lines up with the page. */
+const EDGE = 16;
 const Open = createContext<(bead: Bead) => void>(() => {});
 
 type Props = Pick<ViewProps, "beads" | "opened" | "onOpen"> & {
@@ -170,23 +171,25 @@ function NodeView({ data: { bead, faint, opened }, positionAbsoluteX: x, positio
   const words = `${bead.title} (${t(bead.group)})`;
   // "nopan": else the smallest move of a press drags the map, and the bead does not open.
   return (
-    <button
-      aria-label={words}
-      aria-pressed={opened}
-      className={`nopan ${styles.node}`}
-      data-bead={bead.id}
-      data-faint={faint ? "" : undefined}
-      data-group={bead.group}
-      onClick={() => open(bead)}
-      onFocus={onFocus}
-      title={words}
-      type="button"
-    >
+    <div {...takesChats(bead)} className={styles.nodeBox} data-faint={faint ? "" : undefined}>
       <Handle position={Position.Left} type="target" />
-      <span className={styles.nodeTitle}>{bead.title}</span>
-      {/* What waits has a line that says so. */}
-      {bead.group === "blocked" || bead.group === "later" ? null : <span aria-hidden="true" className={styles.dot} />}
+      <button
+        aria-label={words}
+        aria-pressed={opened}
+        className={`nopan ${styles.node}`}
+        data-bead={bead.id}
+        data-group={bead.group}
+        onClick={() => open(bead)}
+        onFocus={onFocus}
+        title={words}
+        type="button"
+      >
+        <span className={styles.nodeTitle}>{bead.title}</span>
+        {/* What waits has a line that says so, and what is worked on has who does. */}
+        {bead.group === "ready" || bead.group === "you" ? <span aria-hidden="true" className={styles.dot} /> : null}
+      </button>
+      <Workers bead={bead} names="none" />
       <Handle position={Position.Right} type="source" />
-    </button>
+    </div>
   );
 }

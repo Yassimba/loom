@@ -62,7 +62,7 @@ export function ChatBead({ where: { session } }: ComposerButtonProps) {
 function Below({ session }: { readonly session: SessionId }) {
   const { hold } = useBeads(BEADS);
   const side = useSessionSide();
-  const beads = hold.kind === "ready" ? hold.held.data.beads.filter((bead) => bead.session === session && bead.group !== "done") : [];
+  const beads = hold.kind === "ready" ? hold.held.data.beads.filter((bead) => bead.sessions.includes(session) && bead.group !== "done") : [];
   return beads.map(({ id, title }) => (
     <button className={styles.chip} data-chat-bead={id} key={id} onClick={() => side?.open(BeadsPaneToken, id)} title={labelOf(id, title)} type="button">
       <TaskAltIcon />

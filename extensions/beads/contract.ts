@@ -18,8 +18,8 @@ export const Bead = obj({
   priority: int(),
   status: str(),
   assignee: str(),
-  /** The chat that works on it; empty when a person or another program does. */
-  session: str(),
+  /** The chats of Pi on it: the one that claimed it first. */
+  sessions: arr(str()),
   labels: arr(str()),
   blockedBy: arr(str()),
   group: Group,
@@ -95,6 +95,8 @@ export const Beads = plugin.remote("beads", {
     reopen: method(obj(ONE)),
     /** Takes it from whoever works on it. */
     unclaim: method(obj(ONE)),
+    /** Puts a chat on it beside who is there, or takes one off. This tells the chat nothing. */
+    assign: method(obj({ ...ONE, session: SessionId, on: bool() })),
     /** Claims it for a chat and tells that chat to work on it: a new one without `session`. */
     start: method(obj({ ...ONE, session: nullable(SessionId) }), obj({ session: SessionId })),
   },

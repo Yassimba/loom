@@ -11,6 +11,7 @@ import { ViewShown } from "./contract.web.ts";
 import { Graph } from "./graph.tsx";
 import { messages } from "./messages.ts";
 import { type Doing, keyOf, matches } from "./use-beads.ts";
+import { useChatDrop } from "./workers.tsx";
 
 const GROUPS: readonly Group[] = ["you", "working", "ready", "blocked", "later", "done"];
 /** Only their heading shows until you open them. */
@@ -38,6 +39,8 @@ export function BeadList({ program, projects, beads, readAt, plain, project: wan
   /** The one that the board asks to release. */
   const [releasing, setReleasing] = useState<string>();
   const page = useRef<HTMLDivElement>(null);
+  const putting = useAction();
+  const chatDrop = useChatDrop((bead, session) => void putting.run((ctx) => plain.assign({ ...bead, session, on: true }, ctx)));
   useSearchKey(page);
   const query = useDeferredValue(typed.trim());
 
@@ -87,7 +90,7 @@ export function BeadList({ program, projects, beads, readAt, plain, project: wan
   const all = { beads: shown, plain, opened, onOpen, projectNameOf };
   const inPanel = view === "list" ? undefined : inProject.find((bead) => keyOf(bead) === opened);
   return (
-    <div className={styles.page} data-view={view} ref={page}>
+    <div {...chatDrop} className={styles.page} data-view={view} ref={page}>
       <header className={styles.head}>
         {onProject ? (
           <SegmentedControl.Root
@@ -111,6 +114,7 @@ export function BeadList({ program, projects, beads, readAt, plain, project: wan
           <AddIcon />
         </IconButton>
       </header>
+      <ErrorLine text={putting.error} />
       {adding ? <NewBead onDone={() => setAdding(false)} plain={plain} projects={project ? [project] : kept} /> : null}
       {projects
         .filter((it) => it.problem !== "" && (!project || it === project))

@@ -2,15 +2,15 @@
 import { Markdown } from "@earendil-works/elanor-markdown/react";
 import { Button, Dropdown, Field, IconButton, Input, Skeleton, TextArea } from "@earendil-works/elanor-react";
 import type { Context, SessionId, WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { CloseIcon, ErrorLine, Menu, MoreHorizIcon, useAction, useLinks, useMessages, usePopup, useWorkspace } from "@earendil-works/pi-roam/v1/web";
+import { CloseIcon, ErrorLine, Menu, MoreHorizIcon, useAction, useLinks, useMessages, usePopup } from "@earendil-works/pi-roam/v1/web";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import styles from "./beads.module.css";
 import { type Bead, type Detail, TYPES } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { nameOf } from "./src/actor.ts";
 import type { Doing } from "./use-beads.ts";
+import { takesChats, Workers } from "./workers.tsx";
 
-const FACTS = ["info", "activity"] as const;
 const PRIORITIES = [0, 1, 2, 3, 4] as const;
 
 export type RowProps = {
@@ -34,30 +34,18 @@ export type ViewProps = {
   readonly projectNameOf: (bead: Bead) => string | undefined;
 };
 
-/** Only what nothing else in the view says. The rest is in the open bead, and the search finds it. */
-export function About({ bead, projectName }: Pick<RowProps, "bead" | "projectName">) {
-  const by = bead.group === "working" && bead.session === "" ? nameOf(bead.assignee) : "";
-  if (by === "" && !projectName) return null;
-  return (
-    <span className={styles.about}>
-      {by === "" ? null : <span className={styles.who}>{by}</span>}
-      {projectName ? <span className={styles.project}>{projectName}</span> : null}
-    </span>
-  );
-}
-
 export function BeadRow(props: RowProps) {
   const { bead, projectName, plain, here, open, onOpen } = props;
   const starting = useAction();
   return (
-    <li className={styles.item} data-bead={bead.id} data-open={open ? "" : undefined}>
+    <li {...takesChats(bead)} className={styles.item} data-bead={bead.id} data-open={open ? "" : undefined}>
       <div className={styles.row}>
         <button aria-expanded={open} className={styles.open} onClick={() => onOpen(bead)} title={bead.title} type="button">
           <span className={styles.title}>{bead.title}</span>
-          <About bead={bead} projectName={projectName} />
         </button>
+        <Workers bead={bead} names="one" />
+        {projectName ? <span className={styles.about}>{projectName}</span> : null}
         <span className={styles.end}>
-          {bead.session !== "" && bead.group !== "done" && bead.session !== here ? <Chat session={bead.session} /> : null}
           {bead.group === "ready" && !open ? <Start bead={bead} here={here} hierarchy="tertiary" plain={plain} starting={starting} /> : null}
         </span>
       </div>
@@ -90,6 +78,7 @@ export function BeadPanel(props: PanelProps) {
   }, []);
   return (
     <aside
+      {...takesChats(bead)}
       aria-label={bead.title}
       className={styles.panel}
       data-bead-panel={bead.id}
@@ -111,29 +100,6 @@ export function BeadPanel(props: PanelProps) {
       <Opened {...props} here={undefined} open starting={starting} />
       <ErrorLine text={starting.error} />
     </aside>
-  );
-}
-
-/** The chat that works on it, and whether it does. */
-export function Chat({ session }: { readonly session: string }) {
-  const { t } = useMessages(messages);
-  const links = useLinks();
-  const held = useWorkspace(session as WorkspaceId, FACTS);
-  if (held.kind === "loading") return null;
-  if (held.kind !== "ready") return <span className={styles.chat}>{t("chatGone")}</span>;
-  const { attention } = held.held.data.activity;
-  const state = attention === "working" ? "chatWorking" : attention === "failed" ? "chatFailed" : "chatStopped";
-  return (
-    <a
-      className={styles.chat}
-      data-state={state}
-      href={links.href({ kind: "workspace", workspace: session as WorkspaceId })}
-      title={`${held.held.data.info.name} (${t(state)})`}
-    >
-      <span aria-hidden="true" className={styles.dot} />
-      {/* That it works is what its place says already. */}
-      <span className={state === "chatWorking" ? styles.hidden : undefined}>{t(state)}</span>
-    </a>
   );
 }
 
@@ -245,7 +211,7 @@ function Opened({
             {group === "ready" && here ? <Menu.Item onClick={() => start(true)}>{t("startHere")}</Menu.Item> : null}
             {writing ? null : <Menu.Item onClick={() => setDoing("comment")}>{t("comment")}</Menu.Item>}
             <Menu.Item onClick={() => setEditing(true)}>{t("edit")}</Menu.Item>
-            {bead.assignee === "" ? null : <Menu.Item onClick={() => setDoing("release")}>{t("release")}</Menu.Item>}
+            {bead.assignee === "" && bead.sessions.length === 0 ? null : <Menu.Item onClick={() => setDoing("release")}>{t("release")}</Menu.Item>}
             <Menu.Item onClick={() => void act.run((ctx) => plain.close(one, ctx))}>{t("close")}</Menu.Item>
           </Menu.Popup>
         </Menu.Positioner>
@@ -255,6 +221,7 @@ function Opened({
   return (
     <div className={styles.detail}>
       <p className={styles.facts}>{bead.id}</p>
+      <Workers bead={bead} names="all" onRemove={(session) => void act.run((ctx) => plain.assign({ ...one, session: session as SessionId, on: false }, ctx))} />
       {detail.description === "" ? null : <Markdown text={detail.description} />}
       {(
         [
@@ -292,7 +259,7 @@ function Opened({
           </div>
         ) : doing === "release" ? (
           <>
-            <p className={styles.quiet}>{t("releaseText", bead.session === "" ? nameOf(bead.assignee) : t("itsChat"))}</p>
+            <p className={styles.quiet}>{t("releaseText", bead.sessions.length === 0 ? nameOf(bead.assignee) : t("itsChat"))}</p>
             <div className={styles.actions}>
               <Button
                 autoFocus
@@ -333,25 +300,12 @@ function Opened({
         ) : (
           <div className={styles.actions}>
             {group === "ready" ? <Start bead={bead} here={here} hierarchy="primary" plain={plain} starting={starting} /> : null}
-            {bead.session === "" || bead.session === here ? null : <OpenChat session={bead.session} />}
             {rest}
           </div>
         )}
       </div>
       <ErrorLine text={act.error ?? unread} />
     </div>
-  );
-}
-
-function OpenChat({ session }: { readonly session: string }) {
-  const { t } = useMessages(messages);
-  const links = useLinks();
-  const held = useWorkspace(session as WorkspaceId, FACTS);
-  if (held.kind !== "ready") return null;
-  return (
-    <Button density="compact" onClick={() => links.open({ kind: "workspace", workspace: session as WorkspaceId })}>
-      {t("openChat")}
-    </Button>
   );
 }
 

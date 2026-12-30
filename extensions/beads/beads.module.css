@@ -235,28 +235,34 @@
   font: var(--semantic-typography-ui-secondary);
 }
 
-/* Columns: who, and in which project. */
-.about > .who {
-  inline-size: 5rem;
-}
-
-.about > .project {
+/* Columns: who works on it, and in which project. */
+.row > .about {
   inline-size: 7rem;
 }
 
-/* Beside a chat and on a phone it goes below the title. */
+.row > .workers {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  max-inline-size: 13rem;
+}
+
+.row > .workers[data-named] {
+  inline-size: 13rem;
+}
+
+/* Beside a chat and on a phone they go below the title. */
 @container beads (width < 36rem) {
+  .row {
+    flex-wrap: wrap;
+    gap: var(--semantic-dimension-space-gap-xx-small) var(--semantic-dimension-space-gap-medium);
+  }
+
   .open {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
+    flex-basis: 100%;
   }
 
-  .about {
-    max-inline-size: none;
-  }
-
-  .about > :is(.who, .project) {
+  .row > :is(.about, .workers, .workers[data-named]) {
     inline-size: auto;
   }
 }
@@ -268,7 +274,7 @@
   white-space: normal;
 }
 
-.item[data-open] .about {
+.item[data-open] .row > :is(.about, .workers) {
   display: none;
 }
 
@@ -313,21 +319,6 @@
   }
 }
 
-.chat {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--semantic-dimension-space-gap-x-small);
-  min-block-size: var(--semantic-dimension-size-medium);
-  border-radius: var(--semantic-dimension-radius-small);
-  color: var(--semantic-color-text-secondary);
-  font: var(--semantic-typography-ui-secondary);
-  text-decoration: none;
-}
-
-.chat:is(a):hover {
-  color: var(--semantic-color-text-primary);
-}
-
 .dot {
   inline-size: 0.5rem;
   block-size: 0.5rem;
@@ -335,12 +326,146 @@
   background: var(--semantic-color-text-secondary);
 }
 
-.chat[data-state="chatWorking"] .dot {
-  background: var(--semantic-color-text-information);
+/* Who works on it: a round marker for each, and the name where there is room. */
+.workers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-small);
+  min-inline-size: 0;
 }
 
-.chat[data-state="chatFailed"] .dot {
+.worker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-x-small);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.worker > :is(a, span):first-child:not(.marker) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-small);
+  min-inline-size: 0;
+  border-radius: var(--semantic-dimension-radius-small);
+  color: inherit;
+  text-decoration: none;
+}
+
+.worker > a:hover {
+  color: var(--semantic-color-text-primary);
+}
+
+.worker > a:focus-visible,
+.worker > button:focus-visible {
+  outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
+}
+
+.worker > button {
+  display: grid;
+  flex: none;
+  inline-size: var(--semantic-dimension-size-small, 1.5rem);
+  block-size: var(--semantic-dimension-size-small, 1.5rem);
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--semantic-dimension-radius-small);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.worker > button:hover {
+  background: var(--semantic-color-background-fill-ghost-neutral-hover);
+  color: var(--semantic-color-text-primary);
+}
+
+.worker > button svg {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+
+.workerName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Hollow while it rests. */
+.marker {
+  position: relative;
+  display: grid;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  place-items: center;
+  border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-primary);
+  border-radius: 50%;
+  background: var(--semantic-color-background-surface);
+  color: var(--semantic-color-text-secondary);
+  font-size: 0.625rem;
+  font-weight: var(--semantic-font-weight-ui-selected);
+  line-height: 1;
+}
+
+.marker[data-state="chatWorking"] {
+  border-color: transparent;
+  background: var(--semantic-color-text-information);
+  color: var(--semantic-color-background-canvas);
+}
+
+/* A ring that turns while it works. */
+.marker[data-state="chatWorking"]::before {
+  position: absolute;
+  inset: -4px;
+  border: 2px solid var(--semantic-color-text-information);
+  border-block-end-color: transparent;
+  border-inline-start-color: transparent;
+  border-radius: 50%;
+  animation: working 1.3s linear infinite;
+  content: "";
+}
+
+@keyframes working {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marker[data-state="chatWorking"]::before {
+    border-color: var(--semantic-color-text-information);
+    animation: none;
+  }
+}
+
+.marker[data-state="chatFailed"] {
+  border-color: var(--semantic-color-text-negative);
+  color: var(--semantic-color-text-negative);
+}
+
+.marker[data-state="chatFailed"]::after {
+  position: absolute;
+  inset-block-start: -5px;
+  inset-inline-end: -5px;
+  display: grid;
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  place-items: center;
+  border-radius: 50%;
   background: var(--semantic-color-text-negative);
+  color: var(--semantic-color-background-canvas);
+  content: "!";
+}
+
+/* A chat that is dragged here goes on this bead. */
+[data-taking] {
+  border-radius: var(--semantic-dimension-radius-medium);
+  outline: 2px solid var(--semantic-color-focus-ring);
+  outline-offset: 2px;
 }
 
 .chip {
@@ -659,17 +784,18 @@
   outline: none;
 }
 
-.card .about {
-  max-inline-size: 100%;
-}
-
-.card .about > :is(.who, .project) {
-  inline-size: auto;
-}
-
-.card .chat {
+.card .workers {
   position: relative;
   z-index: 1;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-small);
+  max-inline-size: 100%;
+  margin-block-start: var(--semantic-dimension-space-gap-x-small);
+}
+
+.detail .workers {
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-small);
 }
 
 .graph {
@@ -677,10 +803,24 @@
   --xy-edge-stroke: var(--semantic-color-text-secondary);
   flex: 1;
   min-block-size: 0;
-  margin: -4px 0 0 -4px;
+  margin: -16px 0 0 -16px;
   overflow: hidden;
   /* What goes on past the edge fades, so that it is no card cut in half. */
   mask-image: linear-gradient(to left, transparent, #000 2rem);
+}
+
+.nodeBox {
+  position: relative;
+  pointer-events: auto;
+}
+
+/* On its corner, half over the edge. */
+.nodeBox > .workers {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: var(--semantic-dimension-space-padding-small);
+  flex-wrap: nowrap;
+  translate: 0 -50%;
 }
 
 .node {
@@ -716,7 +856,7 @@
   border-color: var(--semantic-color-text-primary);
 }
 
-.node[data-faint],
+.nodeBox[data-faint],
 .graph .faint {
   opacity: 0.4;
 }
@@ -734,15 +874,11 @@
   background: var(--semantic-color-text-positive);
 }
 
-.node[data-group="working"] .dot {
-  background: var(--semantic-color-text-information);
-}
-
 .node[data-group="you"] .dot {
   background: var(--semantic-color-text-warning);
 }
 
-.node :global(.react-flow__handle) {
+.nodeBox :global(.react-flow__handle) {
   visibility: hidden;
 }
 
@@ -799,7 +935,6 @@
 .fold:focus-visible,
 .more:focus-visible,
 .link:focus-visible,
-.chat:focus-visible,
 .chip:focus-visible {
   outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
 }

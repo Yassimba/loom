@@ -51,7 +51,8 @@ const holds = (folder: string, cwd: string) => {
 };
 const projectOf = (projects: readonly BeadProject[], cwd: string) =>
   projects.filter(({ folder }) => holds(folder, cwd)).sort((a, b) => b.folder.length - a.folder.length)[0];
-const beadOfChat = (all: readonly Bead[], session: string | undefined) => all.find((bead) => session && bead.session === session && bead.group !== "done");
+const beadOfChat = (all: readonly Bead[], session: string | undefined) =>
+  all.find((bead) => session && bead.sessions.includes(session) && bead.group !== "done");
 
 export default function beadsInLoom(pi: ExtensionAPI) {
   const command = (name: string, description: string, act: (argument: string, ctx: Ctx) => Promise<void>) =>
@@ -94,7 +95,8 @@ async function listBeads(typed: string, ctx: Ctx) {
       const { id } = await beads.create({ project: project.folder, title: chosen, description: "", type: "task", priority: 2 }, ctx.roam.context);
       return ctx.ui.notify(`Added ${id}. /beads starts a chat on it.`);
     }
-    if (chosen.session !== "") return openChat(chosen.session, ctx);
+    const [chat] = chosen.sessions;
+    if (chat !== undefined && chosen.group !== "done") return openChat(chat, ctx);
     if (chosen.group !== "ready") return showDetail(chosen, beads, ctx);
     const { session } = await beads.start({ project: chosen.project, id: chosen.id, session: null }, ctx.roam.context);
     await openChat(session, ctx);
@@ -193,7 +195,7 @@ class Picker implements Component {
         ? ""
         : typeof chosen === "string"
           ? "enter add"
-          : chosen.session !== ""
+          : chosen.sessions.length > 0 && chosen.group !== "done"
             ? "enter open chat"
             : chosen.group === "ready"
               ? "enter start"

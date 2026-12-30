@@ -1,12 +1,13 @@
 // The beads as cards in columns. To drag one does what its buttons do.
 import { ErrorLine, useAction, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
-import { About, Chat, type ViewProps } from "./bead.tsx";
+import type { ViewProps } from "./bead.tsx";
 import styles from "./beads.module.css";
 import type { Bead, Group } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { moveOf } from "./src/moves.ts";
 import { keyOf } from "./use-beads.ts";
+import { takesChats, Workers } from "./workers.tsx";
 
 const COLUMNS: readonly Group[] = ["you", "ready", "working", "blocked", "later", "done"];
 /** They show only when there is something in them. */
@@ -76,6 +77,7 @@ export function Board({ beads, plain, opened, onOpen, onRelease, projectNameOf }
                   return (
                     <li
                       className={styles.card}
+                      {...takesChats(bead)}
                       data-bead={bead.id}
                       data-moving={key === moving ? "" : undefined}
                       data-opened={key === opened ? "" : undefined}
@@ -94,8 +96,8 @@ export function Board({ beads, plain, opened, onOpen, onRelease, projectNameOf }
                       <button aria-pressed={key === opened} className={styles.cardOpen} onClick={() => onOpen(bead)} title={bead.title} type="button">
                         {bead.title}
                       </button>
-                      <About bead={bead} projectName={projectNameOf(bead)} />
-                      {bead.session !== "" && group !== "done" ? <Chat session={bead.session} /> : null}
+                      {projectNameOf(bead) ? <span className={styles.about}>{projectNameOf(bead)}</span> : null}
+                      <Workers bead={bead} names="all" />
                     </li>
                   );
                 })}
