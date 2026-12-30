@@ -1,0 +1,24 @@
+.changeset/fuller-shared-reads.md
+  h_f4f8b47c8af6c2 1-5
+extensions/shared-pis/contract.ts
+  h_f4f8b47c8af6c2 70-75
+extensions/shared-pis/remote.ts
+  h_f4f8b47c8af6c2 24,32-34,36-39,46,52-53,185,204-217,220,223-224,228,230,240,248-252
+extensions/shared-pis/test/remote-pi.test.ts
+  h_f4f8b47c8af6c2 7-8,19,22,143-157
+extensions/shared-pis/test/shared-pis.test.ts
+  h_f4f8b47c8af6c2 3,8,34,40,45,47,51-94
+extensions/shared-pis/worker.ts
+  h_f4f8b47c8af6c2 60-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "30236ce344934a185b9e61b0fc6fed0164098187",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
