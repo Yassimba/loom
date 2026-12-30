@@ -238,6 +238,20 @@ it("erases a shape with its words and lets its arrows go", () => {
   assert.equal(byId(next, "then").startBinding, null);
 });
 
+it("leaves the session's name out of a box with other items on it", () => {
+  const box = { kind: "rectangle", id: "net", x: 0, y: 0, w: 600, h: 300, sessions: ["one"] } as const;
+  const bare = (...others: Item[]) => worked(drawn([box, ...others], []).elements)[0]!.bare;
+  assert.equal(bare(), true);
+  assert.equal(bare({ kind: "text", x: 10, y: 10, text: "Heading" }), false);
+  assert.equal(bare({ kind: "rectangle", x: -10, y: -10, w: 700, h: 400, color: "yellow" }), false);
+  assert.equal(bare({ kind: "rectangle", x: 700, y: 0, w: 100, h: 100 }), true);
+  assert.equal(bare({ kind: "arrow", from: { x: 100, y: 100 }, to: { x: 900, y: 100 } }), true);
+  const under = drawn([{ kind: "rectangle", id: "around", x: -50, y: -50, w: 900, h: 500 }, box], []).elements;
+  assert.equal(worked(under)[0]!.bare, true);
+  const board = drawn([box, { kind: "text", id: "heading", x: 10, y: 10, text: "Heading" }], []).elements;
+  assert.equal(worked(after(board, erased(["heading"], board)))[0]!.bare, true);
+});
+
 it("tells the agent a shape and its words as one item", () => {
   assert.deepEqual(
     shown(flow()).map(({ id, kind, text, color, from, to }) => ({ id, kind, text, color, from, to })),
