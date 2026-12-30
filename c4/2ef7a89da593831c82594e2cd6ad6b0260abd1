@@ -1,0 +1,16 @@
+AGENTS.md
+  h_f4f8b47c8af6c2 75-78
+extensions/person-tags/contract.ts
+  h_f4f8b47c8af6c2 25,27-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c42ef7a89da593831c82594e2cd6ad6b0260abd1",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
