@@ -58,10 +58,6 @@
   padding: 0;
 }
 
-.head > :nth-child(2) {
-  flex: none;
-}
-
 .heading {
   display: flex;
   align-items: center;
@@ -81,7 +77,6 @@
 
 .list,
 .problems,
-.quietRepos,
 .runs {
   margin: 0;
   padding: 0;
@@ -325,39 +320,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-.bots,
-.nothing {
+.bots {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--semantic-dimension-space-gap-small);
-}
-
-.bots {
   padding-block-start: var(--semantic-dimension-space-padding-small);
   color: var(--semantic-color-text-secondary);
   font: var(--semantic-typography-ui-secondary);
-}
-
-.quietRepos {
-  columns: 13rem;
-  color: var(--semantic-color-text-secondary);
-  font: var(--semantic-typography-ui-secondary);
-}
-
-.quietRepos a {
-  display: block;
-  overflow: hidden;
-  padding-block: var(--semantic-dimension-space-padding-xx-small);
-  color: inherit;
-  text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.quietRepos a:hover {
-  color: var(--semantic-color-text-primary);
-  text-decoration: underline;
 }
 
 /* Connecting a site takes the page over. Its title stays in one place from step to step, a little above the middle. */
@@ -488,14 +458,14 @@
   block-size: 0.875rem;
 }
 
-.quietLink:not(:disabled):hover {
-  color: var(--semantic-color-text-primary);
-}
-
-:is(.quietLink, .quietRepos a):focus-visible {
+.quietLink:focus-visible {
   border-radius: var(--semantic-dimension-radius-small);
   outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
   outline-offset: 1px;
+}
+
+.quietLink:not(:disabled):hover {
+  color: var(--semantic-color-text-primary);
 }
 
 .jobName {
@@ -1020,10 +990,6 @@
 
   .ways {
     gap: var(--semantic-dimension-space-gap-x-small);
-  }
-
-  .quietRepos a {
-    padding-block: var(--semantic-dimension-space-padding-large);
   }
 
   /* The word stays small, what a finger hits does not. */

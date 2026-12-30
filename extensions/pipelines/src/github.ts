@@ -114,26 +114,23 @@ export function github(site: AskSite): Forge {
   };
 
   return {
-    login: async () => (await rest<{ login: string }>("user")).login,
     repos: async (paths) => {
-      type Answer = Record<
-        string,
-        {
-          nameWithOwner: string;
-          url: string;
-          isArchived: boolean;
-          viewerPermission: string | null;
-          pushedAt: string | null;
-          defaultBranchRef: { name: string } | null;
-        } | null
-      >;
+      type RepoAnswer = {
+        nameWithOwner: string;
+        url: string;
+        isArchived: boolean;
+        viewerPermission: string | null;
+        pushedAt: string | null;
+        defaultBranchRef: { name: string } | null;
+      };
+      type Answer = { viewer: { login: string } } & Record<`r${number}`, RepoAnswer | null>;
       const answers = await each(groupsOf(paths, 25), 8, (some) =>
         ask<Answer>(
-          `query{${some.map((path, at) => `r${at}:${named(path)}{nameWithOwner url isArchived viewerPermission pushedAt defaultBranchRef{name}}`).join(" ")}}`,
+          `query{viewer{login} ${some.map((path, at) => `r${at}:${named(path)}{nameWithOwner url isArchived viewerPermission pushedAt defaultBranchRef{name}}`).join(" ")}}`,
         ),
       );
-      const found = answers.flatMap((answer) => Object.values(answer)).filter((it) => it !== null && !it.isArchived) as NonNullable<Answer[string]>[];
-      return [
+      const found = answers.flatMap(({ viewer: _, ...repos }) => Object.values<RepoAnswer | null>(repos)).filter((it) => it !== null && !it.isArchived);
+      const repos = [
         ...new Map(
           found.map((it): [string, RepoInfo] => [
             it.nameWithOwner,
@@ -147,27 +144,25 @@ export function github(site: AskSite): Forge {
           ]),
         ).values(),
       ];
+      return { login: answers[0]?.viewer.login ?? "", repos };
     },
     history: async (repos, since, found) => {
       const from = encodeURIComponent(`>=${new Date(since).toISOString()}`);
-      const page = (repo: string, at: number) =>
-        rest<{ total_count: number; workflow_runs: RunAnswer[] }>(`repos/${repo}/actions/runs?created=${from}&per_page=100&page=${at}`);
+      const page = (repo: string, at: number, size = 100) =>
+        rest<{ total_count: number; workflow_runs: RunAnswer[] }>(`repos/${repo}/actions/runs?created=${from}&per_page=${size}&page=${at}`);
       await each(repos, 8, async (repo) => {
-        const first = await page(repo, 1).catch((error) => {
+        const read = async (at: number) => found(repo, (await page(repo, at)).workflow_runs.map(runOf));
+        /** A page takes GitHub seconds: how many there are is asked beside the first. */
+        const readRest = async () => {
+          const { total_count } = await page(repo, 1, 1);
+          // GitHub gives a thousand at most.
+          const pages = Math.min(10, Math.ceil(total_count / 100));
+          await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, at) => read(at + 2)));
+        };
+        await Promise.all([read(1), readRest()]).catch((error) => {
           // Actions can be off there.
-          if (error instanceof SiteError && error.why === "refused") return { total_count: 0, workflow_runs: [] };
-          throw error;
+          if (!(error instanceof SiteError && error.why === "refused")) throw error;
         });
-        // GitHub gives a thousand at most.
-        const pages = Math.min(10, Math.ceil(first.total_count / 100));
-        found(repo, first.workflow_runs.map(runOf), pages <= 1);
-        if (pages <= 1) return;
-        const more = await Promise.all(Array.from({ length: pages - 1 }, (_, at) => page(repo, at + 2)));
-        found(
-          repo,
-          more.flatMap(({ workflow_runs }) => workflow_runs.map(runOf)),
-          true,
-        );
       });
     },
     recent: async (repos) => {

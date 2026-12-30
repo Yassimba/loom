@@ -1,4 +1,4 @@
-import { Button, ButtonLink, Collapsible, EmptyState, SegmentedControl, Skeleton } from "@earendil-works/elanor-react";
+import { Button, ButtonLink, Collapsible, EmptyState, Skeleton } from "@earendil-works/elanor-react";
 import { PI_WORKSPACE } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import {
@@ -145,7 +145,6 @@ function Board({ repos, changes, running, problems: all, checkedAt, now, plain, 
   const sites = all.filter(needsToken);
   const [connecting, setConnecting] = useState(false);
   const reading = useAction();
-  const [scope, setScope] = useState<"mine" | "all">("mine");
   const [typed, setTyped] = useState("");
   const [opened, setOpened] = useState("");
   const [project, setProject] = useState<Shown>();
@@ -166,30 +165,23 @@ function Board({ repos, changes, running, problems: all, checkedAt, now, plain, 
     const nameOf = (repo: string) => names.get(repo) ?? repo.slice(repo.lastIndexOf("/") + 1);
     return { now, nameOf, plain, opened, onOpen };
   }, [now, names, plain, opened, onOpen]);
-  const { inScope, yours, others, listed } = useMemo(() => {
-    const mine = new Set(repos.filter((repo) => repo.mine).map(({ id }) => id));
-    const inScope = (repo: string) => scope === "all" || mine.has(repo);
-    const people = changes.filter((change) => !change.bot && (change.mine || change.review || inScope(change.repo)));
+  const { yours, others, listed } = useMemo(() => {
+    const people = changes.filter((change) => !change.bot);
     const found = people.filter((it) => query === "" || matches(query, it.title, it.repo, it.author, it.branch, `!${it.number} #${it.number}`));
-    const broken = repos.filter((it) => it.mine && it.mainState === "failed" && (query === "" || matches(query, it.id, it.main)));
+    const broken = repos.filter((it) => it.mainState === "failed" && (query === "" || matches(query, it.id, it.main)));
     const yours: Item[] = [
       ...found.map((change) => ({ change, need: needOf(change), at: change.updatedAt })).filter(({ need }) => need.group === "you"),
       ...broken.map((it) => ({ broken: it, need: BROKEN, at: it.mainAt })),
     ].sort(byNeed(now));
     const others = query === "" ? [] : found.filter((it) => ["others", "draft"].includes(needOf(it).group)).sort((a, b) => b.updatedAt - a.updatedAt);
     const holding = new Set(found.map(({ repo }) => repo));
-    const listed = repos.filter((it) => inScope(it.id) && (query === "" || matches(query, it.id) || holding.has(it.id)));
-    return { inScope, yours, others, listed };
-  }, [repos, changes, scope, query, now]);
+    const listed = repos.filter((it) => query === "" || matches(query, it.id) || holding.has(it.id));
+    return { yours, others, listed };
+  }, [repos, changes, query, now]);
   const fresh = yours.filter(({ at }) => !isOld(at, now)).length;
   const shownYours = query !== "" || more.has("yours") ? yours.length : Math.min(FRESH_SHOWN, fresh);
-  const going = running.filter((it) => (it.mine || inScope(it.repo)) && (query === "" || matches(query, it.title, it.repo)));
+  const going = running.filter((it) => query === "" || matches(query, it.title, it.repo));
   const busy = running.map(({ repo }) => repo).join(" ");
-  const { live, quiet } = useMemo(() => {
-    const going = new Set(busy.split(" "));
-    const { live = [], quiet = [] } = Object.groupBy(listed, (repo) => (repo.days.length > 0 || going.has(repo.id) ? "live" : "quiet"));
-    return { live, quiet };
-  }, [listed, busy]);
   const nothing = query !== "" && checkedAt > 0 && yours.length + going.length + others.length + listed.length === 0;
 
   const empty = repos.length === 0 && changes.length === 0;
@@ -222,16 +214,6 @@ function Board({ repos, changes, running, problems: all, checkedAt, now, plain, 
           placeholder={t("search")}
           value={typed}
         />
-        <SegmentedControl.Root<"mine" | "all">
-          aria-label={t("scope")}
-          onValueChange={([next]) => {
-            if (next !== undefined) setScope(next);
-          }}
-          value={[scope]}
-        >
-          <SegmentedControl.Item value="mine">{t("mine")}</SegmentedControl.Item>
-          <SegmentedControl.Item value="all">{t("all")}</SegmentedControl.Item>
-        </SegmentedControl.Root>
       </header>
       {children}
       <ErrorLine text={reading.error} />
@@ -244,11 +226,11 @@ function Board({ repos, changes, running, problems: all, checkedAt, now, plain, 
       {empty && isReading ? (
         <>
           <Reading t={t} />
-          <Hidden plain={plain} problems={problems} quiet={[]} t={t} />
+          <Unread plain={plain} problems={problems} t={t} />
         </>
       ) : empty ? (
         <>
-          <Hidden plain={plain} problems={problems} quiet={[]} t={t} />
+          <Unread plain={plain} problems={problems} t={t} />
           {problems.length > 0 ? null : (
             <EmptyState.Root>
               <EmptyState.Body>
@@ -300,32 +282,10 @@ function Board({ repos, changes, running, problems: all, checkedAt, now, plain, 
               ) : null}
             </Section>
           )}
-          {live.length === 0 ? null : (
-            <HeatMap
-              all={more.has("projects")}
-              searching={query !== ""}
-              changes={changes}
-              names={names}
-              onMore={showMore}
-              onShow={setProject}
-              repos={live}
-              row={row}
-              running={busy}
-              shown={project}
-            />
-          )}
-          {nothing ? (
-            <div className={styles.nothing}>
-              <p className={styles.quiet}>{t("noMatch")}</p>
-              {scope === "mine" ? (
-                <Button hierarchy="secondary" onClick={() => setScope("all")}>
-                  {t("searchAll")}
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
+          {listed.length === 0 ? null : <HeatMap changes={changes} names={names} onShow={setProject} repos={listed} row={row} running={busy} shown={project} />}
+          {nothing ? <p className={styles.quiet}>{t("noMatch")}</p> : null}
           {checkedAt === 0 ? <Reading t={t} /> : null}
-          <Hidden plain={plain} problems={problems} quiet={quiet.map((repo) => ({ name: names.get(repo.id) ?? repo.name, url: repo.url }))} t={t} />
+          <Unread plain={plain} problems={problems} t={t} />
         </>
       )}
     </div>
@@ -374,19 +334,17 @@ function Section({ title, children }: { readonly title: string; readonly childre
   );
 }
 
-type HiddenProps = {
-  readonly quiet: readonly { readonly name: string; readonly url: string }[];
+type UnreadProps = {
   readonly problems: readonly Problem[];
   readonly plain: Doing;
   readonly t: T;
 };
 
-/** What the page leaves out, in one line; what can be old now is said at once. */
-function Hidden({ quiet, problems, plain, t }: HiddenProps) {
+/** The sites it could not read, in one line; what can be old now is said at once. */
+function Unread({ problems, plain, t }: UnreadProps) {
   const asked = useAction();
   const stale = problems.filter(({ known }) => known);
   const unread = problems.filter((problem) => !stale.includes(problem));
-  const summary = [quiet.length > 0 ? t("quiet", quiet.length) : "", unread.length > 0 ? t("unread", unread.length) : ""].filter(Boolean).join(", ");
   return (
     <div className={styles.foot}>
       {stale.map(({ host }) => (
@@ -394,41 +352,30 @@ function Hidden({ quiet, problems, plain, t }: HiddenProps) {
           {t("stale", host)}
         </p>
       ))}
-      {summary === "" ? null : (
+      {unread.length === 0 ? null : (
         <Collapsible.Root>
-          <Collapsible.Trigger className={styles.fold} title={quiet.length > 0 ? t("quietAbout") : undefined}>
-            {summary}
+          <Collapsible.Trigger className={styles.fold}>
+            {t("unread", unread.length)}
             <ChevronRightIcon />
           </Collapsible.Trigger>
           <Collapsible.Panel>
-            <ul className={styles.quietRepos}>
-              {quiet.map(({ name, url }) => (
-                <li key={url}>
-                  <a href={url} rel="noreferrer" target="_blank">
-                    {name}
-                  </a>
-                </li>
-              ))}
-            </ul>
-            {unread.length === 0 ? null : (
-              <div className={styles.unread}>
-                <ul className={styles.problems}>
-                  {unread.map((problem) => (
-                    <li key={problem.host}>{problem.host}</li>
-                  ))}
-                </ul>
-                <Button
-                  density="compact"
-                  hierarchy="secondary"
-                  onClick={() => void asked.run((ctx) => plain.refresh({ manual: true }, ctx))}
-                  pending={asked.pending}
-                  semantic="neutral"
-                >
-                  {t("refresh")}
-                </Button>
-                <ErrorLine text={asked.error} />
-              </div>
-            )}
+            <div className={styles.unread}>
+              <ul className={styles.problems}>
+                {unread.map((problem) => (
+                  <li key={problem.host}>{problem.host}</li>
+                ))}
+              </ul>
+              <Button
+                density="compact"
+                hierarchy="secondary"
+                onClick={() => void asked.run((ctx) => plain.refresh({ manual: true }, ctx))}
+                pending={asked.pending}
+                semantic="neutral"
+              >
+                {t("refresh")}
+              </Button>
+              <ErrorLine text={asked.error} />
+            </div>
           </Collapsible.Panel>
         </Collapsible.Root>
       )}

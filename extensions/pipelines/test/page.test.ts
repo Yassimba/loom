@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { getCACertificates, setDefaultCACertificates } from "node:tls";
+import { gzipSync } from "node:zlib";
 import {
   type Ctx,
   BACKGROUND_CONTEXT as context,
@@ -111,14 +112,14 @@ function answer(method: string, path: string, body: string, token: string): [num
     did.push(`${method} ${path} ${body}`);
     return [200, {}];
   }
-  if (path === "user") return [200, { username: "ann" }];
-  if (body.includes("currentUser"))
+  if (body.includes("authoredMergeRequests"))
     return [200, { data: { currentUser: { authoredMergeRequests: { nodes: mine }, reviewRequestedMergeRequests: { nodes: [] } } } }];
   if (body.includes("rootRef"))
     return [
       200,
       {
         data: {
+          currentUser: { username: "ann" },
           projects: {
             nodes: [
               {
@@ -135,8 +136,7 @@ function answer(method: string, path: string, body: string, token: string): [num
       },
     ];
   if (body.includes("mergeRequests(")) return [200, { data: { projects: { nodes: [{ mergeRequests: { nodes: mine } }] } } }];
-  if (body.includes("hasNextPage"))
-    return [200, { data: { projects: { nodes: [{ fullPath: "team/app", pipelines: { pageInfo: { hasNextPage: false }, nodes: runs } }] } } }];
+  if (body.includes("count")) return [200, { data: { projects: { nodes: [{ fullPath: "team/app", pipelines: { count: runs.length, nodes: runs } }] } } }];
   if (body.includes("pipelines(")) return [200, { data: { projects: { nodes: [{ fullPath: "team/app", pipelines: { nodes: [] } }] } } }];
   if (body.includes("Pipeline/")) return [200, { data: { project: { pipeline: pipeline(/Pipeline\/(\d+)/.exec(body)?.[1]) } } }];
   if (path.endsWith("/trace")) return [200, "running 214 tests\nAssertionError: expected 1 read of the settings, got 3\n    at settings.test.ts:41"];
@@ -159,7 +159,7 @@ function answerOfGitHub(path: string, body: string, token: string): [number, unk
   if (body.includes("viewer{pullRequests")) return [200, { data: { viewer: { pullRequests: { nodes: [change] } }, search: { nodes: [] } } }];
   if (body.includes("pullRequests(")) return [200, { data: { r0: { pullRequests: { nodes: [change] } } } }];
   if (body.includes("defaultBranchRef"))
-    return [200, { data: { r0: { ...repository, isArchived: false, pushedAt: ago(5), defaultBranchRef: { name: "main" } } } }];
+    return [200, { data: { viewer: { login: "ann" }, r0: { ...repository, isArchived: false, pushedAt: ago(5), defaultBranchRef: { name: "main" } } } }];
   const run = {
     ...{ id: 1, name: "CI", event: "push", head_sha: "f00", head_branch: "sort", status: "completed", conclusion: "failure" },
     ...{ created_at: ago(5), run_started_at: ago(5), html_url: "https://github.com/team/lib/actions/runs/1" },
@@ -197,7 +197,10 @@ describe("the page", { skip: node < 26 && "Roam's session workers need Node 26" 
         return [200, token === "" ? "ReferenceError: names is not defined" : "the token came here too"];
       };
       const [status, it, headers = {}] = answers();
-      response.writeHead(status, headers).end(typeof it === "string" ? it : JSON.stringify(it));
+      const text = typeof it === "string" ? it : JSON.stringify(it);
+      // Small, as both sites send it.
+      if (request.headers["accept-encoding"] !== "gzip") return response.writeHead(400).end("asks for all of it");
+      response.writeHead(status, { ...headers, "content-encoding": "gzip" }).end(gzipSync(text));
     });
     const proxy = createProxy().on("connect", (request, socket) => {
       assert.ok(
@@ -214,8 +217,11 @@ describe("the page", { skip: node < 26 && "Roam's session workers need Node 26" 
       server.unref();
       await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
     }
-    mkdirSync(join(app, ".git"), { recursive: true });
-    writeFileSync(join(app, ".git/config"), `[remote "origin"]\n\turl = git@${HOST}:team/app.git\n[remote "mirror"]\n\turl = git@${OTHER}:team/lib.git\n`);
+    mkdirSync(app, { recursive: true });
+    const git = (...args: string[]) => execFileSync("git", ["-C", app, ...args], { stdio: "ignore" });
+    git("init");
+    git("remote", "add", "origin", `git@${HOST}:team/app.git`);
+    git("remote", "add", "mirror", `git@${OTHER}:team/lib.git`);
     writeFileSync(join(home, ".profile"), `export HTTPS_PROXY=http://127.0.0.1:${(proxy.address() as AddressInfo).port}\n`);
     Object.assign(process.env, { HOME: home, SHELL: "/bin/sh" });
     page = await openPage({ plugins: [loom, TEST_MODEL_PROVIDER], as: machineOwner, viewport: DESKTOP }, context);

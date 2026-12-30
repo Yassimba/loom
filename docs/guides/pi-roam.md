@@ -341,8 +341,8 @@ Archiving the session stops its automations.
 
 ## See your pipelines and merge requests
 
-Select **Pipelines** in the sidebar. The page shows, over all your GitLab and
-GitHub projects at once:
+Select **Pipelines** in the sidebar. The page shows, over all projects you
+added to Pi that come from GitLab or GitHub:
 
 1. **Needs you:** your merge requests and pull requests that failed, have conflicts
    or can be merged, reviews people ask you for, and broken main branches in your
@@ -364,8 +364,9 @@ Select a cell for the runs of that day, or a project for everything that is open
   asks you before it pushes.
 - **Merge** asks you first. You can also merge all updates of a bot such as Renovate
   that passed, in one go: select the project.
-- **Mine** shows projects where you have something open, projects of your own, and
-  those you added to Pi. **All** shows every project you can push to.
+- Only projects you added to Pi and can push to have a line. Your changes in another
+  project are not here: add that project to Pi first. If its folder holds several
+  repositories, add each of them.
 - Press `/` to search projects, changes and people.
 
 ### Connect GitLab and GitHub

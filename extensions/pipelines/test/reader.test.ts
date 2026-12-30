@@ -37,18 +37,16 @@ const run = (id: string, state: Run["state"], ref: string, at = NOW - HOUR): Run
 const runsOf =
   (...runs: Run[]): Forge["history"] =>
   async (repos, _since, found) => {
-    for (const repo of repos) found(repo, repo === "a/app" ? runs : [], true);
+    for (const repo of repos) found(repo, repo === "a/app" ? runs : []);
   };
 
 function site(fields: Partial<Forge> = {}, cache?: { load(): Promise<string>; save(text: string): Promise<void> }) {
   const done: string[] = [];
   const forge: Forge = {
-    login: async () => "ann",
-    repos: async () => [
-      { path: "a/app", url: "", main: "main", canPush: true, pushedAt: NOW },
-      { path: "a/lib", url: "", main: "main", canPush: true, pushedAt: NOW },
-      { path: "a/read-only", url: "", main: "main", canPush: false, pushedAt: NOW },
-    ],
+    repos: async (paths) => ({
+      login: "ann",
+      repos: paths.map((path) => ({ path, url: "", main: "main", canPush: path !== "a/read-only", pushedAt: NOW })),
+    }),
     history: runsOf(run("9", "failed", "main"), run("10", "passed", "refs/merge-requests/1/head")),
     recent: async () => new Map(),
     mine: async () => ({ authored: [change()], review: [] }),
@@ -64,10 +62,7 @@ function site(fields: Partial<Forge> = {}, cache?: { load(): Promise<string>; sa
     retry: async (_repo, pipeline) => void done.push(`retry ${pipeline}`),
     ...fields,
   };
-  const clones = async () => ({
-    clones: ["app", "lib", "read-only"].map((name) => ({ folder: `/code/${name}`, host: "gitlab.example.com", path: `a/${name}` })),
-    projects: ["/code/lib"],
-  });
+  const clones = async () => ["app", "lib", "read-only"].map((name) => ({ folder: `/code/${name}`, host: "gitlab.example.com", path: `a/${name}` }));
   const reader = createReader({ forgeOf: () => forge, now: () => NOW, ...(cache ? { cache } : {}) });
   return {
     done,
@@ -82,15 +77,15 @@ function site(fields: Partial<Forge> = {}, cache?: { load(): Promise<string>; sa
 }
 
 describe("the reader", () => {
-  it("shows the projects you can push to, and which are yours", async () => {
+  it("shows the projects you can push to", async () => {
     const { reader } = site();
     await reader.refresh(false, () => {});
     const { repos, changes } = reader.snapshot();
     assert.deepEqual(
-      repos.map(({ name, mine, mainState, mainJob }) => [name, mine, mainState, mainJob]),
+      repos.map(({ name, mainState, mainJob }) => [name, mainState, mainJob]),
       [
-        ["app", true, "failed", "unit"],
-        ["lib", true, "none", ""],
+        ["app", "failed", "unit"],
+        ["lib", "none", ""],
       ],
     );
     assert.deepEqual(changes.map(({ number, mine, bot }) => [number, mine, bot]).sort(), [
@@ -98,6 +93,55 @@ describe("the reader", () => {
       [2, false, true],
       [3, false, true],
     ]);
+  });
+
+  it("leaves out your changes outside the projects of Pi", async () => {
+    const { reader } = site({
+      mine: async () => ({
+        authored: [change(), change({ repo: "a/elsewhere", number: 7 }), change({ repo: "A/Read-Only", number: 8 })],
+        review: [change({ repo: "b/other", number: 9, login: "bob" })],
+      }),
+      open: async () => [],
+    });
+    await reader.refresh(false, () => {});
+    assert.deepEqual(
+      reader.snapshot().changes.map(({ number }) => number),
+      [1, 8],
+    );
+    await assert.rejects(reader.merge("gitlab.example.com/a/elsewhere#7"));
+  });
+
+  it("forgets a project that left Pi, also one it kept from before a start", async () => {
+    let kept = "";
+    const cache = {
+      load: async () => kept,
+      save: async (text: string) => {
+        kept = text;
+      },
+    };
+    const { forge, clones } = site();
+    // It still tells of a change in `a/app`.
+    const telling: Forge = { ...forge, open: async (repos) => (repos.includes("a/app") ? forge.open(repos) : []) };
+    let time = NOW;
+    const start = () => createReader({ forgeOf: () => telling, now: () => time, cache });
+    const lib = async () => (await clones()).filter(({ path }) => path === "a/lib");
+    const names = (reader: ReturnType<typeof start>) => [reader.snapshot.repos.map(({ name }) => name), reader.snapshot.changes.length];
+    const before = start();
+    await before.refresh(false, () => {}, clones);
+    assert.deepEqual(names(before), [["app", "lib"], 3]);
+    const after = start();
+    await after.refresh(false, () => {}, lib);
+    assert.deepEqual(names(after), [["lib"], 0]);
+    // While it runs too, at the next time it reads.
+    time += 11_000;
+    await before.refresh(false, () => {}, lib);
+    assert.deepEqual(names(before), [["lib"], 0]);
+    await before.refresh(
+      true,
+      () => {},
+      async () => [],
+    );
+    assert.deepEqual(names(before), [[], 0]);
   });
 
   it("keeps what it had when a site stops to answer, and says so", async () => {
@@ -150,12 +194,11 @@ describe("the reader", () => {
 
   it("does not let a site that hangs hold up the others", async () => {
     const { reader: _, ...ready } = site();
-    const slow = await ready.clones();
-    const places = { ...slow, clones: [...slow.clones, { folder: "/code/far", host: "gitlab.far.example.com", path: "a/far" }] };
+    const places = [...(await ready.clones()), { folder: "/code/far", host: "gitlab.far.example.com", path: "a/far" }];
     let shown = 0;
     const forges = createReader({
       now: () => NOW,
-      forgeOf: (host) => (host.includes("far") ? ({ login: () => new Promise(() => {}) } as unknown as Forge) : ready.forge),
+      forgeOf: (host) => (host.includes("far") ? ({ repos: () => new Promise(() => {}), mine: () => new Promise(() => {}) } as unknown as Forge) : ready.forge),
     });
     void forges.refresh(
       false,

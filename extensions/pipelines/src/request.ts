@@ -1,10 +1,13 @@
 // Asks GitLab and GitHub directly, with the token you gave Pi for the site.
 import type { IncomingHttpHeaders } from "node:http";
 import { Agent, request } from "node:https";
+import { promisify } from "node:util";
+import { gunzip } from "node:zlib";
 
 const TIMEOUT_MS = 30_000;
 const MAX_BYTES = 32 * 1024 * 1024;
 const REDIRECTS = 3;
+const unpack = promisify(gunzip);
 
 /** Why a site gave no answer. */
 export class SiteError extends Error {
@@ -65,6 +68,8 @@ function send(address: string, { method = "GET", body }: Sent, token: string | u
       const sent = body && JSON.stringify(body);
       const headers = {
         "user-agent": "loom-pipelines",
+        // A hundred runs of GitHub are over a megabyte without it, and a twentieth of that with it.
+        "accept-encoding": "gzip",
         ...(token ? { authorization: `Bearer ${token}` } : {}),
         ...(sent ? { "content-type": "application/json" } : {}),
       };
@@ -77,7 +82,9 @@ function send(address: string, { method = "GET", body }: Sent, token: string | u
             if (size > MAX_BYTES) throw new Error("the answer is too large");
             parts.push(part);
           }
-          resolve({ status: answer.statusCode ?? 0, headers: answer.headers, text: Buffer.concat(parts).toString("utf8") });
+          const raw = Buffer.concat(parts);
+          const bytes = answer.headers["content-encoding"] === "gzip" && size > 0 ? await unpack(raw, { maxOutputLength: MAX_BYTES }) : raw;
+          resolve({ status: answer.statusCode ?? 0, headers: answer.headers, text: bytes.toString("utf8") });
         } catch (error) {
           gone(error as Error);
         }

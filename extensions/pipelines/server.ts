@@ -31,14 +31,13 @@ import { PageKind, Pipelines, Projects, type Snapshot } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { pipelines as plugin } from "./plugin.ts";
 import { taskFor } from "./src/ask.ts";
-import { clonesIn, rootsOf } from "./src/folders.ts";
+import { clonesOf } from "./src/folders.ts";
 import { github } from "./src/github.ts";
 import { gitlab } from "./src/gitlab.ts";
 import { createReader, type Reader } from "./src/reader.ts";
 import { canRead, isGitHub, type ProxyVariables, SiteError, siteRequest } from "./src/request.ts";
 import { SiteTokens, serveSiteTokens } from "./tokens.ts";
 
-const SHELL_WAIT = 6_000;
 const PROXY = ["HTTPS_PROXY", "https_proxy", "NO_PROXY", "no_proxy"];
 type Root = Ctx<PiRoamPrincipal>;
 type PiProject = { readonly workspace: WorkspaceId; readonly folder: string };
@@ -85,14 +84,15 @@ export default defineFacet((host) => {
           shell.set(name, value);
           if (PROXY.every((it) => shell.has(it))) shellRead.resolve();
         },
-        notFollowed: async () => {},
+        // The shell can't be read: go on with the server's own.
+        notFollowed: async (names) => {
+          if (names.length > 0) shellRead.resolve();
+        },
       },
     ]),
   );
-  let shellWait: Promise<void> | undefined;
-  const shellNow = () => (shellWait ??= Promise.race([shellRead.promise, new Promise<void>((done) => setTimeout(done, SHELL_WAIT))]));
   const proxy = async (): Promise<ProxyVariables> => {
-    await shellNow();
+    await shellRead.promise;
     // Of one place, never mixed: `https_proxy` of the one would win from `HTTPS_PROXY` of the other.
     const named = PROXY.some((name) => shell.get(name));
     return Object.fromEntries(
@@ -153,8 +153,7 @@ export default defineFacet((host) => {
         const { host, cacheDir: folder } = runtime.value;
         cacheDir = folder;
         await reader.refresh(manual, show, async () => {
-          const projects = (await host.root(projectsHere, ctx)).map(({ folder }) => folder);
-          const clones = await clonesIn(rootsOf(projects));
+          const clones = await clonesOf((await host.root(projectsHere, ctx)).map(({ folder }) => folder));
           await host.root(
             (root) =>
               loadTokens(
@@ -163,7 +162,7 @@ export default defineFacet((host) => {
               ),
             ctx,
           );
-          return { clones, projects };
+          return clones;
         });
         return null;
       };

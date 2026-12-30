@@ -27,6 +27,8 @@ const SAVED_EVERY = MINUTE;
 
 type Site = {
   readonly host: string;
+  /** What the remotes of the projects name there. */
+  readonly paths: readonly string[];
   readonly forge: Forge;
   login: string;
   repos: Map<string, RepoInfo>;
@@ -53,7 +55,7 @@ type Options = {
   /** Keeps what was read, so that the page has something to show right after a start. */
   readonly cache?: { load(): Promise<string>; save(text: string): Promise<void> };
 };
-type Clones = () => Promise<{ readonly clones: readonly Clone[]; readonly projects: readonly string[] }>;
+type Clones = () => Promise<readonly Clone[]>;
 
 const hasEnded = (state: Run["state"] | undefined) => state === "passed" || state === "failed" || state === "allowed";
 const active = ({ state }: Run) => state === "running" || state === "waiting";
@@ -90,19 +92,18 @@ export function lastOf(runs: Iterable<Run>, ref: string): { state: "passed" | "f
 }
 
 /** What is kept between starts. The runs are lists, as there are thousands. */
-type Kept = Pick<Site, "host" | "login" | "authored" | "review" | "open" | "runsAt" | "readAt"> & {
+type Kept = Pick<Site, "host" | "paths" | "login" | "authored" | "review" | "open" | "runsAt" | "readAt"> & {
   readonly repos: RepoInfo[];
   readonly whole: string[];
   readonly broken: [string, string][];
   readonly runs: [string, [string, string, Run["state"], string, number][]][];
 };
-const KEPT = 1;
+const KEPT = 3;
 
 export function createReader({ forgeOf, now = Date.now, cache }: Options) {
   const sites = new Map<string, Site>();
-  let folders: Awaited<ReturnType<Clones>> = { clones: [], projects: [] };
-  let foldersAt = Number.NEGATIVE_INFINITY;
-  let looking: Promise<void> | undefined;
+  let folders: readonly Clone[] = [];
+  let looking: ReturnType<Clones> | undefined;
   let problems: Problem[] = [];
   let snapshot: Snapshot = { repos: [], changes: [], running: [], problems: [], checkedAt: 0 };
   let done = false;
@@ -134,46 +135,28 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
     telling ??= setTimeout(publish, TOLD_EVERY);
   };
 
-  /** A project as it was last shown, while nothing about it changed. */
-  const made = new Map<string, { readonly from: string; readonly repo: Repo }>();
-  const changed = new Map<string, number>();
-
-  function repoOf(site: Site, it: RepoInfo, mine: boolean, today: string): Repo {
-    const id = keyOf(site.host, it.path);
-    const from = JSON.stringify([changed.get(id), it.main, it.url, mine, today]);
-    const before = made.get(id);
-    let repo = before?.from === from ? before.repo : undefined;
-    if (!repo) {
-      const history = [...(site.runs.get(it.path)?.values() ?? [])];
-      const main = lastOf(history, it.main);
-      repo = {
-        id,
-        name: it.path.slice(it.path.lastIndexOf("/") + 1),
-        group: it.path.split("/").slice(0, -1).join("/"),
-        url: it.url,
-        main: it.main,
-        mainState: main.state,
-        mainPipeline: main.pipeline,
-        mainAt: main.at,
-        mainJob: "",
-        mine,
-        days: daysOf(history, now()),
-      };
-    }
-    const mainJob = site.broken.get(repo.mainPipeline) ?? "";
-    if (repo.mainJob !== mainJob) repo = { ...repo, mainJob };
-    if (before?.repo !== repo) made.set(id, { from, repo });
-    return repo;
+  function repoOf(site: Site, { path, url, main }: RepoInfo): Repo {
+    const runs = [...(site.runs.get(path)?.values() ?? [])];
+    const { state, pipeline, at } = lastOf(runs, main);
+    return {
+      id: keyOf(site.host, path),
+      name: path.slice(path.lastIndexOf("/") + 1),
+      group: path.split("/").slice(0, -1).join("/"),
+      url,
+      main,
+      mainState: state,
+      mainPipeline: pipeline,
+      mainAt: at,
+      mainJob: site.broken.get(pipeline) ?? "",
+      days: daysOf(runs, now()),
+    };
   }
 
   function shown(): Snapshot {
     const changes: Change[] = [];
     const repos: Repo[] = [];
-    const today = dayOf(now());
-    const projects = new Set(folders.projects);
     for (const site of sites.values()) {
       const { host, repos: known, authored, review, open, login } = site;
-      const own = new Set([...authored, ...review].map(({ repo }) => repo));
       const all = new Map([...open, ...review, ...authored].map((it) => [`${it.repo} ${it.number}`, it]));
       const reviewed = new Set(review.map((it) => `${it.repo} ${it.number}`));
       for (const [key, it] of all) {
@@ -186,31 +169,25 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
           review: reviewed.has(key) && by !== login,
         });
       }
-      for (const it of known.values())
-        repos.push(repoOf(site, it, own.has(it.path) || it.path.split("/")[0] === login || projects.has(folderOf(host, it.path)), today));
+      for (const it of known.values()) repos.push(repoOf(site, it));
     }
     const readAt = Math.max(0, ...[...sites.values()].map((site) => site.readAt));
     return { repos, changes, problems, running: [...sites.values()].flatMap(({ running }) => running), checkedAt: readAt || (done ? now() : 0) };
   }
 
-  let folderBy = new Map<string, string>();
-  const folderOf = (host: string, path: string) => folderBy.get(keyOf(host, path).toLowerCase()) ?? "";
+  const folderOf = (host: string, path: string) => folders.find((it) => it.host === host && it.path.toLowerCase() === path.toLowerCase())?.folder ?? "";
 
   const keep = (site: Site, repo: string, runs: readonly Run[]) => {
     const kept = site.runs.get(repo) ?? new Map<string, Run>();
     site.runs.set(repo, kept);
     const oldest = now() - (DAYS + 1) * DAY_MS;
-    let news = false;
     for (const run of runs) {
       const before = kept.get(run.id);
       if (before?.state === run.state || run.at < oldest) continue;
       if (before) forget(site, repo, run.pipeline);
       kept.set(run.id, run);
-      news = true;
     }
     for (const [id, { at }] of kept) if (at < oldest) kept.delete(id);
-    const id = keyOf(site.host, repo);
-    if (news) changed.set(id, (changed.get(id) ?? 0) + 1);
   };
 
   function solve(host: string) {
@@ -221,25 +198,11 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
   }
   const whyOf = (error: unknown) => (error instanceof SiteError ? error.why : "unreachable");
 
-  /** Reads one site. Each part starts as soon as it can, and no site waits for another. */
+  /** Reads one site: each part as soon as it can. A new one is in `sites` once it told its projects. */
   async function readSite(host: string, paths: readonly string[], manual: boolean) {
-    let site = sites.get(host);
-    if (!site) {
-      if (!manual && now() - (failed.get(host) ?? Number.NEGATIVE_INFINITY) < FRESH.repos) return;
-      const forge = forgeOf(host);
-      try {
-        site = siteOf(host, forge, await forge.login());
-      } catch (error) {
-        failed.set(host, now());
-        const why = whyOf(error);
-        // A site that is no GitLab or GitHub has a git remote too.
-        if (why !== "refused" && /git(lab|hub)/.test(host)) report({ host, why, repos: paths.length, known: false });
-        publishSoon();
-        return;
-      }
-      sites.set(host, site);
-    }
-    const it = site;
+    const isNew = !sites.has(host);
+    if (isNew && !manual && now() - (failed.get(host) ?? Number.NEGATIVE_INFINITY) < FRESH.repos) return;
+    const it = sites.get(host) ?? siteOf(host, paths, forgeOf(host));
     const due = (part: keyof typeof FRESH) => {
       if (!manual && now() - it.asked[part] < FRESH[part]) return false;
       it.asked[part] = now();
@@ -247,22 +210,19 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
     };
     if (!due("now")) return;
     try {
-      const repos = due("repos") ? readRepos(it, paths) : undefined;
+      const repos = due("repos") ? readRepos(it) : undefined;
       // With projects to go on with, nothing waits for the list of them.
       const known = it.repos.size > 0 ? undefined : repos;
-      // Your own changes first: everybody's are many, and slow each other down.
-      const mine = readMine(it);
+      const mine = readMine(it, known);
       const others = due("open");
       await Promise.all([
         repos,
         mine,
         (async () => {
           await known;
-          await Promise.all([readRuns(it), others ? mine.then(() => readOpen(it)) : undefined]);
+          await Promise.all([readRuns(it), others ? readOpen(it) : undefined]);
         })(),
       ]);
-      // Those that the list brought just now.
-      if ([...it.repos.keys()].some((path) => !it.whole.has(path))) await readHistory(it);
       it.readAt = now();
       solve(host);
       publishSoon();
@@ -270,14 +230,22 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
       publishSoon();
       readAhead(it);
     } catch (error) {
-      // The page keeps what it had, and says so.
-      report({ host, why: whyOf(error), repos: it.repos.size, known: true });
+      const why = whyOf(error);
+      if (sites.has(host)) {
+        // The page keeps what it had, and says so.
+        report({ host, why, repos: it.repos.size, known: true });
+      } else {
+        failed.set(host, now());
+        // A site that is no GitLab or GitHub has a git remote too.
+        if (why !== "refused" && /git(lab|hub)/.test(host)) report({ host, why, repos: paths.length, known: false });
+      }
       publishSoon();
     }
   }
 
-  const siteOf = (host: string, forge: Forge, login: string): Site => ({
+  const siteOf = (host: string, paths: readonly string[], forge: Forge, login = ""): Site => ({
     host,
+    paths,
     forge,
     login,
     repos: new Map(),
@@ -293,17 +261,21 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
     readAt: 0,
   });
 
-  async function readRepos(site: Site, paths: readonly string[]) {
-    const [login, repos] = await Promise.all([site.readAt > 0 ? site.forge.login() : site.login, site.forge.repos(paths)]);
+  async function readRepos(site: Site) {
+    const { login, repos } = await site.forge.repos(site.paths);
     site.login = login;
     site.repos = new Map(repos.filter(({ canPush }) => canPush).map((it) => [it.path, it]));
+    sites.set(site.host, site);
     publishSoon();
   }
 
-  async function readMine(site: Site) {
-    const { authored, review } = await site.forge.mine();
-    site.authored = authored;
-    site.review = review;
+  /** The site tells of all your changes: those outside the projects of Pi are left out. */
+  async function readMine(site: Site, known: Promise<void> | undefined) {
+    const [{ authored, review }] = await Promise.all([site.forge.mine(site.paths), known]);
+    // By the name it has there too: the remote can have an older one.
+    const inProject = ({ repo }: ForgeChange) => site.repos.has(repo) || folderOf(site.host, repo) !== "";
+    site.authored = authored.filter(inProject);
+    site.review = review.filter(inProject);
     publishSoon();
   }
 
@@ -340,11 +312,7 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
   async function readHistory(site: Site) {
     const news = [...site.repos.keys()].filter((path) => !site.whole.has(path));
     if (news.length === 0) return;
-    await site.forge.history(news, now() - DAYS * DAY_MS, (repo, runs, whole) => {
-      took(site, repo, runs);
-      if (whole) site.whole.add(repo);
-    });
-    // Without an answer about its runs there are none to ask for again.
+    await site.forge.history(news, now() - DAYS * DAY_MS, (repo, runs) => took(site, repo, runs));
     for (const path of news) site.whole.add(path);
   }
 
@@ -353,9 +321,9 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
       const text = (await cache?.load()) ?? "";
       const { version, kept } = JSON.parse(text || "{}") as { version?: number; kept?: Kept[] };
       if (version !== KEPT || !kept) return;
-      for (const { host, login, repos, runs, whole, authored, review, open, broken, runsAt, readAt } of kept) {
+      for (const { host, paths, login, repos, runs, whole, authored, review, open, broken, runsAt, readAt } of kept) {
         if (now() - runsAt > DAYS * DAY_MS || sites.has(host)) continue;
-        const site = siteOf(host, forgeOf(host), login);
+        const site = siteOf(host, paths, forgeOf(host), login);
         Object.assign(site, { authored, review, open, runsAt, readAt, repos: new Map(repos.map((it) => [it.path, it])) });
         for (const [path, some] of runs) {
           keep(
@@ -379,8 +347,9 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
     if (!cache || now() - savedAt < SAVED_EVERY) return;
     savedAt = now();
     const kept = [...sites.values()].map(
-      ({ host, login, repos, runs, whole, authored, review, open, broken, runsAt, readAt }): Kept => ({
+      ({ host, paths, login, repos, runs, whole, authored, review, open, broken, runsAt, readAt }): Kept => ({
         host,
+        paths,
         login,
         authored,
         review,
@@ -531,28 +500,31 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
     return new Map(before?.stages.flatMap(({ jobs }) => jobs.filter(({ seconds }) => seconds > 0).map(({ name, seconds }) => [name, seconds] as const)));
   }
 
-  async function lookAround(clones: Clones) {
-    folders = await clones();
-    foldersAt = now();
-    folderBy = new Map(folders.clones.toReversed().map(({ host, path, folder }) => [keyOf(host, path).toLowerCase(), folder]));
-  }
-
   async function readAll(manual: boolean, clones: Clones) {
-    if (!looking && (manual || now() - foldersAt >= FRESH.repos)) {
-      looking = lookAround(clones).finally(() => {
-        looking = undefined;
-      });
+    looking ??= clones().finally(() => {
+      looking = undefined;
+    });
+    folders = await looking;
+    const pathsOf = new Map(
+      [...Map.groupBy(folders, ({ host }) => host)].map(([host, some]) => [
+        host,
+        [...new Map(some.map(({ path }) => [path.toLowerCase(), path])).values()].sort(),
+      ]),
+    );
+    for (const { host, paths } of sites.values()) {
+      if (pathsOf.get(host)?.join() === paths.join()) continue;
+      // Its projects are others now: it starts anew, so that nothing stays of one that left.
+      sites.delete(host);
+      publishSoon();
     }
-    await looking;
-    const byHost = Map.groupBy(folders.clones, ({ host }) => host);
-    for (const host of sites.keys()) if (!byHost.has(host)) sites.delete(host);
+    problems = problems.filter(({ host }) => pathsOf.has(host));
     await Promise.all(
-      [...byHost].map(([host, some]) => {
-        const going = reading.get(host);
+      [...pathsOf].map(([host, paths]) => {
+        const key = `${host} ${paths.join()}`;
+        const going = reading.get(key);
         if (going) return going;
-        const paths = [...new Map(some.map(({ path }) => [path.toLowerCase(), path])).values()];
-        const read = readSite(host, paths, manual).finally(() => reading.delete(host));
-        reading.set(host, read);
+        const read = readSite(host, paths, manual).finally(() => reading.delete(key));
+        reading.set(key, read);
         return read;
       }),
     );

@@ -33,8 +33,6 @@ export const Repo = obj({
   mainAt: num(),
   /** The job that broke it. */
   mainJob: str(),
-  /** You have something open there, own it, or have it as a project in Pi. */
-  mine: bool(),
   days: arr(Day),
 });
 export type Repo = Static<typeof Repo>;
