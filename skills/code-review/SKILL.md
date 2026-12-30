@@ -3,7 +3,7 @@ name: code-review
 description: "Review the changes since a fixed point (commit, branch, tag, or merge-base), or audit a whole repo or folder, along three axes: Standards (this repo's documented coding standards), Spec (what the originating issue asked for) and Quality (bugs, security, load, missing tests, speed, unneeded code). Use when the user wants to review a branch, a PR, work-in-progress changes, asks to \"review since X\", or asks to audit a codebase."
 ---
 
-Three-axis review of a **scope**: the diff between `HEAD` and a fixed point the user supplies, or, for an **audit**, a folder or the whole repo as it stands.
+Three-axis review of a **scope**: the changes since a fixed point the user supplies, uncommitted work included, or, for an **audit**, a folder or the whole repo as it stands.
 
 - **Standards**: does the code conform to this repo's documented coding standards?
 - **Spec**: does the code faithfully implement the originating issue / spec? An audit has no spec, so it skips this axis.
@@ -21,9 +21,9 @@ When the user asks to audit a codebase, the scope is the folder or package they 
 
 Otherwise whatever the user said is the fixed point (a commit SHA, branch name, tag, `main`, `HEAD~5`, etc.). If they didn't specify one, ask for it.
 
-Capture the diff command once: `git diff <fixed-point>...HEAD` (three-dot, so the comparison is against the merge-base). Also note the list of commits via `git log <fixed-point>..HEAD --oneline`.
+The diff is `git diff --merge-base <fixed-point>` plus the untracked files (`git ls-files --others --exclude-standard`). List the commits with `git log <fixed-point>..HEAD --oneline`.
 
-Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside the parallel sub-agents.
+Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and there is something to review: a diff or an untracked file. A bad ref or an empty scope should fail here, not inside the parallel sub-agents.
 
 ### 2. Identify the spec source
 
@@ -60,19 +60,19 @@ Each smell reads *what it is* → *how to fix*; match it against the scope:
 
 ### 4. Spawn the sub-agents in parallel
 
-Issue the sub-agent calls together, in the foreground, and aggregate the reports they return. Each gets the scope: the diff command and commit list, or the audit path.
+Issue the sub-agent calls together, in the foreground, and aggregate the reports they return. Each gets the scope: both diff commands and the commit list, or the audit path.
 
 **Standards sub-agent prompt** should include:
 
 - The scope.
 - The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full (the sub-agent has no other access to it).
-- The brief: "Report, per file/hunk where relevant, (a) every place the scope violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces. Under 400 words."
+- The brief: "Report, per file/hunk where relevant, (a) every place the scope violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces."
 
 **Spec sub-agent prompt** should include:
 
 - The scope.
 - The path or fetched contents of the spec.
-- The brief: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding. Under 400 words."
+- The brief: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding."
 
 If the spec is missing, skip the Spec sub-agent and note this in the final report.
 
