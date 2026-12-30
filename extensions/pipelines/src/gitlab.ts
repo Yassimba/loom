@@ -1,4 +1,5 @@
-import { each, type Forge, type ForgeChange, groupsOf, type Job, type Merge, type Run, type RunTool, type State, time } from "./forge.ts";
+import { each, type Forge, type ForgeChange, groupsOf, type Job, type Merge, type Run, type State, time } from "./forge.ts";
+import type { AskSite } from "./request.ts";
 
 const STATES: Record<string, State> = { success: "passed", failed: "failed", running: "running", canceling: "running" };
 const WAITING = ["created", "pending", "preparing", "waiting_for_resource", "waiting_for_callback", "scheduled"];
@@ -36,7 +37,8 @@ type ChangeAnswer = {
 type Nodes<T> = { nodes: T[] };
 type RunAnswer = { id: string; status: string; ref: string | null; createdAt: string };
 
-const PAGES_AT_ONCE = 3;
+/** Of a hundred runs each. */
+const MOST_PAGES = 25;
 const numberOf = (gid: string) => gid.slice(gid.lastIndexOf("/") + 1);
 const BOT = /renovate|dependabot|\bbot\b|_bot_/i;
 
@@ -72,24 +74,21 @@ const runOf = (it: RunAnswer): Run => ({
 /** The number of the merge request a pipeline ran for. */
 export const mergeRequestOf = (ref: string) => Number(/^refs\/merge-requests\/(\d+)\//.exec(ref)?.[1] ?? 0);
 
-export function gitlab(host: string, run: RunTool): Forge {
-  const rest = async <T>(path: string, ...more: string[]): Promise<T> =>
-    JSON.parse((await run("glab", ["api", "--hostname", host, path, ...more])) || "null") as T;
+export function gitlab(host: string, site: AskSite): Forge {
+  const rest = async <T>(...asked: Parameters<AskSite>): Promise<T> => JSON.parse((await site(...asked)) || "null") as T;
   const ask = async <T>(query: string): Promise<T> => {
-    const answer = await rest<{ data?: T; errors?: { message: string }[] }>("graphql", "-f", `query=${query}`);
+    const answer = await rest<{ data?: T; errors?: { message: string }[] }>("graphql", { method: "POST", body: { query } });
     if (!answer.data) throw new Error(answer.errors?.[0]?.message ?? "GitLab gave no answer");
     return answer.data;
   };
   const list = (items: readonly string[]) => JSON.stringify(items);
   const id = encodeURIComponent;
-  const act = (method: string, path: string, ...fields: string[]) => rest(path, "--method", method, ...fields.flatMap((field) => ["-f", field]));
   let recheckedAt = 0;
 
   return {
-    tool: "glab",
-    login: async () => (await rest<{ username: string }>("user")).username,
     repos: async (paths) => {
       type Answer = {
+        currentUser: { username: string };
         projects: Nodes<{
           fullPath: string;
           webUrl: string;
@@ -101,10 +100,10 @@ export function gitlab(host: string, run: RunTool): Forge {
       };
       const answers = await each(groupsOf(paths, 25), 8, (some) =>
         ask<Answer>(
-          `query{projects(fullPaths:${list(some)},first:25){nodes{fullPath webUrl archived lastActivityAt userPermissions{pushCode} repository{rootRef}}}}`,
+          `query{currentUser{username} projects(fullPaths:${list(some)},first:25){nodes{fullPath webUrl archived lastActivityAt userPermissions{pushCode} repository{rootRef}}}}`,
         ),
       );
-      return answers
+      const repos = answers
         .flatMap(({ projects }) => projects.nodes)
         .filter(({ archived }) => !archived)
         .map((it) => ({
@@ -114,33 +113,29 @@ export function gitlab(host: string, run: RunTool): Forge {
           canPush: it.userPermissions.pushCode,
           pushedAt: time(it.lastActivityAt),
         }));
+      return { login: answers[0]?.currentUser.username ?? "", repos };
     },
     history: async (repos, since, found) => {
-      type Answer = { projects: Nodes<{ fullPath: string; pipelines: (Nodes<RunAnswer> & { pageInfo: { hasNextPage: boolean } }) | null }> };
+      type Answer = { projects: Nodes<{ fullPath: string; pipelines: (Nodes<RunAnswer> & { count: number }) | null }> };
       const from = new Date(since).toISOString();
-      const busy: string[] = [];
+      const left: { readonly repo: string; readonly page: number }[] = [];
       await each(groupsOf(repos, 10), 12, async (some) => {
         const { projects } = await ask<Answer>(
-          `query{projects(fullPaths:${list(some)},first:10){nodes{fullPath pipelines(first:100,updatedAfter:${JSON.stringify(from)}){pageInfo{hasNextPage} nodes{id status ref createdAt}}}}}`,
+          `query{projects(fullPaths:${list(some)},first:10){nodes{fullPath pipelines(first:100,updatedAfter:${JSON.stringify(from)}){count nodes{id status ref createdAt}}}}}`,
         );
         for (const { fullPath, pipelines } of projects.nodes) {
-          const more = pipelines?.pageInfo.hasNextPage ?? false;
-          if (more) busy.push(fullPath);
-          found(fullPath, (pipelines?.nodes ?? []).map(runOf), !more);
+          found(fullPath, (pipelines?.nodes ?? []).map(runOf));
+          const pages = Math.min(MOST_PAGES, Math.ceil((pipelines?.count ?? 0) / 100));
+          for (let page = 2; page <= pages; page++) left.push({ repo: fullPath, page });
         }
       });
       type RestRun = { id: number; status: string; ref: string; created_at: string };
-      const page = async (repo: string, at: number) => {
-        const runs = await rest<RestRun[]>(`projects/${id(repo)}/pipelines?updated_after=${from}&per_page=100&page=${at}`);
-        return runs.map((it) => runOf({ id: String(it.id), status: it.status, ref: it.ref, createdAt: it.created_at }));
-      };
-      await each(busy, 6, async (repo) => {
-        // Nobody says how many pages there are: ask for a few at once, until one is not full.
-        for (let first = 2, full = true; full && first < 26; first += PAGES_AT_ONCE) {
-          const pages = await Promise.all(Array.from({ length: PAGES_AT_ONCE }, (_, at) => page(repo, first + at)));
-          full = pages.every((runs) => runs.length === 100);
-          found(repo, pages.flat(), !full);
-        }
+      await each(left, 12, async ({ repo, page }) => {
+        const runs = await rest<RestRun[]>(`projects/${id(repo)}/pipelines?updated_after=${from}&per_page=100&page=${page}`);
+        found(
+          repo,
+          runs.map((it) => runOf({ id: String(it.id), status: it.status, ref: it.ref, createdAt: it.created_at })),
+        );
       });
     },
     recent: async (repos, since) => {
@@ -152,18 +147,20 @@ export function gitlab(host: string, run: RunTool): Forge {
       );
       return new Map(answers.flatMap(({ projects }) => projects.nodes.map((it) => [it.fullPath, (it.pipelines?.nodes ?? []).map(runOf)] as const)));
     },
-    mine: async () => {
+    mine: async (paths) => {
       type Answer = { currentUser: { authoredMergeRequests: Nodes<ChangeAnswer>; reviewRequestedMergeRequests: Nodes<ChangeAnswer> } };
-      const { currentUser } = await ask<Answer>(
-        `query{currentUser{authoredMergeRequests(state:opened,first:50,sort:UPDATED_DESC){${CHANGE}} reviewRequestedMergeRequests(state:opened,first:50,sort:UPDATED_DESC){${CHANGE}}}}`,
-      );
-      const authored = currentUser.authoredMergeRequests.nodes.map(changeOf);
+      // Asked for each project: together they are more than GitLab takes in one question.
+      const answers = await each(paths, 8, (path) => {
+        const which = `projectPath:${JSON.stringify(path)},state:opened,first:50,sort:UPDATED_DESC`;
+        return ask<Answer>(`query{currentUser{authoredMergeRequests(${which}){${CHANGE}} reviewRequestedMergeRequests(${which}){${CHANGE}}}}`);
+      });
+      const authored = answers.flatMap(({ currentUser }) => currentUser.authoredMergeRequests.nodes.map(changeOf));
       // GitLab only looks whether a quiet merge request can merge when somebody asks for it.
       if (authored.some(({ merge }) => merge === "checking") && Date.now() - recheckedAt > 600_000) {
         recheckedAt = Date.now();
-        await rest("merge_requests?scope=created_by_me&state=opened&with_merge_status_recheck=true&per_page=100").catch(() => {});
+        void rest("merge_requests?scope=created_by_me&state=opened&with_merge_status_recheck=true&per_page=100").catch(() => {});
       }
-      return { authored, review: currentUser.reviewRequestedMergeRequests.nodes.map(changeOf) };
+      return { authored, review: answers.flatMap(({ currentUser }) => currentUser.reviewRequestedMergeRequests.nodes.map(changeOf)) };
     },
     open: async (repos) => {
       type Answer = { projects: Nodes<{ mergeRequests: Nodes<ChangeAnswer> | null }> };
@@ -211,16 +208,16 @@ export function gitlab(host: string, run: RunTool): Forge {
           .filter(({ jobs }) => jobs.length > 0),
       };
     },
-    log: (repo, job) => run("glab", ["api", "--hostname", host, `projects/${id(repo)}/jobs/${Number(job)}/trace`]),
+    log: (repo, job) => site(`projects/${id(repo)}/jobs/${Number(job)}/trace`),
     merge: async ({ repo, number, head }) => {
       // With the commit the page showed, so that nothing newer gets merged unseen.
-      await act("PUT", `projects/${id(repo)}/merge_requests/${number}/merge`, `sha=${head}`);
+      await rest(`projects/${id(repo)}/merge_requests/${number}/merge`, { method: "PUT", body: { sha: head } });
     },
     rebase: async ({ repo, number }) => {
-      await act("PUT", `projects/${id(repo)}/merge_requests/${number}/rebase`);
+      await rest(`projects/${id(repo)}/merge_requests/${number}/rebase`, { method: "PUT" });
     },
     retry: async (repo, pipeline) => {
-      await act("POST", `projects/${id(repo)}/pipelines/${Number(pipeline)}/retry`);
+      await rest(`projects/${id(repo)}/pipelines/${Number(pipeline)}/retry`, { method: "POST" });
     },
   };
 }

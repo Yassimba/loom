@@ -38,21 +38,15 @@ export type ForgeChange = {
   readonly updatedAt: number;
 };
 
-/** Runs `gh` or `glab` and gives what it printed. */
-export type RunTool = (tool: "gh" | "glab", args: readonly string[]) => Promise<string>;
-
 export type Forge = {
-  readonly tool: "gh" | "glab";
-  /** The name you are signed in with. Fails when you are not. */
-  login(): Promise<string>;
-  /** Those of `paths` you can read. */
-  repos(paths: readonly string[]): Promise<RepoInfo[]>;
-  /** Every run since `since`: `found` gets them as they come in, `whole` with the last of a repository. */
-  history(repos: readonly string[], since: number, found: (repo: string, runs: readonly Run[], whole: boolean) => void): Promise<void>;
+  /** The name you are signed in with, and those of `paths` you can read. Fails when you are not signed in. */
+  repos(paths: readonly string[]): Promise<{ readonly login: string; readonly repos: RepoInfo[] }>;
+  /** Every run since `since`: `found` gets them as they come in. */
+  history(repos: readonly string[], since: number, found: (repo: string, runs: readonly Run[]) => void): Promise<void>;
   /** The runs that changed since `since`. */
   recent(repos: readonly RepoInfo[], since: number): Promise<Map<string, Run[]>>;
-  /** Your open changes, and those that wait for your review. */
-  mine(): Promise<{ readonly authored: ForgeChange[]; readonly review: ForgeChange[] }>;
+  /** Your open changes, and those that wait for your review. It can give those outside `paths` too. */
+  mine(paths: readonly string[]): Promise<{ readonly authored: ForgeChange[]; readonly review: ForgeChange[] }>;
   open(repos: readonly string[]): Promise<ForgeChange[]>;
   pipeline(repo: string, pipeline: string): Promise<Pipeline>;
   log(repo: string, job: string): Promise<string>;

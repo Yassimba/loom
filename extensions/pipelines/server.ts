@@ -9,10 +9,12 @@ import {
   forbidden,
   idOf,
   invalid,
+  type MessageData,
   PI_WORKSPACE,
   type PiRoamPrincipal,
   SelectionList,
   sessionOf,
+  type ThingId,
   ThingsList,
   until,
   uuidv7,
@@ -29,16 +31,19 @@ import { PageKind, Pipelines, Projects, type Snapshot } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { pipelines as plugin } from "./plugin.ts";
 import { taskFor } from "./src/ask.ts";
-import { clonesIn, rootsOf } from "./src/folders.ts";
+import { clonesOf } from "./src/folders.ts";
 import { github } from "./src/github.ts";
 import { gitlab } from "./src/gitlab.ts";
 import { createReader, type Reader } from "./src/reader.ts";
-import { ToolError, toolRunner } from "./src/tools.ts";
+import { canRead, isGitHub, type ProxyVariables, SiteError, siteRequest } from "./src/request.ts";
+import { SiteTokens, serveSiteTokens } from "./tokens.ts";
 
-const PATH_WAIT = 6_000;
+const PROXY = ["HTTPS_PROXY", "https_proxy", "NO_PROXY", "no_proxy"];
 type Root = Ctx<PiRoamPrincipal>;
 type PiProject = { readonly workspace: WorkspaceId; readonly folder: string };
 
+/** The page is made with the plugin. */
+const thePage = async (root: Root) => (await until((await root.get(OneThing, { kind: PageKind.name })).thing, (id) => id !== "", root)) as ThingId;
 const thisDevice = async (root: Root) => (await root.get(OneThing, { kind: ThisDevice.name })).thing.value as MachineId;
 
 /** The projects of this Pi whose folder is on this computer. */
@@ -65,30 +70,54 @@ async function projectsHere(root: Root): Promise<PiProject[]> {
 export default defineFacet((host) => {
   serveSelections(host, [Projects]);
   thingServer(host, PageKind, { implement: () => ({}) });
+  serveSiteTokens(host);
 
-  // The PATH of a terminal: it is where `gh` and `glab` are.
-  const path = Promise.withResolvers<string>();
-  let told = "";
-  contribute(host, plugin.id("path"), (self) =>
+  // The proxy of a terminal, which a server started from the Dock doesn't know of.
+  const shell = new Map<string, string | undefined>();
+  const shellRead = Promise.withResolvers<void>();
+  contribute(host, plugin.id("shell"), (self) =>
     self.contribute(ShellVariableFollowers, [
       {
-        follower: plugin.id("path"),
-        names: constant(["PATH"]),
-        changed: async (_name, value) => {
-          told = value ?? "";
-          path.resolve(told);
+        follower: plugin.id("shell"),
+        names: constant(PROXY),
+        changed: async (name, value) => {
+          shell.set(name, value);
+          if (PROXY.every((it) => shell.has(it))) shellRead.resolve();
         },
-        notFollowed: async () => {},
+        // The shell can't be read: go on with the server's own.
+        notFollowed: async (names) => {
+          if (names.length > 0) shellRead.resolve();
+        },
       },
     ]),
   );
-  const pathNow = async () => told || Promise.race([path.promise, new Promise<string>((done) => setTimeout(done, PATH_WAIT, ""))]);
-  const run = toolRunner(pathNow);
+  const proxy = async (): Promise<ProxyVariables> => {
+    await shellRead.promise;
+    // Of one place, never mixed: `https_proxy` of the one would win from `HTTPS_PROXY` of the other.
+    const named = PROXY.some((name) => shell.get(name));
+    return Object.fromEntries(
+      PROXY.flatMap((name) => {
+        const value = named ? shell.get(name) : process.env[name];
+        return value ? [[name, value]] : [];
+      }),
+    );
+  };
+
+  /** Read once from the vault; a site without one has an empty text. */
+  const tokens = new Map<string, string>();
+  const loadTokens = async (hosts: Iterable<string>, root: Root) => {
+    const thing = await thePage(root);
+    const kept = await root.get(SiteTokens, {});
+    for (const site of new Set(hosts)) if (!tokens.has(site)) tokens.set(site, (await kept.token({ thing, host: site }, root)) ?? "");
+  };
 
   let cacheDir = "";
   const file = () => join(cacheDir, "yassimba.pipelines.json");
   const reader = createReader({
-    forgeOf: (name) => (name === "github.com" || name.startsWith("github.") ? github(name, run) : gitlab(name, run)),
+    forgeOf: (name) => {
+      const ask = siteRequest(name, () => tokens.get(name), proxy);
+      return isGitHub(name) ? github(ask) : gitlab(name, ask);
+    },
     cache: {
       load: () => readFile(file(), "utf8").catch(() => ""),
       save: async (text) => {
@@ -124,8 +153,16 @@ export default defineFacet((host) => {
         const { host, cacheDir: folder } = runtime.value;
         cacheDir = folder;
         await reader.refresh(manual, show, async () => {
-          const projects = (await host.root(projectsHere, ctx)).map(({ folder }) => folder);
-          return { clones: await clonesIn(rootsOf(projects)), projects };
+          const clones = await clonesOf((await host.root(projectsHere, ctx)).map(({ folder }) => folder));
+          await host.root(
+            (root) =>
+              loadTokens(
+                clones.map((it) => it.host),
+                root,
+              ),
+            ctx,
+          );
+          return clones;
         });
         return null;
       };
@@ -142,6 +179,16 @@ export default defineFacet((host) => {
         problems: self.derive([parts.problems], ([it]) => it),
         checkedAt: self.derive([parts.checkedAt], ([it]) => it),
         refresh: ({ manual }, ctx) => refresh(manual, ctx),
+        connect: async ({ host: site, token }, ctx) => {
+          // Only to a site the page asks about: never to one that the page names itself.
+          if (!reader.snapshot.problems.some((it) => it.host === site && it.why === "signedOut")) throw forbidden("pipelines: no such site");
+          await checkToken(site, token, await proxy());
+          await runtime.value.host.root(async (root) => (await root.get(SiteTokens, {})).keep({ thing: await thePage(root), host: site, token }, root), ctx);
+          tokens.set(site, token);
+          reader.signedIn(site);
+          show(reader.snapshot);
+          return null;
+        },
         pipeline: ({ repo, pipeline }) => reader.pipeline(repo, pipeline).catch(refused),
         logs: async ({ repo, pipeline }) => ({ logs: await reader.logs(repo, pipeline).catch(refused) }),
         log: async ({ repo, pipeline, job }) => ({ log: await reader.log(repo, pipeline, job).catch(refused) }),
@@ -161,9 +208,19 @@ export default defineFacet((host) => {
   );
 });
 
+/** Says what is wrong with a token, before it is kept. */
+async function checkToken(host: string, token: string, proxy: ProxyVariables) {
+  const refuse = (message: MessageData) => invalid("args", "pipelines: the token was not kept", { message });
+  const reads = await canRead(host, token, proxy).catch((error) => {
+    const signedOut = error instanceof SiteError && error.why === "signedOut";
+    throw refuse(signedOut ? messages.message("tokenRefused") : messages.message("noAnswer", host));
+  });
+  if (!reads) throw refuse(messages.message("tokenScope", isGitHub(host) ? "repo" : "api"));
+}
+
 /** Says in the reader's language why GitLab or GitHub did not do it. */
 function refused(error: unknown): never {
-  if (!(error instanceof ToolError)) throw error;
+  if (!(error instanceof SiteError)) throw error;
   const message = error.why === "refused" ? messages.message("refused", error.message) : messages.message("notReached");
   throw invalid("args", `pipelines: ${error.message}`, { message });
 }

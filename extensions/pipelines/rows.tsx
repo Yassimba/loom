@@ -69,6 +69,8 @@ type LineProps = {
   /** Whose it is, and how long ago or how long still. */
   readonly more: readonly string[];
   readonly end: ReactNode;
+  /** Beside that when it is open. */
+  readonly ways?: ReactNode;
   readonly row: RowProps;
   readonly error?: string | undefined;
   readonly children: ReactNode;
@@ -93,7 +95,7 @@ function useAhead(plain: Doing, repo: string, pipeline: string) {
 }
 
 /** One thing: its title, and below that where it is and how it stands. Open, the rest is in the same panel. */
-function Line({ id, repo, pipeline, icon, tone, title, news, why, more, end, row, error, children }: LineProps) {
+function Line({ id, repo, pipeline, icon, tone, title, news, why, more, end, ways, row, error, children }: LineProps) {
   // The same change can be in its project too: only the one that was pressed opens.
   const key = row.inProject ? `${id} in project` : id;
   const open = row.opened === key;
@@ -110,14 +112,17 @@ function Line({ id, repo, pipeline, icon, tone, title, news, why, more, end, row
         </button>
         <span className={styles.about}>
           {row.inProject ? null : <span>{row.nameOf(repo)}</span>}
-          {news === "" ? null : (
+          {news === "" || (open && tone === "negative") ? null : (
             <span aria-hidden="true" data-tone={tone}>
               {news}
             </span>
           )}
           {more.map((it) => (it === "" ? null : <span key={it}>{it}</span>))}
         </span>
-        <span className={styles.end}>{end}</span>
+        <span className={styles.end}>
+          {open && ways ? <span className={styles.ways}>{ways}</span> : null}
+          {end}
+        </span>
       </div>
       <ErrorLine text={error} />
       {open ? <div className={styles.detail}>{children}</div> : null}
@@ -187,16 +192,15 @@ export function ChangeRow({ change, ...row }: RowProps & { readonly change: Chan
       tone={tone}
       news={newsText(need, change, t)}
       more={[authorText(change), agoText(change.updatedAt, row.now)]}
+      ways={
+        <>
+          {change.state === "failed" ? <Rerun act={act} pipeline={change.pipeline} plain={row.plain} repo={change.repo} /> : null}
+          <ToChange change={change} />
+        </>
+      }
       why={reasonText(need, change, t)}
     >
-      <Detail
-        act={act}
-        pipeline={change.pipeline}
-        repo={change.repo}
-        row={row}
-        link={{ href: change.url, text: number }}
-        branches={[change.branch, change.target]}
-      />
+      <Detail pipeline={change.pipeline} repo={change.repo} row={row} />
     </Line>
   );
 }
@@ -218,10 +222,11 @@ export function BrokenRow({ repo, ...row }: RowProps & { readonly repo: Repo }) 
       title={repo.main}
       tone="negative"
       news={why}
+      ways={<Rerun act={act} pipeline={repo.mainPipeline} plain={row.plain} repo={repo.id} />}
       why={why}
       more={[agoText(repo.mainAt, row.now)]}
     >
-      <Detail act={act} pipeline={repo.mainPipeline} repo={repo.id} row={row} />
+      <Detail pipeline={repo.mainPipeline} repo={repo.id} row={row} />
     </Line>
   );
 }
@@ -267,43 +272,38 @@ function AskPi({ act, repo, change, pipeline, about = "failure" }: AskPiProps) {
   );
 }
 
-type FactsProps = {
-  readonly branches?: readonly [from: string, to: string] | undefined;
-  readonly link?: { readonly href: string; readonly text: string } | undefined;
-  /** Of the pipeline; none while it is read. */
-  readonly url?: string | undefined;
-  readonly children?: ReactNode;
-};
-
-/** Where a change goes, and the ways to it. */
-function Facts({ branches, link, url, children }: FactsProps) {
+function Rerun({ act, plain, repo, pipeline }: { readonly act: Acts; readonly plain: Doing; readonly repo: string; readonly pipeline: string }) {
   const { t } = useMessages(messages);
   return (
-    <div className={styles.facts}>
-      {branches ? (
-        <span className={styles.branches} title={branches.join(" → ")}>
-          <span>{branches[0]}</span>
-          <span>→ {branches[1]}</span>
-        </span>
-      ) : null}
-      <span className={styles.acts}>
-        {children}
-        {url ? <Out href={url}>{t("pipeline")}</Out> : null}
-        {link ? <Out href={link.href}>{link.text}</Out> : null}
-      </span>
-    </div>
+    <button
+      aria-label={t("runAgain")}
+      className={styles.quietLink}
+      disabled={act.pending}
+      onClick={() => act.run((ctx) => plain.rerun({ repo, pipeline }, ctx))}
+      title={t("runAgain")}
+      type="button"
+    >
+      <RefreshIcon />
+    </button>
   );
 }
 
-type DetailProps = Pick<FactsProps, "branches" | "link"> & {
-  readonly act: Acts;
+function ToChange({ change }: { readonly change: Change }) {
+  return (
+    <Out about={`${change.branch} → ${change.target}`} href={change.url}>
+      {numberText(change.repo, change.number)}
+    </Out>
+  );
+}
+
+type DetailProps = {
   readonly row: RowProps;
   readonly repo: string;
   readonly pipeline: string;
 };
 
-/** Where it stands and where it goes; its pipeline below. */
-function Detail({ act, row, repo, pipeline, link, branches }: DetailProps) {
+/** Its pipeline. */
+function Detail({ row, repo, pipeline }: DetailProps) {
   const { t } = useMessages(messages);
   const { overlap, error } = useAction();
   // What was read before shows at once, and is replaced when it changed.
@@ -318,17 +318,8 @@ function Detail({ act, row, repo, pipeline, link, branches }: DetailProps) {
   useEffect(() => {
     if (pipeline !== "") void load();
   }, [pipeline]);
-  const failed = read?.stages.some(({ jobs }) => jobs.some(({ state }) => state === "failed"));
   return (
     <>
-      <Facts branches={branches} link={link} url={read?.url}>
-        {failed ? (
-          <button className={styles.quietLink} disabled={act.pending} onClick={() => act.run((ctx) => row.plain.rerun({ repo, pipeline }, ctx))} type="button">
-            <RefreshIcon />
-            {t("runAgain")}
-          </button>
-        ) : null}
-      </Facts>
       <ErrorLine text={error} />
       {pipeline === "" ? (
         <p className={styles.quiet}>{t("noPipeline")}</p>
@@ -380,13 +371,9 @@ export function RunningRow({ running, change, ...row }: RowProps & { readonly ru
       row={row}
       title={shortTitle(running.title)}
       tone={failed ? "negative" : "information"}
+      ways={change ? <ToChange change={change} /> : <Out about={t("pipeline")} href={running.url} />}
       why={news || doing(running).join(", ") || t("waitingToStart")}
     >
-      <Facts
-        branches={change && [change.branch, change.target]}
-        link={change && { href: change.url, text: numberText(change.repo, change.number) }}
-        url={running.url}
-      />
       <Pipeline now={now} pipeline={running.pipeline} plain={row.plain} repo={running.repo} stages={running.stages} />
     </Line>
   );

@@ -1,5 +1,5 @@
-import { each, type Forge, type ForgeChange, groupsOf, type Merge, type RepoInfo, type Run, type RunTool, type Stage, type State, time } from "./forge.ts";
-import { ToolError } from "./tools.ts";
+import { each, type Forge, type ForgeChange, groupsOf, type Merge, type RepoInfo, type Run, type Stage, type State, time } from "./forge.ts";
+import { type AskSite, SiteError } from "./request.ts";
 
 const ENDS: Record<string, State> = { success: "passed", failure: "failed", timed_out: "failed", startup_failure: "failed" };
 const stateOf = (status: string, conclusion: string | null): State =>
@@ -84,11 +84,10 @@ const runOf = (it: RunAnswer): Run => ({
 const RECENT = 50;
 const MONTH = 28 * 86_400_000;
 
-export function github(host: string, run: RunTool): Forge {
-  const rest = async <T>(path: string, ...more: string[]): Promise<T> =>
-    JSON.parse((await run("gh", ["api", "--hostname", host, path, ...more])) || "null") as T;
+export function github(site: AskSite): Forge {
+  const rest = async <T>(...asked: Parameters<AskSite>): Promise<T> => JSON.parse((await site(...asked)) || "null") as T;
   const ask = async <T>(query: string): Promise<T> => {
-    const answer = await rest<{ data?: T; errors?: { message: string }[] }>("graphql", "-f", `query=${query}`);
+    const answer = await rest<{ data?: T; errors?: { message: string }[] }>("graphql", { method: "POST", body: { query } });
     if (!answer.data) throw new Error(answer.errors?.[0]?.message ?? "GitHub gave no answer");
     return answer.data;
   };
@@ -115,27 +114,23 @@ export function github(host: string, run: RunTool): Forge {
   };
 
   return {
-    tool: "gh",
-    login: async () => (await rest<{ login: string }>("user")).login,
     repos: async (paths) => {
-      type Answer = Record<
-        string,
-        {
-          nameWithOwner: string;
-          url: string;
-          isArchived: boolean;
-          viewerPermission: string | null;
-          pushedAt: string | null;
-          defaultBranchRef: { name: string } | null;
-        } | null
-      >;
+      type RepoAnswer = {
+        nameWithOwner: string;
+        url: string;
+        isArchived: boolean;
+        viewerPermission: string | null;
+        pushedAt: string | null;
+        defaultBranchRef: { name: string } | null;
+      };
+      type Answer = { viewer: { login: string } } & Record<`r${number}`, RepoAnswer | null>;
       const answers = await each(groupsOf(paths, 25), 8, (some) =>
         ask<Answer>(
-          `query{${some.map((path, at) => `r${at}:${named(path)}{nameWithOwner url isArchived viewerPermission pushedAt defaultBranchRef{name}}`).join(" ")}}`,
+          `query{viewer{login} ${some.map((path, at) => `r${at}:${named(path)}{nameWithOwner url isArchived viewerPermission pushedAt defaultBranchRef{name}}`).join(" ")}}`,
         ),
       );
-      const found = answers.flatMap((answer) => Object.values(answer)).filter((it) => it !== null && !it.isArchived) as NonNullable<Answer[string]>[];
-      return [
+      const found = answers.flatMap(({ viewer: _, ...repos }) => Object.values<RepoAnswer | null>(repos)).filter((it) => it !== null && !it.isArchived);
+      const repos = [
         ...new Map(
           found.map((it): [string, RepoInfo] => [
             it.nameWithOwner,
@@ -149,27 +144,25 @@ export function github(host: string, run: RunTool): Forge {
           ]),
         ).values(),
       ];
+      return { login: answers[0]?.viewer.login ?? "", repos };
     },
     history: async (repos, since, found) => {
       const from = encodeURIComponent(`>=${new Date(since).toISOString()}`);
-      const page = (repo: string, at: number) =>
-        rest<{ total_count: number; workflow_runs: RunAnswer[] }>(`repos/${repo}/actions/runs?created=${from}&per_page=100&page=${at}`);
+      const page = (repo: string, at: number, size = 100) =>
+        rest<{ total_count: number; workflow_runs: RunAnswer[] }>(`repos/${repo}/actions/runs?created=${from}&per_page=${size}&page=${at}`);
       await each(repos, 8, async (repo) => {
-        const first = await page(repo, 1).catch((error) => {
+        const read = async (at: number) => found(repo, (await page(repo, at)).workflow_runs.map(runOf));
+        /** A page takes GitHub seconds: how many there are is asked beside the first. */
+        const readRest = async () => {
+          const { total_count } = await page(repo, 1, 1);
+          // GitHub gives a thousand at most.
+          const pages = Math.min(10, Math.ceil(total_count / 100));
+          await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, at) => read(at + 2)));
+        };
+        await Promise.all([read(1), readRest()]).catch((error) => {
           // Actions can be off there.
-          if (error instanceof ToolError && error.why === "refused") return { total_count: 0, workflow_runs: [] };
-          throw error;
+          if (!(error instanceof SiteError && error.why === "refused")) throw error;
         });
-        // GitHub gives a thousand at most.
-        const pages = Math.min(10, Math.ceil(first.total_count / 100));
-        found(repo, first.workflow_runs.map(runOf), pages <= 1);
-        if (pages <= 1) return;
-        const more = await Promise.all(Array.from({ length: pages - 1 }, (_, at) => page(repo, at + 2)));
-        found(
-          repo,
-          more.flatMap(({ workflow_runs }) => workflow_runs.map(runOf)),
-          true,
-        );
       });
     },
     recent: async (repos) => {
@@ -231,34 +224,20 @@ export function github(host: string, run: RunTool): Forge {
         stages: stages.filter(({ jobs }) => jobs.length > 0),
       };
     },
-    log: async (repo, job) => {
-      const path = `repos/${repo}/actions/jobs/${Number(job)}/logs`;
-      // A log has colours, which `gh` only gives when told to; before it had that option it just gave them.
-      return run("gh", ["api", "--hostname", host, "--allow-escape-sequences", path]).catch((error) => {
-        if (/unknown flag/.test(String(error))) return run("gh", ["api", "--hostname", host, path]);
-        throw error;
-      });
-    },
+    log: (repo, job) => site(`repos/${repo}/actions/jobs/${Number(job)}/logs`),
     merge: async ({ repo, number, head }) => {
       // The way people last merged there, which is what GitHub's own button does.
       const { repository } = await ask<{ repository: { viewerDefaultMergeMethod: string } }>(`query{${named(repo)}{viewerDefaultMergeMethod}}`);
-      await rest(
-        `repos/${repo}/pulls/${number}/merge`,
-        "--method",
-        "PUT",
-        "-f",
-        `sha=${head}`,
-        "-f",
-        `merge_method=${repository.viewerDefaultMergeMethod.toLowerCase()}`,
-      );
+      const body = { sha: head, merge_method: repository.viewerDefaultMergeMethod.toLowerCase() };
+      await rest(`repos/${repo}/pulls/${number}/merge`, { method: "PUT", body });
     },
     rebase: async ({ repo, number, head }) => {
-      await rest(`repos/${repo}/pulls/${number}/update-branch`, "--method", "PUT", "-f", `expected_head_sha=${head}`);
+      await rest(`repos/${repo}/pulls/${number}/update-branch`, { method: "PUT", body: { expected_head_sha: head } });
     },
     retry: async (repo, sha) => {
       seen.delete(`${repo} ${sha}`);
       const failed = (await runsOf(repo, sha)).filter((it) => stateOf(it.status, it.conclusion) === "failed");
-      await each(failed, 4, (it) => rest(`repos/${repo}/actions/runs/${it.id}/rerun-failed-jobs`, "--method", "POST"));
+      await each(failed, 4, (it) => rest(`repos/${repo}/actions/runs/${it.id}/rerun-failed-jobs`, { method: "POST" }));
     },
   };
 }

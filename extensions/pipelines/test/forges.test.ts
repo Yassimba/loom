@@ -1,21 +1,22 @@
 // What GitLab and GitHub answer, in the words of the page.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { describe, it } from "node:test";
-import { clonesIn, remoteOf, remotesIn, rootsOf } from "../src/folders.ts";
+import { clonesOf, remoteOf } from "../src/folders.ts";
 import type { ForgeChange } from "../src/forge.ts";
 import { github } from "../src/github.ts";
 import { gitlab } from "../src/gitlab.ts";
 import { endOfLog, linesOf } from "../src/log.ts";
-import { errorOf } from "../src/tools.ts";
+import { addressOf, errorOfAnswer, SiteError, siteRequest } from "../src/request.ts";
 
 /** Answers each call with the first of `answers` whose words are all in it, and keeps the calls. */
 function standIn(...answers: [string, unknown][]) {
   const calls: string[] = [];
-  const run = async (_tool: string, args: readonly string[]) => {
-    const call = args.join(" ");
+  const run = async (...asked: unknown[]) => {
+    const call = asked.map((it) => (typeof it === "string" ? it : JSON.stringify(it))).join(" ");
     calls.push(call);
     const answer = answers.find(([words]) => words.split(" ").every((word) => call.includes(word)));
     assert.ok(answer, `no answer for ${call}`);
@@ -55,7 +56,7 @@ describe("GitLab", () => {
       "graphql currentUser",
       { data: { currentUser: { authoredMergeRequests: { nodes: [mergeRequest] }, reviewRequestedMergeRequests: { nodes: [bot] } } } },
     ]);
-    const { authored, review } = await gitlab("gitlab.example.com", run).mine();
+    const { authored, review } = await gitlab("gitlab.example.com", run).mine(["a/b"]);
     const { number, title, merge, pipeline, state, failedJob, draft } = authored[0] as ForgeChange;
     assert.deepEqual(
       { number, title, merge, pipeline, state, failedJob, draft },
@@ -102,31 +103,31 @@ describe("GitLab", () => {
     );
   });
 
-  it("reads all runs of a busy project, and says when it has them", async () => {
+  it("reads all runs of a busy project", async () => {
     const run = { id: "gid://gitlab/Ci::Pipeline/1", status: "SUCCESS", ref: "main", createdAt: "2026-12-29T10:00:00Z" };
-    const project = (fullPath: string, hasNextPage: boolean) => ({ fullPath, pipelines: { pageInfo: { hasNextPage }, nodes: [run] } });
+    const project = (fullPath: string, count: number) => ({ fullPath, pipelines: { count, nodes: [run] } });
     const older = (from: number, count: number) =>
       Array.from({ length: count }, (_, at) => ({ id: from + at, status: "failed", ref: "main", created_at: "2026-12-20T10:00:00Z" }));
     const { run: tool } = standIn(
-      ["graphql hasNextPage", { data: { projects: { nodes: [project("a/busy", true), project("a/calm", false), { fullPath: "a/off", pipelines: null }] } } }],
+      ["graphql count", { data: { projects: { nodes: [project("a/busy", 207), project("a/calm", 1), { fullPath: "a/off", pipelines: null }] } } }],
       ["a%2Fbusy page=2", older(1000, 100)],
       ["a%2Fbusy page=3", older(2000, 7)],
-      ["a%2Fbusy page=4", []],
     );
-    const found: [string, number, boolean][] = [];
-    await gitlab("gitlab.example.com", tool).history(["a/busy", "a/calm", "a/off"], 0, (repo, runs, whole) => found.push([repo, runs.length, whole]));
+    const found: [string, number][] = [];
+    await gitlab("gitlab.example.com", tool).history(["a/busy", "a/calm", "a/off"], 0, (repo, runs) => found.push([repo, runs.length]));
     assert.deepEqual(found, [
-      ["a/busy", 1, false],
-      ["a/calm", 1, true],
-      ["a/off", 0, true],
-      ["a/busy", 107, true],
+      ["a/busy", 1],
+      ["a/calm", 1],
+      ["a/off", 0],
+      ["a/busy", 100],
+      ["a/busy", 7],
     ]);
   });
 
   it("merges only the commit the page showed", async () => {
     const { run, calls } = standIn(["projects/a%2Fb/merge_requests/6/merge", {}]);
     await gitlab("gitlab.example.com", run).merge({ repo: "a/b", number: 6, head: "abc" } as ForgeChange);
-    assert.match(calls[0] ?? "", /--method PUT -f sha=abc/);
+    assert.match(calls[0] ?? "", /"method":"PUT","body":{"sha":"abc"}/);
   });
 });
 
@@ -150,7 +151,7 @@ describe("GitHub", () => {
   };
   const mergeOf = async (change: object) => {
     const { run } = standIn(["graphql viewer", { data: { viewer: { pullRequests: { nodes: [{ ...pullRequest, ...change }] } }, search: { nodes: [] } } }]);
-    return (await github("github.com", run).mine()).authored[0];
+    return (await github(run).mine(["a/b"])).authored[0];
   };
 
   it("says what is in the way of a merge", async () => {
@@ -162,18 +163,17 @@ describe("GitHub", () => {
     assert.equal((await mergeOf({ repository: { nameWithOwner: "a/b", viewerPermission: "READ" } }))?.merge, "approval");
   });
 
-  it("gets a log with colours, also from a `gh` without a word for that", async () => {
-    const asked: string[] = [];
-    const run = (old: boolean) => async (_tool: string, args: readonly string[]) => {
-      asked.push(args.join(" "));
-      if (old && args.includes("--allow-escape-sequences")) throw new Error("unknown flag: --allow-escape-sequences");
-      return "\u001b[31mno\u001b[0m";
+  it("reads all runs of a busy project, and none where Actions is off", async () => {
+    const run = { id: 1, status: "completed", conclusion: "success", head_sha: "f00", head_branch: "main", created_at: "2026-12-29T10:00:00Z" };
+    const page = (count: number) => ({ total_count: 230, workflow_runs: Array.from({ length: count }, () => run) });
+    const { run: tool, calls } = standIn(["per_page=1&", page(1)], ["&page=1", page(100)], ["&page=2", page(100)], ["&page=3", page(30)]);
+    const found: number[] = [];
+    await github(tool).history(["a/busy"], 0, (_repo, runs) => found.push(runs.length));
+    assert.deepEqual([found.toSorted((a, b) => a - b), calls.length], [[30, 100, 100], 4]);
+    const off = async () => {
+      throw new SiteError("refused", "Not Found");
     };
-    for (const old of [false, true]) assert.equal(endOfLog(await github("github.com", run(old)).log("a/b", "7")), "no");
-    assert.deepEqual(
-      asked.map((call) => call.includes("--allow-escape-sequences")),
-      [true, true, false],
-    );
+    await github(off).history(["a/off"], 0, () => assert.fail("it has none"));
   });
 
   it("reruns only the workflows that failed, and only their newest run", async () => {
@@ -192,7 +192,7 @@ describe("GitHub", () => {
       { ...flow, id: 1, name: "Release", conclusion: "failure" },
     ];
     const { run, calls } = standIn(["runs?head_sha=f00", { workflow_runs: runs }], ["rerun-failed-jobs", ""]);
-    await github("github.com", run).retry("a/b", "f00");
+    await github(run).retry("a/b", "f00");
     assert.deepEqual(
       calls.filter((call) => call.includes("rerun")).map((call) => /runs\/(\d+)/.exec(call)?.[1]),
       ["3"],
@@ -211,29 +211,31 @@ describe("your computer", () => {
     ])
       assert.deepEqual(remoteOf(url), place, url);
     for (const url of ["/srv/app.git", "../app", "C:\\code\\app", "file:///srv/a/app.git"]) assert.equal(remoteOf(url), undefined, url);
-    assert.deepEqual(remotesIn('[core]\n\turl = no\n[remote "origin"]\n\turl = a:b/c\n[branch "x"]\n\tremote = origin\n[remote "fork"]\n\turl = d:e/f\n'), [
-      "a:b/c",
-      "d:e/f",
-    ]);
   });
 
-  it("looks around the projects of Pi, never in the whole home folder", () => {
-    assert.deepEqual(rootsOf(["/home/ann/projects/work/app", "/home/ann/projects/other", "/srv/code", "/home/ann", "/home/ann/.config/pi"], "/home/ann"), [
-      "/home/ann/projects",
-      "/srv/code",
-      "/home/ann/.config/pi",
-    ]);
-  });
-
-  it("finds repositories in a folder that is one itself", async (t) => {
+  it("finds the repositories of the projects of Pi, and none beside or in them", async (t) => {
     const root = mkdtempSync(join(tmpdir(), "pipelines-"));
     t.after(() => rmSync(root, { recursive: true, force: true }));
-    const clone = (path: string) => {
-      mkdirSync(join(root, path, ".git"), { recursive: true });
-      writeFileSync(join(root, path, ".git/config"), `[remote "origin"]\n\turl = git@example.com:me/${path.replaceAll("/", "-")}.git\n`);
-    };
-    for (const path of ["work", "work/app", "work/node_modules/dep", "deep/er/lib"]) clone(path);
-    assert.deepEqual((await clonesIn([root])).map(({ path }) => path).sort(), ["me/deep-er-lib", "me/work", "me/work-app"]);
+    const git = (folder: string, ...args: string[]) => execFileSync("git", ["-C", join(root, folder), ...args], { stdio: "ignore" });
+    for (const path of ["app", "app/inner", "beside", "plain"]) {
+      mkdirSync(join(root, path, "src"), { recursive: true });
+      git(path, "init");
+      if (path !== "plain") git(path, "remote", "add", "origin", `git@example.com:me/${path.replaceAll("/", "-")}.git`);
+    }
+    git("app", "remote", "add", "fork", "https://example.org/you/app");
+    git("beside", "-c", "user.name=Ann", "-c", "user.email=ann@example.com", "commit", "--allow-empty", "--no-gpg-sign", "-m", "First");
+    git("beside", "worktree", "add", join(root, "tree"));
+    const found = async (...projects: string[]) =>
+      (await clonesOf(projects.map((path) => join(root, path)))).map(({ folder, host, path }) => [relative(root, folder), host, path]);
+    assert.deepEqual(await found("app", "plain", "gone"), [
+      ["app", "example.com", "me/app"],
+      ["app", "example.org", "you/app"],
+    ]);
+    // A folder in a repository, and a worktree.
+    assert.deepEqual(await found("app/inner/src", "tree"), [
+      ["app/inner/src", "example.com", "me/app-inner"],
+      ["tree", "example.com", "me/beside"],
+    ]);
   });
 });
 
@@ -249,13 +251,29 @@ it("keeps the end of a log that says why", () => {
   assert.equal(endOfLog(log), "\nbuild\ncompiling\n100%\nTypeError: no".trim());
 });
 
-it("tells signed out, refused and gone apart", () => {
-  assert.equal(errorOf('{"message":"401 Unauthorized"}', "glab: 401").why, "signedOut");
+it("tells a refusal of a site from a page that something before it sends", async () => {
+  const why = (status: number, text: string) => errorOfAnswer(status, text).why;
+  assert.equal(why(401, '{"message":"401 Unauthorized"}'), "signedOut");
+  assert.equal(why(403, '{"message":"403 Forbidden"}'), "refused");
+  assert.equal(why(403, "<!DOCTYPE html>"), "unreachable");
+  assert.equal(why(503, '{"message":"busy"}'), "unreachable");
+  // Not a refusal: a project would look as if it had no runs.
+  assert.equal(why(403, '{"message":"API rate limit exceeded for user ID 1."}'), "unreachable");
   assert.deepEqual(
-    [errorOf('{"message":"405 Method Not Allowed"}', "").why, errorOf('{"message":"405 Method Not Allowed"}', "").message],
-    ["refused", "405 Method Not Allowed"],
+    ["gitlab.example.com", "github.com", "github.example.com"].map((host) => [addressOf(host, "user"), addressOf(host, "graphql")]),
+    [
+      ["https://gitlab.example.com/api/v4/user", "https://gitlab.example.com/api/graphql"],
+      ["https://api.github.com/user", "https://api.github.com/graphql"],
+      ["https://github.example.com/api/v3/user", "https://github.example.com/api/graphql"],
+    ],
   );
-  assert.equal(errorOf("", "dial tcp: lookup gitlab.example.com: no such host").why, "unreachable");
+  // Without a token nothing is asked at all.
+  const ask = siteRequest(
+    "gitlab.example.com",
+    () => "",
+    () => assert.fail("asked"),
+  );
+  await assert.rejects(ask("user"), { why: "signedOut" });
 });
 
 it("shows the part of a log that says what is wrong", () => {

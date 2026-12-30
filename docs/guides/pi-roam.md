@@ -341,8 +341,8 @@ Archiving the session stops its automations.
 
 ## See your pipelines and merge requests
 
-Select **Pipelines** in the sidebar. The page shows, over all your GitLab and
-GitHub projects at once:
+Select **Pipelines** in the sidebar. The page shows, over all projects you
+added to Pi that come from GitLab or GitHub:
 
 1. **Needs you:** your merge requests and pull requests that failed, have conflicts
    or can be merged, reviews people ask you for, and broken main branches in your
@@ -354,30 +354,35 @@ GitHub projects at once:
    and dark red one where at least half did. Beside the name is how many changes are
    open, and the main branch if it is broken.
 
-Select a line to see its pipeline: its stages, and below them the jobs of one stage.
-It starts at the stage that failed, with the log of the failed job open and its errors
-in red. Select another stage to see its jobs, or a job to open its log.
+Select a line to see its pipeline, from left to right: a column for each stage and a block
+for each job. The lines between them are solid where the pipeline has been, move where it
+runs now, and are dotted where it did not get to. The log of the job that failed is open
+below it, with its errors in red. Select another job to see its log.
 Select a cell for the runs of that day, or a project for everything that is open in it.
 
 - **Fix** starts a chat in the project, with the log. Pi finds the cause and
   asks you before it pushes.
 - **Merge** asks you first. You can also merge all updates of a bot such as Renovate
   that passed, in one go: select the project.
-- **Mine** shows projects where you have something open, projects of your own, and
-  those you added to Pi. **All** shows every project you can push to.
+- Only projects you added to Pi and can push to have a line. Your changes in another
+  project are not here: add that project to Pi first. If its folder holds several
+  repositories, add each of them.
 - Press `/` to search projects, changes and people.
 
 ### Connect GitLab and GitHub
 
-Pipelines uses the command-line tools [`glab`](https://gitlab.com/gitlab-org/cli) and
-[`gh`](https://cli.github.com) on the computer Pi Roam runs on, with the sign-ins you
-have there. It keeps no token of its own, only the last state of the page. For each
-site you use, run one of these:
+The page asks you to connect each GitLab and GitHub that your projects come from:
 
-```bash
-glab auth login --hostname gitlab.example.com
-gh auth login
-```
+1. Select **Create a token**. It opens the page of the site where you create one, with
+   the name and the permissions filled in.
+2. Paste the token in Pi and select **Connect**.
+
+Pi keeps the token encrypted on the computer it runs on. When the token ends, the page
+asks for a new one. If projects of a GitHub organization with single sign-on are missing,
+select **Configure SSO** beside the token on GitHub and authorize that organization.
+
+If a site needs a proxy, set `HTTPS_PROXY` to its `http://` address in your shell's
+startup file.
 
 It finds your projects by the git remotes in the folders around the projects you added
 to Pi. If you added `~/projects/work/app`, it looks in all of `~/projects`. At the

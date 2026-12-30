@@ -1,32 +1,18 @@
-import { Button, ButtonLink, Stack } from "@earendil-works/elanor-react";
-import { defineFacet, type Static, sessionOf } from "@earendil-works/pi-roam/v1";
-import { ErrorLine, PersonIcon, type RequestFormProps, requestForm } from "@earendil-works/pi-roam/v1/web";
-import { TranscriptEntryLink } from "@earendil-works/pi-roam/v1/web/transcript";
-import { Tagged } from "./contract.ts";
+import { defineFacet, sessionOf, Translations } from "@earendil-works/pi-roam/v1";
+import { PersonIcon, pageHold, requestForm } from "@earendil-works/pi-roam/v1/web";
+import { Tagged, TaggedElsewhere } from "./contract.ts";
+import { FollowTags } from "./follow.ts";
+import { TagForm } from "./form.tsx";
+import { TagMarks } from "./marks.tsx";
+import { messages } from "./messages.ts";
+import { taggedSessionPage } from "./pick.tsx";
 
-// How a tag shows in the Inbox.
+// How a tag shows in the Inbox, in the sidebar and in the `@` list.
 export default defineFacet((_host, self) => {
-  requestForm(self, Tagged, TagForm, { icon: PersonIcon });
+  self.contribute(Translations, messages.translations);
+  requestForm(self, Tagged, (props) => <TagForm {...props} session={sessionOf(props.workspace)} />, { icon: PersonIcon });
+  requestForm(self, TaggedElsewhere, (props) => <TagForm {...props} session={props.input.session} />, { icon: PersonIcon });
+  pageHold(self, FollowTags);
+  pageHold(self, TagMarks);
+  taggedSessionPage(self);
 });
-
-function TagForm({ workspace, input, canAnswer, pending, failed, answer }: RequestFormProps<Static<typeof Tagged.input>, Static<typeof Tagged.answer>>) {
-  return (
-    <Stack align="end" gap="small">
-      <ErrorLine text={failed ? "That didn't work. Try again." : undefined} />
-      <Stack align="center" direction="row" gap="small" wrap="wrap">
-        <TranscriptEntryLink session={sessionOf(workspace)} conversation={input.conversation} entry={input.entry}>
-          {(href) => (
-            <ButtonLink hierarchy="secondary" href={href}>
-              Open message
-            </ButtonLink>
-          )}
-        </TranscriptEntryLink>
-        {canAnswer && (
-          <Button disabled={pending} onClick={() => void answer({})}>
-            Done
-          </Button>
-        )}
-      </Stack>
-    </Stack>
-  );
-}

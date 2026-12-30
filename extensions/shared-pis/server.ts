@@ -21,7 +21,7 @@ import {
   union,
   type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
-import { type ConversationKey, switchesValue } from "@earendil-works/pi-roam/v1/harness";
+import { switchesValue } from "@earendil-works/pi-roam/v1/harness";
 import { admitOwner, callerKey, OwnerAccess, ServerCommands, ServerRuntime, serveSelections, Things } from "@earendil-works/pi-roam/v1/server";
 import { MachineConnections } from "@earendil-works/pi-roam/v1/server/environments";
 import { serveToolSwitches } from "@earendil-works/pi-roam/v1/server/harness";
@@ -43,17 +43,14 @@ import {
 } from "./contract.ts";
 import { followOwnRepos, OwnProjects, repoOfSession } from "./own-repos.ts";
 import { sharedPis as plugin } from "./plugin.ts";
-import { type Connection, connect, type Door, dial, enter, type ListedPi, listShared, signIn, signOut } from "./radius.ts";
-import { followSessions, ownerOf, type Place, personOn, type RepoReads, readRepos, readSession, searchMessages, sessionsOf } from "./remote.ts";
-import { withRepos } from "./repo.ts";
-import { placesOf } from "./shared-session.ts";
+import { dial, enter, type ListedPi, listShared } from "./radius.ts";
+import { notOnline, type PiState, RemotePi } from "./remote-pi.ts";
+import { undisputed } from "./shared-session.ts";
+import { bringTags } from "./tags.ts";
 import { tunnel } from "./tunnel.ts";
 
 const Switches = plugin.thingValue(SharedPisTools, "switches", switchesValue(SHARED_PIS_SWITCHES));
 const LOOK_AGAIN = 60_000;
-/** The pause before a lost Pi is tried again: it doubles from the first to the last. */
-const FIRST_WAIT = 5_000;
-const LAST_WAIT = 300_000;
 /** How long an agent waits for the Pis to connect. */
 const CONNECT_WAIT = 25_000;
 /** The most a Pi answers to one search: what is not on the asked repository is left out only after it. */
@@ -99,147 +96,45 @@ export default defineFacet((host) => {
     const machines = self.registry(MachineConnections);
     const own = () => ({ host: runtime.value.host, machines: machines.value });
     const repos = self.writable<Readonly<Record<string, string>>>({});
-    /** What the folders of each Pi's sessions said, and the asking still going on. */
-    const reads = new Map<string, RepoReads & { asking: Promise<void> }>();
-    const placesBy = self.writable<Readonly<Record<string, readonly string[]>>>({});
-    const roots = new Map<string, string>();
-    const persons = new Map<string, string>();
-    const found = self.writable<SharedPi[]>([]);
+    /** Every Pi that was shared since the server started, and those shared now, in Radius's order. */
+    const remotes = new Map<string, RemotePi>();
+    let shared: RemotePi[] = [];
+    const states = self.writable<readonly PiState[]>([]);
+    const believed = self.derive([states], ([now]) => undisputed(now));
+    const places = self.derive([believed], ([{ places }]) => places);
     const named = (rows: readonly SharedPi[], given: Readonly<Record<string, string>>) => rows.map((row) => ({ ...row, owner: given[row.pi] ?? row.owner }));
-    const pis = self.derive([found, names], ([rows, given]) => named(rows, given));
-    /** Each open connection, with the main conversations read through it. */
-    const live = new Map<string, { connection: Connection; mains: Map<SessionId, ConversationKey> }>();
-    const known = new Map<string, { stop: AbortController }>();
-    const shared = new Map<string, ListedPi>();
-    /** The sign-ins not ended yet, by Pi: one that could not be ended is used again. */
-    const tokens = new Map<string, string>();
+    const pis = self.derive([believed, names], ([now, given]) => named(now.pis, given));
     let looked = false;
-    const set = (pi: string, change: Partial<SharedPi>) => found.set(found.value.map((row) => (row.pi === pi ? { ...row, ...change } : row)));
 
-    /** Keeps one Pi connected until `signal` aborts. */
-    async function keep(pi: ListedPi, signal: AbortSignal, ctx: Context) {
-      const stopped = new Promise<void>((done) => signal.addEventListener("abort", () => done(), { once: true }));
-      const over = () => signal.aborted || ctx.abortSignal?.aborted === true;
-      let door: Door | undefined;
-      const end = async () => {
-        const token = tokens.get(pi.server);
-        if (door && token && (await signOut(door, token)) && tokens.get(pi.server) === token) tokens.delete(pi.server);
-      };
-      for (let wait = FIRST_WAIT; !over(); wait = Math.min(wait * 2, LAST_WAIT)) {
-        let connection: Connection | undefined;
-        try {
-          door = await enter(commands.value, pi, ctx);
-          const token = tokens.get(pi.server) ?? (await signIn(door));
-          tokens.set(pi.server, token);
-          connection = await connect(door, token, ctx);
-          if (over()) break;
-          const mains = new Map<SessionId, ConversationKey>();
-          live.set(pi.server, { connection, mains });
-          const { host } = connection;
-          persons.set(pi.server, await personOn(host, ctx));
-          const read = {
-            said: reads.get(pi.server)?.said ?? new Map<string, string | null>(),
-            askedAt: new Map<string, number>(),
-            mains,
-            asking: Promise.resolve(),
-          };
-          reads.set(pi.server, read);
-          let sessions: RemoteSession[] = [];
-          const showSessions = () => set(pi.server, { status: "online", sessions: withRepos(sessions, read.said) });
-          const askRepos = async () => {
-            const ids = sessions.map(({ session }) => session);
-            await readRepos(host, ids, read, ctx);
-            if (!over() && live.get(pi.server)?.connection === connection) showSessions();
-          };
-          let asked = false;
-          const show = async (rows: readonly Place[]) => {
-            const [root] = rows[0]?.path ?? [];
-            if (root) roots.set(pi.server, root.workspace);
-            const places = rows.flatMap(({ path }) => path.slice(1).map(({ workspace }) => workspace));
-            // A Pi that says it has a place of this one, archived or not, would get what the owner writes there.
-            const here = await things.archivedOf({ workspaces: [...new Set(places)] as WorkspaceId[] }, ctx);
-            const mine = new Set<string>(here.map(({ workspace }) => workspace));
-            if (over()) return;
-            wait = FIRST_WAIT;
-            const theirs = places.filter((place) => !mine.has(place));
-            placesBy.set({ ...placesBy.value, [pi.server]: theirs });
-            sessions = sessionsOf(rows).filter(({ session }) => theirs.includes(session));
-            showSessions();
-            read.asking = read.asking.then(askRepos).catch((error) => reportError("shared-pis: can't read the repositories", error, ctx));
-            const [first] = sessions;
-            if (asked || !first) return;
-            asked = true;
-            void ownerOf(host, first.session, ctx).then(
-              (owner) => owner && !over() && set(pi.server, { owner }),
-              () => {},
-            );
-          };
-          // One after the other: an older list must not come last.
-          let shown = Promise.resolve();
-          await followSessions(
-            host,
-            Promise.race([connection.closed, stopped]),
-            (rows) => {
-              shown = shown.then(() => show(rows)).catch((error) => reportError("shared-pis: can't read the list of sessions", error, ctx));
-            },
-            ctx,
-          );
-        } catch (error) {
-          if (!over()) console.warn(`shared-pis: can't connect to ${pi.name ?? pi.server}: ${reason(error)}`);
-          // The sign-in may be what failed.
-          if (!over()) await end();
-        } finally {
-          // A newer connection may be in its place by now.
-          if (live.get(pi.server)?.connection === connection) live.delete(pi.server);
-          connection?.close();
-        }
-        if (over()) break;
-        set(pi.server, { status: "failed" });
-        // The pause ends with this object too, and the sign-in still has to end then.
-        await Promise.race([sleep(wait, ctx).catch(() => {}), stopped]);
-      }
-      if (!known.has(pi.server)) await end();
-    }
+    const changed = () => states.set(shared.map(({ state }) => state));
+    const remoteOf = (listed: ListedPi) =>
+      new RemotePi(listed, {
+        enter: (pi, ctx) => enter(commands.value, pi, ctx),
+        // A Pi that says it has a place of this one would get what the owner writes there.
+        here: async (places, ctx) => new Set((await things.archivedOf({ workspaces: places as WorkspaceId[] }, ctx)).map(({ workspace }) => workspace)),
+        connected: (host, ctx) => bringTags(runtime.value.host, host, listed.server, places, ctx),
+        changed,
+      });
 
     async function look(ctx: Context) {
-      const listed = await listShared(commands.value, ctx);
-      shared.clear();
-      for (const server of reads.keys()) if (!listed.some((pi) => pi.server === server)) reads.delete(server);
-      // What is not shared any more is not asked for any more. A Pi that is only away keeps its places.
-      placesBy.set(Object.fromEntries(Object.entries(placesBy.value).filter(([server]) => listed.some((pi) => pi.server === server))));
-      for (const pi of listed) shared.set(pi.server, pi);
-      for (const [server, { stop }] of known)
-        if (!listed.some((pi) => pi.server === server && pi.status !== "offline")) {
-          stop.abort();
-          known.delete(server);
-        }
-      found.set(
-        listed.map((pi) => {
-          const row = found.value.find((row) => row.pi === pi.server);
-          const status = pi.status === "offline" ? "offline" : row && row.status !== "offline" ? row.status : "connecting";
-          return { pi: pi.server, owner: row?.owner ?? pi.name ?? pi.server, sessions: row?.sessions ?? [], status };
-        }),
-      );
-      for (const pi of listed) {
-        if (pi.status === "offline" || known.has(pi.server)) continue;
-        const stop = new AbortController();
-        known.set(pi.server, { stop });
-        void keep(pi, stop.signal, ctx).catch((error) => reportError("shared-pis: lost a connection", error, ctx));
-      }
+      const listing = await listShared(commands.value, ctx);
+      for (const [server, remote] of remotes) if (!listing.some((pi) => pi.server === server)) remote.unlisted();
+      shared = listing.map((listed) => {
+        const remote = remotes.get(listed.server) ?? remoteOf(listed);
+        remotes.set(listed.server, remote);
+        remote.listed(listed, ctx);
+        return remote;
+      });
+      changed();
     }
 
     self.onLive(async (ctx) => {
-      try {
-        for (;;) {
-          await look(ctx).catch((error) => {
-            if (!ctx.abortSignal?.aborted) console.warn(`shared-pis: can't get the shared Pis from Radius: ${reason(error)}`);
-          });
-          looked = true;
-          await sleep(LOOK_AGAIN, ctx);
-        }
-      } finally {
-        for (const { stop } of known.values()) stop.abort();
-        known.clear();
+      for (;;) {
+        await look(ctx).catch((error) => {
+          if (!ctx.abortSignal?.aborted) console.warn(`shared-pis: can't get the shared Pis from Radius: ${reason(error)}`);
+        });
+        looked = true;
+        await sleep(LOOK_AGAIN, ctx);
       }
     });
 
@@ -252,10 +147,13 @@ export default defineFacet((host) => {
       }
     });
 
+    const rows = () => named(undisputed(states.value).pis, names.value);
+    const sharedPi = (pi: string) => shared.find(({ state }) => state.pi === pi);
+
     /** Waits until no Pi is still connecting. */
     const settled = async (ctx: Context) => {
       const from = Date.now();
-      while ((!looked || found.value.some((pi) => pi.status === "connecting")) && Date.now() - from < CONNECT_WAIT) await sleep(100, ctx);
+      while ((!looked || shared.some(({ state }) => state.status === "connecting")) && Date.now() - from < CONNECT_WAIT) await sleep(100, ctx);
     };
 
     /** Whether a session is on the repository `from` works in; everyone's are when `project` is not asked. */
@@ -266,39 +164,31 @@ export default defineFacet((host) => {
       });
       if (!repo)
         throw forbidden("This session's folder has no git remote named origin, so no shared session can be matched to it. Leave out `project` to get all.");
-      await Promise.race([Promise.all([...reads.values()].map(({ asking }) => asking)), sleep(CONNECT_WAIT, ctx)]);
+      await Promise.race([Promise.all(shared.map(({ reposAsked }) => reposAsked)), sleep(CONNECT_WAIT, ctx)]);
       return (row: RemoteSession | undefined) => row?.repo === repo;
     };
 
     return {
       pis,
       repos: self.derive([repos], ([found]) => ({ ...found })),
-      places: self.derive([placesBy], ([said]) => placesOf(said)),
-      async way({ pi }, ctx) {
-        const listed = shared.get(pi);
-        const token = tokens.get(pi);
-        const root = roots.get(pi);
-        const person = persons.get(pi);
-        return listed && token && root && person && live.has(pi) ? { ...(await enter(commands.value, listed, ctx)), token, root, person } : null;
-      },
+      places,
+      way: async ({ pi }, ctx) => (await sharedPi(pi)?.way(ctx)) ?? null,
       async list({ from, project }, ctx) {
         await settled(ctx);
         const wanted = await onProject(from, project, ctx);
-        return named(found.value, names.value).map((row) => ({ ...row, sessions: row.sessions.filter(wanted) }));
+        return rows().map((row) => ({ ...row, sessions: row.sessions.filter(wanted) }));
       },
       async search({ from, query, pi, limit = 20, project }, ctx) {
         await settled(ctx);
         const wanted = await onProject(from, project, ctx);
-        if (pi !== undefined && !found.value.some((row) => row.pi === pi)) throw unknownPi(pi);
+        if (pi !== undefined && !sharedPi(pi)) throw unknownPi(pi);
         const { hits, failed }: Static<typeof SearchAnswer> = { hits: [], failed: [] };
         await Promise.all(
-          named(found.value, names.value)
+          rows()
             .filter((row) => pi === undefined || row.pi === pi)
-            .map(async ({ pi, owner, status, sessions }) => {
-              const open = live.get(pi);
-              if (!open) return void failed.push({ owner, why: status });
+            .map(async ({ pi, owner, sessions }) => {
               try {
-                const matches = await searchMessages(open.connection.host, query, project ? SEARCH_MAX : limit, ctx);
+                const matches = (await sharedPi(pi)?.search(query, project ? SEARCH_MAX : limit, ctx)) ?? [];
                 if (project && matches.length === SEARCH_MAX)
                   failed.push({ owner, why: `Only the first ${SEARCH_MAX} matches in all projects were checked. Search for more specific words.` });
                 for (const hit of matches) {
@@ -325,17 +215,17 @@ export default defineFacet((host) => {
       },
       async read({ pi, ...args }, ctx) {
         await settled(ctx);
-        const open = live.get(pi);
-        if (!open) throw forbidden(`Pi "${pi}" is not online. Call the list tool to see which Pis are.`);
-        return readSession(open.connection.host, args, open.mains, ctx);
+        const remote = sharedPi(pi);
+        if (!remote) throw notOnline(pi);
+        return remote.read(args, ctx);
       },
       async rename({ pi, name }, ctx) {
         await settled(ctx);
-        if (!found.value.some((row) => row.pi === pi)) throw unknownPi(pi);
+        if (!sharedPi(pi)) throw unknownPi(pi);
         await names.change((draft) => {
           draft[pi] = name;
         }, ctx);
-        return named(found.value, names.value);
+        return rows();
       },
     };
   });

@@ -1,0 +1,17 @@
+/* The composer draws the rows and lets a source give each only its icon. */
+[role="option"]:has(> .icon) {
+  background: var(--semantic-color-background-fill-secondary-warning);
+
+  &,
+  & > span {
+    color: var(--semantic-color-text-on-secondary-fill-warning);
+  }
+
+  &[data-highlighted] {
+    background: var(--semantic-color-background-fill-secondary-warning-hover);
+  }
+}
+
+.icon {
+  display: contents;
+}

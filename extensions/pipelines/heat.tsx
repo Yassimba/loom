@@ -11,7 +11,6 @@ import { byLife, needOf } from "./src/need.ts";
 import { clockText, dayText, type T } from "./words.ts";
 
 const DAYS = 28;
-const FIRST_SHOWN = 24;
 const CHANGES_SHOWN = 6;
 
 /** The project that is open, and the day whose runs show. */
@@ -33,23 +32,19 @@ type HeatMapProps = {
   readonly names: ReadonlyMap<string, string>;
   readonly shown: Shown;
   readonly onShow: (shown: Shown) => void;
-  readonly all: boolean;
-  readonly searching: boolean;
-  readonly onMore: (part: string) => void;
   readonly row: RowProps;
 };
 
 const NONE: readonly Change[] = [];
 
-export const HeatMap = memo(function HeatMap({ repos, changes, running, names, shown, onShow, all, searching, onMore, row }: HeatMapProps) {
+export const HeatMap = memo(function HeatMap({ repos, changes, running, names, shown, onShow, row }: HeatMapProps) {
   const { t } = useMessages(messages);
   const [tip, setTip] = useState<{ text: string; x: number; y: number }>();
   const today = new Date(row.now).toDateString();
   const days = useMemo(() => daysUntil(new Date(today).getTime()), [today]);
   const byRepo = useMemo(() => Map.groupBy(changes, ({ repo }) => repo), [changes]);
-  const live = useMemo(() => repos.toSorted(byLife(new Set(running.split(" ")))), [repos, running]);
-  const busy = new Set(running.split(" "));
-  const lines = live.slice(0, all || searching ? undefined : FIRST_SHOWN);
+  const busy = useMemo(() => new Set(running.split(" ")), [running]);
+  const lines = useMemo(() => repos.toSorted(byLife(busy)), [repos, busy]);
   /** The day under the pointer. One listener for thousands of cells, and their words are only made when asked for. */
   const cellAt = (event: MouseEvent) => {
     const cell = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>("[data-day]") : null;
@@ -105,9 +100,6 @@ export const HeatMap = memo(function HeatMap({ repos, changes, running, names, s
           })}
         </ul>
       </div>
-      {live.length > FIRST_SHOWN && !searching ? (
-        <More onClick={() => onMore("projects")}>{all ? t("showLess") : t("showMore", live.length - lines.length)}</More>
-      ) : null}
       {tip === undefined ? null : (
         <span className={styles.tip} style={{ insetInlineStart: tip.x, insetBlockStart: tip.y }}>
           {tip.text}
@@ -264,7 +256,7 @@ function Changes({ people, bots, repo, ...row }: ChangesProps) {
                 const { merged, left } = await row.plain.mergeBots({ repo }, ctx);
                 setMerged(t("mergedBots", merged, left));
               }}
-              text={t("mergeBotsText")}
+              text={t("mergeText")}
               title={t("mergeBotsTitle", ready)}
               trigger={
                 <Button density="compact" hierarchy="tertiary" semantic="neutral">

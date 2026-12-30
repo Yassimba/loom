@@ -1,5 +1,6 @@
 import {
   arr,
+  BACKGROUND_CONTEXT,
   type Context,
   checkValue,
   createHost,
@@ -51,9 +52,17 @@ export async function listShared(commands: Commands, ctx: Context): Promise<List
   return listing?.pis.filter((pi) => pi.shared && pi.organization) ?? [];
 }
 
-/** A way in to another Pi through Radius: its cookie lasts a while, so each connection gets a new one. */
-export type Door = { origin: string; cookie: string };
+/** What one connection to another Pi goes through. Its cookie lasts a while, so each gets a new one. */
+type Pass = { origin: string; cookie: string };
+export type Door = Pass & {
+  /** Signs the owner in, and answers the sign-in's token. */
+  signIn(): Promise<string>;
+  /** Ends a sign-in, and says whether it is over: not when the Pi can't be reached, so the token must be kept. */
+  signOut(token: string): Promise<boolean>;
+  connect(token: string, ctx: Context): Promise<Connection>;
+};
 
+/** A way in to another Pi through Radius. */
 export async function enter(commands: Commands, { server, organization }: ListedPi, ctx: Context): Promise<Door> {
   const grant = await ask(commands, "radius-open", Grant, ctx, { server, path: "/", organization: organization?.id ?? "" });
   if (!grant) throw Error("Radius refused access. Check that you are signed in under Global → Radius.");
@@ -64,11 +73,12 @@ export async function enter(commands: Commands, { server, organization }: Listed
     .map((line) => line.split(";", 1)[0])
     .join("; ");
   if (!cookie) throw Error(`Radius refused access (HTTP ${opened.status}).`);
-  return { origin: new URL(grant.url).origin, cookie };
+  const pass = { origin: new URL(grant.url).origin, cookie };
+  return { ...pass, signIn: () => signIn(pass), signOut: (token) => signOut(pass, token), connect: (token, ctx) => connect(pass, token, ctx) };
 }
 
-/** Signs the owner in to another Pi, the way Radius's own page does, and answers the sign-in's token. */
-export async function signIn({ origin, cookie }: Door): Promise<string> {
+/** Signs in the way Radius's own page does. */
+async function signIn({ origin, cookie }: Pass): Promise<string> {
   for (const path of SIGN_IN_PATHS) {
     const answer = await fetch(origin + path, {
       method: "POST",
@@ -83,8 +93,7 @@ export async function signIn({ origin, cookie }: Door): Promise<string> {
   throw Error("Sign-in failed.");
 }
 
-/** Ends a sign-in, and says whether it is over: not when the Pi can't be reached, so the token must be kept. */
-export async function signOut({ origin, cookie }: Door, token: string): Promise<boolean> {
+async function signOut({ origin, cookie }: Pass, token: string): Promise<boolean> {
   try {
     const { status } = await fetch(origin + SIGN_OUT_PATH, {
       method: "POST",
@@ -98,7 +107,7 @@ export async function signOut({ origin, cookie }: Door, token: string): Promise<
   }
 }
 
-export const dial = ({ origin, cookie }: Door, token: string) =>
+export const dial = ({ origin, cookie }: Pass, token: string) =>
   new WebSocket(`${origin.replace(/^http/, "ws")}/chord`, [LINK_PROTOCOL, TOKEN_PROTOCOL + token], {
     headers: { cookie, origin, "user-agent": AGENT },
     handshakeTimeout: TIMEOUT,
@@ -106,8 +115,8 @@ export const dial = ({ origin, cookie }: Door, token: string) =>
 
 export type Connection = { host: Host<PiRoamPrincipal>; closed: Promise<void>; close(): void };
 
-export async function connect(door: Door, token: string, ctx: Context): Promise<Connection> {
-  const socket = dial(door, token);
+async function connect(pass: Pass, token: string, ctx: Context): Promise<Connection> {
+  const socket = dial(pass, token);
   const closed = new Promise<void>((done) => socket.once("close", () => done()));
   const opened = new Promise<void>((ok, fail) => {
     socket.once("open", ok);
@@ -117,7 +126,8 @@ export async function connect(door: Door, token: string, ctx: Context): Promise<
   const host = createHost<PiRoamPrincipal>({ readyTimeout: TIMEOUT, onError: () => {} });
   const close = () => {
     socket.close();
-    void host.close(ctx).catch(() => {});
+    // `ctx` may have ended: that is one reason to close.
+    void host.close(BACKGROUND_CONTEXT).catch(() => {});
   };
   try {
     // Listens before the socket opens: the other Pi may speak at once, and a message nobody hears is lost.

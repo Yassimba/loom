@@ -58,10 +58,6 @@
   padding: 0;
 }
 
-.head > :nth-child(2) {
-  flex: none;
-}
-
 .heading {
   display: flex;
   align-items: center;
@@ -81,10 +77,7 @@
 
 .list,
 .problems,
-.quietRepos,
-.runs,
-.stages,
-.jobs {
+.runs {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -173,11 +166,15 @@
 .end {
   position: relative;
   z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-medium);
   grid-row: 1 / 3;
   grid-column: 3;
 }
 
 /* These buttons have a small margin of their own: their words line up with the rest. */
+.connectLine > button,
 .end > :is(button, a) {
   margin-inline-end: calc(-1 * var(--semantic-dimension-space-padding-x-small));
 }
@@ -318,82 +315,123 @@
 }
 
 .took {
+  flex: none;
   color: var(--semantic-color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
 
-.acts,
-.bots,
-.nothing {
+.bots {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--semantic-dimension-space-gap-small);
-}
-
-.acts:empty {
-  display: none;
-}
-
-.bots {
   padding-block-start: var(--semantic-dimension-space-padding-small);
   color: var(--semantic-color-text-secondary);
   font: var(--semantic-typography-ui-secondary);
 }
 
-.quietRepos {
-  columns: 13rem;
+/* Connecting a site takes the page over. Its title stays in one place from step to step, a little above the middle. */
+.connect {
+  padding-block-start: clamp(var(--semantic-dimension-space-padding-x-large), 16svh, 10rem);
+}
+
+.connectBody {
+  align-self: center;
+  inline-size: min(26rem, 100%);
+  gap: var(--semantic-dimension-space-gap-x-large);
+}
+
+.connectBody .connectAbout {
   color: var(--semantic-color-text-secondary);
-  font: var(--semantic-typography-ui-secondary);
 }
 
-.quietRepos a {
-  display: block;
-  overflow: hidden;
-  padding-block: var(--semantic-dimension-space-padding-xx-small);
-  color: inherit;
-  text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.connectTitle {
+  outline: none;
 }
 
-.quietRepos a:hover {
-  color: var(--semantic-color-text-primary);
-  text-decoration: underline;
+.back {
+  justify-self: start;
 }
 
-/* Where a change goes, and the ways to it: said once, quietly. */
-.facts {
+/* The arrow has air around it: its point lines up with the words above. */
+.back svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+  margin-inline-start: -0.1875rem;
+}
+
+.sites {
+  margin: 0;
+  margin-inline: calc(-1 * var(--semantic-dimension-space-padding-medium));
+  padding: 0;
+  list-style: none;
+}
+
+.site {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-medium);
+  gap: var(--semantic-dimension-space-gap-medium);
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+  border: 0;
+  border-radius: var(--semantic-dimension-radius-medium);
+  background: none;
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-primary);
+  text-align: start;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .site:hover {
+    background: var(--semantic-color-background-fill-ghost-neutral-hover);
+  }
+}
+
+.site:focus-visible {
+  outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
+}
+
+.site > :first-child {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.site svg {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  color: var(--semantic-color-text-secondary);
+}
+
+.tokenField {
+  display: flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-small);
+}
+
+.tokenField > :first-child {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.connectLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--semantic-dimension-space-gap-medium);
   color: var(--semantic-color-text-secondary);
   font: var(--semantic-typography-ui-secondary);
+  overflow-wrap: anywhere;
 }
 
-.facts .acts {
-  gap: var(--semantic-dimension-space-gap-medium);
-}
-
-/* The links stay beside it: the branch gives way, where it goes to does not. */
-.branches {
+/* The ways to what is open, beside its one button. */
+.ways {
   display: flex;
-  flex: 1 1 12rem;
-  gap: 0.5ch;
-  min-inline-size: 0;
-  white-space: nowrap;
-  -webkit-user-select: text;
-  user-select: text;
-}
-
-.branches > :first-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.branches > :last-child {
-  flex: none;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-medium);
 }
 
 .quietLink {
@@ -420,14 +458,14 @@
   block-size: 0.875rem;
 }
 
-.quietLink:not(:disabled):hover {
-  color: var(--semantic-color-text-primary);
-}
-
-:is(.quietLink, .quietRepos a, .stage, .job):focus-visible {
+.quietLink:focus-visible {
   border-radius: var(--semantic-dimension-radius-small);
   outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
   outline-offset: 1px;
+}
+
+.quietLink:not(:disabled):hover {
+  color: var(--semantic-color-text-primary);
 }
 
 .jobName {
@@ -436,65 +474,133 @@
   white-space: nowrap;
 }
 
-/* A pipeline: its stages on one line, the jobs of one of them below. */
-.stages {
+/* A pipeline flows from left to right: a column for each stage, a block for each job. The lines are half as wide as the
+ * space between two stages, and `PITCH` in pipeline.tsx is a block with the space below it. */
+.flow {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--semantic-dimension-space-gap-x-small);
-  margin-inline-start: calc(-1 * var(--semantic-dimension-space-padding-medium));
+  gap: 2rem;
+  margin: 0;
+  padding: 0.25rem;
+  margin-inline: -0.25rem;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: thin;
 }
 
-.stage {
-  display: flex;
-  align-items: center;
-  gap: var(--semantic-dimension-space-gap-small);
-  min-block-size: 1.75rem;
-  padding: 0 var(--semantic-dimension-space-padding-medium);
-  border: 0;
-  border-radius: var(--semantic-dimension-radius-small);
-  background: none;
+/* As wide as its names, within reason. */
+.flow > li {
+  flex: 1 0 auto;
+  min-inline-size: 7.5rem;
+  max-inline-size: 13rem;
+}
+
+.flow ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flow ul > li {
+  position: relative;
+}
+
+.flow .more {
+  padding-inline-start: 0.5rem;
+}
+
+.stageName {
+  display: block;
+  overflow: hidden;
+  padding: 0 0.5rem 0.375rem;
   color: var(--semantic-color-text-secondary);
   font: var(--semantic-typography-ui-secondary);
-  cursor: pointer;
-}
-
-.stage[aria-pressed="true"] {
-  background: var(--semantic-color-background-canvas);
-  color: var(--semantic-color-text-primary);
-  font-weight: var(--semantic-font-weight-ui-selected);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .job {
+  position: relative;
   display: flex;
-  flex: 1;
   align-items: center;
   gap: var(--semantic-dimension-space-gap-small);
-  min-inline-size: 0;
-  min-block-size: 1.75rem;
-  padding: 0;
+  inline-size: 100%;
+  block-size: 2.125rem;
+  padding: 0 0.75rem 0 0.5rem;
   border: 0;
-  background: none;
-  color: var(--semantic-color-text-primary);
+  border-radius: 1.0625rem;
+  background: var(--semantic-color-background-canvas);
+  color: var(--semantic-color-text-secondary);
   font: var(--semantic-typography-ui-secondary);
   text-align: start;
   cursor: pointer;
 }
 
-@media (hover: hover) {
-  .stage:hover {
-    color: var(--semantic-color-text-primary);
-  }
+/* A finger hits the space around it too. */
+.job::after {
+  position: absolute;
+  inset: -0.25rem 0;
+  content: "";
+}
 
+.job:is([aria-pressed="true"], [data-state="failed"], [data-state="running"]) {
+  color: var(--semantic-color-text-primary);
+}
+
+.job[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--semantic-color-text-primary);
+}
+
+.job:focus-visible {
+  outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
   .job:hover {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
+    color: var(--semantic-color-text-primary);
   }
 }
 
-.jobLine {
-  display: flex;
-  align-items: center;
-  gap: var(--semantic-dimension-space-gap-medium);
+.way {
+  position: absolute;
+  inset-block-end: 1.0625rem;
+  inset-inline-end: 100%;
+  inline-size: 1rem;
+  overflow: visible;
+  fill: none;
+  stroke: var(--semantic-color-border-primary);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.way[data-out] {
+  inset-inline: 100% auto;
+}
+
+.way[data-kind="ahead"] {
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+
+.way[data-kind="now"] {
+  stroke: var(--semantic-color-text-information);
+  stroke-dasharray: 5 6;
+  animation: go 0.7s linear infinite;
+}
+
+@keyframes go {
+  to {
+    stroke-dashoffset: -11;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .way[data-kind="now"] {
+    animation: none;
+  }
 }
 
 .state {
@@ -543,10 +649,6 @@
   mask: radial-gradient(circle, transparent 0.3125rem, #000 0.34375rem);
 }
 
-.job:has([data-state="skipped"], [data-state="waiting"]) {
-  color: var(--semantic-color-text-secondary);
-}
-
 .skeleton {
   display: grid;
   gap: var(--semantic-dimension-space-gap-small);
@@ -573,6 +675,11 @@
 
 .log > * {
   margin: 0;
+}
+
+.log > .toLog {
+  float: inline-end;
+  margin-inline-start: var(--semantic-dimension-space-gap-medium);
 }
 
 .log > p {
@@ -859,18 +966,6 @@
     gap: var(--semantic-dimension-space-gap-small);
     padding-inline-start: var(--semantic-dimension-space-padding-medium);
   }
-
-  .stages {
-    margin-inline-start: 0;
-  }
-
-  .branches {
-    flex-basis: 100%;
-  }
-
-  .facts .acts {
-    gap: var(--semantic-dimension-space-gap-large);
-  }
 }
 
 /* What a finger presses. */
@@ -887,14 +982,14 @@
     min-block-size: 2.75rem;
   }
 
-  .job,
-  .stage,
   .quietLink {
     min-block-size: 2.25rem;
+    justify-content: end;
+    min-inline-size: 2.25rem;
   }
 
-  .quietRepos a {
-    padding-block: var(--semantic-dimension-space-padding-large);
+  .ways {
+    gap: var(--semantic-dimension-space-gap-x-small);
   }
 
   /* The word stays small, what a finger hits does not. */

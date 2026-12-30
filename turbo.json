@@ -17,6 +17,20 @@
       ],
       "outputs": ["site/**"]
     },
-    "test": { "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/hosts/**"] }
+    "test": { "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/hosts/**"] },
+    "autocompact#test": { "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tui/src/roam/autocompact-kind.ts"] },
+    "person-tags#test": { "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/extensions/shared-pis/**"] },
+    "shared-pis#test": { "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/hosts/**", "$TURBO_ROOT$/extensions/person-tags/**"] },
+    "loom#test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/agents/**",
+        "$TURBO_ROOT$/hosts/**",
+        "$TURBO_ROOT$/skills/cleanup/**",
+        "$TURBO_ROOT$/tui/src/roam/autocompact-kind.ts",
+        "$TURBO_ROOT$/extensions/**"
+      ]
+    }
   }
 }
