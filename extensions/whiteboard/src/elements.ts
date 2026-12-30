@@ -387,7 +387,7 @@ export function hostAt(elements: readonly Element[], point: Point): Element | un
 
 /**
  * An item that sessions work on, as the layer over the board draws it: `corner` is how far, as a share of its size, its
- * outline is from the corner of its box; `bare`: a box without words, which then says whose it is.
+ * outline is from the corner of its box; `bare`: a box without words and with nothing on it, which then says whose it is.
  */
 export type Worked = Box & {
   readonly id: string;
@@ -398,14 +398,17 @@ export type Worked = Box & {
 };
 
 export function worked(elements: readonly Element[]): Worked[] {
-  return elements.flatMap((one) => {
+  return elements.flatMap((one, at) => {
     const sessions = one.customData?.sessions;
     if (!sessions?.length || !isHost(one)) return [];
     const corner = one.type === "ellipse" ? (1 - Math.SQRT1_2) / 2 : one.type === "diamond" ? 0.25 : 0;
     const label = one.boundElements?.find(({ type }) => type === "text")?.id;
     const words = one.type === "text" ? one : elements.find(({ id }) => id === label);
     const title = (one.type === "frame" ? one.name : (words?.originalText ?? words?.text)) ?? "";
-    return [{ id: one.id, ...boxOf(one), sessions, corner, bare: one.type === "rectangle" && title === "", title }];
+    const box = boxOf(one);
+    // The layer is over the whole board: a name in a box that holds or is under other items would float over those.
+    const bare = one.type === "rectangle" && title === "" && !elements.slice(at + 1).some((other) => isHost(other) && covers(box, boxOf(other)));
+    return [{ id: one.id, ...box, sessions, corner, bare, title }];
   });
 }
 
