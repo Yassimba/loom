@@ -10,13 +10,14 @@ import { McpServerKind } from "@earendil-works/pi-roam/v1/mcp";
 import { makeWorkspace, ServerRuntime, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { DESKTOP, owner as machineOwner, type OpenedPage, openPage, TEST_MODEL_PROVIDER, within } from "@earendil-works/pi-roam/v1/testing";
+import { REACT_FLOW } from "../../whiteboard/test/react-flow.ts";
 
 const root = resolve(import.meta.dirname, "../../..");
 const { chord } = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { chord: { plugins: string[] } };
 // Roam builds no plugin whose folder holds the running Roam, as this repo's node_modules does: test a copy.
 const loom = mkdtempSync(join(tmpdir(), "loom-all-"));
 const TUI = ["tui/src/roam/autocompact-kind.ts"];
-const PACKAGES = ["@gotgenes/pi-anthropic-auth", "cron-parser", "luxon", "openworkflow", "pi-web-access"].map((name) => `node_modules/${name}`);
+const PACKAGES = ["@gotgenes/pi-anthropic-auth", "cron-parser", "luxon", "openworkflow", "pi-web-access", ...REACT_FLOW].map((name) => `node_modules/${name}`);
 for (const path of ["package.json", "agents", "hosts", "skills/cleanup", ...TUI, ...PACKAGES, ...chord.plugins])
   cpSync(join(root, path), join(loom, path), { recursive: true });
 

@@ -3,7 +3,7 @@
   "name": "yassimba.whiteboard",
   "title": "Whiteboard",
   "version": "3.17.0",
-  "description": "A shared whiteboard with sticky notes, shapes, arrows and frames. People and your agent draw on it at the same time.",
+  "description": "A shared whiteboard with sticky notes, shapes, arrows and frames. People and your agent draw on it at the same time. Agent Graph, in the sidebar, shows what all your agents are doing now.",
   "icon": "edit",
-  "requires": ["pi.harness", "pi.mentions", "pi.sessions", "pi.transcript"]
+  "requires": ["pi.chrome", "pi.coding", "pi.harness", "pi.mentions", "pi.sessions", "pi.transcript"]
 }

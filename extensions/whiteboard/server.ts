@@ -3,6 +3,7 @@ import { pluginFile } from "@earendil-works/chord/plugins";
 import { type Ctx, contribute, defineFacet, epochNow, forbidden, isChordError, type PiRoamPrincipal, type SessionId } from "@earendil-works/pi-roam/v1";
 import { Http, serveSelections, setRowFacts, Things, thingServer, WorkspaceKindOf } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { RecentSessions } from "./agent-graph/contract.ts";
 import { type BoardId, BoardKind, RecentBoards, type Row, StoppedSessions } from "./contract.ts";
 import { BoardLive, serveLive } from "./live.ts";
 import { whiteboard } from "./plugin.ts";
@@ -15,7 +16,7 @@ import { SCRIPT_PATH } from "./vendor/address.ts";
 const TOUCH_MS = 60_000;
 
 export default defineFacet((host) => {
-  serveSelections(host, [RecentBoards, StoppedSessions]);
+  serveSelections(host, [RecentBoards, StoppedSessions, RecentSessions]);
   const touched = new Map<BoardId, number>();
   /** One start at a time on each board: two people may press at once. */
   const starting = new Map<BoardId, Promise<unknown>>();

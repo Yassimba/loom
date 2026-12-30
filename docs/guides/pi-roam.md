@@ -43,7 +43,7 @@ use its switch. Everyone who uses this Pi Roam gets the same parts.
 | Automations         | Lets your agent start work by itself, on time or by webhook     |
 | Loom theme          | Gives Pi a calm look and the Threads sidebar more room          |
 | Pipelines           | Shows what runs, failed and needs you in GitLab and GitHub      |
-| Whiteboard          | Gives people and your agent one board to draw on together       |
+| Whiteboard          | A board to draw on together, and a live map of your agents      |
 | Web search          | Lets your agents search the web and read web pages              |
 | RTK                 | Shortens the output of your agent's commands, to use fewer tokens|
 | Auto-compact budget | Lets you choose how long a chat may get before Pi summarises it |
@@ -391,6 +391,15 @@ bottom, the page says which sites it did not read. Select that line to see why.
 
 Only an owner of this Pi Roam sees the page, as it can do what you can do on those
 sites.
+
+## See what your agents are doing
+
+Select **Agent Graph** in the sidebar for a live map of the sessions that work now or did
+in the last 12 hours, 20 at most. A card says what the agent does now, or that it needs you,
+failed or has a new answer. Beside it are the subagents that work or failed. Click a
+session or subagent to open the chat.
+
+It is part of **Whiteboard**, so it is there while that plugin is on.
 
 ## Draw together on a whiteboard
 

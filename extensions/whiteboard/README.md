@@ -4,6 +4,8 @@ A shared whiteboard with sticky notes, shapes, arrows and frames. People and you
 
 [Draw together on a whiteboard](https://yassimba.github.io/loom/guides/pi-roam/#draw-together-on-a-whiteboard) has the steps.
 
+It also has **Agent Graph**, a live map of [what all your agents are doing](https://yassimba.github.io/loom/guides/pi-roam/#see-what-your-agents-are-doing).
+
 ## How it is made
 
 [Excalidraw](https://github.com/excalidraw/excalidraw) draws the board. `npm run build -w whiteboard` packs it into `vendor/`; to update it, change both versions in `build-excalidraw.mjs` first. Don't edit `vendor/`.
@@ -18,3 +20,4 @@ A shared whiteboard with sticky notes, shapes, arrows and frames. People and you
 - `start-panel.tsx` shows the sessions an agent proposes: an item's `task`. `start.ts` makes them on the server, as the person who presses.
 - `asking.ts` knows which sessions wait for this person, for the markers and for `waiting-list.tsx`.
 - `open-board.tsx` has the ways to a board: the button, the key, `Cmd+K` and the list in the sidebar.
+- `agent-graph/` is Agent Graph. [React Flow](https://reactflow.dev) draws it; `nodes.ts` says what is on it and where. It stores nothing: Pi reports what each agent does. The idea comes from Agent Graph in [I need to Pi](https://github.com/forktheseguys/i-need-to-pi).

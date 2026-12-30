@@ -2,7 +2,6 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { fileURLToPath } from "node:url";
 import {
   type Ctx,
   BACKGROUND_CONTEXT as context,
@@ -21,8 +20,8 @@ import { type BoardId, BoardKind } from "../contract.ts";
 import { changed, drawn } from "../src/drawing.ts";
 import { type Element, shown } from "../src/elements.ts";
 import { BoardStore } from "../store.ts";
+import { REPO } from "./copy.ts";
 
-const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const node = Number(process.versions.node.split(".")[0]);
 const PANEL = `document.querySelector("[data-start-panel]")`;
 
@@ -65,7 +64,7 @@ describe("starting sessions from a board", { skip: node < 26 && "Roam's session 
     }, asPerson());
 
   before(async () => {
-    page = await openPage({ plugins: [ROOT], as: owner, viewport: { width: 1300, height: 850, phone: false } }, context);
+    page = await openPage({ plugins: [REPO], as: owner, viewport: { width: 1300, height: 850, phone: false } }, context);
     await root(async (ctx) => {
       const things = await ctx.get(Things, {});
       const by = { kind: "person", person: page.as.person } as const;

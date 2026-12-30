@@ -2,7 +2,6 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { fileURLToPath } from "node:url";
 import {
   type Ctx,
   BACKGROUND_CONTEXT as context,
@@ -23,8 +22,8 @@ import { type BoardId, BoardKind } from "../contract.ts";
 import { changed, drawn } from "../src/drawing.ts";
 import { type Element, type Shown, shown } from "../src/elements.ts";
 import { BoardStore } from "../store.ts";
+import { REPO } from "./copy.ts";
 
-const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const node = Number(process.versions.node.split(".")[0]);
 const VIEWPORT = { width: 1400, height: 850, phone: false };
 
@@ -55,7 +54,7 @@ describe("sessions on a board", { skip: node < 26 && "Roam's session workers nee
   };
 
   before(async () => {
-    page = await openPage({ plugins: [ROOT], as: owner, viewport: VIEWPORT, ownServer: "two browsers share it" }, context);
+    page = await openPage({ plugins: [REPO], as: owner, viewport: VIEWPORT, ownServer: "two browsers share it" }, context);
     const { token } = await page.server.host.root(async (ctx) => {
       const things = await ctx.get(Things, {});
       const by = { kind: "person", person: page.as.person } as const;

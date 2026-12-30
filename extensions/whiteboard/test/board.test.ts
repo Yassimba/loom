@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context, SIGN_IN_STORAGE } from "@earendil-works/pi-roam/v1";
 import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
 import { SignIns } from "@earendil-works/pi-roam/v1/server/sign-in";
@@ -13,8 +12,8 @@ import { type BoardId, BoardKind } from "../contract.ts";
 import { BoardLive } from "../live.ts";
 import { type Element, type Shown, shown } from "../src/elements.ts";
 import { BoardStore } from "../store.ts";
+import { REPO } from "./copy.ts";
 
-const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const VIEWPORT = { width: 1280, height: 800, phone: false };
 const TOOLS = "tools.yassimba__whiteboard__board__";
 const node = Number(process.versions.node.split(".")[0]);
@@ -28,8 +27,8 @@ describe("a whiteboard", { skip }, () => {
   const shot = (browser: Browser, name: string) => (process.env.SHOTS ? browser.screenshot(join(process.env.SHOTS, `${name}.png`)) : undefined);
 
   before(async () => {
-    page = await openPage({ plugins: [ROOT, TEST_MODEL_PROVIDER], as: owner, viewport: VIEWPORT, ownServer: "two browsers and an agent share it" }, context);
-    agent = await testHarness(page.server, { plugins: [ROOT] }, context);
+    page = await openPage({ plugins: [REPO, TEST_MODEL_PROVIDER], as: owner, viewport: VIEWPORT, ownServer: "two browsers and an agent share it" }, context);
+    agent = await testHarness(page.server, { plugins: [REPO] }, context);
     const bob = await page.server.host.root(async (ctx) => {
       const things = await ctx.get(Things, {});
       const made = await makeThing(

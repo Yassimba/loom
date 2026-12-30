@@ -34,6 +34,7 @@ import { CodingRailSections, type RailModel, type RailRow, RailRowView } from "@
 import { useRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { SessionParts, type SideCommandsProps, sidePart, useSessionSide } from "@earendil-works/pi-roam/v1/web/transcript";
 import { memo, useEffect, useMemo } from "react";
+import { GraphLink } from "./agent-graph/agent-graph.tsx";
 import { type BoardId, BoardKind, RecentBoards } from "./contract.ts";
 import { LastBoard } from "./last-board.ts";
 import { messages } from "./messages.ts";
@@ -70,7 +71,10 @@ export function openingBoards(self: FacetSelf): void {
     }),
   ]);
   // In the header, so that it shows above the Threads plugin's tabs as well as above Pi's own projects.
-  self.contribute(CodingRailSections, [{ slot: "header", part: whiteboard.id("boards"), order: 20, component: Boards }]);
+  self.contribute(CodingRailSections, [
+    { slot: "header", part: whiteboard.id("agent-graph"), order: 5, component: GraphLink },
+    { slot: "header", part: whiteboard.id("boards"), order: 20, component: Boards },
+  ]);
 }
 
 const FROM_HERE = { from: "here", kind: BoardKind } as const;
