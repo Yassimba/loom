@@ -1,0 +1,20 @@
+extensions/automations/days.tsx
+  h_f4f8b47c8af6c2 1-2
+extensions/shared-pis/test/native.test.ts
+  h_f4f8b47c8af6c2 101-102,138-139,175,177,191-192,198,205,231-233,235,238
+extensions/shared-pis/test/repo.test.ts
+  h_f4f8b47c8af6c2 6,10-15,17,31,33,37,60-61,66,69-70,76,81,90-95,102,113,118,121
+extensions/shared-pis/test/shared-pis.test.ts
+  h_f4f8b47c8af6c2 86,91,93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "86c328a6bfcc30bbbf00c95e06add04276e06a34",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
