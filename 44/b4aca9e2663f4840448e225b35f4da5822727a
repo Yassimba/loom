@@ -1,0 +1,52 @@
+.changeset/line-count.md
+  h_f4f8b47c8af6c2 1-5
+.github/workflows/line-count.yml
+  h_f4f8b47c8af6c2 1-45
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 48
+extensions/line-count/README.md
+  h_f4f8b47c8af6c2 1-52
+extensions/line-count/package.json
+  h_f4f8b47c8af6c2 1-8
+extensions/line-count/pi.ts
+  h_f4f8b47c8af6c2 1-33
+extensions/line-count/plugin.json
+  h_f4f8b47c8af6c2 1-9
+extensions/line-count/plugin.ts
+  h_f4f8b47c8af6c2 1-3
+extensions/line-count/src/changes.ts
+  h_f4f8b47c8af6c2 1-153
+extensions/line-count/src/files.ts
+  h_f4f8b47c8af6c2 1-74
+extensions/line-count/src/tokei.ts
+  h_f4f8b47c8af6c2 1-150
+extensions/line-count/src/tool.ts
+  h_f4f8b47c8af6c2 1-57
+extensions/line-count/test/changes.test.ts
+  h_f4f8b47c8af6c2 1-104
+extensions/line-count/test/count.test.ts
+  h_f4f8b47c8af6c2 1-69
+extensions/line-count/test/project.test.ts
+  h_f4f8b47c8af6c2 1-114
+extensions/line-count/test/repository.ts
+  h_f4f8b47c8af6c2 1-47
+extensions/line-count/test/roam.test.ts
+  h_f4f8b47c8af6c2 1-50
+extensions/line-count/worker.ts
+  h_f4f8b47c8af6c2 1-88
+package-lock.json
+  h_f4f8b47c8af6c2 3,9,46,6196-6199,6945-6948
+package.json
+  h_f4f8b47c8af6c2 57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "44b4aca9e2663f4840448e225b35f4da5822727a",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
