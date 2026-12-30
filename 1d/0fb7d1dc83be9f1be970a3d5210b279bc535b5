@@ -1,0 +1,16 @@
+extensions/shared-pis/test/native.test.ts
+  h_f4f8b47c8af6c2 209
+extensions/shared-pis/test/tags.test.ts
+  h_f4f8b47c8af6c2 29-32,46,54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1d0fb7d1dc83be9f1be970a3d5210b279bc535b5",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
