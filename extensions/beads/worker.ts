@@ -33,28 +33,15 @@ const MISSING =
 const instructions = (
   br: string,
   actor: string,
-) => `This project keeps its work in beads, with the \`br\` command line. Start every command that writes with \`${br} --actor ${actor}\`, as Pi finds your chat by it.
+) => `This project keeps its work in beads. Read them with \`${br} list\` and \`${br} show <id>\`, without --json: that prints every description. Pi knows your chat by its actor name, so begin every write, where … stands below, with \`${br} --actor ${actor}\`.
 
-${br} ready --json                            # what can be started
-${br} show <id> --json                        # one bead: its text, blockers and comments
-${br} --actor ${actor} update <id> --claim
+1. Find the bead of each request with \`list\` before you read or change anything else, also when the person names none. Claim it at once, in a command of its own: \`… update <id> --claim\`. Its card then shows people that you are on it now. Without a bead, just do what was asked.
+2. Refused, as another has it: tell the person and stop. Join it when they want that.
+3. Everything it asks is done and checked: \`… close <id> --reason="<what you did>"\`. You stop earlier: \`… comments add <id> --message="<what is left>"\`. Only a person can go on: comment your question, then \`… update <id> --add-label=human\`.
+4. Commit .beads/issues.jsonl with the work.
 
-The others that write:
-comments add <id> --message="…"
-create --title="…" --description="…" --type=task --priority=2
-dep add <blocked> <blocker>
-close <id> --reason="…"
-
-- Before you start on what the person asks, look whether a bead is about it (\`list --json\`), also when they name none. If so, claim it in a command of its own before you read or change anything else: that puts your chat on its card, where people see now who works on what. Never take up a bead that nobody asked for.
-- If the claim is refused, somebody else works on it: say so and stop. If the person wants you on it too, put your chat beside theirs.
-- The chats on a bead are its assignee and each label \`pi-<session id>\`. To put one on or take it off:
-  update <id> --status=in_progress --add-label=pi-<session id>
-  update <id> --remove-label=pi-<session id>
-  Leave out --status when the bead is blocked.
-- Asked which chats work on what: find them with ${CHATS.list} and ${CHATS.answer}, compare them with the open beads, and put each on its bead only when its name or answer makes that clear. Say which you were not sure of.
-- Close it once all it asks for is done and checked, with what you did as the reason. If you stop earlier, comment what is left.
-- If only a person can go on, comment your question and add the label \`human\` (update <id> --add-label=human): the Beads page shows it to them.
-- br never runs git: commit .beads/issues.jsonl along with the work.`;
+Join a bead, or put another chat on it: \`… update <id> --add-label=pi-<session id>\`, with --status=in_progress unless it is blocked. --remove-label takes it off.
+Asked which chats work on what: compare ${CHATS.list} and ${CHATS.answer} with the open beads, put on each bead the chats that clearly match, and name the ones you doubt.`;
 
 /** Whether `folder` is in a project with beads that br can read. Those of bd, the Go version, are in Dolt. */
 async function hasBeads(env: ExecutionEnv, folder: string, context: Context): Promise<boolean> {

@@ -245,7 +245,7 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
       }
     };
     const { said, session } = await told(app);
-    assert.ok(said?.includes(`--actor pi-${session} update <id> --claim`), said);
+    assert.ok(said?.includes(`--actor pi-${session}\``), said);
     assert.equal((await told(dirname(ownBr))).said, undefined);
     // Pi's own shell here can still have a br, so ask only where it does not.
     if (findProgram(process.env.PATH ?? "") === ownBr) {
