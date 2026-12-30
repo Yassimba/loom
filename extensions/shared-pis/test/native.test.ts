@@ -206,7 +206,7 @@ export default defineFacet((host) => {
     assert.match(item.why, / tagged you in Functions\.$/);
     assert.equal(item.description, "@Yassin is the viewer done?");
     // What the `@` list shows of it.
-    assert.deepEqual((item.input as { from?: object }).from, { pi: "pi-1", name: "Functions", by: "Yassin" });
+    assert.deepEqual((item.input as { from?: object }).from, { pi: "pi-1", name: "Functions", by: orson.name });
     const mark = `getComputedStyle(document.querySelector('[data-coding-row="${session}"] [data-coding-row-name]'), '::before').content`;
     await mine.browser.wait(`document.querySelector('[data-coding-row="${session}"]') && ${mark}.includes('@')`);
     const folder = `${level("my-app")}?.nextElementSibling?.querySelector('button[aria-expanded]')`;
