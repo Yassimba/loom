@@ -1,0 +1,24 @@
+extensions/loom-theme/sidebar-repair.ts
+  h_f4f8b47c8af6c2 1-2,7,10,12-16,20,23-25,30-38
+extensions/loom-theme/bar.tsx
+  h_f4f8b47c8af6c2 88
+extensions/loom-theme/test/radius-host/web.tsx
+  h_f4f8b47c8af6c2 15
+extensions/loom-theme/test/phone-foot.test.ts
+  h_f4f8b47c8af6c2 14-43,45-56,58-65,67-74,76-79,81,85,90
+extensions/loom-theme/phone-foot.tsx
+  h_f4f8b47c8af6c2 8,17
+extensions/loom-theme/web.tsx
+  h_f4f8b47c8af6c2 14,50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f68c89eb09688d0df68640bf1937b8bd96c3ee5d",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
