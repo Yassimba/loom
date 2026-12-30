@@ -1,0 +1,68 @@
+.changeset/shared-on-whiteboard.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/whiteboard-owners.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/whiteboard-simpler.md
+  h_f4f8b47c8af6c2 1-5
+biome.json
+  h_f4f8b47c8af6c2 17-18
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 417,422-423,427-433
+extensions/whiteboard/README.md
+  h_f4f8b47c8af6c2 9,11-12,17
+extensions/whiteboard/agents.ts
+  h_f4f8b47c8af6c2 1-38
+extensions/whiteboard/asking.ts
+  h_f4f8b47c8af6c2 14-20
+extensions/whiteboard/board.module.css
+  h_f4f8b47c8af6c2 93-94
+extensions/whiteboard/board.tsx
+  h_f4f8b47c8af6c2 1-2,26,29-44,62-73,75-76,133,157-164,168-169,184,186-187,223,231,270-278
+extensions/whiteboard/build-excalidraw.mjs
+  h_f4f8b47c8af6c2 1-5,15-16,21-22,91-109
+extensions/whiteboard/messages.ts
+  h_f4f8b47c8af6c2 27-30
+extensions/whiteboard/owners.tsx
+  h_f4f8b47c8af6c2 1-68
+extensions/whiteboard/picture.ts
+  h_f4f8b47c8af6c2 5,20
+extensions/whiteboard/sessions-layer.module.css
+  h_f4f8b47c8af6c2 76,199,210-226,229-232
+extensions/whiteboard/sessions-layer.tsx
+  h_f4f8b47c8af6c2 3-6,8,17,22,38,45,56,61,101,104,109,121,133,140,144,149-150,162-164
+extensions/whiteboard/src/drawing.ts
+  h_f4f8b47c8af6c2 1-424
+extensions/whiteboard/src/elements.ts
+  h_f4f8b47c8af6c2 1-2,61-62,75-77,103-105,107-113,115-121,125,163,165,171-173,216
+extensions/whiteboard/start.ts
+  h_f4f8b47c8af6c2 21,48,82,84,86
+extensions/whiteboard/test/elements.test.ts
+  h_f4f8b47c8af6c2 3-4,224-243
+extensions/whiteboard/test/open-board.test.ts
+  h_f4f8b47c8af6c2 11
+extensions/whiteboard/test/server.test.ts
+  h_f4f8b47c8af6c2 9-10
+extensions/whiteboard/test/sessions.test.ts
+  h_f4f8b47c8af6c2 11,23-24,34,74-76,103,155-184,216-223
+extensions/whiteboard/test/start.test.ts
+  h_f4f8b47c8af6c2 21-22
+extensions/whiteboard/vendor/element.js
+  h_f4f8b47c8af6c2 1-17
+extensions/whiteboard/waiting-list.module.css
+  h_f4f8b47c8af6c2 78
+extensions/whiteboard/waiting-list.tsx
+  h_f4f8b47c8af6c2 5,7-8,14,60
+extensions/whiteboard/worker.ts
+  h_f4f8b47c8af6c2 43-44,364,398
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5fec29ccb4bf22d26f457529edb1c10b6bb060a9",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
