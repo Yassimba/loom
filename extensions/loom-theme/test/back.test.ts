@@ -12,13 +12,23 @@ const node = Number(process.versions.node.split(".")[0]);
 const BUTTON = "[data-frame-back]";
 const PAGES = { plugins: "/?app=pi.chrome.plugins", home: "/", settings: "/-/~settings?app=pi.coding.app" };
 
-for (const [name, viewport] of Object.entries({ desktop: DESKTOP, phone: PHONE }))
-  it(`goes back to the last chat in one click, on a ${name}`, { skip: node < 26 && "Roam needs Node 26" }, async (t) => {
+const CASES = {
+  "a desktop": { viewport: DESKTOP, through: false },
+  "a phone": { viewport: PHONE, through: false },
+  // There, Pi's links start with the address of Radius, which is not the page's own.
+  "a desktop through Radius": { viewport: DESKTOP, through: true },
+  "a phone through Radius": { viewport: PHONE, through: true },
+};
+
+for (const [name, { viewport, through }] of Object.entries(CASES))
+  it(`goes back to the last chat in one click, on ${name}`, { skip: node < 26 && "Roam needs Node 26" }, async (t) => {
     // Roam builds no plugin whose folder holds the running Roam, as this repo's node_modules does: test a copy.
     const folder = mkdtempSync(join(tmpdir(), "loom-back-"));
     const theme = join(folder, "theme");
-    cpSync(resolve(import.meta.dirname, ".."), theme, { recursive: true });
-    const page = await openPage({ plugins: [theme, TEST_MODEL_PROVIDER], as: owner, viewport, colorScheme: "dark" }, context);
+    const radius = join(folder, "radius-host");
+    cpSync(resolve(import.meta.dirname, ".."), theme, { recursive: true, filter: (path) => !path.includes("radius-host") });
+    cpSync(resolve(import.meta.dirname, "radius-host"), radius, { recursive: true });
+    const page = await openPage({ plugins: [theme, ...(through ? [radius] : []), TEST_MODEL_PROVIDER], as: owner, viewport, colorScheme: "dark" }, context);
     t.after(async () => {
       await page.close(context);
       rmSync(folder, { recursive: true, force: true });
@@ -41,9 +51,15 @@ for (const [name, viewport] of Object.entries({ desktop: DESKTOP, phone: PHONE }
     for (const [where, address] of Object.entries(PAGES)) {
       await page.open(address);
       await label("Back to Launch");
-      if (process.env.THEME_SHOTS) await browser.screenshot(join(process.env.THEME_SHOTS, `back-${name}-${where}.png`));
+      if (process.env.THEME_SHOTS) await browser.screenshot(join(process.env.THEME_SHOTS, `back-${name.replaceAll(" ", "-")}-${where}.png`));
       await browser.click(BUTTON);
       await browser.wait(`location.pathname.includes("${chat}") && document.querySelector("[data-composer-footer]") && !document.querySelector("${BUTTON}")`);
+      // Without loading the page again, the way back and the sidebar's button take turns in Radius's bar.
+      await browser.evaluate("history.back()");
+      await label("Back to Launch");
+      await browser.evaluate("history.forward()");
+      await browser.wait(`document.querySelector("[data-composer-footer]") && !document.querySelector("${BUTTON}")`);
+      if (through && viewport === PHONE) await browser.wait(`document.querySelector("header[data-shared-phone-bar] > :first-child > button")`);
     }
 
     await server.host.root(async (ctx) => {

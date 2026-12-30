@@ -1,11 +1,11 @@
 // The title bar: the sidebar's button and the way back to the chat at its start, the pinned apps and the right panel's button at its end.
 
-import { IconButton, Tooltip } from "@earendil-works/elanor-react";
+import { ButtonLink, IconButton, Tooltip } from "@earendil-works/elanor-react";
 import { useNarrowViewport } from "@earendil-works/pi-roam/v1/web";
-import { TitleBarItem, type TitleBarViewProps, useSharedPhoneBar, useTitleRowRegion } from "@earendil-works/pi-roam/v1/web/chrome";
+import { TitleBarItem, type TitleBarViewProps, usePhoneNavigation, useSharedPhoneBar, useTitleRowRegion } from "@earendil-works/pi-roam/v1/web/chrome";
 import type { SessionTabs } from "@earendil-works/pi-roam/v1/web/coding";
 import { commandsAt, runCommand, useDrawingApp } from "@earendil-works/pi-roam/v1/web/kit";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useFootAccount } from "./account.tsx";
 import styles from "./apps.module.css";
 import { type Area, edgeOf, type PinAt, panelDoes, panelPressed, partOfPane, pinDoes, pinPressed } from "./apps.ts";
@@ -148,13 +148,43 @@ export function RailToggle() {
 
 export function BackToChat() {
   const back = useWayBack();
+  const shared = useSharedPhoneBar();
   if (back === undefined) return null;
+  // The host's bar has one slot at its left. In the coding app, the sidebar's button is there.
+  if (shared && !back.inCoding) return <HostSlot href={back.href} label={back.label} />;
   return (
     <TitleBarItem id={BACK_ITEM}>
-      <BarButton data={{ "data-frame-back": "" }} label={back.label} onClick={back.go}>
-        <BackIcon />
-      </BarButton>
+      <BackButton href={back.href} label={back.label} />
     </TitleBarItem>
+  );
+}
+
+type BackProps = { readonly href: string; readonly label: string };
+
+function HostSlot({ href, label }: BackProps) {
+  // Kept while nothing changes, because the bar draws again for each new element.
+  const rail = useMemo(() => <BackButton href={href} label={label} />, [href, label]);
+  usePhoneNavigation({ rail, row: null, notice: undefined });
+  return null;
+}
+
+function BackButton({ href, label }: BackProps) {
+  return (
+    <Tooltip.Root>
+      <Tooltip.Trigger
+        render={
+          // A link, because Pi then opens it in place also inside Radius, whose address its links start with.
+          <ButtonLink aria-label={label} data-frame-back="" data-frame-bar-button="" density="compact" hierarchy="tertiary" href={href} />
+        }
+      >
+        <BackIcon />
+      </Tooltip.Trigger>
+      <Tooltip.Portal>
+        <Tooltip.Positioner side="bottom">
+          <Tooltip.Popup data-frame-tip="">{label}</Tooltip.Popup>
+        </Tooltip.Positioner>
+      </Tooltip.Portal>
+    </Tooltip.Root>
   );
 }
 
@@ -304,8 +334,7 @@ function BarButton({
   children,
 }: {
   readonly label: string;
-  /** Left out for a button that only goes somewhere. */
-  readonly pressed?: boolean;
+  readonly pressed: boolean;
   readonly onClick: () => void;
   readonly data: Readonly<Record<`data-${string}`, string>>;
   readonly children: ReactNode;

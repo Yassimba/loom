@@ -2,7 +2,7 @@
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { homePath, navigate, useLinks, useWorkspace } from "@earendil-works/pi-roam/v1/web";
+import { homePath, useLinkHref, useLinks, useWorkspace } from "@earendil-works/pi-roam/v1/web";
 import { type Route, useRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { useEffect } from "react";
 
@@ -12,10 +12,12 @@ type Chat = { readonly workspace: WorkspaceId; readonly address: string };
 const LAST_CHAT = "yassimba.loom-theme.last-chat";
 const INFO = ["info"] as const;
 
-/** `undefined` in the coding app itself, which has the chats beside it. Without a last chat, `go` opens their overview. */
-export function useWayBack(): { readonly label: string; readonly go: () => void } | undefined {
+/** `undefined` in the coding app itself, which has the chats beside it. Without a last chat, it goes to their overview.
+ * `inCoding` is true on the coding app's settings. */
+export function useWayBack(): { readonly label: string; readonly href: string; readonly inCoding: boolean } | undefined {
   const route = useRoute();
   const links = useLinks();
+  const link = useLinkHref();
   const away = isAway(route);
   const shown = useWorkspace(away || route.kind !== "target" ? undefined : route.target.workspace, INFO);
   const isChat = shown.kind === "ready" && shown.held.data.info.kind === SessionWorkspace.name;
@@ -28,8 +30,9 @@ export function useWayBack(): { readonly label: string; readonly go: () => void 
   const last = away ? lastChat() : undefined;
   const chat = useWorkspace(last?.workspace, INFO);
   if (!away) return undefined;
-  if (last === undefined || chat.kind === "unavailable") return { label: "Back to your chats", go: () => navigate(homePath([], CodingApp)) };
-  return { label: chat.kind === "ready" ? `Back to ${chat.held.data.info.name}` : "Back to your chat", go: () => navigate(last.address) };
+  const inCoding = route.kind !== "home" || route.app?.app === CodingApp;
+  if (last === undefined || chat.kind === "unavailable") return { label: "Back to your chats", href: link(homePath([], CodingApp)), inCoding };
+  return { label: chat.kind === "ready" ? `Back to ${chat.held.data.info.name}` : "Back to your chat", href: last.address, inCoding };
 }
 
 function isAway(route: Route): boolean {

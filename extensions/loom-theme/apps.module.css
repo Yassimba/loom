@@ -127,6 +127,11 @@ header [data-frame-bar-button] > svg {
   pointer-events: none;
 }
 
+/* Beside the Pi mark on Home and Plugins, as close as the sidebar's button and the way back are to each other. */
+header > [data-title-bar-home] + .railPlace {
+  margin-inline-start: calc(4px - var(--bar-gap));
+}
+
 .railPlace > * {
   pointer-events: auto;
 }
@@ -165,4 +170,26 @@ header[data-top-bar="row"] > .railPlace {
 .account [data-person-initial] {
   background: color-mix(in oklab, var(--semantic-color-text-primary) 14%, transparent);
   color: var(--semantic-color-text-primary);
+}
+
+/* The way back is a link, but it looks like the bar's buttons. */
+header a[data-frame-back][data-frame-back] {
+  justify-content: center;
+  padding: 0;
+  color: var(--semantic-color-icon-primary);
+}
+
+/* As big as the other buttons in a host's phone bar. */
+header[data-shared-phone-bar] a[data-frame-back][data-frame-back][data-frame-back] {
+  inline-size: var(--phone-button);
+  block-size: var(--phone-button);
+}
+
+/* In a host's phone bar, next to the menu instead of alone in the middle. */
+header[data-shared-phone-bar] > [data-title-bar-slot="items"]:has([data-frame-back]) {
+  margin-inline-start: auto;
+
+  & ~ [data-title-bar-slot="end"] {
+    margin-inline-start: 0;
+  }
 }
