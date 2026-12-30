@@ -87,11 +87,11 @@ describe("starting sessions from a board", { skip: node < 26 && "Roam's session 
   });
   after(() => page?.close(context));
 
-  it("shows what an agent proposes, and drops it on Not now", async () => {
+  it("shows what an agent proposes, and drops it on Discard", async () => {
     assert.equal(await page.browser.evaluate(`${PANEL} === null`), true);
     await propose({ checkout: "Build the checkout." });
-    await page.browser.wait(`${PANEL}?.innerText.includes("Pi wants to start 1 session") && document.querySelector('[data-status="ready"]')`);
-    await press("Not now");
+    await page.browser.wait(`${PANEL}?.innerText.includes("Start 1 session") && document.querySelector('[data-status="ready"]')`);
+    await press("Discard");
     await page.browser.wait(`${PANEL} === null && !document.querySelector('[data-status="ready"]')`);
     await eventually("no task", async () => (await items()).every(({ task, sessions }) => !task && !sessions));
   });
@@ -100,6 +100,8 @@ describe("starting sessions from a board", { skip: node < 26 && "Roam's session 
     await propose({ checkout: "Build the checkout.", pay: "Add iDEAL." });
     await page.browser.wait(`${PANEL}?.innerText.includes("Start 2 sessions")`);
     await shot("start-panel");
+    await page.browser.click("[data-start-panel] summary");
+    await shot("start-panel-open");
     await page.browser.evaluate(`(() => {
       const area = ${PANEL}.querySelector("textarea");
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(area, "Build only the summary.");

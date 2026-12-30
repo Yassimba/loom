@@ -252,7 +252,7 @@ describe("a whiteboard", { skip }, () => {
       assert.deepEqual([canvas, Math.round(room - pane.height)], [pane, 0]);
       await pick(browser, "Sticky note");
       await shot(browser, `beside-${height}`);
-      await browser.wait(`document.querySelector('[role="img"][aria-label="1 other person is on the whiteboard"]')`);
+      await browser.wait(`document.querySelector('[role="img"][aria-label="1 other person here"]')`);
     }
     const before = (await items()).length;
     await pick(browser, "Pen");

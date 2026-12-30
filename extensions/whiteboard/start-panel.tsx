@@ -1,4 +1,5 @@
-// The sessions an agent proposes for items on the board: nothing starts until a person has read the tasks and pressed.
+// The sessions an agent proposes for items on the board: nothing starts until a person presses. Its button says all
+// there is to say, and a task opens for who wants to read it.
 import { Button, TextArea } from "@earendil-works/elanor-react";
 import { type Access, ErrorLine, useAction, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
@@ -27,12 +28,10 @@ export function StartPanel({
   if (waiting.length === 0) return null;
   const forget = () => setTyped({});
   return (
-    <section className={styles.panel} aria-label={t("wantsToStart", waiting.length)} data-start-panel="">
-      <h2 className={styles.title}>{t("wantsToStart", waiting.length)}</h2>
-      <p className={styles.hint}>{t("startsAsYou")}</p>
+    <section className={styles.panel} aria-label={t("start", waiting.length)} data-start-panel="">
       <div className={styles.tasks}>
-        {waiting.map(({ id, key, title, task }, at) => (
-          <details key={id} open={at === 0}>
+        {waiting.map(({ id, key, title, task }) => (
+          <details key={id}>
             <summary>{title || t("untitled")}</summary>
             <TextArea
               aria-label={t("taskFor", title || t("untitled"))}
@@ -55,7 +54,7 @@ export function StartPanel({
             forget();
           }}
         >
-          {t("notNow")}
+          {t("discard")}
         </Button>
         <Button
           disabled={waiting.some(({ task }) => task.trim() === "")}
