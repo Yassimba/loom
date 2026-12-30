@@ -263,9 +263,9 @@ function Board({ engine, workspace, thing, held }: Props & { readonly engine: En
       {items.length > 0 && <WaitingList items={items} owners={owners} />}
       {draw && <StartPanel items={items} draw={draw} onDrop={(ids) => assign(ids, { task: "" })} />}
       {draw && <Toolbar tool={tool} color={color} onPick={pick} onColor={setColor} />}
-      {sync.error !== undefined && (
+      {(sync.error !== undefined || sync.isTooBig) && (
         <p className={styles.problem} role="status">
-          {`${t("notSaved")} ${errorText(sync.error) ?? ""}`}
+          {sync.error !== undefined ? `${t("notSaved")} ${errorText(sync.error) ?? ""}` : t("tooBig")}
         </p>
       )}
     </div>

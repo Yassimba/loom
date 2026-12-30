@@ -19,11 +19,6 @@
 }
 
 .waiting,
-.problem {
-  margin: 0;
-  color: var(--semantic-color-text-secondary);
-  font-size: 13px;
-}
 .waiting {
   display: grid;
   block-size: 100%;
@@ -34,8 +29,15 @@
   inset-block-end: 64px;
   inset-inline: 72px;
   z-index: 5;
-  text-align: center;
+  inline-size: fit-content;
+  margin: 0 auto;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--semantic-color-background-surface);
+  box-shadow: 0 0 0 1px var(--semantic-color-border-secondary);
   color: var(--semantic-color-text-negative);
+  font-size: 13px;
+  text-align: center;
 }
 
 /* Gives Excalidraw Pi's colors. The class is doubled because Excalidraw's dark theme uses two. */

@@ -220,6 +220,30 @@ describe("a whiteboard", { skip }, () => {
     await shot(other, "image-seen-by-second");
   });
 
+  it("says that something is too big to save, until it is gone", async () => {
+    const before = await items();
+    const warning = `document.querySelector('[data-whiteboard]').innerText.includes("too big to save")`;
+    assert.equal(await page.browser.evaluate(warning), false);
+    await page.browser.evaluate(`(() => {
+      const points = Array.from({ length: 40_000 }, (_, at) => [at / 100, at % 7]);
+      const line = { id: "huge", type: "freedraw", x: 0, y: 0, width: 400, height: 6, points, pressures: [], simulatePressure: true };
+      const data = new DataTransfer();
+      data.setData("text/plain", JSON.stringify({ type: "excalidraw/clipboard", elements: [line], files: {} }));
+      const target = document.querySelector("[data-whiteboard] canvas.interactive");
+      const { x, y } = target.getBoundingClientRect();
+      const at = { bubbles: true, clientX: x + 300, clientY: y + 300 };
+      target.dispatchEvent(new PointerEvent("pointermove", at));
+      document.dispatchEvent(new MouseEvent("mousemove", at));
+      document.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: data }));
+    })()`);
+    await page.browser.wait(warning);
+    await shot(page.browser, "too-big");
+    assert.deepEqual(await items(), before);
+    for (const type of ["keyDown", "keyUp"])
+      await page.browser.call("Input.dispatchKeyEvent", { type, key: "Delete", code: "Delete", windowsVirtualKeyCode: 46 });
+    await page.browser.wait(`!${warning}`);
+  });
+
   it("shows a person who opens it later the same board", async () => {
     const before = await items();
     await other.open(`${page.origin}/at/w/${agent.workspace}/t/${board}`);

@@ -16,7 +16,7 @@ export const messages = whiteboard.messages({
     look: "Look",
     draw: "Draw",
     full: "This whiteboard is full. Erase something to add more.",
-    tooBig: "This is too big for the whiteboard.",
+    tooBig: "Something on this whiteboard is too big to save, so others can't see it. Split it into smaller parts.",
     loading: "Loading…",
     failed: "The whiteboard could not load. Reload the page.",
     notSaved: "Not saved yet. Trying again…",

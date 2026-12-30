@@ -1,7 +1,7 @@
 import { type Access, useAction } from "@earendil-works/pi-roam/v1/web";
 import type { ExcalidrawElement, FileId, OrderedExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { BinaryFileData, BinaryFiles, DataURL, ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { type BoardKind, ELEMENT_MAX, type FilePart, PART_MAX, PER_CALL, type Row } from "./contract.ts";
 import type { Engine } from "./excalidraw.d.ts";
 
@@ -45,6 +45,7 @@ export function useSync(props: {
   const files = useRef(new Set<string>());
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const writing = useRef(false);
+  const [isTooBig, setIsTooBig] = useState(false);
 
   const take = useEffectEvent(() => {
     if (!api) return;
@@ -120,13 +121,17 @@ export function useSync(props: {
     const changed: { readonly id: string; readonly data: string; readonly now: Known }[] = [];
     let bytes = 0;
     let more = false;
+    let foundTooBig = false;
     for (const element of api.getSceneElementsIncludingDeleted()) {
       const { id, version, versionNonce: nonce } = element;
       const old = known.current.get(id);
       if (old && (old.version > version || (old.version === version && old.nonce === nonce))) continue;
       if (!old && (element.isDeleted || empty(element))) continue;
       const data = JSON.stringify(element);
-      if (data.length > ELEMENT_MAX) continue;
+      if (data.length > ELEMENT_MAX) {
+        foundTooBig ||= !element.isDeleted;
+        continue;
+      }
       if (changed.length === PER_CALL || (changed.length > 0 && bytes + data.length > PART_MAX)) {
         more = true;
         break;
@@ -134,6 +139,7 @@ export function useSync(props: {
       bytes += data.length;
       changed.push({ id, data, now: { version, nonce } });
     }
+    if (!more || foundTooBig) setIsTooBig(foundTooBig);
     if (changed.length === 0) return;
     writing.current = true;
     const result = await writes.overlap((ctx) => draw.put({ elements: changed.map(({ data }) => data) }, ctx));
@@ -163,5 +169,5 @@ export function useSync(props: {
     },
     [schedule],
   );
-  return { onChange, error: writes.error };
+  return { onChange, error: writes.error, isTooBig };
 }
