@@ -1,11 +1,11 @@
 const quoted = (text: string) => `'${text.replaceAll("'", "'\\''")}'`;
 
 /**
- * The command that asks rtk for a shorter form of `command` and runs that, or `command` itself when rtk is missing or
- * has none. The shell asks, not the plugin: only the shell runs on the session's machine.
+ * Runs rtk's shorter form of `command`, or `command` itself when rtk is missing or has no shorter form. The shell
+ * asks rtk, because only the shell runs on the session's machine.
  */
 export function wrap(command: string): string {
-  // `rtk rewrite` exits with 0 or 3 when it printed a form to use.
+  // Exit codes 0 and 3 mean that rtk printed a shorter form.
   return `__c=${quoted(command)}; __r=$(rtk rewrite "$__c" 2>/dev/null </dev/null); case $? in 0|3) ;; *) __r=$__c;; esac; eval "$__r"`;
 }
 

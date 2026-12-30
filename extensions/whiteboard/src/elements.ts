@@ -1,7 +1,3 @@
-// What is on a board: Excalidraw's elements as this plugin reads and marks them. Pages load this file, so what only the
-// agent needs is in drawing.ts.
-
-/** An Excalidraw element: the fields used here. The rest travels along untouched. */
 export type Element = {
   readonly id: string;
   readonly type: string;
@@ -20,9 +16,7 @@ export type Element = {
   readonly customData?: {
     readonly note?: boolean;
     readonly estimated?: boolean;
-    /** The sessions that work on this item: their ids alone, since a name or a status is not everyone's to see. */
     readonly sessions?: readonly string[];
-    /** What a new session would do here, once a person starts it. */
     readonly task?: string;
   };
   readonly text?: string;
@@ -58,12 +52,10 @@ export const COLOR_NAMES = Object.keys(COLORS) as Color[];
 
 export const NOTE_SIZE = 200;
 
-/** `elements` as Excalidraw stacks them, the lowest first. */
 export const inOrder = (elements: readonly Element[]) => elements.toSorted((a, b) => ((a.index ?? "") < (b.index ?? "") ? -1 : 1));
 
 const random = () => Math.floor(Math.random() * 2 ** 31);
 
-/** `element` with `patch`, as an edit that wins from the one it was made on. */
 export const edited = (element: Element, patch: Partial<Element>): Element => ({
   ...element,
   ...patch,
@@ -72,7 +64,6 @@ export const edited = (element: Element, patch: Partial<Element>): Element => ({
   updated: Date.now(),
 });
 
-/** A new element. Excalidraw gives it an `index`, above the others. */
 export const newElement = (type: string, box: Box, more: Partial<Element> = {}): Element => ({
   id: crypto.randomUUID(),
   type,
@@ -100,19 +91,14 @@ export const newElement = (type: string, box: Box, more: Partial<Element> = {}):
   ...more,
 });
 
-/** A sticky note, still without words. */
 export const newNote = (box: Box, color: Color = "yellow", customData: Element["customData"] = {}): Element =>
   newElement("rectangle", box, { strokeColor: "transparent", backgroundColor: COLORS[color].fill, customData: { ...customData, note: true } });
 
-/** What changes in who works on an item, and in what a new session would do there. */
 export type Work = {
-  /** Those it does not name stay. */
   readonly sessions?: { readonly add?: readonly string[]; readonly remove?: readonly string[] };
-  /** "" takes it away. */
   readonly task?: string;
 };
 
-/** `element` with other sessions at work on it, or another task. */
 export function assigned(element: Element, { sessions, task }: Work): Element {
   const { sessions: before = [], task: planned, ...rest } = element.customData ?? {};
   const { add = [], remove = [] } = sessions ?? {};
@@ -121,20 +107,13 @@ export function assigned(element: Element, { sessions, task }: Work): Element {
   return edited(element, { customData: { ...rest, ...(now.length > 0 ? { sessions: now } : {}), ...(next ? { task: next } : {}) } });
 }
 
-/** Whether sessions can work on `element`: anything with a box of its own. */
 export const isHost = ({ type, containerId, isDeleted }: Element) => !isDeleted && !containerId && !["arrow", "line", "freedraw"].includes(type);
 
-/** The item at `point` that sessions can work on: the topmost, a frame only where nothing else is. */
 export function hostAt(elements: readonly Element[], point: Point): Element | undefined {
   const there = elements.filter((one) => isHost(one) && within(point, boxOf(one)));
   return there.findLast(({ type }) => type !== "frame") ?? there.at(-1);
 }
 
-/**
- * An item that sessions work on, or that waits for one, as the layer over the board draws it: `corner` is how far, as a
- * share of its size, its outline is from the corner of its box; `bare`: a box without words and with nothing on it, which
- * then says whose it is.
- */
 export type Worked = Box & {
   readonly id: string;
   readonly sessions: readonly string[];
@@ -153,13 +132,11 @@ export function worked(elements: readonly Element[]): Worked[] {
     const words = one.type === "text" ? one : elements.find(({ id }) => id === label);
     const title = (one.type === "frame" ? one.name : (words?.originalText ?? words?.text)) ?? "";
     const box = boxOf(one);
-    // The layer is over the whole board: a name in a box that holds or is under other items would float over those.
     const bare = one.type === "rectangle" && title === "" && !elements.slice(at + 1).some((other) => isHost(other) && covers(box, boxOf(other)));
     return [{ id: one.id, ...box, sessions, corner, bare, title, ...(task ? { task } : {}) }];
   });
 }
 
-/** Whether two boxes share room; touching is not sharing. */
 export const covers = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 export function around(boxes: readonly Box[]): Box {
@@ -172,7 +149,7 @@ export const centre = ({ x, y, width, height }: Box): Point => ({ x: x + width /
 
 export const within = ({ x, y }: Point, box: Box) => x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height;
 
-/** The box an element covers: a line's `x` and `y` are its start, not its corner. */
+/** A line's `x` and `y` are its start, not its corner. */
 export function boxOf(element: Element): Box {
   if (!element.points) return { x: element.x, y: element.y, width: element.width, height: element.height };
   const xs = element.points.map(([x]) => element.x + x);
@@ -182,7 +159,6 @@ export function boxOf(element: Element): Box {
   return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
 }
 
-/** An item as the agent reads it. */
 export type Shown = {
   readonly id: string;
   readonly kind: string;
@@ -199,7 +175,6 @@ export type Shown = {
   readonly task?: string;
 };
 
-/** Three corners and back to the first: also one that a person drew. */
 const isTriangle = ({ type, points }: Element) => type === "line" && points?.length === 4 && points[0]![0] === points[3]![0] && points[0]![1] === points[3]![1];
 
 const nameOf = (element: Element) => {
@@ -208,7 +183,6 @@ const nameOf = (element: Element) => {
   return COLOR_NAMES.find((name) => COLORS[name][at] === value) ?? value;
 };
 
-/** `elements` as the agent reads them: a label's words with their shape, not apart. */
 export function shown(elements: readonly Element[], region?: Box): Shown[] {
   const live = elements.filter(({ isDeleted }) => !isDeleted);
   const labels = new Map(live.flatMap((one) => (one.containerId ? [[one.containerId, one.originalText ?? one.text ?? ""] as const] : [])));
@@ -235,7 +209,6 @@ export function shown(elements: readonly Element[], region?: Box): Shown[] {
     });
 }
 
-/** The part of the board that `elements` cover, with a margin. */
 export function extent(elements: readonly Element[]): Box {
   const boxes = elements.filter(({ isDeleted }) => !isDeleted).map(boxOf);
   if (boxes.length === 0) return { x: 0, y: 0, width: 1000, height: 700 };

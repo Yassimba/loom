@@ -13,7 +13,6 @@ const flow = () =>
     [],
   ).elements;
 const byId = (elements: readonly Element[], id: string) => elements.find((one) => one.id === id)!;
-/** `elements` with `next` in place of the ones it names, as a board after a write. */
 const after = (elements: readonly Element[], next: readonly Element[]) => [...elements.filter(({ id }) => !next.some((one) => one.id === id)), ...next];
 
 describe("drawing", () => {
@@ -93,7 +92,7 @@ describe("lines and triangles", () => {
   });
 
   it("says that it holds no text and takes no arrow", () => {
-    assert.throws(() => changed([{ id: "roof", text: "Roof" }], roof()), /holds no text/);
+    assert.throws(() => changed([{ id: "roof", text: "Roof" }], roof()), /can't hold text/);
     assert.throws(() => drawn([{ kind: "arrow", from: "roof", to: { x: 0, y: 0 } }], roof()), /no_arrow_to_line/);
   });
 });

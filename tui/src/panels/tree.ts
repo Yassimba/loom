@@ -4,10 +4,6 @@ import type { Panel } from './panel.ts';
 
 const labelsThisRun = new Map<string, { label: string; at: string }>();
 
-/**
- * Pi's `/tree` over a Roam conversation, which is one line of entries: each the child of the one before. Answers the
- * entry chosen.
- */
 export function browse(
   outline: Outline[],
   session: string,
@@ -36,7 +32,6 @@ export function browse(
   return show<Outline>(
     (_, finish) =>
       new TreeSelectorComponent(
-        // Pi's browser wants whole session entries and reads only the members an outline has.
         children as never,
         outline.at(-1)?.id ?? null,
         rows,

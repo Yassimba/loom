@@ -2,4 +2,4 @@
 "@yassimba/loom": minor
 ---
 
-Pipelines connects to GitLab and GitHub with a token you paste in the page, and no longer needs `glab` or `gh`. A pipeline now shows its stages from left to right.
+**Pipelines** now connects to GitLab and GitHub with a token that you paste in the page, and no longer needs `glab` or `gh`. It shows the stages of a pipeline from left to right.

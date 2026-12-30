@@ -3,18 +3,18 @@ import type { Static } from "@earendil-works/pi-roam/v1";
 import { type Access, ChevronRightIcon, ErrorLine, SheetFrame, useAction, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useState } from "react";
 import styles from "./automations.module.css";
-import type { AutomationKind, Run } from "./contract.ts";
+import type { AutomationKind, Run, WebhookAddress } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { BODY_MAX, curlOf, isJson, pretty } from "./src/payload.ts";
 
 type Edit = Access<typeof AutomationKind.contract, "edit">;
 
-/** Whether a webhook brought `run` something. A hello brings nothing. */
 export const called = ({ from, state }: Static<typeof Run>) => (from === "webhook" || from === "example") && state !== "connected";
 
-export type Address = { readonly url: string; readonly public: boolean };
+export type Address = Static<typeof WebhookAddress>;
 
-/** Before its first call: where to send one, and a way to see it work now. */
+export const REACH = { internet: "addressPublic", unknown: "addressUnknown", local: "addressLocal" } as const;
+
 export function WebhookSetup({ edit, address, connected }: { readonly edit: Edit; readonly address: Address | undefined; readonly connected: boolean }) {
   const { t } = useMessages(messages);
   return (
@@ -25,7 +25,7 @@ export function WebhookSetup({ edit, address, connected }: { readonly edit: Edit
           <CodeSnippet variant="line">{address?.url ?? " "}</CodeSnippet>
           <CopyButton aria-label={t("copyAddress")} disabled={!address} hierarchy="secondary" value={address?.url ?? ""} />
         </div>
-        <p className={styles.quiet}>{address === undefined ? null : t(address.public ? "addressPublic" : "addressLocal")}</p>
+        <p className={styles.quiet}>{address === undefined ? null : t(REACH[address.reach])}</p>
       </div>
       <Example edit={edit} url={address?.url} />
       <p className={styles.quiet} role="status">
@@ -35,7 +35,6 @@ export function WebhookSetup({ edit, address, connected }: { readonly edit: Edit
   );
 }
 
-/** Once it is in use: another example, like what the run `last` got. */
 export function SendExample({
   edit,
   address,
@@ -55,7 +54,6 @@ export function SendExample({
   );
 }
 
-/** Data to send, from here or with curl. It starts as what the run `last` got. */
 function Example({
   edit,
   url,
@@ -70,7 +68,6 @@ function Example({
   const { t } = useMessages(messages);
   const action = useAction(edit);
   const [typed, setTyped] = useState<string>();
-  // Kept, so that a call meanwhile does not change what somebody is reading.
   const [start] = useState(last);
   const before = useData(edit, start);
   const data =
@@ -105,7 +102,6 @@ function Example({
   );
 }
 
-/** What a call brought, under its run. */
 export function RunData({ edit, run }: { readonly edit: Edit; readonly run: string }) {
   const { t } = useMessages(messages);
   const [open, setOpen] = useState(false);
@@ -134,7 +130,6 @@ function Data({ edit, run }: { readonly edit: Edit; readonly run: string }) {
   );
 }
 
-/** What `run` was called with; `undefined` until it is here. */
 function useData(edit: Edit, run: string | undefined) {
   const { run: act, error } = useAction(edit);
   const [data, setData] = useState<string>();
@@ -145,7 +140,6 @@ function useData(edit: Edit, run: string | undefined) {
   return { data, error, pending: run !== undefined && data === undefined && error === undefined };
 }
 
-/** Where it is called; `undefined` until it is known, and without a webhook. */
 export function useAddress(edit: Edit | undefined, webhook: boolean) {
   const { run: act, error } = useAction(edit);
   const [address, setAddress] = useState<Address>();

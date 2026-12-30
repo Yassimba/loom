@@ -1,7 +1,4 @@
-// The account at the sidebar's foot, at its start: the person's initial in a circle and nothing else, their name its
-// tooltip and its accessible name; a link to their own settings over the page shown (the one the title bar's account is). The foot has no slot, so a section
-// of the rail puts it there by a portal, as Limits puts its rings; while it is there the title bar draws no account
-// (bar.tsx reads `footAccount`). A desktop's sidebar only: on a phone Pi's own account stays in the bar.
+// The account at the sidebar's foot, on a desktop only. The foot has no slot for plugins, so a portal puts it there.
 
 import { ButtonLink, Tooltip } from "@earendil-works/elanor-react";
 import { useMe, useNarrowViewport } from "@earendil-works/pi-roam/v1/web";
@@ -31,7 +28,7 @@ const subscribe = (changed: () => void) => {
   return () => listeners.delete(changed);
 };
 
-/** Whether the account is drawn at a sidebar's foot now. */
+/** The title bar hides its account while this is true. */
 export function useFootAccount(): boolean {
   return useSyncExternalStore(
     subscribe,
@@ -40,13 +37,12 @@ export function useFootAccount(): boolean {
   );
 }
 
-/** The account at the foot (see the file's head); nothing while nobody is signed in or the foot isn't drawn. */
 export function FootAccount() {
   const me = useMe();
   const narrow = useNarrowViewport();
   const href = useModalRouteHref();
   const [foot, setFoot] = useState<Element | null>(null);
-  // The foot is drawn beside the rail, in the same commit; looked for again in case Pi drew another since.
+  // Runs on every render, because Pi may replace the foot.
   useLayoutEffect(() => {
     if (foot?.isConnected !== true) setFoot(document.querySelector("[data-coding-sidebar] [data-coding-rail-foot]"));
   });

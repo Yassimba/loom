@@ -11,21 +11,17 @@ import {
 } from './roam/radius-account.ts';
 import { line } from './text.ts';
 
-/** How to ask a person, in a chat or outside one. */
 type Asking = {
   signIn(): Promise<void>;
   select(title: string, rows: string[]): Promise<string | undefined>;
   say(text: string): void;
 };
-/** A Pi Roam to use: the one on this computer has no `pi`. `only`: there was nothing to choose. */
 type Choice = { words: string; pi?: RadiusPi & Chosen; only?: boolean };
 
-const NONE = `You have no Pi Roam on another computer that can be opened from here.
+const NONE = `Found no Pi Roam on another computer.
 On that computer, open Pi Roam and turn on Global → Radius → Remote access. Then log in again.`;
 
-/** Asks which Pi Roam to use. Nothing when the person leaves it. `own` always signs Loom in to Radius itself. */
 export async function choosePlace(asking: Asking, own = false): Promise<Choice | undefined> {
-  // The Pi Roam here may have a sign-in to Radius already, which does as well.
   let others = own ? undefined : await pisOfRoam();
   if (!others) {
     try {
@@ -51,7 +47,7 @@ export async function choosePlace(asking: Asking, own = false): Promise<Choice |
     asking.say(NONE);
     return { ...rows[0], only: true };
   }
-  // The lists of Pi answer the words of a row, so no two may have the same.
+  // `select` returns the text of a row, so every text must be unique.
   for (const [i, row] of rows.entries()) {
     const same = rows.slice(0, i).filter(({ pi }) => pi && pi.name === row.pi?.name).length;
     if (same) row.words += ` (${same + 1})`;
@@ -67,17 +63,15 @@ export async function choosePlace(asking: Asking, own = false): Promise<Choice |
   }
 }
 
-/** Makes `pi` the one every Loom starts with, and ends the sign-in at the one before it, or says why not. */
 export async function useFromNowOn(pi: Chosen | undefined, say: (text: string) => void) {
   const before = chosenPi();
   choosePi(pi);
   if (!before || before.server === pi?.server) return;
   await leavePi(before).catch(() =>
-    say(`${line(before.name)} cannot be reached. End the sign-in there, under your name.`),
+    say(`${line(before.name)} cannot be reached, so Loom is still signed in there. To end that, open it and click your name.`),
   );
 }
 
-/** `loom login`. With a link it signs in to the Pi Roam on this computer. Answers whether anything was chosen. */
 export async function login({ link, code }: { link?: string; code: boolean }): Promise<boolean> {
   if (link) {
     await useLink(link, await discover());
@@ -103,7 +97,6 @@ export async function login({ link, code }: { link?: string; code: boolean }): P
   return !!chosen;
 }
 
-/** `loom logout`: ends the sign-in of this Loom, and the one to Radius. */
 export async function leave() {
   const chosen = chosenPi();
   await useFromNowOn(undefined, console.log);

@@ -1,6 +1,4 @@
-// The launcher: "Apps", a view of a session's side area. A quiet list of what can open there: the bundle's apps, then
-// every other view Coding's "+" menu offers, read from the same registry. A press on a row opens that view where the
-// launcher was, and the launcher closes. Each row's pin keeps the app's button in the title bar (bar.tsx).
+// The Apps view: a list of everything that can open beside a chat.
 
 import { Button, IconButton, Tooltip } from "@earendil-works/elanor-react";
 import { useNarrowViewport } from "@earendil-works/pi-roam/v1/web";
@@ -12,7 +10,6 @@ import { PinIcon } from "./apps-icons.tsx";
 import { type AppRow, areas, openApp, PhoneLink, togglePin, usePins, useRows } from "./area.tsx";
 import { useOpened } from "./unread.tsx";
 
-/** The pane (see the file's head). */
 export function Launcher(_props: SidePartProps<undefined>) {
   const tabs = useSessionTabs();
   const { apps, views } = useRows();
@@ -27,7 +24,7 @@ export function Launcher(_props: SidePartProps<undefined>) {
       <div className={styles.list}>
         <Group onOpen={open} pins={pins} rows={apps} title="Apps" />
         <Group onOpen={open} pins={pins} rows={views} title="Views" />
-        <p className={styles.hint}>Pin one to keep its button in the top bar.</p>
+        <p className={styles.hint}>Pinned items stay in the top bar.</p>
       </div>
     </div>
   );
@@ -96,14 +93,11 @@ function Group({
 }
 
 /**
- * The launcher's part in every session's frame, also while it is closed (a side entry's `commands`): it tells the
- * title bar's toggle that a session's area is on the page and how to open the launcher in it, for an area nothing
- * else of ours is drawn in (a reader with no composer). It also takes a chat's "Mark as unread" back as the chat is
- * opened (unread.tsx). Draws nothing.
+ * Runs in every session, also while the launcher is closed. Lets the title bar open the launcher, and clears a chat's
+ * "Mark as unread" when the chat opens.
  */
 export function LauncherDoor({ session, open }: SideCommandsProps<undefined>) {
   useOpened(session);
-  // The frame hands a new function each render: the one of the moment is called.
   const opened = useEffectEvent(() => open());
   useEffect(() => areas.opener(() => opened()), []);
   return null;

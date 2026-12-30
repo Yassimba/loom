@@ -12,7 +12,6 @@ const run = (command: string, PATH = process.env.PATH) => {
   const { status, stdout } = spawnSync("bash", ["-c", command], { encoding: "utf8", input: "typed\n", env: { ...process.env, PATH } });
   return { status, stdout };
 };
-/** Has a stand-in for `rtk rewrite` print `form` and exit with `code`. */
 const withRtk = (form: string, code: number) => {
   writeFileSync(join(bin, "rtk"), `#!/bin/sh\ncat >/dev/null\nprintf '%s' '${form}'\nexit ${code}\n`);
   chmodSync(join(bin, "rtk"), 0o755);

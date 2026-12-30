@@ -1,4 +1,3 @@
-/* Over the board, and moving with it: its measures are the board's. */
 .layer {
   position: absolute;
   inset: 0;
@@ -21,7 +20,6 @@
 .item {
   position: absolute;
 }
-/* A box of its own says whose it is. */
 .names {
   position: absolute;
   inset: 0;
@@ -41,7 +39,6 @@
   white-space: nowrap;
 }
 
-/* On the corner of the item, and from afar no smaller than one can see. */
 .markers {
   --size: calc(34px * max(1, 0.65 / var(--board-zoom, 1)));
 
@@ -105,7 +102,6 @@
   cursor: default;
 }
 
-/* What it is doing: a ring that turns while it works, a mark when it asks something of you. */
 .marker[data-status="working"] {
   --tone: var(--semantic-color-text-link);
 }
@@ -173,7 +169,6 @@
   }
 }
 
-/* Its name, at the same size at any zoom. The space between belongs to it, so that a pointer can go there. */
 .tip {
   position: absolute;
   inset-block-end: 100%;

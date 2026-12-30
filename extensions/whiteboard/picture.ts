@@ -7,18 +7,17 @@ import { type Element, extent, newElement } from "./src/elements.ts";
 const SIDE = 1_600;
 const DATA_MAX = 850_000;
 
-/** `region` of the board as a JPEG in base64, for the agent. */
 export async function picture(engine: Engine, api: ExcalidrawImperativeAPI, region: Region): Promise<string | null> {
   const elements = api.getSceneElements();
-  // Excalidraw draws all of what it gets, from a corner it chooses: an unseen rectangle around everything makes that
-  // corner known, and the region is cut out after.
+  // Excalidraw exports everything and picks the corner itself. An invisible rectangle around everything makes that
+  // corner known, so that the region can be cut out.
   const all = extent(elements as unknown as Element[]);
   const x = Math.min(all.x, region.x) - 100;
   const y = Math.min(all.y, region.y) - 100;
   const w = Math.max(all.x + all.width, region.x + region.width) + 100 - x;
   const h = Math.max(all.y + all.height, region.y + region.height) + 100 - y;
   const around = newElement("rectangle", { x, y, width: w, height: h }, { opacity: 0 }) as unknown as ExcalidrawElement;
-  // A browser draws at most so much on one canvas.
+  // Browsers limit the size of a canvas.
   const scale = Math.min(2, SIDE / region.width, SIDE / region.height, 12_000 / w, 12_000 / h);
   const whole = await engine.exportToCanvas({
     elements: [around, ...elements] as Parameters<Engine["exportToCanvas"]>[0]["elements"],

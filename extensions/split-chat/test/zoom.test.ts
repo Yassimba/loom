@@ -1,4 +1,3 @@
-// "Zoom the pane" from the places Pi's own doesn't reach, with Ctrl+Space Z as its key.
 import assert from "node:assert/strict";
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -9,7 +8,6 @@ import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { DESKTOP, type OpenedPage, openPage, owner } from "@earendil-works/pi-roam/v1/testing";
 
-// Roam builds no plugin whose folder holds the running Roam, as this repo's node_modules does: test a copy.
 const repo = mkdtempSync(join(tmpdir(), "split-chat-"));
 cpSync(resolve(import.meta.dirname, ".."), join(repo, "extensions/split-chat"), { recursive: true });
 writeFileSync(join(repo, "package.json"), JSON.stringify({ type: "module", chord: { plugins: ["extensions/split-chat"] } }));

@@ -186,7 +186,8 @@ This copies the skill to `skills/<name>/` and records its source in
 ## Someone else's plugin
 
 Never copy it in. Reference it at an exact version; Renovate updates it.
-The one exception is `extensions/loom-theme`, a copy we customize ourselves.
+The exceptions are `extensions/loom-theme`, `extensions/cite` and `extensions/genui`, copies
+we customize ourselves.
 
 - **Pi, OpenCode:** add it to `dependencies` in `package.json`. For Pi, also
   copy the paths from the `pi` key of its own `package.json` into ours, with
@@ -194,9 +195,8 @@ The one exception is `extensions/loom-theme`, a copy we customize ourselves.
   skills into `pi.skills`. Name the extension file, not its folder. Leave out
   skills that `skills/` already has.
 - **Pi Roam:** it cannot take a plugin from `node_modules`, so
-  `extensions/loom/community.ts` installs Threads and Pager as plugin sources of
-  their own. It follows their repositories, not an exact version, so people get
-  their updates.
+  `extensions/loom/community.ts` installs Threads as a plugin source of its own.
+  It follows its repository, not an exact version, so people get its updates.
 - **Claude Code, Copilot, Codex:** add an entry to
   `.claude-plugin/marketplace.json`. Keep `repo`, `ref`, `sha` in this order,
   or Renovate cannot find them:

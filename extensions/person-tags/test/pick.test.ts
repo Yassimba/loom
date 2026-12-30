@@ -1,4 +1,3 @@
-// A tagged session in the composer's `@` list, in a real page, and what the agent gets of it.
 import assert from "node:assert/strict";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -96,7 +95,6 @@ describe("a tagged session in the @ list", { skip: node < 26 && "Roam's session 
       await page.browser.call("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
   };
 
-  /** All the model has been sent and has said in `session`. */
   const read = async (session: SessionId) =>
     (await page.server.client(page.as, context)).root(async (ctx) => {
       const things = await ctx.get(ThingsList, { workspace: session, kind: AgentKind.name, from: "" });
@@ -119,7 +117,6 @@ describe("a tagged session in the @ list", { skip: node < 26 && "Roam's session 
     assert.match(await evaluate(`${first}.innerText`), /^Launch/);
     const fill = (row: string) => evaluate<string>(`getComputedStyle(${row}).backgroundColor`);
     assert.notEqual(await fill(first), await fill("[...document.querySelectorAll('[data-suggestion]')].at(-1)"));
-    // The list fades in.
     await page.browser.wait(`getComputedStyle(${first}.closest("[data-suggestions]")).opacity === "1"`);
     if (process.env.SHOT) {
       const { data } = (await page.browser.call("Page.captureScreenshot", {})) as { data: string };
@@ -130,7 +127,6 @@ describe("a tagged session in the @ list", { skip: node < 26 && "Roam's session 
     await page.browser.call("Input.insertText", { text: "pick this up" });
     await enter();
     await page.browser.wait("document.querySelector('[data-coding-session]').innerText.includes('On it.')");
-    // The page gets an expansion's size, not its words. The agent has no role in Launch, so it gets the message alone.
     assert.match(await read(work), /"type":"yassimba\.person-tags\.tagged-session".*"outcome":"expanded","blocks":3/);
     assert.deepEqual(page.server.errors, []);
   });

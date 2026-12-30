@@ -1,0 +1,257 @@
+/* The look on a phone, where Pi draws a session's tabs as a strip of its own. */
+
+/* Pi draws below the notch and the home bar, but only its own app says where those are. In a browser, ask the browser. */
+:root {
+  --safe-area-inset-right: env(safe-area-inset-right, 0px);
+  --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-inset-left: env(safe-area-inset-left, 0px);
+}
+
+@media (width < 48rem) {
+  /* Tabs look like pills, as on a desktop. */
+  [data-coding-strip][data-coding-strip] {
+    --edge: transparent;
+    min-block-size: 44px;
+    padding-inline: var(--semantic-dimension-space-padding-small);
+    background: transparent;
+  }
+
+  [data-coding-strip] :is([role="tablist"], [data-coding-strip-views]) {
+    gap: var(--semantic-dimension-space-gap-x-small);
+  }
+
+  [data-coding-strip] [data-coding-chip] {
+    border-radius: var(--semantic-dimension-radius-medium);
+  }
+
+  [data-coding-strip] [data-coding-chip]::before {
+    content: none;
+  }
+
+  [data-coding-strip] [data-coding-chip][data-active] {
+    background: var(--semantic-color-background-fill-secondary);
+  }
+
+  /* Hide the tabs while the chat is the only one, because the title bar's panel button opens other views. */
+  :root:has([data-frame-panel-toggle]) [data-coding-strip]:not(:has([data-coding-strip-views] > *)) {
+    display: none;
+  }
+
+  /* Our title bar buttons, big enough to tap. */
+  header[data-top-bar] [data-frame-bar-button][data-frame-bar-button] {
+    flex: none;
+    inline-size: 40px;
+    block-size: 40px;
+  }
+
+  [data-composer-send] {
+    --frame-control: 32px;
+  }
+
+  /* Home comes first. The attribute is repeated to win over other plugins' order. */
+  [data-coding-rail-foot] > [data-coding-pi-mark][data-coding-pi-mark][data-coding-pi-mark] {
+    order: -2;
+    margin-inline-end: auto;
+  }
+
+  /* Search and New stay at the sidebar's bottom, next to the thumb. They share a line. Other plugins' buttons go above it, or Search
+   * has no room for its label. */
+  nav[data-coding-rail]:has([role="tablist"]) > [data-coding-rail-actions] {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 2;
+    order: 1;
+    flex-wrap: wrap;
+    row-gap: 4px;
+    /* Cuts off tap areas past the edge, or the list scrolls sideways and a swipe no longer closes the sidebar. */
+    overflow-x: clip;
+    margin-inline: calc(-1 * var(--rail-inset, 0px));
+    padding-inline: var(--rail-inset, 0px);
+    padding-block: 4px;
+    border-block-start: 1px solid var(--semantic-color-border-secondary);
+    background: var(--semantic-color-background-canvas);
+
+    & > :first-child {
+      flex: 1 0 calc(100% - 100px);
+    }
+
+    & > :not(:first-child, :has([data-coding-new])) {
+      order: -2;
+    }
+
+    /* Starts a new line for Search and New, also below a single button. */
+    &:has(> :nth-child(3))::before {
+      content: "";
+      flex: 0 0 100%;
+      order: -1;
+    }
+  }
+
+  /* The message after archiving stands above them. */
+  nav[data-coding-rail]:has([role="tablist"]) > [data-frame-swipe-foot] {
+    inset-block-end: 57px;
+  }
+  nav[data-coding-rail]:has([role="tablist"]):has(> [data-coding-rail-actions] > :nth-child(3)) > [data-frame-swipe-foot] {
+    inset-block-end: 105px;
+  }
+}
+
+/* Any touch screen, also a phone on its side, which gets Pi's desktop form. */
+@media (pointer: coarse) {
+  /* Quick taps in a row don't zoom the page. */
+  :where(a, button, [role="button"], [role="tab"]) {
+    touch-action: manipulation;
+  }
+
+  /* Buttons that look small still take a tap of 44px high. */
+  :is(
+      header[data-top-bar],
+      [data-composer],
+      [data-coding-strip],
+      [data-pane-tabs],
+      [data-coding-rail],
+      [data-coding-rail-foot],
+      [data-code-snippet],
+      [data-transcript-answer-foot]
+    )
+    [data-icon-button]::after,
+  [data-coding-rail] [role="tab"]::after,
+  :is(header[data-top-bar], [data-coding-rail-actions]) [data-icon-start]::after,
+  :is([data-coding-chip], [data-pane-tab]) > button:first-child::after,
+  [data-coding-here-share]::after,
+  [data-coding-pi-mark]::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    inline-size: max(100%, var(--frame-tap, 100%));
+    block-size: 44px;
+    translate: -50% -50%;
+  }
+
+  [data-coding-rail-actions] [data-icon-start],
+  [data-coding-pi-mark] {
+    position: relative;
+  }
+}
+
+/* Threads always shows ⋯ here, with nothing beside it: keep it off the row's edge. */
+@media (hover: none) and (width >= 48rem) {
+  [data-coding-sidebar] [data-threads-row] [data-coding-more][data-coding-more] {
+    margin-inline-end: 4px;
+  }
+}
+
+/* No pointer hovers here, so a tooltip would only cover what is below its button. */
+@media (hover: none) {
+  [data-frame-tip] {
+    display: none;
+  }
+}
+
+/* While you type, the keyboard takes half the screen: give the empty line with the invite button to the chat. */
+[data-main-foot]:has([data-composer][data-keyboard-up] [data-composer-field]:focus-within) :has(> :empty + [data-coding-here="0"]) {
+  display: none;
+}
+
+/* A phone on its side: keep the page out from under the notch. */
+@media (orientation: landscape) and (pointer: coarse) {
+  /* A border, because Pi places the title bar from the inside of it. */
+  [data-frame][data-area="main"] {
+    box-sizing: border-box;
+    border: solid var(--frame, transparent);
+    border-width: 0 var(--safe-area-inset-right) 0 var(--safe-area-inset-left);
+  }
+}
+
+/* Room for a thumb: apart from the look, everything here is about reach and size. */
+@media (width < 48rem) and (pointer: coarse) {
+  :root {
+    --frame-tap: 44px;
+  }
+
+  [data-coding-drawer] {
+    padding-left: var(--safe-area-inset-left);
+    padding-block-end: max(var(--semantic-dimension-space-padding-medium), var(--safe-area-inset-bottom));
+  }
+
+  /* The @ and / lists open above the text field, so the best match goes at the bottom, next to the thumb. A reversed box also
+   * starts scrolled to its bottom. */
+  [data-suggestions][data-side="top"] {
+    flex-direction: column-reverse;
+
+    & > [role="listbox"] {
+      flex: none;
+    }
+
+    & :is([role="listbox"], [role="group"]) {
+      display: flex;
+      flex-direction: column-reverse;
+    }
+
+    /* A group's heading stays above its rows. */
+    & [role="group"] > [aria-hidden] {
+      order: 1;
+    }
+  }
+
+  /* As wide as the screen, and low enough to keep the chat in view. */
+  [data-suggestions][data-suggestions] {
+    inline-size: calc(100vw - 16px);
+    max-block-size: min(var(--available-height), 21rem);
+  }
+
+  [data-suggestions] [role="option"],
+  [role="listbox"] > [role="option"],
+  [role="menu"] [role^="menuitem"] {
+    min-block-size: 44px;
+  }
+
+  /* Between neighbors, room for those 44px. */
+  [data-coding-rail-foot][data-coding-rail-foot] {
+    gap: 20px;
+  }
+
+  [data-coding-rail-actions] :has(> [data-coding-new]) {
+    gap: 12px;
+  }
+
+  [data-composer-footer] [data-icon-button] {
+    inline-size: 36px;
+  }
+  /* Pi cuts off each plugin's part here, and with it the room for a thumb. */
+  [data-composer-footer] > :has(> [data-loom-sidebar]) {
+    overflow: visible;
+    margin-inline-end: 8px;
+  }
+
+  /* Copy and Quote below an answer, with the first icon in line with the text. */
+  [data-transcript-answer-foot] [data-icon-button] {
+    inline-size: 36px;
+  }
+  [data-transcript-answer-foot] [data-icon-button]:first-child {
+    margin-inline-start: -8px;
+  }
+
+  /* Messages in a view beside the chat, which stood against the screen's edge. */
+  [data-coding-view] > div > p,
+  [data-files-rows] > p {
+    padding: 12px 16px;
+  }
+
+  [data-composer-footer] [data-providers-model-trigger][data-providers-model-trigger]::after {
+    inset-block: -13px;
+  }
+
+  /* A phone has no keys to press. */
+  [role="dialog"] [data-key-caps] {
+    display: none;
+  }
+}
+
+/* Forced colors drop the fills, so outline the open tab. */
+@media (forced-colors: active) {
+  [data-coding-strip] [data-coding-chip][data-active] {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+}

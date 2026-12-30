@@ -3,7 +3,7 @@ import { useEffect } from "react";
 const TOOLS =
   'nav[data-coding-rail]:has([role="tablist"]) > [data-coding-rail-actions] :is(a, button)[data-icon-start]:not([title], [data-command-menu-button])';
 
-/** `threads.css` leaves the tools at the top of Threads their icon alone: their words show under the pointer. */
+/** Adds tooltips to the buttons above Threads, because `threads.css` hides their words. */
 export function ThreadsTooltips() {
   useEffect(() => {
     const name = () => {

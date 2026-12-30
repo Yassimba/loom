@@ -15,12 +15,12 @@ for (const file of readdirSync("agents")) checkFrontmatter(`agents/${file}`, fil
 for (const role of marketplace.plugins) for (const skill of role.skills ?? []) assert(existsSync(skill), `${role.name} lists ${skill}, which does not exist`);
 
 for (const path of [...pkg.pi.extensions, ...pkg.pi.skills])
-  assert(path.includes("*") || existsSync(path), `package.json pi lists ${path}, which does not exist`);
+  assert(path.includes("*") || existsSync(path), `package.json: "pi" lists ${path}, which does not exist`);
 
 for (const dir of [".", ...readdirSync("extensions").map((name) => `extensions/${name}`)])
   assert(!existsSync(`${dir}/.claude-plugin/plugin.json`), `${dir}/.claude-plugin/plugin.json: put the manifest in marketplace.json instead`);
 
 for (const folder of pkg.chord.plugins) {
   const { version } = JSON.parse(readFileSync(`${folder}/plugin.json`, "utf8"));
-  assert.equal(version, pkg.version, `${folder}/plugin.json and package.json differ in version: run node scripts/plugin-version.mjs`);
+  assert.equal(version, pkg.version, `${folder}/plugin.json and package.json have different versions. Run node scripts/plugin-version.mjs`);
 }

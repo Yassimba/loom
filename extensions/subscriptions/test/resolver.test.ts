@@ -29,7 +29,6 @@ const rows = [...types].map(([thing, type]) => ({
   implements: ModelProvider.name,
 }));
 
-// Stand in for the actual server contracts. Keep the listed rows deliberately wider than the live Use grants.
 function providers() {
   const calls: string[] = [];
   const grants = new Map<string, string[]>([
@@ -220,7 +219,6 @@ it("reads Copilot's usage with a sign-in to Pi, also of a company's GitHub, and 
   ] as const) {
     const { owner, server, state } = providers();
     state.enterpriseUrl = enterpriseUrl;
-    // Pi's own token for the models runs out every half hour; usage is read with the GitHub one.
     state.expires = 1;
     const asked: unknown[] = [];
     const read = createSubscriptionService({
@@ -328,7 +326,6 @@ it("drops a ready status row when its Use grant is revoked during another provid
     (await pending).map((a) => a.providerId),
     [codex],
   );
-  // Initial read and Codex's credential recheck only; final scope checking cannot open the vault.
   assert.deepEqual(
     calls.filter((c) => c.startsWith("vault:")),
     ["vault:codex", "vault:codex"],

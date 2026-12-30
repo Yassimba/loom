@@ -1,0 +1,285 @@
+/* The model picker's button and panel (`model-picker.tsx`). */
+
+.trigger {
+  position: relative;
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 5px;
+  min-inline-size: 0;
+  min-block-size: 28px;
+  padding: 0 var(--semantic-dimension-space-padding-small);
+  border: 0;
+  border-radius: var(--semantic-dimension-radius-medium);
+  background: none;
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-secondary);
+  cursor: pointer;
+}
+
+.trigger[data-popup-open] {
+  background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+.name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bars {
+  flex: none;
+}
+
+.bars rect {
+  fill: currentColor;
+  opacity: 0.3;
+}
+
+.bars rect[data-filled] {
+  opacity: 1;
+}
+
+.panel.panel {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 148px;
+  inline-size: min(540px, calc(100vw - 16px));
+  max-inline-size: none;
+  block-size: min(320px, var(--available-height));
+  padding: 0;
+  overflow: hidden;
+  background: var(--semantic-color-background-surface);
+}
+
+.accounts,
+.models,
+.levels {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.accounts {
+  gap: 2px;
+  padding: 4px;
+  border-inline-end: 1px solid var(--semantic-color-border-secondary);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.tab {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  block-size: 35px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--semantic-dimension-radius-medium);
+  background: none;
+  color: var(--semantic-color-text-secondary);
+  cursor: pointer;
+}
+
+.tab > svg,
+.star > svg,
+.item > svg:not([data-provider-mark]) {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.tab[aria-pressed="true"],
+.item[aria-pressed="true"],
+.item[aria-selected="true"] {
+  background: var(--semantic-color-background-fill-ghost-neutral-active);
+  color: var(--semantic-color-text-primary);
+}
+
+.badge {
+  position: absolute;
+  inset-block-end: 2px;
+  inset-inline-end: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 12px;
+}
+
+.search,
+.heading {
+  box-sizing: border-box;
+  flex: none;
+  block-size: 40px;
+  padding: 0 12px;
+  border-block-end: 1px solid var(--semantic-color-border-secondary);
+}
+
+.search {
+  display: grid;
+  align-items: center;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.levels {
+  border-inline-start: 1px solid var(--semantic-color-border-secondary);
+}
+
+.list.list {
+  flex: 1;
+  min-block-size: 0;
+  max-block-size: none;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: auto;
+  scrollbar-width: thin;
+}
+
+.list.list:empty {
+  flex: none;
+  padding: 0;
+}
+
+.empty.empty:not(:empty),
+.note {
+  margin: 0;
+  padding: 12px;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-primary);
+}
+
+.list .note {
+  padding: 6px 8px;
+}
+
+.row {
+  position: relative;
+}
+
+.item.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--semantic-dimension-radius-medium);
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-primary);
+  text-align: start;
+  cursor: pointer;
+}
+
+.item:not([aria-pressed="true"], [aria-selected="true"]) {
+  background: none;
+}
+
+.row .item {
+  padding-inline-end: 36px;
+}
+
+.levels .item > svg {
+  margin-inline-start: auto;
+}
+
+.account {
+  flex: none;
+  max-inline-size: 45%;
+  margin-inline-start: auto;
+  overflow: hidden;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.star {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--semantic-dimension-radius-medium);
+  background: none;
+  color: var(--semantic-color-icon-secondary);
+  cursor: pointer;
+}
+
+.star[aria-pressed="true"] path {
+  fill: currentColor;
+}
+
+/* `.item` has no hover color of its own: the keyboard and the pointer share one highlight. */
+.trigger:hover,
+.tab:hover:not([aria-pressed="true"]),
+.star:hover,
+.item:is([data-highlighted], :hover):not([aria-pressed="true"], [aria-selected="true"]) {
+  background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.item[data-highlighted][aria-selected="true"] {
+  box-shadow: inset 0 0 0 1px var(--semantic-color-border-secondary);
+}
+
+:is(.trigger, .tab, .star, .levels .item):focus-visible {
+  outline: 2px solid var(--semantic-color-focus-ring);
+  outline-offset: -2px;
+}
+
+/* A star shows on the row in use. The Favorites tab says the rest are starred. */
+@media (hover: hover) {
+  .star {
+    opacity: 0;
+  }
+
+  .row:is(:hover, :focus-within) .star,
+  .row:has([data-highlighted]) .star,
+  .row:not(:has(.account)) .star[aria-pressed="true"] {
+    opacity: 1;
+  }
+}
+
+@media (pointer: coarse) {
+  .item.item {
+    min-block-size: 40px;
+  }
+
+  .star {
+    inline-size: 40px;
+    block-size: 40px;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+  }
+
+  .row .item {
+    padding-inline-end: 44px;
+  }
+}
+
+/* Finger room around the button without making the row taller. */
+@media (width < 48rem) and (pointer: coarse) {
+  .trigger {
+    min-block-size: 36px;
+  }
+
+  .trigger::after {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+  }
+}

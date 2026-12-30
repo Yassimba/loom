@@ -2,4 +2,4 @@
 "@yassimba/loom": patch
 ---
 
-In Pi Roam's `@` list, sessions shared with you no longer show above your skills.
+In Pi Roam's `@` list, sessions shared with you now come after your skills.

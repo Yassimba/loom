@@ -25,7 +25,6 @@ export default defineFacet((_host, self) => {
     icon: CalendarMonthIcon,
     views: [{ id: AutomationView, title: messages.message("kind"), area: "main", component: AutomationPage, read: READ }],
   });
-  // Also what makes its name in the chat a link.
   thingMention(self, AutomationKind, { title: messages.message("kind"), icon: CalendarMonthIcon });
   toolCard(self, SET_TOOL, {
     describe: () => ({ kind: "edit", verb: messages.message("set") }),
@@ -40,7 +39,6 @@ export default defineFacet((_host, self) => {
   entryRenderer(self, RunEntry, ({ entry, session }) => <Started note={entry.data} session={session} />);
 });
 
-/** In the chat: the automation, and why it started. The task itself is on its page. */
 function Started({ note, session }: { readonly note: RunNote; readonly session: SessionId }) {
   const { t } = useMessages(messages);
   const why = { schedule: "", webhook: t("ranWebhook"), hand: t("ranHand"), example: t("ranExample") }[note.from];

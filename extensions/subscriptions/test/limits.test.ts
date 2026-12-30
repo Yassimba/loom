@@ -22,7 +22,7 @@ it("says when a limit runs out before it starts over", () => {
   const view = limitView(limit(75, 2.5), NOW);
   assert.deepEqual(
     { label: view.label, resets: view.resets, forecast: view.forecast, tone: view.tone },
-    { label: "5-hour limit", resets: "resets in 2h 30m", forecast: "At this pace, runs out in 50m", tone: "warning" },
+    { label: "5-hour limit", resets: "2h 30m", forecast: "At this pace, runs out in 50m", tone: "warning" },
   );
 });
 

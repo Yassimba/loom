@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { render } from "../src/loom-mermaid/index.ts";
+import { parseHref } from "../src/loom-mermaid/statements.ts";
 
 test("two sources into the same two end boxes: the second source moves to the far side, so no edges cross", () => {
   const art = render(`flowchart LR
@@ -19,7 +20,6 @@ test("two sources into the same two end boxes: the second source moves to the fa
   assert.ok(!/[┼╫]/.test(text));
   const api = art.plain.find((row) => row.includes("│ API │")) ?? "";
   assert.ok(api.indexOf("API") > Math.max(...art.plain.map((row) => row.indexOf("MergeTree"))));
-  // Its arrows still point at the server, and every label is beside one line.
   assert.equal(text.split("◄").length - 1, 2);
   for (const label of ["reads", "writes", "key lookups", "scans, history"]) assert.ok(text.includes(label), label);
 });
@@ -34,7 +34,6 @@ test("a sequence message label keeps a blank cell from both lifelines", () => {
   const art = render("sequenceDiagram\n  A->>B: a fairly long message\n  A->>C: go");
   assert.ok(art);
   assert.ok(art.plain.some((row) => row.includes("│ a fairly long message │")));
-  // A message past B is named in the gap beside its sender.
   assert.ok(art.plain.some((row) => /│ +go +│ +│/.test(row)));
 });
 
@@ -69,7 +68,6 @@ test("a chain that fans into a frame sits level with the fan", () => {
 });
 
 test("a source takes the far side of end boxes only when that draws fewer crossings", () => {
-  // Web has an edge coming in, so it stays; Worker feeds only end boxes and moves.
   const art = render(`flowchart LR
   User --> Web
   Web -->|reads| DB
@@ -79,7 +77,6 @@ test("a source takes the far side of end boxes only when that draws fewer crossi
   assert.ok(art);
   const row = art.plain.find((line) => line.includes("Worker")) ?? "";
   assert.ok(row.indexOf("Worker") > row.indexOf("DB"));
-  // Nothing to gain: one source, no crossing, so nothing moves.
   const plain = render("flowchart LR\n  A -->|x| P\n  A -->|y| Q");
   assert.ok(plain && !plain.plain.join("\n").includes("◄"));
 });
@@ -91,4 +88,21 @@ test("no two labels stack: the later one moves onto a stretch only its edge uses
   R -->|deliver| X[Outside system]`);
   assert.ok(art);
   assert.ok(art.plain.some((row) => /─ deliver ─+▶│ Outside system/.test(row)));
+});
+
+test("C4 shows a technology and a description that are given by name", () => {
+  const art = render(
+    'C4Context\n  System(a, "Shop", $descr="sells books")\n  Container(b, "API", $techn="Go", $tags="v1")\n  Rel(a, b, "calls", $techn="HTTPS")',
+  );
+  assert.ok(art);
+  const text = art.plain.join("\n");
+  for (const words of ["sells books", "[Go]", "[HTTPS]"]) assert.ok(text.includes(words), words);
+  assert.ok(!text.includes("v1"));
+});
+
+test("only an address becomes a link, not the tooltip of a function", () => {
+  assert.deepEqual(parseHref(' A "https://a.nl" "tip"'), ["A", "https://a.nl"]);
+  assert.deepEqual(parseHref(' A href "https://a.nl"'), ["A", "https://a.nl"]);
+  assert.equal(parseHref(' A openShop "tip"'), null);
+  assert.equal(parseHref(' A call openShop() "tip"'), null);
 });

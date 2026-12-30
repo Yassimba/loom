@@ -15,5 +15,4 @@ function subscribe(changed: () => void) {
 
 const isDark = () => (document.documentElement.dataset.colorScheme ?? (system().matches ? "dark" : "light")) === "dark";
 
-/** Whether Pi is dark: the person's choice, else their device's. */
 export const useDark = () => useSyncExternalStore(subscribe, isDark);

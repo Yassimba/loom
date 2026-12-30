@@ -1,0 +1,12 @@
+.place {
+  min-width: 0;
+  min-height: var(--semantic-dimension-size-large);
+  isolation: isolate;
+}
+
+.place :not(code, pre, pre *, math, math *) {
+  font-family: inherit;
+}
+.place :global(.openui-button:not([aria-label])) {
+  border-radius: var(--semantic-dimension-radius-medium);
+}

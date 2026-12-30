@@ -73,7 +73,6 @@ async function startPage(accounts: SubscriptionAccount[], address = "/", viewpor
   const page = await componentPage({
     as: "owner",
     address,
-    // Without the welcome of a new Pi, which would cover the page.
     builtIns: ["things", "chrome", "commands", "preferences", "providers", "sessions", "transcript", "mentions", "layout", "coding"],
     viewport,
   });
@@ -106,10 +105,8 @@ async function startPage(accounts: SubscriptionAccount[], address = "/", viewpor
   return page;
 }
 
-/** The mark of the account's provider: a group is known by its first account. */
 const row = (account: SubscriptionAccount) =>
   document.querySelector<HTMLButtonElement>(`[data-subscriptions-rail] [data-subscription-row="${account.providerId}"]`);
-/** The marks. The test page draws a plugin's holds twice, on its own and in the frame, so there are two rows of them. */
 const marks = () => [
   ...(document.querySelector("[data-coding-sidebar] [data-subscriptions-rail]")?.querySelectorAll<HTMLElement>("[data-subscription-row]") ?? []),
 ];
@@ -124,17 +121,17 @@ it("shows nothing in the sidebar while no account reports a limit", async () => 
   assert.equal(document.querySelectorAll("[data-subscriptions-rail]").length, 0);
 });
 
-it("keeps a mark for each provider above the sidebar's foot, and shows its limits on hover and on a press", async () => {
+it("keeps a mark for each provider in the sidebar's foot, and shows its limits on hover and on a press", async () => {
   const activePage = await startPage([RADIUS_ACCOUNT, COPILOT_ACCOUNT]);
   const line = await waitFor(() => row(COPILOT_ACCOUNT) ?? assert.fail("no mark"));
   assert.equal(line.getAttribute("aria-label"), "GitHub Copilot, 35% used");
   assert.equal(line.querySelector("[data-subscriptions-ring] circle:last-of-type")?.getAttribute("stroke-dasharray"), "35 100");
   assert.ok(row(RADIUS_ACCOUNT)?.querySelector("[data-subscriptions-ring]") === null, "a balance has no limit to fill");
   const foot = document.querySelector("[data-coding-sidebar] [data-coding-rail-foot]");
-  assert.ok(foot?.parentElement?.contains(line));
+  assert.ok(foot?.contains(line));
 
   await activePage.user.hover(line);
-  await waitFor(() => assert.match(popover()?.textContent ?? "", /^GitHub Copilot.*resets in.*35%/));
+  await waitFor(() => assert.match(popover()?.textContent ?? "", /^GitHub CopilotPro.*35%↺ .*Updated/));
   assert.equal(popover()?.querySelectorAll("[data-subscription-account]").length, 1);
   await activePage.user.hover(document.querySelector("main") ?? document.body);
   await waitFor(() => assert.ok(popover() === null));

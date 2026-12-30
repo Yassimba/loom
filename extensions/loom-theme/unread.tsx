@@ -1,6 +1,5 @@
-// "Mark as unread" and "Mark as read" in a chat's menu in the sidebar. Pi's own read mark on a chat only moves forward,
-// so a chat already read gets a mark of ours beside it (own.ts), and its row is handed to Pi's row view as one not read:
-// Pi draws the dot it draws for any unread chat. Opening the chat takes the mark back, and so does "Mark as read".
+// "Mark as unread" and "Mark as read" in a chat's menu. Pi's own read mark can't move back, so `own.ts` adds a second mark.
+// While it is set, Pi's row gets the chat as unread. Opening the chat clears it.
 
 import { type Context, MyMarks, type SessionId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { ReadAt, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
@@ -15,16 +14,15 @@ import { leftUnread, marksAs, type Seen } from "./unread.ts";
 
 const NO_READ = [] as const;
 
-/** The person's marks, while the sidebar is there (`MarksLink`): a menu item's `run` can hold nothing. */
+/** Set while the sidebar is open, because a menu item's `run` can't use hooks. */
 let held: PlainAccess<typeof MyMarks> | undefined;
 
 const marked = async (chat: WorkspaceId, mark: string, value: number, ctx: Context) => {
-  // The menu says it, and stays open.
+  // The menu stays open and shows this error.
   if (held === undefined) throw new Error("Not ready yet. Try again.");
   await held.set({ workspace: chat, row: chat, mark, value }, ctx);
 };
 
-/** Holds the person's marks for the menu's items. Draws nothing. */
 export function MarksLink() {
   const hold = useHeld(MyMarks, {}, NO_READ);
   const marks = hold.kind === "ready" ? hold.held.plain : undefined;
@@ -38,7 +36,7 @@ export function MarksLink() {
   return null;
 }
 
-/** The row of a chat the person is let in to. */
+/** A chat that the person may open. */
 export type ChatRow = Extract<RailRow, { readonly kind: "workspace" }> & {
   readonly presence: Extract<RowPresence, { readonly kind: "present" }>;
 };
@@ -46,7 +44,6 @@ export type ChatRow = Extract<RailRow, { readonly kind: "workspace" }> & {
 export const isChat = (row: RailRow): row is ChatRow =>
   row.kind === "workspace" && row.workspaceKind === SessionWorkspace.name && row.presence.kind === "present";
 
-/** What `row` says of its chat. */
 function seen({ presence }: ChatRow): Seen {
   const [answeredAt, left] = [presence.summary?.answeredAt, presence.marks[LeftUnread.name]];
   return {
@@ -56,7 +53,7 @@ function seen({ presence }: ChatRow): Seen {
   };
 }
 
-/** Pi's sidebar row `BuiltIn`, a chat marked as unread drawn as one. */
+/** Makes Pi's row draw a chat marked as unread with the unread dot. */
 export function withLeftUnread(BuiltIn: ComponentType<ComponentProps<typeof RailRowView>>): ComponentType<ComponentProps<typeof RailRowView>> {
   return function Row({ row, model }) {
     const shown = useMemo((): RailRow => {
@@ -80,7 +77,6 @@ const item = (as: "read" | "unread", run: (chat: WorkspaceId, answeredAt: number
     },
   }) satisfies RailAction;
 
-/** The menu's two items: a chat's row offers one of them, or neither. */
 export const markActions: readonly RailAction[] = [
   item("unread", async (chat, answeredAt, ctx) => {
     await marked(chat, LeftUnread.name, answeredAt, ctx);
@@ -90,7 +86,7 @@ export const markActions: readonly RailAction[] = [
   }),
 ];
 
-/** Chat `session` is opened: no longer left unread. One marked while it is open stays so until it is opened again. */
+/** Clears the unread mark when the chat opens. A mark set while it is open stays. */
 export function useOpened(session: SessionId): void {
   const hold = useHeld(MyMarks, {}, NO_READ);
   const marks = hold.kind === "ready" ? hold.held : undefined;

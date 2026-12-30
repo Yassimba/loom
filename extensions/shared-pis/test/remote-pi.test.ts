@@ -1,4 +1,3 @@
-// One shared Pi over its whole life: the other Pi is a real one, and only the way in to it is made up.
 import assert from "node:assert/strict";
 import { after, afterEach, before, beforeEach, describe, it } from "node:test";
 import { type Context, BACKGROUND_CONTEXT as ctx, type SessionId, sessionOf } from "@earendil-works/pi-roam/v1";

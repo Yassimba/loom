@@ -1,5 +1,4 @@
-// A chat dropped on a project: Pi's own move, as the row menu's Move… makes it. It goes at once where the chat keeps all
-// it has; where the move would take something from it (what its old place shares with it), a question says what first.
+// Moves a chat dropped on a project, as Move… in the row's menu does. Asks first if the chat would lose something.
 
 import type { Context, KindName, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { ConfirmSheet, useAction, useNames, useWorkspace } from "@earendil-works/pi-roam/v1/web";
@@ -9,16 +8,14 @@ import { useEffect, useEffectEvent, useMemo, useState } from "react";
 const INFO = ["info"] as const;
 
 type Ends = {
-  /** The chat is there. */
   readonly onMoved: () => void;
-  /** Done, refused (`error`) or left. */
+  /** Moved, failed (`error`) or cancelled. */
   readonly onEnd: (error?: string) => void;
 };
 
-/** Moves `chat` to `to` as it mounts (see the file's head). */
 export function MoveChat({ chat, to, ...ends }: Ends & { readonly chat: WorkspaceId; readonly to: WorkspaceId }) {
   const hold = useWorkspace(chat, INFO);
-  // The chat as it was dropped: its place changes with the move.
+  // Keep the first value, because the move changes the place.
   const [from, setFrom] = useState<{
     readonly parent: WorkspaceId | null;
     readonly kind: KindName;
@@ -26,7 +23,7 @@ export function MoveChat({ chat, to, ...ends }: Ends & { readonly chat: Workspac
   }>();
   if (from === undefined && hold.kind === "ready") setFrom(hold.held.data.info);
   const refused = from !== undefined ? undefined : hold.kind === "failed" ? hold.error : hold.kind === "unavailable" ? (hold.why ?? GONE) : undefined;
-  // A pinned chat's row doesn't say where the chat is: it may be there already.
+  // A pinned row doesn't say where the chat is, so it may be there already.
   const stays = from !== undefined && (from.parent === null || from.parent === to);
   const end = useEffectEvent(ends.onEnd);
   useEffect(() => {
@@ -37,7 +34,7 @@ export function MoveChat({ chat, to, ...ends }: Ends & { readonly chat: Workspac
   );
 }
 
-const GONE = "This chat is not available any more.";
+const GONE = "This chat is no longer available.";
 
 type Ready = Extract<MoveRead, { readonly kind: "ready" }>;
 
@@ -85,7 +82,6 @@ function Moving({
   return ready === undefined || free ? null : <Question name={name} onClose={() => onEnd()} onConfirm={move} report={ready.report} to={to} />;
 }
 
-/** Asks before a move that takes something, saying what. */
 function Question({
   name,
   to,
@@ -118,25 +114,24 @@ function Question({
 
 const LIST = new Intl.ListFormat("en");
 
-/** What the move takes from the chat, in words. */
 function losses({ things, unseenThings, parties, unseenParties, choices, groupUses }: Ready["report"]): string[] {
   const named = (names: readonly string[], unseen: number) => LIST.format(unseen === 0 ? names : [...names, `${unseen} you can't see`]);
   const lines: string[] = [];
   if (things.length + unseenThings > 0)
     lines.push(
-      `It no longer gets ${named(
+      `It loses access to ${named(
         things.map((thing) => thing.name),
         unseenThings,
       )}.`,
     );
   if (parties.length + unseenParties > 0)
     lines.push(
-      `No longer shared with ${named(
+      `It is no longer shared with ${named(
         parties.map((party) => (party.unnamed ? "an agent" : party.name)),
         unseenParties,
       )}.`,
     );
-  if (choices.length > 0) lines.push("What it uses from there, such as its model or machine, has to be chosen again.");
-  if (groupUses.roles + groupUses.invites > 0) lines.push("Access given to groups of the old place ends.");
+  if (choices.length > 0) lines.push("You need to choose some settings again, such as its model or machine.");
+  if (groupUses.roles + groupUses.invites > 0) lines.push("Groups from the old place lose access.");
   return lines;
 }

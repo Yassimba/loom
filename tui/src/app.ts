@@ -12,14 +12,12 @@ import { reason } from './text.ts';
 import { checkForUpdate } from './update.ts';
 
 type Options = { resume?: boolean; continue?: boolean; scratch?: boolean; session?: string; prompt: string };
-/** Runs Loom on the terminal: Pi's screen and session, over a session of Roam's. Settles once it is on screen. */
 export async function run(origin: string, opts: Options, roam: Roam, check = checkForUpdate) {
   const link = new Link(origin, roam);
   await link.open();
   try {
     await begin(link, opts, check);
   } catch (error) {
-    // An open connection would keep a Loom that did not start from ending.
     link.close();
     throw error;
   }
@@ -55,7 +53,7 @@ async function begin(link: Link, opts: Options, check: typeof checkForUpdate) {
       sessions.current?.reconnected().catch((error) => screen?.showError(reason(error)));
       own.reconnected();
     }
-    screen?.showPlace(why && `Reconnecting to Roam… ${why}`);
+    screen?.showPlace(why && `Reconnecting to Pi Roam… ${why}`);
   };
   const forget = giveRoam(() => {
     const { host, ctx: context } = link.client;
@@ -64,6 +62,11 @@ async function begin(link: Link, opts: Options, check: typeof checkForUpdate) {
       host,
       context,
       ...(!isDraft(details) && { session: details.session, conversation: details.conversation }),
+      open: async (id) => {
+        const row = (await listSessions(link.client)).find((row) => row.id === id);
+        if (!row) throw Error('Session not found. /resume lists the sessions.');
+        await sessions.open(row);
+      },
     };
   });
 
@@ -75,12 +78,10 @@ async function begin(link: Link, opts: Options, check: typeof checkForUpdate) {
   const session = named ?? (opts.continue ? await last() : undefined);
   const first = session ?? (await (opts.scratch ? draftScratch(client) : sessions.fresh()));
 
-  // Pi asks for its own releases. Loom asks for Loom's.
   const newer = check(link.closing);
   process.env.PI_SKIP_VERSION_CHECK ??= '1';
   initTheme(SettingsManager.create(cwd).getTheme(), true);
   const runtime = await sessions.start(first);
-  /** Whether the first message goes to what the person asked for, and not to a picker they left. */
   const choose = (opts.resume || opts.continue) && !session && rows.length > 0;
   screen = new Screen(
     runtime,
@@ -99,7 +100,7 @@ async function begin(link: Link, opts: Options, check: typeof checkForUpdate) {
   await screen.init();
   own.sayProblems();
   void newer.then((version) => version && !link.closing.aborted && screen.tellUpdate(version));
-  if (opts.continue && !session) screen.showStatus('No chat to go on with in this folder');
+  if (opts.continue && !session) screen.showStatus('No chat to continue in this folder');
   if (choose) {
     screen.resume();
     if (opts.prompt) screen.giveBack(opts.prompt);

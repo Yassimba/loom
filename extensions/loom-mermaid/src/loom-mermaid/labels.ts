@@ -1,25 +1,13 @@
 import { measured, stringWidth } from './width.ts'
 
-/** How much text a diagram shows before wrapping or truncating. */
 export interface Limits {
-  /** Node labels wrap to at most this many display columns per line ... */
   wrap: number
-  /** ... and at most this many lines; overflow is truncated with an ellipsis. */
   lines: number
-  /** Edge labels are truncated to this many columns. */
   label: number
-  /**
-   * Draw each top-level subgraph as one box (its title and member count),
-   * with the edges between subgraphs merged: the overview a wide diagram
-   * falls back to before the source box.
-   */
   collapse?: boolean
 }
 
-/** The default limits, and the tighter ones `render` falls back through
- * when a diagram is wider than the space it was given. */
 export const LIMITS: Limits[] = [
-  // First with room for whole sentences: cut text costs the reader more than width.
   { wrap: 24, lines: 8, label: 48 },
   { wrap: 24, lines: 4, label: 28 },
   { wrap: 16, lines: 3, label: 16 },
@@ -28,46 +16,20 @@ export const LIMITS: Limits[] = [
 ]
 export const DEFAULT_LIMITS: Limits = LIMITS[0]
 
-/**
- * Identifier-boundary characters preferred as break points when a single word
- * is too wide to fit, so it is not sliced mid-segment.
- *
- * Mirrors `TOKEN_BREAK_CHARS` in grok-build's
- * `third_party/mermaid-to-svg/src/text_wrap.rs`; the two renderers are
- * deliberately independent, so keep these in sync.
- */
+/** Same list as `TOKEN_BREAK_CHARS` in grok-build's `text_wrap.rs`. */
 const LABEL_BREAK_CHARS = ['_', '-', '.', '/']
 
-/**
- * ASCII-only case folding, matching Rust's `to_ascii_lowercase`.
- *
- * `String.prototype.toLowerCase` can change a string's length (`İ` becomes two
- * code points), which would desync the byte offsets some parsers slice with.
- */
 export const asciiLower = (s: string): string => s.replace(/[A-Z]/g, (c) => c.toLowerCase())
 export const asciiUpper = (s: string): string => s.replace(/[a-z]/g, (c) => c.toUpperCase())
 
 /**
- * C0 and C1 controls, less the `\t\n\r` the parsers and `srcLines` read.
- *
- * They measure one column and paint none, so a box sized around one is drawn a
- * column short of its own border; NUL also collides with the `CONT` sentinel
- * and is dropped after layout has already paid for its cell; ESC would inject
- * ANSI into the caller's scrollback. `decodeEntityBody` refuses to decode an
- * entity into one — this closes the same hole for literals.
+ * Control characters, except tab and line breaks. They take a column in our count but not on
+ * screen, so boxes would not line up. Some could also send commands to the terminal.
  */
-// biome-ignore lint/suspicious/noControlCharactersInRegex: the point is to match them
 const CONTROLS = /[\0-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/g
 
-/** Applied by every public entry point that takes untrusted source. */
 export const stripControls = (src: string): string => src.replace(CONTROLS, '')
 
-/**
- * Split source into lines the way Rust's `str::lines()` does: on `\n`, with a
- * trailing `\r` stripped, and *without* a final empty line when the input ends
- * in a newline. `String.split` yields that extra element, which would show up
- * as a spurious blank row inside a source box.
- */
 export function srcLines(src: string): string[] {
   const out = src.split('\n').map((l) => (l.endsWith('\r') ? l.slice(0, -1) : l))
   if (out.length > 0 && out[out.length - 1] === '') out.pop()
@@ -76,10 +38,8 @@ export function srcLines(src: string): string[] {
 
 const ALNUM = /[\p{Alphabetic}\p{N}]/u
 
-/** Matches Rust's `char::is_alphanumeric`. */
 const isAlphanumeric = (c: string): boolean => ALNUM.test(c)
 
-/** Characters allowed in a bare node/state/class identifier. */
 export const isIdChar = (c: string): boolean => isAlphanumeric(c) || c === '_'
 
 const ENTITY_LOOKAHEAD = 10
@@ -101,18 +61,11 @@ function decodeEntityBody(body: string): string | null {
   const digits = hex ? num.slice(1) : num
   if (!(hex ? /^[0-9a-fA-F]+$/ : /^[0-9]+$/).test(digits)) return null
   const code = Number.parseInt(digits, hex ? 16 : 10)
-  // Surrogates and out-of-range values are not characters at all.
   if (code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return null
-  // Reject control chars: NUL collides with the CONT sentinel and ESC would
-  // inject ANSI into scrollback.
   if (code < 0x20 || (code >= 0x7f && code <= 0x9f)) return null
   return String.fromCodePoint(code)
 }
 
-/**
- * Decode HTML entities in label text. Called once per label: via `cleanLabel`
- * for bracketed labels, or explicitly at each direct-push sink.
- */
 export function decodeHtmlEntities(s: string): string {
   if (!s.includes('&')) return s
   const chars = [...s]
@@ -124,8 +77,6 @@ export function decodeHtmlEntities(s: string): string {
       i++
       continue
     }
-    // Scan a bounded window including the terminating `;`, so a stray `&` or an
-    // over-long run stays literal.
     const hi = Math.min(i + 1 + ENTITY_LOOKAHEAD, chars.length)
     let semi = -1
     for (let j = i + 1; j < hi; j++) {
@@ -139,8 +90,6 @@ export function decodeHtmlEntities(s: string): string {
       out += '&'
       i++
     } else {
-      // Resume past the `;`. The single pass never re-scans emitted text, so
-      // `&amp;lt;` decodes to the literal `&lt;` rather than to `<`.
       out += decoded
       i = semi + 1
     }
@@ -148,7 +97,6 @@ export function decodeHtmlEntities(s: string): string {
   return out
 }
 
-/** Strip markdown emphasis from a `` `backtick` `` label string. */
 function stripMarkdown(s: string): string {
   const noCode = [...s].filter((c) => c !== '`').join('')
   const noStrong = noCode.replaceAll('**', '').replaceAll('__', '')
@@ -156,7 +104,6 @@ function stripMarkdown(s: string): string {
   let out = ''
   for (let i = 0; i < chars.length; i++) {
     const c = chars[i]
-    // Keep `*`/`_` only when they sit inside a word, so snake_case survives.
     const inWord =
       i > 0 &&
       isAlphanumeric(chars[i - 1]) &&
@@ -168,10 +115,6 @@ function stripMarkdown(s: string): string {
   return out.trim()
 }
 
-/**
- * Inline formatting tags that carry no meaning in a terminal. Anything else
- * that looks like a tag — `Vec<String>`, `<id>` — is left alone.
- */
 const HTML_FORMAT_TAGS = new Set([
   'b',
   'strong',
@@ -200,7 +143,6 @@ const HTML_FORMAT_TAGS = new Set([
   'pre',
 ])
 
-/** Read a tag starting at `start`, returning its name and the index after `>`. */
 function htmlTagAt(chars: string[], start: number): { name: string; end: number } | null {
   let i = start + 1
   if (chars[i] === '/') i++
@@ -241,22 +183,12 @@ function stripHtmlTags(s: string): string {
   return out
 }
 
-/** Strip one matching pair of wrapping delimiters, if present. */
 function unwrap(s: string, open: string, close: string): string | null {
   return s.length >= open.length + close.length && s.startsWith(open) && s.endsWith(close)
     ? s.slice(open.length, s.length - close.length)
     : null
 }
 
-/**
- * Normalise raw label text: strip markup, unquote, and decode entities.
- *
- * Decoding happens after tag-stripping so `<b>` is removed as markup while
- * `&lt;b&gt;` survives as the literal text `<b>`.
- *
- * `<br>` is a line break where the caller draws several lines (`breaks`),
- * and a space everywhere else.
- */
 export function cleanLabel(raw: string, breaks = false): string {
   const trimmed = stripHtmlTags(raw.trim())
     .replace(/\n/g, breaks ? '\n' : ' ')
@@ -266,7 +198,6 @@ export function cleanLabel(raw: string, breaks = false): string {
   return decodeHtmlEntities(md === null ? unquoted : stripMarkdown(md.trim()))
 }
 
-/** Mermaid writes generics as `List~T~`; show them as `List<T>`. */
 export function displayGenerics(s: string): string {
   let out = ''
   let open = false
@@ -281,27 +212,18 @@ export function displayGenerics(s: string): string {
   return out
 }
 
-/** Index of the last identifier-boundary character, or -1. */
 function lastBreak(s: string): number {
   let best = -1
   for (const c of LABEL_BREAK_CHARS) best = Math.max(best, s.lastIndexOf(c))
   return best
 }
 
-/**
- * Wrap a label to `width` columns over at most `maxLines` lines, truncating the
- * last line with an ellipsis if it overflows.
- *
- * A word too wide to fit is broken after the last identifier boundary
- * (`_-./`) that fits, falling back to a per-character break when it has none.
- */
 export function wrapLabel(label: string, width: number, maxLines: number): string[] {
   width = Math.max(1, width)
   const lines: string[] = []
   let cur = ''
   let curW = 0
 
-  // A line break in the label starts a new line whatever the width.
   for (const para of label.split('\n')) {
   for (const word of para.split(/\s+/).filter((w) => w !== '')) {
     const ww = stringWidth(word)
@@ -358,7 +280,6 @@ export function wrapLabel(label: string, width: number, maxLines: number): strin
   return lines
 }
 
-/** Truncate to `inner` columns, leaving room for the ellipsis. */
 export function fitLabel(label: string, inner: number): string {
   if (stringWidth(label) <= inner) return label
   let out = ''

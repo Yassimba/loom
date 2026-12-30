@@ -1,4 +1,3 @@
-// Tags on another Pi, brought to the Inbox here: two real Pis, with nothing between them made up but the connection.
 import assert from "node:assert/strict";
 import { cpSync } from "node:fs";
 import { join, resolve } from "node:path";

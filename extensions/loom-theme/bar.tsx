@@ -1,13 +1,4 @@
-// The title bar's frame: the sidebar's toggle at its start, and at its end the pinned apps and the right panel's
-// toggle, where the account was (account.tsx puts that at the sidebar's foot).
-//
-// `Bar` replaces Pi's `TitleBarView` over the built-in one: it takes our two items out of the bar's row and draws
-// them in the places Pi's model has at the bar's two ends (`home`, `account`), so they keep their place and never fold
-// into ⋯. `RailToggle` is declared by a section of the rail, so it is there exactly while a desktop's sidebar is, and
-// runs Coding's own sidebar command. It stands over the content area's left edge and travels with it: the toggle tells the
-// stylesheet where that edge is (`--frame-content-start`, measured when the sidebar's size changes), and the
-// stylesheet keeps it from going left of the bar's own start, where a host draws its controls (apps.module.css). `AppsBar` is mounted for the page's life (`pageHold`) and reaches the session's area
-// through the page's store (area.tsx).
+// The title bar: the sidebar's button and the way back to the chat at its start, the pinned apps and the right panel's button at its end.
 
 import { IconButton, Tooltip } from "@earendil-works/elanor-react";
 import { useNarrowViewport } from "@earendil-works/pi-roam/v1/web";
@@ -18,24 +9,27 @@ import { type ReactNode, useEffect, useState } from "react";
 import { useFootAccount } from "./account.tsx";
 import styles from "./apps.module.css";
 import { type Area, edgeOf, type PinAt, panelDoes, panelPressed, partOfPane, pinDoes, pinPressed } from "./apps.ts";
-import { PanelLeftIcon, PanelRightIcon } from "./apps-icons.tsx";
+import { BackIcon, PanelLeftIcon, PanelRightIcon } from "./apps-icons.tsx";
 import { type AppRow, AppsPane, areas, openApp, useAreas, usePins, useRows } from "./area.tsx";
 import type { AreasNow } from "./areas.ts";
+import { useWayBack } from "./back.ts";
 import { ALONE, apartOf, CHAT } from "./merge.ts";
 
-/** The sidebar toggle's id in the bar. */
 export const RAIL_ITEM = "yassimba.loom-theme.sidebar";
 
-/** The pins' and the right panel toggle's id in the bar. */
+export const BACK_ITEM = "yassimba.loom-theme.back";
+
 export const APPS_ITEM = "yassimba.loom-theme.apps";
 
-/** Pi's title bar with our items at its ends (see the file's head). */
+/** Draws our items at the bar's two ends, so that they never fold into the ⋯ menu. */
 export function Bar(model: TitleBarViewProps) {
   const { BuiltIn } = model;
   const atFoot = useFootAccount();
-  // In a phone bar shared with a host the ends are the host's and its menu's: our items stay in the row.
+  // In a phone bar shared with a host, the ends belong to the host, so our items stay in the row.
   const shared = useSharedPhoneBar();
   const rail = shared ? undefined : model.items.find((item) => item.id === RAIL_ITEM);
+  // On a phone it stays in the row too, after ☰.
+  const back = model.form === "phone" ? undefined : model.items.find((item) => item.id === BACK_ITEM);
   const apps = shared ? undefined : model.items.find((item) => item.id === APPS_ITEM);
   return (
     <BuiltIn
@@ -49,26 +43,30 @@ export function Bar(model: TitleBarViewProps) {
       home={
         <>
           {model.home}
-          {rail === undefined ? null : <RailPlace node={rail.node} />}
+          {rail === undefined && back === undefined ? null : (
+            <RailPlace>
+              {rail?.node}
+              {back?.node}
+            </RailPlace>
+          )}
         </>
       }
-      items={model.items.filter((item) => item !== rail && item !== apps)}
+      items={model.items.filter((item) => item !== rail && item !== back && item !== apps)}
     />
   );
 }
 
-/** The sidebar toggle's place at the bar's start: a region of a row the bar shares with the app. */
-function RailPlace({ node }: { readonly node: ReactNode }) {
+/** Registers its element as a region of the title row, which the bar can share with the app. */
+function RailPlace({ children }: { readonly children: ReactNode }) {
   const [place, setPlace] = useState<HTMLElement | null>(null);
   useTitleRowRegion(place);
   return (
     <span className={styles.railPlace} data-frame-rail-place="" ref={setPlace}>
-      {node}
+      {children}
     </span>
   );
 }
 
-/** Whether Coding's desktop sidebar is collapsed, as its element says. */
 function useCollapsed(): boolean {
   const [collapsed, setCollapsed] = useState(false);
   useEffect(() => {
@@ -83,25 +81,18 @@ function useCollapsed(): boolean {
   return collapsed;
 }
 
-/** Coding's own "Show sidebar" and "Hide sidebar": on a desktop, whichever applies is handled by its frame. */
+/** On a desktop, only the one that applies has a handler. */
 const SIDEBAR_COMMANDS = ["pi.coding.show-sidebar", "pi.coding.hide-sidebar"];
 
-/**
- * Expands or collapses Coding's sidebar: its own command, run as a key or the command menu runs it, so the bar's
- * button is an icon button like any other and not Elanor's sidebar trigger, which has a look of its own.
- */
-function toggleSidebar(): void {
+/** Runs Pi's own command, because Elanor's sidebar button looks different from our other buttons. */
+export function toggleSidebar(): void {
   const handled = commandsAt(document.querySelector("[data-coding-app]")).find((each) => SIDEBAR_COMMANDS.includes(each.command));
   if (handled !== undefined) runCommand(handled.command, () => handled.handler.run(undefined), undefined);
 }
 
-/** The property on the page's root that says where the content area starts (px from the window's left). */
 const CONTENT_START = "--frame-content-start";
 
-/**
- * While `on`, keeps `--frame-content-start` at the content area's left edge: measured when the sidebar's size changes
- * (each move of its splitter, a collapse, an expand), never on a timer. Taken back when it goes.
- */
+/** Keeps the content area's left edge in a CSS variable, so `apps.module.css` can place the sidebar's button above it. */
 function useContentStart(on: boolean): void {
   useEffect(() => {
     const sidebar = document.querySelector("[data-coding-sidebar]");
@@ -110,7 +101,7 @@ function useContentStart(on: boolean): void {
     const { style } = document.documentElement;
     const measure = () => style.setProperty(CONTENT_START, edgeOf(main.getBoundingClientRect().left));
     measure();
-    // The content area's right edge stays put, so its own size changes whenever its left edge moves.
+    // The right edge never moves, so any move of the left edge changes the size.
     const observer = new ResizeObserver(measure);
     observer.observe(sidebar);
     observer.observe(main);
@@ -121,10 +112,7 @@ function useContentStart(on: boolean): void {
   }, [on]);
 }
 
-/**
- * The sidebar's expand and collapse control, in the title bar. Declared from inside the desktop's sidebar; on a phone the
- * sidebar is a drawer, which Pi's own ☰ opens, so nothing.
- */
+/** Draws nothing on a phone, where Pi's ☰ opens the sidebar. */
 export function RailToggle() {
   const narrow = useNarrowViewport();
   const collapsed = useCollapsed();
@@ -158,12 +146,22 @@ export function RailToggle() {
   );
 }
 
-/** A view of area `tabs` by the side entry it shows. */
+export function BackToChat() {
+  const back = useWayBack();
+  if (back === undefined) return null;
+  return (
+    <TitleBarItem id={BACK_ITEM}>
+      <BarButton data={{ "data-frame-back": "" }} label={back.label} onClick={back.go}>
+        <BackIcon />
+      </BarButton>
+    </TitleBarItem>
+  );
+}
+
 function paneOf(tabs: SessionTabs, part: string) {
   return tabs.views.find((view) => partOfPane(view.pane) === part);
 }
 
-/** Where the area on the page stands for the right panel's toggle. */
 function areaAt(now: AreasNow<SessionTabs>, narrow: boolean): Area {
   const { link } = now;
   if (link === undefined) return { phone: narrow, views: 0, beside: 0, hidden: false, chat: true };
@@ -176,11 +174,10 @@ function areaAt(now: AreasNow<SessionTabs>, narrow: boolean): Area {
   };
 }
 
-/** A press of the right panel's toggle (apps.ts, `panelDoes`). */
 function pressPanel(now: AreasNow<SessionTabs>, narrow: boolean): void {
   const { link } = now;
   if (link === undefined) {
-    // An area nothing of ours is drawn in yet: its launcher, which links it.
+    // Nothing has linked this area yet. Its launcher does so when it opens.
     now.opener?.();
     return;
   }
@@ -198,11 +195,11 @@ function pressPanel(now: AreasNow<SessionTabs>, narrow: boolean): void {
       grid?.arrange([{ kind: "zoom", pane: null }]);
       break;
     case "hide": {
-      // The launcher is only a way in: it closes. Every other view stays open, out of sight.
+      // Close the launcher, but only hide the other views.
       const launcher = views.find((view) => partOfPane(view.pane) === AppsPane.part && link.beside.includes(view.pane));
       if (launcher !== undefined) tabs.close([launcher.pane]);
       if (link.beside.length === (launcher === undefined ? 0 : 1)) break;
-      // Pi ends a zoom while the focus is in another group: with the chat focused, now; else once it is.
+      // Pi ends a zoom while another group has the focus, so focus the chat first.
       if (tabs.shown === CHAT) grid?.arrange(ALONE);
       else {
         areas.want(key, Date.now());
@@ -221,7 +218,6 @@ function pressPanel(now: AreasNow<SessionTabs>, narrow: boolean): void {
   }
 }
 
-/** Where pinned app `row` stands on the page. */
 function pinAt(row: AppRow, now: AreasNow<SessionTabs>, drawing: string | undefined): PinAt {
   const pane = now.link === undefined ? undefined : paneOf(now.link.tabs, row.part);
   return {
@@ -232,7 +228,6 @@ function pinAt(row: AppRow, now: AreasNow<SessionTabs>, drawing: string | undefi
   };
 }
 
-/** A press of pinned app `row`'s button (apps.ts, `pinDoes`). */
 function pressPin(row: AppRow, now: AreasNow<SessionTabs>, drawing: string | undefined, narrow: boolean): void {
   const { link } = now;
   switch (pinDoes(pinAt(row, now, drawing))) {
@@ -249,11 +244,11 @@ function pressPin(row: AppRow, now: AreasNow<SessionTabs>, drawing: string | und
     }
     case "open":
       if (link === undefined) {
-        // With no part of ours in the area yet, its launcher: the app is a press away there.
+        // Nothing has linked this area yet, so open the launcher. It lists the app.
         now.opener?.();
         break;
       }
-      // Hidden views come back with it: Pi ends a zoom when the focus moves to another group.
+      // This also shows hidden views, because Pi ends a zoom when the focus moves to another group.
       openApp(link.tabs, row.part, narrow);
       break;
     case "none":
@@ -261,7 +256,6 @@ function pressPin(row: AppRow, now: AreasNow<SessionTabs>, drawing: string | und
   }
 }
 
-/** The pinned apps' buttons and the right panel's toggle (see the file's head); nothing where neither has a use. */
 export function AppsBar() {
   const now = useAreas();
   const pins = usePins();
@@ -310,7 +304,8 @@ function BarButton({
   children,
 }: {
   readonly label: string;
-  readonly pressed: boolean;
+  /** Left out for a button that only goes somewhere. */
+  readonly pressed?: boolean;
   readonly onClick: () => void;
   readonly data: Readonly<Record<`data-${string}`, string>>;
   readonly children: ReactNode;
@@ -322,7 +317,7 @@ function BarButton({
       </Tooltip.Trigger>
       <Tooltip.Portal>
         <Tooltip.Positioner side="bottom">
-          <Tooltip.Popup>{label}</Tooltip.Popup>
+          <Tooltip.Popup data-frame-tip="">{label}</Tooltip.Popup>
         </Tooltip.Positioner>
       </Tooltip.Portal>
     </Tooltip.Root>

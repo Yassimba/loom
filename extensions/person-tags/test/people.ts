@@ -1,4 +1,4 @@
-// What people do in a test: tag, send, and look in their Inbox.
+import { delimiter, join } from "node:path";
 import {
   type Ctx,
   BACKGROUND_CONTEXT as context,
@@ -20,6 +20,8 @@ import { PartyMention } from "@earendil-works/pi-roam/v1/mentions";
 import { AgentConversation, AgentKind } from "@earendil-works/pi-roam/v1/sessions";
 import { type PagePerson, type TestServer, within } from "@earendil-works/pi-roam/v1/testing";
 
+process.env.PATH = `${join(import.meta.dirname, "quiet")}${delimiter}${process.env.PATH}`;
+
 export function done(t: TestServer, who: PagePerson, request: RequestId) {
   return as(t, who, async (ctx) => (await ctx.get(Request, { request })).answer?.({ answer: {} }, ctx));
 }
@@ -39,7 +41,6 @@ export async function say(t: TestServer, session: SessionId, who: PagePerson, to
   });
 }
 
-/** What waits in `who`'s Inbox, once it is `count` items. */
 export function inbox(t: TestServer, who: PagePerson, count: number) {
   return as(t, who, async (ctx) => {
     const held = await ctx.get(RequestInbox, {});

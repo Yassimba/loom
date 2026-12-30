@@ -20,7 +20,6 @@ afterEach(() => {
   rmSync(folder, { recursive: true, force: true });
 });
 
-/** Puts a stand-in for the tool `name` before the real one. */
 function tool(name: string, script: string): void {
   const file = join(folder, name);
   writeFileSync(file, `#!${process.execPath}\n${script}`);

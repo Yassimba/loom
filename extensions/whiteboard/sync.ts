@@ -1,5 +1,3 @@
-// Keeps a page's drawing and the stored board the same: what changes here goes to the server, what others change comes
-// in. Two edits of one element: Excalidraw's rule picks the same one on every page and on the server.
 import { type Access, useAction } from "@earendil-works/pi-roam/v1/web";
 import type { ExcalidrawElement, FileId, OrderedExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { BinaryFileData, BinaryFiles, DataURL, ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
@@ -7,20 +5,16 @@ import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef } from 
 import { type BoardKind, ELEMENT_MAX, type FilePart, PART_MAX, PER_CALL, type Row } from "./contract.ts";
 import type { Engine } from "./excalidraw.d.ts";
 
-/** How often a page writes while someone draws. */
 const WRITE_MS = 80;
 const RETRY_MS = 2_000;
-/** An image can arrive after the element that shows it. */
 const FILE_TRIES = 15;
 
 type Known = { readonly version: number; readonly nonce: number };
 
-/** Stored elements as Excalidraw takes them, the lowest first. */
 export function elementsOf(engine: Engine, rows: readonly Row[]): OrderedExcalidrawElement[] {
   const elements = rows.map(({ data }) => JSON.parse(data) as OrderedExcalidrawElement);
-  // Restoring gives new places to elements out of order, so the order comes first.
+  // Sort first, because restoreElements gives unsorted elements new positions.
   elements.sort((a, b) => (a.index === b.index ? (a.id < b.id ? -1 : 1) : (a.index ?? "") < (b.index ?? "") ? -1 : 1));
-  // The agent estimates how wide its words are: measured here, with the real font.
   const estimated = new Set(elements.filter(({ customData }) => customData?.estimated).map(({ id }) => id));
   const plain = engine.restoreElements(elements, null);
   const exact = estimated.size === 0 ? [] : engine.restoreElements(elements, null, { refreshDimensions: true });
@@ -28,14 +22,13 @@ export function elementsOf(engine: Engine, rows: readonly Row[]): OrderedExcalid
   const stored = new Map(elements.map((element) => [element.id, element]));
   return plain.map((element) => {
     const one = estimated.has(element.id) ? (measured.get(element.id) ?? element) : element;
-    // Restoring counts what it repairs as a new edit, such as a text someone has not typed in yet. A page that only
-    // looks would then overwrite the person who types.
+    // restoreElements counts its repairs as edits, for example of a text that is still empty. Keep the stored version.
+    // Otherwise a page that only watches would overwrite the person who types.
     const { version, versionNonce } = stored.get(element.id) ?? element;
     return { ...one, version, versionNonce };
   });
 }
 
-/** Nothing to see yet: a shape at the press that starts it. */
 const empty = (element: ExcalidrawElement) => element.width === 0 && element.height === 0;
 
 export function useSync(props: {
@@ -48,7 +41,6 @@ export function useSync(props: {
   const { engine, api, rows, read, draw } = props;
   const writes = useAction(draw);
   const reads = useAction(read);
-  /** What the server has of each element, as far as this page knows. */
   const known = useRef(new Map<string, Known>());
   const files = useRef(new Set<string>());
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -62,7 +54,6 @@ export function useSync(props: {
     });
     for (const { id, version, nonce } of fresh) known.current.set(id, { version, nonce });
     const local = new Map(api.getSceneElementsIncludingDeleted().map((element) => [element.id, element]));
-    // What this page wrote itself comes back too.
     const others = fresh.filter(({ id, version, nonce }) => local.get(id)?.version !== version || local.get(id)?.versionNonce !== nonce);
     if (others.length > 0) {
       const remote = elementsOf(engine, others) as unknown as Parameters<Engine["reconcileElements"]>[1];
@@ -154,7 +145,6 @@ export function useSync(props: {
     const won = new Set(result.value);
     for (const { id, now } of changed) {
       if (won.has(id)) known.current.set(id, now);
-      // Someone else's edit won: taken in again below.
       else known.current.delete(id);
     }
     if (won.size < changed.length) take();

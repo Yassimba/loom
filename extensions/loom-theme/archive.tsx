@@ -1,5 +1,5 @@
-// Archive on a chat's row, beside its ⋯: one button, drawn into the row the pointer or the keyboard is on. It calls what
-// the row menu's Archive calls. A pinned chat keeps Archive in its menu: its row doesn't say which place it is in.
+// Adds an Archive button to the chat row that has the pointer or the focus. Pinned chats get none, because their row doesn't
+// say which place they are in.
 
 import { IconButton } from "@earendil-works/elanor-react";
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
@@ -8,7 +8,7 @@ import type { RailModel } from "@earendil-works/pi-roam/v1/web/coding";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
-/** The Archive row's icon, as `icons.ts` draws it. */
+/** The same shape as Archive in `icons.ts`. */
 const ARCHIVE = "M3 3h18a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-18a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1zM4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4";
 
 type Row = {
@@ -16,11 +16,10 @@ type Row = {
   readonly place: WorkspaceId;
   readonly name: string;
   readonly link: Element | null;
-  /** Where ⋯ is. */
+  /** The element that holds the ⋯ button. */
   readonly end: Element;
 };
 
-/** The chat row `target` is in, if any. */
 function rowAt(target: EventTarget | null): Row | undefined {
   const item = target instanceof Element ? target.closest<HTMLElement>("[data-coding-item]") : null;
   if (item?.dataset["codingItemOf"] !== "session") return undefined;
@@ -70,7 +69,7 @@ function Archive({ model, row }: { readonly model: RailModel; readonly row: Row 
       hierarchy="tertiary"
       onClick={() =>
         action.run((ctx) => {
-          // The open chat's place takes the page first, as with the menu's Archive.
+          // Leave the open chat before archiving it, as Pi's own Archive does.
           if (row.link?.getAttribute("aria-current") === "page") links.replace({ kind: "workspace", workspace: row.place });
           return move.archiveWorkspace({ workspace: row.chat, archived: true }, ctx);
         })

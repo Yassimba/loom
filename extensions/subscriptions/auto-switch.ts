@@ -1,7 +1,6 @@
 import { bool, type FacetHost, method, obj, type PiRoamPrincipal, str } from "@earendil-works/pi-roam/v1";
 import { subscriptionsPlugin } from "./plugin.ts";
 
-/** Whether chats go on with another Claude account at a limit. It checks no caller: `server.ts` does. */
 export const AutoSwitch = subscriptionsPlugin.local("auto-switch", {
   version: 1,
   params: {},
@@ -11,7 +10,6 @@ export const AutoSwitch = subscriptionsPlugin.local("auto-switch", {
   },
 });
 
-/** A row for each provider it is on for. */
 const SwitchedOn = subscriptionsPlugin.table("auto-switch", { version: 1, columns: { provider: str() }, key: ["provider"] });
 const CLAUDE = { provider: "anthropic" };
 

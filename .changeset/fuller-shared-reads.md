@@ -2,4 +2,4 @@
 "@yassimba/loom": patch
 ---
 
-Pi Roam: when your agent reads a session someone shares with you, it now gets up to the last 30 messages. Tool calls no longer use up that number. Reading the same session again within a minute is faster. It also reads what people there say to each other.
+In Pi Roam, your agent now gets up to the last 30 messages of a session that someone shares with you. Tool calls no longer count toward that number, and what people there say to each other is included.

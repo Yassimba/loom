@@ -1,6 +1,4 @@
-// What the apps' parts share on the page: the session areas (`areas`, told from inside each area), the
-// launcher's token, the rows the launcher and the bar draw (from the registry Coding's "+" menu reads), and the pins,
-// kept in this browser.
+// State that the launcher and the title bar share.
 
 import { plugin, useMessageText, useNarrowViewport, useRegistry } from "@earendil-works/pi-roam/v1/web";
 import { type SessionTabs, useSessionTabs } from "@earendil-works/pi-roam/v1/web/coding";
@@ -9,17 +7,11 @@ import { type ComponentType, useEffect, useMemo, useSyncExternalStore } from "re
 import { type BundleApp, partOfPane, pinsOf, rowsOf, withPin } from "./apps.ts";
 import { Areas } from "./areas.ts";
 
-/** The launcher, a view of a session's side area. */
 export const AppsPane = plugin("yassimba.loom-theme").sidePart<undefined>("apps");
 
-/** The page's session areas. */
 export const areas = new Areas<SessionTabs>();
 
-/**
- * Links the session area it is drawn in on a phone, where one view shows at a time: mounted by the composer of every
- * conversation (a part of its footer) and by the launcher. A desktop's area is linked by its pane layout (merge.tsx).
- * Draws nothing.
- */
+/** Tells `areas` about the session area it is in. For phones only: on a desktop, `merge.tsx` does this. */
 export function PhoneLink() {
   const tabs = useSessionTabs();
   const narrow = useNarrowViewport();
@@ -31,9 +23,8 @@ export function PhoneLink() {
 }
 
 /**
- * Opens side entry `part` in area `tabs` in the launcher's place, if the launcher is open. On a desktop the view
- * first, placed where views last went (the launcher's own group), then the launcher out of its way. On a phone, where
- * one view shows at a time and closing the shown one shows the one before it, the launcher goes first.
+ * Opens `part` and closes the launcher. The order matters. A desktop puts the new view where the launcher is, so the launcher
+ * closes last. On a phone, closing the shown view shows the one before it, so the launcher closes first.
  */
 export function openApp(tabs: SessionTabs, part: string, narrow: boolean): void {
   const launcher = part === AppsPane.part ? undefined : tabs.views.find((view) => partOfPane(view.pane) === AppsPane.part);
@@ -42,12 +33,10 @@ export function openApp(tabs: SessionTabs, part: string, narrow: boolean): void 
   if (!narrow && launcher !== undefined) tabs.close([launcher.pane]);
 }
 
-/** The areas as the bar reads them. */
 export function useAreas() {
   return useSyncExternalStore(areas.subscribe, areas.now, areas.now);
 }
 
-/** A row of the launcher: a side entry's part, its name and icon, and what it says of itself as an app. */
 export type AppRow = {
   readonly part: string;
   readonly title: string;
@@ -55,7 +44,6 @@ export type AppRow = {
   readonly app: BundleApp | undefined;
 };
 
-/** The launcher's rows: the bundle's apps, then Pi's views (apps.ts, `rowsOf`), named in the reader's words. */
 export function useRows(): { readonly apps: readonly AppRow[]; readonly views: readonly AppRow[] } {
   const parts = useRegistry(SessionParts);
   const text = useMessageText();
@@ -67,7 +55,7 @@ export function useRows(): { readonly apps: readonly AppRow[]; readonly views: r
   }, [parts, text]);
 }
 
-/** Where the pins are kept: this browser's storage, for the person using it. */
+/** The key in this browser's storage. */
 const KEY = "yassimba.loom-theme.pins";
 
 function kept(): readonly string[] {
@@ -91,7 +79,7 @@ function setPins(next: readonly string[]): void {
   for (const changed of [...pinListeners]) changed();
 }
 
-/** Another tab of this browser pinned or unpinned: this one follows. */
+/** Follows changes made in another browser tab. */
 function onStorage(event: StorageEvent): void {
   if (event.key === KEY) setPins(kept());
 }
@@ -105,18 +93,16 @@ function subscribePins(changed: () => void): () => void {
   };
 }
 
-/** The pinned parts, in the order they were pinned. */
 export function usePins(): readonly string[] {
   return useSyncExternalStore(subscribePins, pinsNow, pinsNow);
 }
 
-/** Pins `part`, or unpins it. */
 export function togglePin(part: string): void {
   const next = withPin(pinsNow(), part);
   setPins(next);
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
   } catch {
-    // No storage (a private window that refuses it): the pins last as long as the page.
+    // Private windows may refuse storage. The pins then last until the page closes.
   }
 }

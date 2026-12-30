@@ -3,7 +3,7 @@ import { render, toAnsi } from "./loom-mermaid/index.ts";
 import type { MermaidArt } from "./loom-mermaid/types.ts";
 import { drawArriving } from "./streaming.ts";
 
-export const GUIDANCE = `Use a fenced \`mermaid\` block, which renders in the user's session, wherever a diagram is easier to read than prose, and several to show several aspects. Choose by subject: architecture for deployed services, flowchart for dependencies and decisions, sequence for interactions, state for lifecycles, ER or class for models, mindmap for hierarchies, timeline or git graph for history, pie for proportions. Keep labels short. Mark a change after the node, outside its brackets, as in A[Added]:::green: :::red is removed, :::green added, :::orange changed. Their colors come by themselves, so write no classDef. Without changes, group things with colored outlines.`;
+export const GUIDANCE = `Use a fenced \`mermaid\` block wherever a diagram is easier to read than prose. It renders in the user's session. Use several to show several aspects. Choose by subject: architecture for deployed services, flowchart for dependencies and decisions, sequence for interactions, state for lifecycles, ER or class for models, mindmap for hierarchies, timeline or git graph for history, pie for proportions. Keep labels short. Mark a change after the node, outside its brackets, as in A[Added]:::green: :::red is removed, :::green added, :::orange changed. These colors are built in, so write no classDef. Without changes, group things with colored outlines.`;
 
 const diffStrokes = { red: "#9f5555", orange: "#9a7438", green: "#4f8560" };
 

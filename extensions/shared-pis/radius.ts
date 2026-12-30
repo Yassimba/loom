@@ -23,7 +23,6 @@ import { type ServerCommand, WebSocket } from "@earendil-works/pi-roam/v1/server
 
 const SIGN_IN_PATHS = ["/_pi-roam/sign-in/radius/", "/_p4/sign-in/radius/"];
 const TIMEOUT = 20_000;
-/** What the other Pi's owner reads in their list of sign-ins. */
 const AGENT = "Shared sessions, a plugin of another Pi";
 
 type Commands = ReadonlyMap<string, ServerCommand>;
@@ -46,27 +45,21 @@ async function ask<T>(commands: Commands, name: string, answer: Schema<T>, ctx: 
   return checkValue(answer, value) === undefined ? (value as T) : undefined;
 }
 
-/** The Pis other people share with the owner; none while this Pi is signed out of Radius or has no Radius plugin. */
 export async function listShared(commands: Commands, ctx: Context): Promise<ListedPi[]> {
   const listing = await ask(commands, "radius-pis", Listing, ctx);
   return listing?.pis.filter((pi) => pi.shared && pi.organization) ?? [];
 }
 
-/** What one connection to another Pi goes through. Its cookie lasts a while, so each gets a new one. */
 type Pass = { origin: string; cookie: string };
 export type Door = Pass & {
-  /** Signs the owner in, and answers the sign-in's token. */
   signIn(): Promise<string>;
-  /** Ends a sign-in, and says whether it is over: not when the Pi can't be reached, so the token must be kept. */
   signOut(token: string): Promise<boolean>;
   connect(token: string, ctx: Context): Promise<Connection>;
 };
 
-/** A way in to another Pi through Radius. */
 export async function enter(commands: Commands, { server, organization }: ListedPi, ctx: Context): Promise<Door> {
   const grant = await ask(commands, "radius-open", Grant, ctx, { server, path: "/", organization: organization?.id ?? "" });
-  if (!grant) throw Error("Radius refused access. Check that you are signed in under Global → Radius.");
-  // The answer sends the browser on to the page. Only its cookie matters here.
+  if (!grant) throw Error("Radius refused access. Sign in under Global → Radius.");
   const opened = await fetch(grant.url, { redirect: "manual", signal: AbortSignal.timeout(TIMEOUT) });
   const cookie = opened.headers
     .getSetCookie()
@@ -77,7 +70,6 @@ export async function enter(commands: Commands, { server, organization }: Listed
   return { ...pass, signIn: () => signIn(pass), signOut: (token) => signOut(pass, token), connect: (token, ctx) => connect(pass, token, ctx) };
 }
 
-/** Signs in the way Radius's own page does. */
 async function signIn({ origin, cookie }: Pass): Promise<string> {
   for (const path of SIGN_IN_PATHS) {
     const answer = await fetch(origin + path, {
@@ -126,11 +118,10 @@ async function connect(pass: Pass, token: string, ctx: Context): Promise<Connect
   const host = createHost<PiRoamPrincipal>({ readyTimeout: TIMEOUT, onError: () => {} });
   const close = () => {
     socket.close();
-    // `ctx` may have ended: that is one reason to close.
     void host.close(BACKGROUND_CONTEXT).catch(() => {});
   };
   try {
-    // Listens before the socket opens: the other Pi may speak at once, and a message nobody hears is lost.
+    // Listen before the socket opens, or the first message can get lost.
     host.connect(webSocketLink(socket as unknown as Parameters<typeof webSocketLink>[0]), { principal: { kind: "server" } }, ctx);
     await opened;
     await host.load([], ctx);

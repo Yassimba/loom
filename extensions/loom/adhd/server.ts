@@ -25,16 +25,13 @@ import { SessionRemoved } from "@earendil-works/pi-roam/v1/server/sessions";
 import { loom } from "../plugin.ts";
 import { Always, Mode } from "./contract.ts";
 
-/** By session, and by person for the next chat they start. */
 const Kept = loom.document("adhd-modes", { version: 1, schema: map(bool()), initial: () => ({}), persist: true, checkpointWhen: () => true });
 
-/** Every choice. For the server only: it checks no caller. */
 const Modes = loom.local("adhd-modes", {
   version: 1,
   params: {},
   members: {
     all: map(bool()),
-    /** `null` forgets it. */
     keep: method(obj({ of: str(), on: union([bool(), nul()]) })),
   },
 });
@@ -65,18 +62,18 @@ export function serveAdhd(host: FacetHost<PiRoamPrincipal>): void {
       return {
         on: self.derive([modes.all], ([all]) => (of === null ? null : (all[of] ?? null))),
         set: async ({ on }, ctx) => {
-          if (!maySet || of === null) throw forbidden("adhd: you may only read this chat");
+          if (!maySet || of === null) throw forbidden("adhd: you can only read this chat");
           return modes.keep({ of, on }, ctx);
         },
         begin: async ({ starter }, ctx) => {
-          if (person !== null) throw forbidden("adhd: a session's worker only");
+          if (person !== null) throw forbidden("adhd: only a session's worker can start this");
           const { [session]: chosen, [starter]: next } = modes.all.value;
           if (chosen !== undefined) return chosen;
           const always = (as: PersonId) =>
             runtime.value.host.root(
               async (root) => readPreferenceValue(Always, (await root.get(MyPreferences, { key: Always.name })).current.value),
               ctx,
-              // Pi gives a preference to nobody but its person.
+              // Read as the person, because Pi shows preferences to nobody else.
               { principal: { kind: "person", person: as, name: "" } },
             );
           const on = next ?? (await always(starter));
@@ -89,14 +86,14 @@ export function serveAdhd(host: FacetHost<PiRoamPrincipal>): void {
     {
       admit: ({ session }, principal, self) => {
         if (principal.kind === "worker" && principal.session === session) return constant(allow({ person: null, maySet: false }));
-        if (principal.kind !== "person") return constant(deny("adhd: only people and the session itself"));
+        if (principal.kind !== "person") return constant(deny("adhd: only people and the session itself have access"));
         const { person } = principal;
         if (!session) return constant(allow({ person, maySet: true }));
         const { answer } = self.get(SessionAccess, { session: session as SessionId, callerKey: callerKeyOf(principal) });
         return self.derive(
           [answer],
           ([given]): Admission<{ person: PersonId; maySet: boolean }> =>
-            given?.ticks.includes("read") ? allow({ person, maySet: given.ticks.includes("send") }) : deny("adhd: no access to this session"),
+            given?.ticks.includes("read") ? allow({ person, maySet: given.ticks.includes("send") }) : deny("adhd: you have no access to this session"),
         );
       },
     },

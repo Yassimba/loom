@@ -1,6 +1,3 @@
-// Loom's one door to Pi. Some of what Loom uses is not exported by the package's entry point and is reached at the
-// files themselves, and Pi's screen is one class whose parts are private. Both are below, so this is the one file a Pi
-// upgrade can break. pi-coding-agent is pinned for that reason.
 import {
   type AgentSession,
   type AgentSessionRuntime,
@@ -24,7 +21,6 @@ import type { FooterComponent } from '@earendil-works/pi-coding-agent';
 
 type Selector = { component: Component; focus: Component; dispose?: () => void };
 
-/** The parts of Pi's screen that Loom changes or calls. */
 export interface PiScreen {
   readonly session: AgentSession;
   readonly sessionManager: SessionManager;
@@ -103,11 +99,9 @@ export {
   type Theme,
   TreeSelectorComponent,
 } from '@earendil-works/pi-coding-agent';
-/** The list `/` offers. Loom takes out what makes no sense in Roam. */
 export { BUILTIN_SLASH_COMMANDS } from '../node_modules/@earendil-works/pi-coding-agent/dist/core/slash-commands.js';
 export { theme } from '../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/theme/theme.js';
 export { createJiti } from '../node_modules/@earendil-works/pi-coding-agent/dist/core/extensions/jiti-loader.js';
-/** What Pi gives extensions to import. It brings every provider, so it loads only when there is an extension. */
 export const modulesOfPi = async (): Promise<Record<string, unknown>> =>
   (await import('../node_modules/@earendil-works/pi-coding-agent/dist/core/extensions/virtual-modules.js'))
     .VIRTUAL_MODULES;

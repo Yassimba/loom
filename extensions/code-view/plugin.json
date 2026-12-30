@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "yassimba.code-view",
+  "title": "Code view",
+  "version": "3.17.0",
+  "description": "Your agent shows you code and diffs in the chat, and a pane lists the changed files with the important ones first.",
+  "icon": "code",
+  "requires": ["pi.environments", "pi.files", "pi.harness", "pi.sessions", "pi.transcript", "pi.vcs"]
+}

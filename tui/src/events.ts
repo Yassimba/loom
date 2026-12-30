@@ -5,7 +5,6 @@ import { failure } from './roam/failure.ts';
 import { clean } from './text.ts';
 import type { Conversation, Outline, ToolResult } from './types.ts';
 
-/** What Pi's agent would have told, and what only Roam tells. */
 export type Told =
   | AgentEvent
   | { type: 'compaction_start'; reason: 'manual' | 'threshold' | 'overflow' }
@@ -16,11 +15,9 @@ export type Told =
 
 type Listener = {
   tell(event: Told): Promise<void>;
-  /** A tool result with its pictures. */
   pictured(message: ToolResult): Promise<ToolResult>;
 };
 
-/** An entry as a message of Pi's. What a subagent reports is one of Loom's own, which src/loom.ts draws. */
 function messageOf({ message, from }: Extract<Outline, { type: 'message' }>) {
   const shown = clean(message);
   if (shown.role === 'toolResult') return { ...shown, content: withoutTags(shown.content) };
@@ -37,7 +34,6 @@ function messageOf({ message, from }: Extract<Outline, { type: 'message' }>) {
 }
 type Shown = ReturnType<typeof messageOf>;
 
-/** Writes the conversation so far into a session file of Pi's. */
 export async function fill(file: SessionManager, said: Outline[], pictured: Listener['pictured']) {
   const messages = await Promise.all(
     said.map((entry) =>
@@ -58,14 +54,9 @@ function append(file: SessionManager, message: Shown) {
   else file.appendMessage(message as Parameters<SessionManager['appendMessage']>[0]);
 }
 
-/**
- * Tells a conversation in Roam as the events of an agent of Pi's: each change of the whole becomes what is new in it.
- * It keeps its place over a lost connection.
- */
 export class Replay {
   readonly #listener: Listener;
   readonly #known: Set<string>;
-  /** What the running tools were called with, by their calls. */
   readonly #calls = new Map<string, { name: string; args: unknown }>();
   readonly #started = new Set<string>();
   #running = false;
@@ -76,12 +67,10 @@ export class Replay {
   #waiting = '';
   #failure: string | undefined;
 
-  /** `said` is what the session file already holds. */
   constructor(said: Outline[], live: Conversation['live'], listener: Listener) {
     this.#listener = listener;
     this.#known = new Set(said.map(({ id }) => id));
     for (const entry of said) if (entry.type === 'message') this.#remember(entry.message);
-    // Why a run failed that ended before the session was opened is in the conversation above.
     this.#failure = JSON.stringify(live.runFailure);
   }
 
@@ -142,16 +131,13 @@ export class Replay {
     this.#started.clear();
     await tell({ type: 'agent_end', messages: [] });
     await tell({ type: 'settled' });
-    // Pi takes the word for it away with the run.
     if (this.#compacting) await tell({ type: 'compaction_start', reason: this.#compacting });
   }
 
   async #compaction(live: Conversation['live']) {
     const { tell } = this.#listener;
-    // One in the background, while the agent goes on working, needs no word.
     const now = live.compactions?.find((c) => c.blocking || c.trigger === 'manual' || !live.run);
     if (now && !this.#compacting) await tell({ type: 'compaction_start', reason: now.trigger });
-    // With a summary, its entry has told the end.
     if (!now && this.#compacting)
       await tell({
         type: 'compaction_end',
@@ -209,7 +195,7 @@ export class Replay {
     const { tell } = this.#listener;
     if (!this.#writing) await tell({ type: 'message_start', message });
     this.#writing = true;
-    // Roam sends the reply as it is now, not what was added to it.
+    // Roam sends the whole reply each time, so there is no delta.
     const assistantMessageEvent = {
       type: 'text_delta',
       contentIndex: 0,
@@ -241,7 +227,7 @@ export class Replay {
   }
 }
 
-/** Roam ends a result with its notices in `<harness>` tags for the model. People need only the text. */
+/** Removes the `<harness>` tags that Roam adds for the model. */
 function withoutTags(content: ToolResultMessage['content']) {
   const last = content.at(-1);
   const notices = last?.type === 'text' && last.text.match(/^<harness>\n([\s\S]*)\n<\/harness>$/)?.[1];

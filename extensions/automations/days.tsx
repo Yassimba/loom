@@ -1,5 +1,3 @@
-// Four weeks of an automation, a cell for each day: how its runs went, and which days have one planned.
-// A good day is quiet, a fault is strong and has a cross, so that it is not its colour alone.
 import { useMemo } from "react";
 import styles from "./automations.module.css";
 import { Chart } from "./chart.tsx";
@@ -10,9 +8,7 @@ import type { T } from "./words.ts";
 
 const PAST = 20;
 const COMING = 7;
-/** Between two cells. The chart is this much wider than its place, so that the last cell ends where the place does: `--gap` in the styles. */
 const GAP = 4;
-/** Higher ones would outweigh the reports under them. */
 const HEIGHT_MAX = 20;
 const COLORS = {
   done: "var(--semantic-color-text-positive)",
@@ -39,7 +35,6 @@ function cellsOf({ days, planned, now }: Omit<DaysProps, "t">): Cell[] {
 
 const runsOf = ({ done, quiet, skipped, failed }: Day) => done + quiet + skipped + failed;
 
-/** Colour says how it went, its strength how much of it there was. */
 function fillOf(day: Day | undefined, most: number): { fill: string; opacity: number } {
   if (day === undefined) return { fill: COLORS.none, opacity: 1 };
   if (day.failed > 0) return { fill: COLORS.failed, opacity: 0.6 + (0.4 * day.failed) / runsOf(day) };
@@ -49,7 +44,7 @@ function fillOf(day: Day | undefined, most: number): { fill: string; opacity: nu
 
 function draw({ day, planned }: Cell, most: number, box: { x: number; y: number; width: number; height: number }): Shape {
   if (day === undefined && planned) {
-    // The border is on the edge, so half of it is outside.
+    // A border is drawn centred on the edge. Move it in by half, so none falls outside.
     const shape = { x: box.x + 0.5, y: box.y + 0.5, width: box.width - 1, height: box.height - 1, r: 2 };
     const style = { fill: "transparent", lineWidth: 1, stroke: "var(--semantic-color-border-primary)" };
     return { type: "rect", shape, style, emphasis: { style: { ...style, ...HOVER } } };
@@ -69,7 +64,6 @@ function draw({ day, planned }: Cell, most: number, box: { x: number; y: number;
 }
 
 export function DaysChart({ days, planned, now, t, big = false }: DaysProps & { readonly big?: boolean }) {
-  // Only another day or another run draws it again, not each tick of the clock.
   const key = JSON.stringify([days, planned, dayOf(new Date(now))]);
   const option = useMemo(() => {
     const cells = cellsOf({ days, planned, now });
@@ -93,7 +87,6 @@ export function DaysChart({ days, planned, now, t, big = false }: DaysProps & { 
         },
       ],
       tooltip: {
-        // The row hides what is outside it.
         appendTo: "body",
         transitionDuration: 0,
         padding: [6, 10],
@@ -129,7 +122,6 @@ function dayText({ day, planned }: Cell, t: T): string {
   return said.length === 0 ? t("noRunsThen") : said.join(", ");
 }
 
-/** The same in words. */
 export function daysText(days: readonly Day[], now: number, t: T): string {
   const first = new Date(now);
   first.setDate(first.getDate() - PAST);
@@ -140,7 +132,6 @@ export function daysText(days: readonly Day[], now: number, t: T): string {
   return t("threeWeeks", countsText(sum, t).join(", ") || t("noRunsThen"));
 }
 
-/** Above the cells: today, and with `dates` each week before it. */
 export function DaysAxis({ now, t, dates = true }: Pick<DaysProps, "now" | "t"> & { readonly dates?: boolean }) {
   const cells = cellsOf({ days: [], planned: [], now });
   return (

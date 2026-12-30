@@ -1,4 +1,3 @@
-// Starting the sessions an agent proposed: a person reads the tasks in a real browser, and presses.
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -53,7 +52,6 @@ describe("starting sessions from a board", { skip: node < 26 && "Roam's session 
     throw new Error(`waited for ${what}: ${JSON.stringify(await items())}`);
   };
   const shot = (name: string) => (process.env.SHOTS ? page.browser.screenshot(join(process.env.SHOTS, `${name}.png`)) : undefined);
-  /** What was said to the agent of `session`. */
   const heard = (session: SessionId) =>
     root(async (ctx) => {
       const { list } = await ctx.get(ThingsList, { workspace: session, kind: AgentKind.name, from: "" });

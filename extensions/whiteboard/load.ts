@@ -1,4 +1,4 @@
-// Loads Excalidraw when the first board opens: its script is too big for every page to load.
+// Loads Excalidraw with the first board, because the script is too big for every page.
 import * as React from "react";
 import { useEffect, useState } from "react";
 import * as JsxRuntime from "react/jsx-runtime";
@@ -10,7 +10,7 @@ import { SCRIPT_PATH } from "./vendor/address.ts";
 let loading: Promise<Engine> | undefined;
 
 async function load(): Promise<Engine> {
-  // An update of the plugin runs this file again on the same page.
+  // A plugin update runs this file again on the same page.
   if (globalThis.loomWhiteboard?.excalidraw) return globalThis.loomWhiteboard.excalidraw;
   globalThis.loomWhiteboard ??= {};
   globalThis.loomWhiteboard.host = { react: React, "react-dom": ReactDOM, "react-dom/client": ReactDOMClient, "react/jsx-runtime": JsxRuntime };
@@ -22,14 +22,13 @@ async function load(): Promise<Engine> {
   });
   const engine = globalThis.loomWhiteboard.excalidraw;
   if (!engine) throw new Error("whiteboard: Excalidraw did not start");
-  // Not a <style>: the page's security rules refuse those.
+  // The page's security rules block <style> elements.
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(engine.css);
   document.adoptedStyleSheets.push(sheet);
   return engine;
 }
 
-/** Excalidraw, `undefined` while it loads, `"failed"` when it can't. */
 export function useEngine(): Engine | "failed" | undefined {
   const [engine, setEngine] = useState<Engine | "failed" | undefined>(globalThis.loomWhiteboard?.excalidraw);
   useEffect(() => {
@@ -38,7 +37,6 @@ export function useEngine(): Engine | "failed" | undefined {
     loading.then(
       (loaded) => gone || setEngine(loaded),
       () => {
-        // The next board that opens tries again.
         loading = undefined;
         if (!gone) setEngine("failed");
       },

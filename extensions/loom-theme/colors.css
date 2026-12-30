@@ -374,5 +374,7 @@
   :root {
     --semantic-typography-ui-primary-font-size: 16px;
     --semantic-typography-ui-primary-line-height: 1.5;
+    --semantic-typography-prose-primary-font-size: 16px;
+    --semantic-typography-prose-primary-line-height: 1.5;
   }
 }

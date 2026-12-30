@@ -15,7 +15,6 @@ type Own = { host: ServerRuntime["host"]; machines: MachineKeep };
 
 export const OwnProjects = plugin.selection("own-projects", { kinds: [Project], depth: "below", sort: [] });
 
-/** The repository of a folder here, also of a worktree or a folder inside one; none without a remote. Fails when git can't be asked. */
 async function repoAt({ host, machines }: Own, workspace: WorkspaceId, { machine, folder }: Location, ctx: Context): Promise<string | undefined> {
   let out = "";
   const onOutput = (text: string, _ctx: Context, { stream }: { stream: string }) => {
@@ -25,20 +24,17 @@ async function repoAt({ host, machines }: Own, workspace: WorkspaceId, { machine
     const at = await reachMachine(await root.get(Things, {}), machines, workspace, machine, root);
     return at?.env.exec(["git", "remote", "get-url", "origin"], { cwd: folder, timeout: GIT_SECONDS, onOutput }, root);
   }, ctx);
-  // Its machine may take long to answer, or never do.
   const ran = await Promise.race([asked, sleep(ASK_WAIT, ctx)]);
   if (!ran?.ok) throw Error("git can't be asked");
   return repoOf(out);
 }
 
-/** The repository that one of this Pi's sessions works in. */
 export async function repoOfSession(own: Own, session: SessionId, ctx: Context): Promise<string | undefined> {
   const { location: at } = await placeOf(own.host, session, ctx);
   return at ? repoAt(own, session, at, ctx) : undefined;
 }
 
 type Repos = Readonly<Record<string, string>>;
-/** The repository of each of `projects` that has one: as `known` has it while its machine is away. */
 async function reposOf(own: Own, projects: readonly WorkspaceId[], known: Repos, ctx: Context): Promise<Repos> {
   const found = await Promise.all(
     projects.map(async (project) => {
@@ -52,7 +48,7 @@ async function reposOf(own: Own, projects: readonly WorkspaceId[], known: Repos,
   return Object.fromEntries(found.flat());
 }
 
-/** Tells `changed` the repository of each project of this Pi, at every change of the projects, and again after a while: a remote changes unseen. */
+/** Calls `changed` when projects change, and every minute, because a changed git remote sends no event. */
 export function followOwnRepos(own: () => Own, changed: (repos: Repos) => void, ctx: Context): Promise<void> {
   return own().host.root(async (root) => {
     const projects = await root.get(SelectionList, { screen: OwnProjects.name, selection: OwnProjects.name, workspace: PI_WORKSPACE });

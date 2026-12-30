@@ -27,11 +27,11 @@ Chat with your AI agents in a terminal. The agents run in
 	npm install -g @yassimba/loom-tui
 	```
 
-	On this computer `loom` signs itself in to your Pi Roam.
+	It signs itself in to the Pi Roam on this computer.
 
 ## Chat
 
-Go to the folder you want to work in and start `loom`:
+Start `loom` in the folder you want to work in:
 
 ```sh
 cd my-folder
@@ -53,45 +53,51 @@ Type a message and press Enter.
 
 ## Use a Pi Roam on another computer
 
-`loom` reaches a Pi Roam of yours, or one that somebody shares with you, through
-Radius.
+You can use another Pi Roam of yours, or one that somebody shares with you. The
+connection goes through Radius, the service behind Pi's remote access.
 
-1. On the computer it runs on, open Pi Roam and turn on **Global → Radius →
-   Remote access**.
-2. On this computer, install Pi Roam and `loom` as above. `loom` uses parts of
-   Pi Roam, which need not be running.
-3. Type `/login` in `loom`, or run `loom login` outside it, and choose the Pi
-   Roam to use. If the Pi Roam on this computer is signed in to Radius, that is
-   all. Otherwise you sign in to Radius first.
+1. On the other computer, open Pi Roam and turn on **Global → Radius → Remote
+   access**.
+2. On this computer, [install](#install) Pi Roam and `loom`. Pi Roam does not
+   have to be running.
+3. Run `loom login`, or type `/login` in `loom`. Sign in to Radius if it asks, and
+   choose the Pi Roam to use.
 
-From then on `loom` opens that Pi Roam, and says `On <its name>` below the
-message. The agents work on that computer, so:
+`loom` now opens that Pi Roam every time, and shows `On <its name>` below the
+message box. The agents work on the other computer, so:
 
-- a new chat starts in a new empty folder there. `/resume` lists the others;
-- `loom -c` continues the latest chat of all;
-- `!command` and the terminal parts of its plugins do not run here. Your own
-  extensions do.
+- a new chat starts in a new empty folder there. `/resume` lists the other chats.
+- `loom -c` continues the latest chat of any folder.
+- `!command` does not work, and neither do the terminal parts of its plugins. Your
+  own extensions do.
 
-To go back to the Pi Roam on this computer, type `/login` and choose it, or
-`/logout`.
+To go back to the Pi Roam on this computer, type `/logout`.
 
-`loom login --code` signs in to Radius with a code that you confirm on another
-device. Use it when this computer has no browser, or to use another Radius
-account than your Pi Roam has.
+If this computer has no browser, or you want another Radius account than your Pi
+Roam uses, run `loom login --code`. It gives you a code to confirm on another
+device.
 
 ## Extend
 
-`loom` is Pi's own screen on top of Pi Roam, so it runs
-[Pi extensions](https://pi.dev/docs/latest/extensions). They can add commands,
-shortcuts, widgets and dialogs, replace the editor, and change how messages and
-tools are drawn.
+`loom` runs [Pi extensions](https://pi.dev/docs/latest/extensions). They can add
+commands, shortcuts, widgets and dialogs, replace the editor, and change how
+messages and tools are drawn.
+
+An extension here cannot change the agent, because the agent runs in Pi Roam. Put
+tools, prompts and hooks on model requests in the `worker.ts` or `server.ts` of a
+Pi Roam plugin. What `pi.appendEntry` keeps is lost when you leave the session.
+
+**Without a plugin.** Put a `.ts` file, or a folder with an `index.ts`, in
+`~/.pi/agent/loom-extensions`. To use an extension you already have, make a file
+that holds `export { default } from '/path/to/extension.ts'`.
 
 **With a Pi Roam plugin.** Put a `tui.ts` beside the plugin's `plugin.json`. It
-loads while the plugin is on, for the owner of the Pi Roam. `ctx.roam` reaches
-the plugin's own server code.
+loads while the plugin is on, and only for the owner of the Pi Roam. `ctx.roam`
+reaches the plugin's own server code, and `ctx.roam.open(session)` shows another
+session.
 
-As an example, this plugin asks its server a question. Make a folder with a
-`README.md` that starts with `# Polls`, and these files:
+This example plugin asks its server a question. Make a folder with a `README.md`
+that starts with `# Polls`, and these files:
 
 ```json
 // plugin.json, without this line
@@ -149,17 +155,8 @@ export default function (pi) {
 }
 ```
 
-Add it with `pi-roam plugin install <folder>` and type `/reload` in `loom`. Then
-`/poll lunch` shows the answer of the server.
+Run `pi-roam plugin install <folder>` and type `/reload` in `loom`. Then
+`/poll lunch` shows the server's answer.
 
 After a change in `tui.ts`, type `/reload`. After a change in the other files, run
 `pi-roam apply` first.
-
-**Without a plugin.** Put a `.ts` file, or a folder with an `index.ts`, in
-`~/.pi/agent/loom-extensions`. To use an extension you already have, make a file
-that holds `export { default } from '/path/to/extension.ts'`.
-
-An extension here cannot change the agent, because the agent runs in Pi Roam.
-Tools, prompts and hooks on model requests belong in the plugin's `worker.ts` or
-`server.ts`. `loom` names the parts of an extension that do nothing. What
-`pi.appendEntry` keeps lasts until you leave the session.

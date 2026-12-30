@@ -21,16 +21,16 @@ test('Loom’s commands say what they need: on a draft, and without Roam', async
   await see(/Unknown command: \/nonsense/);
   key(press.ctrlC);
   await enter('/share');
-  await see(/Share a session in Pi Roam/);
+  await see(/Open Pi Roam to share a session/);
   await type('/shar');
   await delay(100);
   key(press.escape);
   roam.discover = () => new Promise(() => {});
   roam.drop();
-  await see(/Reconnecting to Roam/);
+  await see(/Reconnecting to Pi Roam/);
   for (const name of ['resume', 'dirs', 'restore']) {
     await enter('/' + name);
-    await see(/Roam is out of reach/);
+    await see(/Cannot reach Pi Roam/);
   }
 });
 
@@ -41,14 +41,14 @@ test('/autocompact shows, sets and clears the budget', async (t) => {
   await see(/needs Loom’s Auto-compact budget/);
   roam.budget = { tokens: null };
   await enter('/autocompact');
-  await see(/when the context is almost full/);
+  await see(/when it is almost full/);
   await enter('/autocompact 400k');
-  await see(/Every session compacts at 400,000 tokens/);
+  await see(/every chat at 400,000 tokens/);
   assert.deepEqual(roam.budget, { tokens: 400_000 });
   await enter('/autocompact 5k');
   await see(/from 100k to 10m/);
   await enter('/autocompact default');
-  await see(/when the context is almost full/);
+  await see(/when it is almost full/);
   assert.deepEqual(roam.budget, { tokens: null });
 });
 
@@ -58,7 +58,7 @@ test('a dropped connection comes back to the same draft, with its skills', async
   roam.hold = async (what) => (what === 'skills' ? loading.promise : undefined);
   const { enter, see, read } = await start(t, roam);
   roam.drop();
-  await see(/Reconnecting to Roam/);
+  await see(/Reconnecting to Pi Roam/);
   roam.hold = async () => {};
   loading.open();
   for (let i = 0; i < 200 && roam.connects < 2; i++) await delay(10);
@@ -77,7 +77,7 @@ test('quitting while Loom looks for Roam gives up the search', async (t) => {
     return new Promise(() => {});
   };
   roam.drop();
-  await see(/Reconnecting to Roam/);
+  await see(/Reconnecting to Pi Roam/);
   for (let i = 0; i < 200 && !search; i++) await delay(10);
   await enter('/quit');
   assert.equal(search?.aborted, true);
@@ -236,10 +236,10 @@ test('a slow archive in the picker cannot close the panel opened after it', asyn
   key(press.escape);
   await delay(10);
   await enter('/model');
-  await see(/Only showing|Showing the models/);
+  await see(/Only showing|These are the models/);
   archiving.open();
   await delay(30);
-  assert.match(read(), /Showing the models/);
+  assert.match(read(), /These are the models/);
   key(press.escape);
   await delay(20);
   await enter('still works');
@@ -414,14 +414,13 @@ test(
     first.runs!.changed();
     await told(state('working', 's1'));
 
-    // A subagent on screen, or a lost connection, says nothing about the main agent.
     const before = said().length;
     key(press.down);
     key(press.down);
     key(press.enter);
     await see(/look[^]*● scout/);
     roam.drop();
-    await see(/Reconnecting to Roam/);
+    await see(/Reconnecting to Pi Roam/);
     for (let i = 0; i < 300 && roam.connects < 2; i++) await delay(10);
     await delay(100);
     assert.equal(said().length, before, said().join('\n'));
@@ -550,7 +549,7 @@ test('a model chosen as the default starts the chats for which Roam names none',
   const roam = new FakeRoam();
   const { enter, see, key } = await start(t, roam);
   await enter('/model');
-  await see(/Showing the models this Roam session may use/);
+  await see(/These are the models this session may use/);
   key('\x13');
   await see(/Default model: anthropic\/opus/);
   assert.deepEqual(preferences().model, 'a/opus');
@@ -563,13 +562,13 @@ test('without Roam nothing a person does ends Loom, also while the agent worked'
   await see(/Working/);
   roam.discover = () => new Promise(() => {});
   roam.drop();
-  await see(/Reconnecting to Roam/);
+  await see(/Reconnecting to Pi Roam/);
   await enter('said offline');
-  await see(/Roam is out of reach[^]*said offline/);
+  await see(/Cannot reach Pi Roam[^]*said offline/);
   key(press.ctrlU);
   await type('later');
   key('\x1b\r');
-  await see(/Roam is out of reach[^]*later/);
+  await see(/Cannot reach Pi Roam[^]*later/);
   key(press.ctrlU);
   await enter('/settings');
   await see(/Auto-compact/);
@@ -663,7 +662,7 @@ test('a session archived elsewhere says so, and Loom does not take Roam for gone
   await see(/This session is closed: no access to this session/);
   await enter('hello');
   await see(/This session is closed[^]*\/resume[^]*hello/);
-  assert.doesNotMatch(read(), /Reconnecting|out of reach/);
+  assert.doesNotMatch(read(), /Reconnecting|Cannot reach/);
   assert.equal(roam.connects, 1);
   await enter('/new');
   await see(/New session started/);
@@ -673,7 +672,7 @@ test('! in a scratch chat runs in its folder once it has one', async (t) => {
   const roam = new FakeRoam();
   const { see, enter } = await start(t, roam, { scratch: true });
   await enter('!pwd');
-  await see(/gets its folder with the first message/);
+  await see(/has no folder yet/);
   await enter('hello');
   for (let i = 0; i < 100 && !roam.submitted.length; i++) await delay(10);
   await delay(50);

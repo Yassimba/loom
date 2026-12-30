@@ -1,5 +1,3 @@
-// Per-account subscription caching, in-flight deduplication, Retry-After backoff, and secret redaction.
-
 import { createHash } from "node:crypto";
 import type { KindName } from "@earendil-works/pi-roam/v1";
 import type { ModelProviderInfo, ProviderId } from "@earendil-works/pi-roam/v1/providers";
@@ -32,7 +30,6 @@ interface ResolvedSubscriptionCredential extends AccountIdentity {
   readonly accountId?: string | undefined;
   readonly enterpriseUrl?: string | undefined;
   readonly gatewayUrl?: string | undefined;
-  /** Reads the usage without a token of ours. */
   readonly readUsage?: (() => Promise<SubscriptionUsage>) | undefined;
 }
 
@@ -44,7 +41,6 @@ interface SubscriptionServiceOptions {
   readonly now?: (() => number) | undefined;
 }
 
-// Copy only public account fields. A resolved credential can also contain a bearer token.
 function accountIdentity(cred: ResolvedSubscriptionAccount) {
   return {
     providerId: cred.providerId,

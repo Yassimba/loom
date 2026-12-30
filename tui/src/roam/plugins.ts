@@ -5,13 +5,8 @@ import { ControlPlugins } from '@earendil-works/pi-roam/v1/control';
 import type { Client } from '../types.ts';
 import { read } from './things.ts';
 
-/** A file to load, and what people call the extension in it. */
 export type Found = { path: string; name: string };
 
-/**
- * The `tui.ts` of every Pi Roam plugin that is on, in the order Roam lists them. Roam shows its plugins only to its
- * owner, so anyone else gets none: this never runs code that the person could not have installed.
- */
 export async function pluginExtensions(c: Client): Promise<Found[]> {
   return read(c, ControlPlugins, {}, async (ref) => {
     let list = await until(ref.plugins, () => true, c.ctx);

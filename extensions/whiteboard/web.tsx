@@ -15,14 +15,12 @@ export default defineFacet((_host, self) => {
   thingPage(self, BoardKind, {
     title,
     icon: DrawIcon,
-    // Kept while another tab shows: opening it again would lose the place on the board and what can be undone.
     views: [{ id: BoardView, title, area: "main", component: BoardScreen, read: BOARD_READ, keepMounted: true }],
   });
   thingMention(self, BoardKind, { title, icon: DrawIcon });
   boardToolCards(self);
   openingBoards(self);
   agentGraph(self);
-  // Offered under "+" in a session.
   self.contribute(Recommended, [{ place: SessionWorkspace, kinds: [BoardKind] }]);
   self.contribute(Translations, [...messages.translations, ...graphMessages.translations]);
 });

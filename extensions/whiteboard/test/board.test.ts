@@ -1,4 +1,3 @@
-// Two people and the agent on one board, in real browsers.
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -67,7 +66,6 @@ describe("a whiteboard", { skip }, () => {
     }
   });
 
-  /** The board as the server has it, as the agent reads it. */
   const items = async (): Promise<readonly Shown[]> =>
     page.server.host.root(async (ctx) => {
       const { items } = await (await ctx.get(BoardStore, {})).elements.ofBoard.page({ board }, 1000, ctx);
@@ -90,7 +88,6 @@ describe("a whiteboard", { skip }, () => {
     await mouse(browser, "Released", ...to);
   };
   const pick = (browser: Browser, name: string) => browser.click(`[role=toolbar] [aria-label="${name}"]`);
-  /** Runs `code` as the agent; answers what it returned. */
   const asAgent = async (code: string) => {
     agent.respond([fauxAssistantMessage([fauxToolCall("codemode", { code })], { stopReason: "toolUse" }), fauxAssistantMessage([fauxText("Done.")])]);
     assert.equal((await agent.ask("Go on.", context)).status, "done");
@@ -103,7 +100,6 @@ describe("a whiteboard", { skip }, () => {
     await page.browser.click('[aria-label="Note color"] [aria-label="Green"]');
     await drag(page.browser, [600, 300], [600, 300]);
     await page.browser.wait(`document.activeElement?.tagName === "TEXTAREA"`);
-    // The other page has the note while it is still empty, and must leave it alone.
     await new Promise((next) => setTimeout(next, 400));
     await page.browser.call("Input.insertText", { text: "Ship it" });
     await shot(page.browser, "typing");
@@ -259,7 +255,6 @@ describe("a whiteboard", { skip }, () => {
     await drag(browser, [x + 250, y + 300], [x + 400, y + 340]);
     await until("the drawing", async () => (await items()).length === before + 1 && (await items()).some(({ kind }) => kind === "drawing"));
     await shot(browser, "beside-drawn");
-    // The board has no edge: scrolled thousands of pixels away, it takes a drawing there.
     for (let turn = 0; turn < 10; turn++)
       await browser.call("Input.dispatchMouseEvent", { type: "mouseWheel", x: x + 300, y: y + 200, deltaX: 500, deltaY: 800 });
     await new Promise((next) => setTimeout(next, 500));

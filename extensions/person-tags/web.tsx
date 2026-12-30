@@ -5,9 +5,9 @@ import { FollowTags } from "./follow.ts";
 import { TagForm } from "./form.tsx";
 import { TagMarks } from "./marks.tsx";
 import { messages } from "./messages.ts";
+import { notificationPage } from "./notifications/web.tsx";
 import { taggedSessionPage } from "./pick.tsx";
 
-// How a tag shows in the Inbox, in the sidebar and in the `@` list.
 export default defineFacet((_host, self) => {
   self.contribute(Translations, messages.translations);
   requestForm(self, Tagged, (props) => <TagForm {...props} session={sessionOf(props.workspace)} />, { icon: PersonIcon });
@@ -15,4 +15,5 @@ export default defineFacet((_host, self) => {
   pageHold(self, FollowTags);
   pageHold(self, TagMarks);
   taggedSessionPage(self);
+  notificationPage(self);
 });

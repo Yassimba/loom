@@ -1,5 +1,5 @@
-// Drawn by GPT-6.3 Astra for this plugin, most of them from Lucide (ISC, see LICENSE). Each key is the
-// length and the two ends of the Material shape it stands in for.
+// Drawn by GPT-6.3 Astra for this plugin, most of them from Lucide (ISC, see LICENSE).
+// Each key is the length and the two ends of the Material shape that the icon replaces.
 
 export const ICONS: Readonly<Record<string, string>> = {
   "57:M444-444H240v-72h204:72H516v204h-72v-204Z": "M5 12H19M12 5V19",
@@ -157,9 +157,14 @@ export const ICONS: Readonly<Record<string, string>> = {
   "135:M480 -312L144 -576L4:6L758 -430L816 -384Z": "M12 4.75L22 9.75L12 14.75L2 9.75ZM2 14.25L12 19.25L22 14.25",
   "191:M480 -394L180 -630L4:6L722 -376L780 -330Z": "M12 2.5L22 7.5L12 12.5L2 7.5ZM2 12L12 17L22 12M2 16.5L12 21.5L22 16.5",
   "54:M207.5-167.5H132.5A3: 1 827.5-167.5H752.5": "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M19 8L19 14M22 11L16 11",
+  "254:M192-216v-72h48v-240:-119 49t-49 119v240Z":
+    "M10.268 21a2 2 0 0 0 3.464 0M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326",
+  "397:M96-528q0-88.39 35.5:-119 49t-49 119v240Z":
+    "M10.268 21a2 2 0 0 0 3.464 0M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326M22 8c0-2.3-.8-4.3-2-6M4 2C2.8 3.7 2 5.7 2 8",
+  "285:M140-880 880-140l-51:-119 49t-49 119v240Z":
+    "M10.268 21a2 2 0 0 0 3.464 0M17 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 .258-1.742M2 2l20 20M8.668 3.01A6 6 0 0 1 18 8c0 2.687.77 4.653 1.707 6.05",
 };
 
-/** The key of the shape `d`. */
 export function keyOf(d: string): string {
   return `${d.length}:${d.slice(0, 20)}:${d.slice(-20)}`;
 }

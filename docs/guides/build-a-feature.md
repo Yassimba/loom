@@ -1,41 +1,37 @@
 # How to build a feature with Loom
 
-The Loom skills form one flow, from an idea to a merged pull request. Run them
-in the order below. For a first try, follow the [tutorial](../tutorial.md): it
-uses only the first two phases.
+Take an idea to a pull request that is ready to merge. If this is your first try,
+follow the [tutorial](../tutorial.md) instead.
 
-Before your first feature, run `/setup-loom` once in the repo. It sets up the
-issue tracker that holds the spec and the tickets. [How to set up a repo for
-Loom](set-up-a-repo.md) describes each part.
-
-The flow needs the full `loom` install. The [roles](../roles.md) hold only
-part of it.
+You need the full `loom` install, because the [roles](../roles.md) hold only part
+of these skills. Run [`/setup-loom`](set-up-a-repo.md) once in the repo, so that
+Loom knows where to keep the spec and the tickets.
 
 ## The four phases
 
 ![The Loom engineering flow: Plan, Build, Harden and Release, each with its skills in order. Build repeats for every ticket.](../assets/engineering-flow.png)
 
-**Build** is a loop. After `/commit`, `/implement` takes the next ticket.
-When no ticket is left, go on to **Harden**.
+Repeat **Build** for every ticket. When `/implement` finds no ticket left, go on
+to **Harden**.
 
 | Phase       | Skill                       | What it does                                                         |
 | ----------- | --------------------------- | -------------------------------------------------------------------- |
-| **Plan**    | `/grill-with-docs`          | Interviews you until the plan is sharp, and writes down the terms and decisions |
-|             | `/bdd`                      | Asks you for concrete examples of the behaviour and writes them down. Optional |
+| **Plan**    | `/grill-with-docs`          | Asks you questions until the plan is clear, and writes down the terms and decisions |
+|             | `/bdd`                      | Optional. Asks you for examples of the behaviour and writes them down |
 |             | `/to-spec`                  | Writes the spec to your issue tracker                                |
 |             | `/to-tickets`               | Splits the spec into tickets                                         |
 | **Build**   | `/implement`                | Builds the next ticket: a design for you to approve, tests first, then a code review |
 |             | `/no-comments`              | Deletes the comments that the code does not need                     |
-|             | `/cleanup`                  | Removes unneeded complexity and unclear names, and rewrites unclear docstrings |
-|             | `/irrefutable-proof`        | A tester that never saw the code uses the live app as a user would   |
+|             | `/cleanup`                  | Removes needless complexity, and makes names and docstrings clear |
+|             | `/irrefutable-proof`        | A tester that never saw the code uses the app as a user would        |
 |             | `/commit`                   | Commits the ticket                                                   |
-| **Harden**  | `/refactor`                 | Redesigns the code so it is simpler to maintain and cheaper to run   |
-|             | `/refactor-tests`           | Brings the tests up to standard, and uses mutation testing to harden them |
-|             | `/stitch`                   | Throws random calls at a library's API to find crashes. Skip it for an app |
+| **Harden**  | `/refactor`                 | Redesigns the code to be simpler to maintain and cheaper to run      |
+|             | `/refactor-tests`           | Improves the tests. Breaks the code on purpose to find bugs that they miss |
+|             | `/stitch`                   | Only for a library. Calls its API at random to find crashes |
 |             | `/security-audit`           | Reviews the code for vulnerabilities                                 |
 |             | `/code-review`              | Reviews the whole branch against the spec                            |
-|             | `/irrefutable-proof`        | Proves the app still works after the refactor                        |
-|             | `/irrefutable-formal-proof` | Formally verifies the code where a bug costs the most. Most features skip it |
+|             | `/irrefutable-proof`        | Checks that the app still works after the refactor                   |
+|             | `/irrefutable-formal-proof` | Most features skip it. Checks the riskiest code with a proof tool |
 | **Release** | `/technical-writing`        | Updates the README and the docs to match the change                  |
 |             | `/architecture-documentation` | Updates the architecture documentation                             |
 |             | `/release`                  | Opens the pull request and watches it until it is ready to merge     |
@@ -55,18 +51,16 @@ When no ticket is left, go on to **Harden**.
 
 ## Other ways in
 
-Some work does not start with an idea. These skills lead into the same flow:
-
-| You start from                    | Skill                            | Then                                             |
+| You start from                    | Skill                            | What it does                                             |
 | --------------------------------- | -------------------------------- | ------------------------------------------------ |
 | A bug                             | `/diagnosing-bugs`               | Finds and fixes the bug. Go on from `/cleanup`   |
-| A codebase that is hard to change | `/improve-codebase-architecture` | Scans it and grills you on the fix you pick. Go on from `/to-spec` |
-| Work too big for one session      | `/wayfinder`                     | Maps the decisions to make. Go on from **Plan**  |
+| A codebase that is hard to change | `/improve-codebase-architecture` | Suggests fixes and asks you questions about the one you pick. Go on from `/to-spec` |
+| Work too big for one session      | `/wayfinder`                     | Lists the decisions to make, and settles them one by one. Go on from **Plan** |
 
-When a session runs out in the middle of the flow, `/handoff` writes a
-document that the next session picks up.
+To go on in a new session, type `/handoff`. It writes a document for the next
+session to read.
 
 ## When the agent gets it wrong
 
-When the agent writes something you don't like, `/never-again` turns your
-correction into a check that fails the build from then on.
+`/never-again` turns your correction into a check that fails the build when the
+agent makes the same mistake again.

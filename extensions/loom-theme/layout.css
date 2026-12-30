@@ -1,30 +1,27 @@
-/* Paradev's window over Pi's own page: the title bar and the sidebar are one frame, the content a card in it, the open
- * tab a pill. Only looks: nothing moves but the card's margin. The parts are found by the data attributes Pi's own
- * plugins put on them; a part a Pi update renames keeps its usual look. */
+/* The desktop frame around the title bar and sidebar, the card for the content, the tabs and the sidebar's rows. Rules find
+ * Pi's parts by their data attributes. If an update renames one, that part gets Pi's own look. */
 
-/* Three radii, from small to large: squares and marks, controls and rows and tabs, then what holds them. Repeated
- * :root so they win over a colour plugin's, whatever the order they load in. */
+/* The repeated :root lets these win over a color plugin's, whatever loads first. */
 :root:root:root {
   --semantic-dimension-radius-small: 6px;
   --semantic-dimension-radius-medium: 6px;
   --semantic-dimension-radius-large: 8px;
   --frame-radius-mark: 4px;
-  /* A tab's height, and every small button's box. */
+  /* The height of tabs and small buttons. */
   --frame-control: 28px;
 
-  /* What is open or chosen is said by its fill, never by bold. */
+  /* The fill shows what is chosen, so the text is not bold. */
   --semantic-font-weight-ui-selected: 400;
 
-  /* Links and information: a dusty mauve instead of the sky blue, clear of the red, amber and green of a status. */
+  /* Mauve, so links don't look like the red, amber and green of a status. */
   --frame-link: #684879;
 
-  /* In light the frame is pale, and the card and what is open on the frame are white with a fine edge: there a darker
-	 * grey looks like dirt, not like depth. In dark a lighter step of the page's own colours does it, with no edge. */
+  /* Light needs a pale frame and white parts with an edge, because a darker grey looks dirty. Dark uses lighter fills instead. */
   --frame-light: #f4f3f1;
   --frame-raised: #ffffff;
   --frame-edge: #e4e2de;
   --frame-field: #faf9f8;
-  /* An edge follows a round corner; a path would cut it off. */
+  /* No clip path in light: it would cut off the edge at the corners. */
   --frame-clip: none;
   --frame-corner: initial;
 
@@ -62,7 +59,7 @@
   }
 }
 
-/* Icons in the size of the words beside them. A phone keeps Pi's size for fingers. */
+/* A phone keeps Pi's larger icons, which are easier to tap. */
 @media (width >= 48rem) {
   :root:root:root {
     --semantic-dimension-size-icon: 16px;
@@ -73,58 +70,58 @@
     block-size: var(--semantic-dimension-size-icon);
   }
 
-  /* The square behind a pointed-at icon keeps its room around the smaller icon. */
+  /* The square behind an icon under the pointer. */
   [data-icon-button]:where([data-density="compact"])::before {
     inline-size: 22px;
     block-size: 22px;
   }
 
-  /* Under an answer, a step smaller still. */
+  /* The buttons under an answer. */
   [data-transcript-answer-foot][data-transcript-answer-foot] {
     --semantic-dimension-size-icon: 14px;
   }
 
-  /* New and Search took their height from the larger icon. */
+  /* New and Search would shrink with their smaller icons. */
   [data-coding-sidebar] [data-coding-rail-actions] [data-icon-start] {
     min-block-size: var(--semantic-dimension-size-medium);
   }
 }
 
-/* One line weight, whatever the icon's size. */
+/* The same line width at every icon size. */
 svg[data-frame-icon] > path {
   stroke-width: 1.5px;
   vector-effect: non-scaling-stroke;
 }
 
-/* What holds other things takes the large radius: the composer, a message, popups' own token is large already. */
+/* Popups already have this radius. */
 [data-composer] [class*="composer-module_inputGroup"] {
   --composer-radius: var(--semantic-dimension-radius-large);
 }
 
-/* Corners that ease into their sides (a squircle) wherever the browser draws them. */
+/* Smoother corners (squircles), where the browser supports them. */
 @supports (corner-shape: squircle) {
   * {
     corner-shape: superellipse(1.4);
   }
 
-  :is([role="switch"], [role="radio"], [role="switch"] *, [role="radio"] *) {
+  :is([role="switch"], [role="radio"], [role="switch"] *, [role="radio"] *, [data-person-initial]) {
     corner-shape: round;
   }
 }
 
 @media (width >= 48rem) {
-  /* Paradev's --shell-frame, --shell-tab-selected and card gap, from the page's own colours. */
+  /* The frame's colors, mixed from the page's own. */
   [data-frame][data-area="main"] {
     --frame: var(--frame-light, color-mix(in oklab, var(--semantic-color-text-primary) 15%, var(--semantic-color-background-canvas)));
     --frame-content: var(--semantic-color-background-canvas);
-    /* The frame is a step closer to the text than the page is: its grey text takes that step too. */
+    /* The frame is darker than the page in light and lighter in dark, so its grey text needs more contrast. */
     --frame-muted: color-mix(in oklab, var(--semantic-color-text-primary) 22%, var(--semantic-color-text-secondary));
     --frame-gap: var(--semantic-dimension-space-padding-medium);
     --frame-radius: var(--semantic-dimension-radius-large);
     background: var(--frame);
   }
 
-  /* On the frame, what is drawn over "the canvas" is drawn over the frame: rings, muted text, tints. */
+  /* Pi mixes rings, muted text and tints with the canvas color, which is the frame here. */
   [data-frame][data-area="main"] > header[data-top-bar="desktop"],
   [data-frame][data-area="main"] [data-coding-sidebar][data-coding-sidebar] {
     --semantic-color-background-canvas: var(--frame);
@@ -144,8 +141,8 @@ svg[data-frame-icon] > path {
     border-color: transparent;
   }
 
-  /* The card: Coding's content beside its sidebar, any other page whole. A row Pi shares with the title bar (a
-	 * browser tab) stays part of the frame, the card starting below it. */
+  /* The card: the content beside the sidebar, or the whole of any other page. In a browser, the tabs share the title bar's row,
+   * so the card starts below them. */
   [data-frame][data-area="main"] [data-coding-app="desktop"] > main,
   [data-frame][data-area="main"]:not(:has([data-coding-app])) > main {
     position: relative;
@@ -172,12 +169,11 @@ svg[data-frame-icon] > path {
     pointer-events: none;
   }
 
-  /* Collapsed, the sidebar is only its icons: the card keeps its own start edge. */
   [data-coding-sidebar][data-collapsed] + main {
     margin-inline-start: 0;
   }
 
-  /* The tabs: no strip and no lines, the open one a pill. */
+  /* Tabs look like pills, without a strip or lines. */
   [data-coding-app="desktop"] [data-pane-tabs] {
     --tab-edge: transparent;
     --pill: var(--semantic-color-background-fill-secondary);
@@ -191,7 +187,7 @@ svg[data-frame-icon] > path {
     padding-inline: var(--semantic-dimension-space-padding-small);
   }
 
-  /* In a browser the top tabs stand on the frame, so their pill is a step off it. */
+  /* In a browser the top tabs are on the frame, so their pill needs another color. */
   [data-title-row="up"] [data-pane-tabs][data-top-band][data-top-band] {
     --pill: var(--frame-raised, color-mix(in oklab, var(--semantic-color-text-primary) 15%, var(--frame)));
     padding-block: 0;
@@ -220,10 +216,8 @@ svg[data-frame-icon] > path {
     background: var(--semantic-color-background-fill-ghost-neutral-hover);
   }
 
-  /* The chat alone in its group needs no tab to say "Chat", and no "+" beside it: the right panel's button opens
-	   what can stand beside it. Down in the card (the Mac app) the band goes whole, and the chat starts at the card's
-	   top; up in the window's top row (a browser) its parts go and the row stays the window's own, to drag it by.
-	   With a second tab in the chat's group both are back: the tabs are then how to get from one to the other. */
+  /* Hide the tab bar while the chat is the only tab, because the right panel's button opens other views. In a browser, hide only
+   * its contents: the row is also where people drag the window. */
   [data-coding-app="desktop"] [data-pane-tabs][data-pane-solo="transcript"]:not([data-title-row="up"] [data-top-band]) {
     display: none;
   }
@@ -232,8 +226,8 @@ svg[data-frame-icon] > path {
     display: none;
   }
 
-  /* The line between two areas, dragged so far that letting go makes them one (merge.tsx): the side that becomes tabs
-	   fades, and the one that takes them has the look of Pi's own place to drop a tab. */
+  /* Shown while letting go of the line between two areas would merge them (`merge.tsx`). The side that becomes tabs fades, the
+   * other looks like Pi's place to drop a tab. */
   [data-frame-merge="goes"] {
     opacity: 0.3;
     transition: opacity 120ms;
@@ -256,32 +250,31 @@ svg[data-frame-icon] > path {
 }
 
 @media (width >= 48rem) {
-  /* The title bar: exactly the app's, so its buttons have the same room above and below. */
+  /* As high as the app's own title bar, so the buttons are centered. */
   [data-frame][data-area="main"] > header[data-top-bar="desktop"] {
     block-size: var(--titlebar-area-height, 52px);
     min-block-size: 0;
     border-block-end-width: 0;
   }
 
-  /* The sidebar's rows: as much room inside a row as there is outside it. */
+  /* The same room inside a row as outside it. */
   [data-coding-sidebar][data-coding-sidebar] {
     --rail-row-start: var(--rail-inset);
     --rail-row-end: var(--rail-inset);
   }
 
-  /* New stands level with the tabs. */
+  /* Lines New up with the tabs. */
   [data-coding-sidebar]:not([data-row-free], [data-collapsed]) [data-coding-rail-actions] {
     margin-block-start: var(--semantic-dimension-space-padding-x-small);
   }
 
-  /* One size for every row, midway between New's and a chat's own. */
   [data-coding-sidebar] [data-coding-rail] {
     --row-font: 13px / var(--semantic-typography-ui-secondary-line-height) var(--semantic-typography-ui-secondary-font-family);
     --semantic-typography-ui-primary: var(--semantic-typography-ui-primary-font-weight) var(--row-font);
     --semantic-typography-ui-secondary: var(--semantic-typography-ui-secondary-font-weight) var(--row-font);
   }
 
-  /* The person's name is words, not a link's colour. */
+  /* The person's name, without a link's look. */
   header[data-top-bar] [data-account] {
     color: var(--semantic-color-text-secondary);
     font: var(--semantic-typography-ui-secondary);
@@ -294,40 +287,40 @@ svg[data-frame-icon] > path {
     color: var(--semantic-color-text-primary);
   }
 
-  /* The composer's footer stands level with the sidebar's foot. */
+  /* Lines the message field's footer up with the sidebar's foot. */
   [data-coding-app="desktop"] > main [data-main-foot] {
     padding-block-end: 0;
   }
-
-  /* Send: quiet while there is nothing to send, ink once there is. */
-  [data-composer-send] {
-    border-radius: var(--semantic-dimension-radius-medium);
-  }
-
-  [data-composer-send]:is(:disabled, [data-disabled], [aria-disabled="true"]) {
-    color: var(--semantic-color-icon-secondary);
-  }
-
-  [data-composer-send]:not(:disabled, [data-disabled], [aria-disabled="true"]) {
-    color: var(--semantic-color-icon-on-primary-fill);
-  }
-
-  /* The button's own box is its icon's; the visible square is its ::before, as on Pi's other icon buttons. */
-  [data-composer-send]:not(:disabled, [data-disabled], [aria-disabled="true"])::before {
-    inset: 50% auto auto 50%;
-    inline-size: var(--frame-control);
-    block-size: var(--frame-control);
-    border-radius: var(--semantic-dimension-radius-medium);
-    translate: -50% -50%;
-    background: var(--semantic-color-background-fill-primary);
-  }
-
-  [data-composer-send]:not(:disabled, [data-disabled], [aria-disabled="true"]):hover::before {
-    background: var(--semantic-color-background-fill-primary-hover);
-  }
 }
 
-/* The edges of what is raised: the card, over what scrolls in it, the open tab on the frame, the open row. */
+/* Send is grey until there is something to send. */
+[data-composer-send] {
+  border-radius: var(--semantic-dimension-radius-medium);
+}
+
+[data-composer-send]:is(:disabled, [data-disabled], [aria-disabled="true"]) {
+  color: var(--semantic-color-icon-secondary);
+}
+
+[data-composer-send]:not(:disabled, [data-disabled], [aria-disabled="true"]) {
+  color: var(--semantic-color-icon-on-primary-fill);
+}
+
+/* The visible square is the ::before, as on Pi's other icon buttons. */
+[data-composer-send]:not(:disabled, [data-disabled], [aria-disabled="true"])::before {
+  inset: 50% auto auto 50%;
+  inline-size: var(--frame-control);
+  block-size: var(--frame-control);
+  border-radius: var(--semantic-dimension-radius-medium);
+  translate: -50% -50%;
+  background: var(--semantic-color-background-fill-primary);
+}
+
+[data-composer-send]:not(:disabled, [data-disabled], [aria-disabled="true"]):hover::before {
+  background: var(--semantic-color-background-fill-primary-hover);
+}
+
+/* Edges of the card, the open tab and the open row. */
 @media (width >= 48rem) {
   [data-coding-app="desktop"] > main::after {
     position: absolute;
@@ -354,9 +347,8 @@ svg[data-frame-icon] > path {
   }
 }
 
-/* Where the browser has no squircle (Safari's engine, the desktop app's), the same corner as a path: each side eases
- * in over 1.6 times the radius, meeting the round corner at its middle. A focused control keeps its plain corner, so
- * the ring around it is whole. */
+/* Safari and the Mac app have no squircle, so draw it as a clip path. A focused control keeps a plain corner, because the path
+ * would cut off its focus ring. */
 @supports (clip-path: shape(from 0 0, close)) and (not (corner-shape: squircle)) {
   @media (width >= 48rem) {
     [data-coding-app="desktop"] > main,
@@ -404,9 +396,11 @@ svg[data-frame-icon] > path {
   }
 }
 
-/* The mark at the sidebar's foot: the window's top has Home. */
-[data-coding-rail-foot] > [data-coding-pi-mark] {
-  display: none;
+/* The title bar has Home on a desktop. On a phone it doesn't, so the mark stays in the sidebar there. */
+@media (width >= 48rem) {
+  [data-coding-rail-foot] > [data-coding-pi-mark] {
+    display: none;
+  }
 }
 
 [data-coding-sidebar]:not([data-collapsed]) [data-coding-rail-foot] > [data-coding-rail-collapse] {
@@ -414,14 +408,14 @@ svg[data-frame-icon] > path {
 }
 
 @media (width >= 48rem) {
-  /* The foot's buttons, and New and Search in the collapsed sidebar: a tab's size to point at. The boxes grow into the room
-	 * around them, so every icon and the row stay where they were. */
+  /* Makes the buttons at the sidebar's foot, and New and Search in the collapsed sidebar, as big as a tab. Negative margins keep
+   * every icon and row in place. */
   [data-coding-sidebar] [data-coding-rail-foot][data-coding-rail-foot] {
     gap: 4px;
     padding-inline: 10px;
   }
 
-  /* Our buttons in the title bar (bar.tsx) are the same buttons: this rule and the next are theirs too. */
+  /* This rule and the next also style our buttons in the title bar (`bar.tsx`). */
   [data-coding-sidebar] [data-coding-rail-foot] > :is([data-icon-button], [data-coding-rail-collapse]),
   header[data-title-bar] [data-frame-bar-button][data-frame-bar-button] {
     flex: none;
@@ -437,7 +431,7 @@ svg[data-frame-icon] > path {
     block-size: 100%;
   }
 
-  /* One under the other, only the last one reaches into the room below. */
+  /* Stacked, only the last button reaches into the room below. */
   [data-coding-sidebar][data-collapsed] [data-coding-rail-foot] > :is([data-icon-button], [data-coding-rail-collapse]) {
     margin-block: 0;
   }
@@ -463,7 +457,7 @@ svg[data-frame-icon] > path {
     block-size: 100%;
   }
 
-  /* As big: what stands beside the tabs, and the model, its effort and the place under the chat field. */
+  /* The same size for the buttons beside the tabs and under the message field. */
   :is([data-pane-tabs], [data-composer-footer]) [data-icon-button][data-icon-button] {
     inline-size: var(--frame-control);
     block-size: var(--frame-control);
@@ -479,13 +473,13 @@ svg[data-frame-icon] > path {
     border-radius: var(--semantic-dimension-radius-medium);
   }
 
-  /* In the chat field the box alone is as big: the button around it stays. */
+  /* In the message field, only the visible square changes size, not the button. */
   [data-composer] [data-icon-button][data-density="default"]:not([data-composer-send])::before {
     inline-size: var(--frame-control);
     block-size: var(--frame-control);
   }
 
-  /* A row's buttons, 28px in its 32: 2px from its edges and from each other, the icons in their old column. */
+  /* A row's buttons are 28px in a 32px row. The negative margin keeps the icons in their column. */
   [data-coding-sidebar] :is([data-coding-more], [data-frame-archive], [data-coding-delete-archived]) {
     inline-size: var(--frame-control);
     block-size: var(--frame-control);
@@ -505,13 +499,12 @@ svg[data-frame-icon] > path {
   }
 }
 
-/* 6px from an icon to its words; what is in a place 12px in. */
+/* The room between an icon and its words, and the indent of each level. */
 [data-coding-rail][data-coding-rail] {
   --semantic-dimension-space-control-gap-large: 6px;
   --rail-step: 12px;
 }
 
-/* A hair between the sidebar's rows, at every level. */
 [data-coding-rail][data-coding-rail] :is([data-coding-rail-actions], ul, [data-coding-level]) {
   gap: 1px;
 }
@@ -520,8 +513,7 @@ svg[data-frame-icon] > path {
   margin-block-start: 1px;
 }
 
-/* A chat's icon, where a folder has its own. Pi's rows give a chat none, so its row draws it, from the images
- * `icons.tsx` makes. */
+/* Pi gives chats no icon, so their rows draw one from the images that `icons.tsx` makes. */
 [data-coding-rail] {
   --chat: var(--frame-chat, linear-gradient(transparent));
 }
@@ -553,7 +545,7 @@ svg[data-frame-icon] > path {
   background: var(--semantic-color-icon-primary);
 }
 
-/* While the sidebar lists what is in a chat, the icon gives way to the fold's chevron, as a folder's does. */
+/* A chat that can unfold shows a chevron in place of its icon under the pointer, as a folder does. */
 @media (hover: hover) and (width >= 48rem) {
   :is([data-coding-item-of="session"], [data-coding-pinned-item])
     > :first-child:not(:hover)
@@ -569,8 +561,8 @@ svg[data-frame-icon] > path {
   }
 }
 
-/* The rows' places, around those people drag them to (`order.ts`): new chats come first, new projects and pins last.
- * Tab goes through them as they show, where the browser can. */
+/* `order.ts` gives rows that people dragged a place between these numbers. New chats come before them, new projects and pins
+ * after. `reading-flow` makes Tab follow what is shown, where the browser supports it. */
 [data-coding-rail] ul:has(> :is([data-coding-item], [data-coding-pinned-item])) {
   reading-flow: flex-visual;
 }
@@ -583,20 +575,20 @@ svg[data-frame-icon] > path {
   order: 1000000;
 }
 
-/* More, under the pins. */
+/* The More row, below the pins. */
 [data-coding-pinned] li:not([data-coding-pinned-item]) {
   order: 2000000;
 }
 
-/* Room, not a line, between the recent chats and the projects. */
+/* The room between chats and projects. */
 [data-coding-places] > [data-coding-level] > ul:has(> [data-coding-item-of="session"]):has(> [data-coding-item-of="place"])::before {
   order: 1000000;
-  /* The list's gap is on both its sides. */
+  /* Minus the list's 1px gap. */
   block-size: calc(var(--semantic-dimension-space-padding-x-large) - 1px);
   content: "";
 }
 
-/* Where a dragged row goes: a line between two rows, a frame around the project it goes into. */
+/* Where a dragged row will go: a line between rows, or a frame around a project. */
 [data-frame-drop] {
   position: fixed;
   z-index: 1;
@@ -615,7 +607,7 @@ svg[data-frame-icon] > path {
   box-shadow: inset 0 0 0 1px var(--frame-link);
 }
 
-/* A chat's time stands back from its name. */
+/* A chat's time is paler than its name. */
 [data-coding-item][data-coding-item] [data-coding-session-time][data-coding-session-time],
 [data-coding-rail] [data-coding-pinned-item] [data-coding-session-time][data-coding-session-time],
 [data-coding-rail] [data-coding-archived-row] [data-coding-archived-at][data-coding-archived-at] {
@@ -627,7 +619,7 @@ svg[data-frame-icon] > path {
   color: var(--semantic-color-icon-secondary);
 }
 
-/* A chat's row while it is swiped (swipe.ts): pushed aside by --frame-swipe, Archive in the room it leaves. */
+/* A swiped chat row (`swipe.ts`), with the Archive button in the room it leaves. */
 [data-frame-swipe] {
   translate: var(--frame-swipe);
 }
@@ -640,11 +632,7 @@ svg[data-frame-icon] > path {
   position: absolute;
   inset-block: 0;
   inset-inline-end: 100%;
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
   inline-size: max(var(--frame-swipe), -1 * var(--frame-swipe));
-  padding-inline-start: 14px;
   overflow: hidden;
   border-radius: var(--semantic-dimension-radius-medium);
   background: color-mix(in oklab, var(--frame-link) 14%, transparent);
@@ -653,25 +641,58 @@ svg[data-frame-icon] > path {
 
 [data-frame-swipe-left] > [data-frame-swipe-under] {
   inset-inline: 100% auto;
+}
+
+[data-frame-swipe-under] > button {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  padding-inline-start: 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+[data-frame-swipe-left] > [data-frame-swipe-under] > button {
   justify-content: flex-end;
   padding-inline: 0 14px;
 }
 
-[data-frame-swipe-under] > svg {
+[data-frame-swipe-under] svg {
   flex: none;
   inline-size: 20px;
   block-size: 20px;
 }
 
-/* Let go here, and it is archived. */
+/* A finger swipes to a button with room for its word. */
+@media (width < 48rem) {
+  [data-frame-swipe-under][data-frame-swipe-under] > button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 0;
+    font: var(--semantic-typography-ui-secondary);
+  }
+}
+
+@media (width >= 48rem) {
+  [data-frame-swipe-under] span {
+    display: none;
+  }
+}
+
+/* Letting go now archives the chat, or leaves its Archive button in view. */
 [data-frame-swipe]:not([data-frame-swipe="drag"]) > [data-frame-swipe-under] {
   background: var(--frame-link);
   color: var(--semantic-color-background-canvas);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  [data-frame-swipe="slide"],
-  [data-frame-swipe="slide"] > [data-frame-swipe-under] {
+  :is([data-frame-swipe="slide"], [data-frame-swipe="open"]),
+  :is([data-frame-swipe="slide"], [data-frame-swipe="open"]) > [data-frame-swipe-under] {
     transition:
       translate 200ms ease-out,
       inline-size 200ms ease-out;
@@ -682,7 +703,7 @@ svg[data-frame-icon] > path {
   }
 }
 
-/* What a swipe did, at the foot of the list, in sight however long the list is. */
+/* The message after a swipe, sticky so that a long list doesn't hide it. */
 [data-frame-swipe-foot] {
   position: sticky;
   inset-block-end: 8px;
@@ -707,7 +728,7 @@ svg[data-frame-icon] > path {
   white-space: nowrap;
 }
 
-/* Archive folds as a folder does: its icon gives way to a chevron while pointed at. */
+/* Archive's icon becomes a chevron under the pointer, as a folder's does. */
 @media (hover: hover) {
   [data-coding-archive-fold] > :last-child > :last-child {
     position: absolute;
@@ -725,7 +746,7 @@ svg[data-frame-icon] > path {
   }
 }
 
-/* Forced colours drop the fills: keep an edge on the open tab. */
+/* Forced colors drop the fills, so outline the open tab. */
 @media (forced-colors: active) {
   [data-coding-app="desktop"] [data-pane-tabs] [data-pane-tab][data-active] {
     outline: 1px solid Highlight;
@@ -737,24 +758,23 @@ svg[data-frame-icon] > path {
   }
 }
 
-/* The sidebar's collapse is in the title bar (bar.tsx): Pi's own at the foot goes. */
+/* Our button in the title bar replaces Pi's own (`bar.tsx`). */
 @media (width >= 48rem) {
   [data-coding-sidebar] [data-coding-rail-foot] > [data-coding-rail-collapse] {
     display: none;
   }
 
-  /* The account (account.tsx) first in the foot's row, before the rings and Pi's buttons; the three attributes outweigh
-	 * the order Limits gives what follows Collapse. */
+  /* The account comes first. The attribute is repeated to win over the order that the Limits plugin sets. */
   [data-coding-sidebar] [data-coding-rail-foot] > [data-frame-account][data-frame-account][data-frame-account] {
     order: -2;
   }
 
-  /* Without rings after it, the account itself keeps Pi's buttons at the row's end. */
+  /* Without the Limits rings, the account pushes Pi's buttons to the end. */
   [data-coding-sidebar]:not([data-collapsed]) [data-coding-rail-foot]:not(:has([data-limits])) > [data-frame-account] {
     margin-inline-end: auto;
   }
 
-  /* Collapsed, the foot is a column of icons: the account last. */
+  /* In the collapsed sidebar, the account comes last. */
   [data-coding-sidebar][data-collapsed] [data-coding-rail-foot] > [data-frame-account][data-frame-account][data-frame-account] {
     order: 3;
   }

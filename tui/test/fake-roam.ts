@@ -34,7 +34,6 @@ import { press } from './panel.ts';
 export const home = mkdtempSync(join(tmpdir(), 'loom-app-'));
 process.env.HOME = home;
 process.env.PI_CODING_AGENT_DIR = home;
-// These tests may run in herdr themselves.
 delete process.env.HERDR_ENV;
 writeFileSync(
   join(home, 'settings.json'),
@@ -48,22 +47,17 @@ type Made = {
   name: string;
   busy: boolean;
   said: string[];
-  /** The summary of what was said. */
   summary?: string;
-  /** The tool its agent ran last. */
   tool?: string;
   compaction?: unknown;
   archived?: boolean;
-  /** Nothing means the project. */
   parent?: string;
-  /** What Roam tells of the main conversation's run, once something asked. */
   runs?: ReturnType<typeof cell>;
   subagents: { conversation: string; name: string; busy: boolean; said: string[] }[];
 };
 
 type MakeInput = { kind: string; name: string; input: { folder?: string } };
 
-/** A value whose followers hear of changes. */
 function cell<T>(read: () => T) {
   const listeners = new Set<(call: unknown) => void>();
   return {
@@ -96,12 +90,10 @@ function cell<T>(read: () => T) {
 const folderList = (workspace: string) =>
   workspace === 'project' ? 'Loom · Project folders' : 'Loom · Session folders';
 
-/** Roam in memory: one project in this folder, whose sessions live here. The second adapter of `Roam`. */
 export class FakeRoam implements Roam {
   sessions: Made[] = [];
   submitted: { to: string; parts: unknown[]; requestId: string }[] = [];
   #agents = new Map<Made, ReturnType<typeof cell>>();
-  /** Tells who follows a session's subagents that they changed. */
   subagentsChanged = (session: Made) => this.#subagentsOf(session).changed();
   #subagentsOf(session: Made) {
     const rows = () =>
@@ -122,13 +114,9 @@ export class FakeRoam implements Roam {
     return this.#agents.get(session)!;
   }
   folders = new Map<string, string>();
-  /** The places whose folders this person may only read. */
   readOnly = new Set<string>();
-  /** The plugins its owner sees. Nothing for someone who does not own it. */
   plugins: object[] | undefined;
-  /** What plugins serve, by the names of their contracts. */
   objects: Record<string, object> = {};
-  /** What the session has cost: its main conversation and one subagent. */
   spend = cell(() => ({
     main: '1',
     conversations: [
@@ -137,23 +125,16 @@ export class FakeRoam implements Roam {
     ],
   }));
   connects = 0;
-  /** The auto-compact budget. Nothing while Roam lacks the plugin. */
   budget: { tokens: number | null } | undefined;
-  /** The machine its sessions work on. This one is `mac`. */
   machine = 'mac';
-  /** The projects, and what their sessions work in. */
   projects: Record<string, { name: string; folder: string }> = { project: { name: 'loom', folder: here } };
-  /** What a session starts with. */
   model: { provider: string; model: string; thinking: string } | null = {
     provider: 'a',
     model: 'opus',
     thinking: 'off',
   };
-  /** Whether the conversations are closed to this person now. */
   gone = false;
-  /** Why no folder is found. */
   noFolder?: string;
-  /** What a call waits for before it answers. By default nothing. */
   hold: (what: string, id?: string) => Promise<void> = async () => {};
   #lost: (() => void) | undefined;
   #views = new Map<string, ReturnType<typeof cell>>();
@@ -168,7 +149,6 @@ export class FakeRoam implements Roam {
     this.sessions.push(made);
     return made;
   }
-  /** A session's main conversation, or a subagent's. */
   conversation(id: string, key = '1') {
     const session = this.sessions.find((each) => each.id === id)!;
     return session.subagents.find(({ conversation }) => conversation === key) ?? session;
@@ -452,7 +432,6 @@ export async function start(
   t.mock.method(TuiMainScreen.prototype, 'requestRender', function (this: TuiMainScreen) {
     screen ??= this;
   });
-  // Pi ends the process when it is told to quit.
   const exit = t.mock.method(process, 'exit', (() => {}) as never);
   const running = run('http://roam', { prompt: '', ...opts }, roam, check);
   const read = () => screen.render(140).map(stripTerminalSequences).join('\n');
@@ -464,7 +443,6 @@ export async function start(
     for (const char of text) key(char);
     await delay(5);
   };
-  /** Pastes a line, which opens no suggestions, and sends it. */
   const enter = async (text: string) => {
     key(press.ctrlU);
     key(`\x1b[200~${text}\x1b[201~`);
@@ -474,7 +452,6 @@ export async function start(
   t.after(async () => {
     roam.hold = async () => {};
     for (let i = 0; i < 5; i++) key(press.escape);
-    // Clears all of the editor, where Ctrl+U clears a line.
     key(press.ctrlC);
     await enter('/quit');
     for (let i = 0; i < 50 && !exit.mock.callCount(); i++) await delay(10);
@@ -484,7 +461,6 @@ export async function start(
   await delay(20);
   return { key, read, see, type, enter, exit };
 }
-/** A wait the test ends itself. */
 export function gate() {
   const { promise, resolve } = Promise.withResolvers<void>();
   return { promise, open: resolve };

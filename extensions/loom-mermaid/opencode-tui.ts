@@ -36,25 +36,24 @@ function draw(fence: string, columns: number): Drawn | null {
   return drawing === "pending" ? null : drawing;
 }
 
-// A fence learns its width only after layout, so a new one starts at the width of the last.
-let lastColumns: number | undefined;
+let lastDrawnColumns: number | undefined;
 
 class Diagram extends TextRenderable {
   columns: number;
   contentAt: (columns: number) => StyledText | string;
 
   constructor(renderer: CliRenderer, contentAt: Diagram["contentAt"]) {
-    const columns = lastColumns ?? renderer.width;
+    const columns = lastDrawnColumns ?? renderer.width;
     super(renderer, { content: contentAt(columns), width: "100%", wrapMode: "none" });
     this.columns = columns;
     this.contentAt = contentAt;
   }
 
-  // Not `onSizeChange`: OpenTUI does not call it on a text element.
+  // OpenTUI does not call `onSizeChange` on a text element.
   protected override onResize(width: number, height: number): void {
     super.onResize(width, height);
     if (width <= 0 || width === this.columns) return;
-    this.columns = lastColumns = width;
+    this.columns = lastDrawnColumns = width;
     this.content = this.contentAt(width);
   }
 }

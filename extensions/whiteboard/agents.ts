@@ -1,4 +1,3 @@
-// What the agents of a session do now, for its marker on a board and for Agent Graph.
 import type { MessagesOf, SessionId, Translator } from "@earendil-works/pi-roam/v1";
 import type { ConversationInfo, RunState } from "@earendil-works/pi-roam/v1/sessions";
 import { useSessionAgent } from "@earendil-works/pi-roam/v1/web/sessions";
@@ -10,7 +9,6 @@ export type Agents = { readonly main: RunState | undefined; readonly subagents: 
 
 const READ = ["conversations", "subagents", "main"] as const;
 
-/** `undefined` until it is known; nobody at work for who may not see it. */
 export function useAgents(session: SessionId): Agents | undefined {
   const hold = useSessionAgent(session, READ);
   const data = hold.kind === "ready" ? hold.held.data : undefined;
@@ -31,7 +29,6 @@ export function doing(run: RunState | undefined, t: T): string | undefined {
   return step?.kind === "thinking" || step?.kind === "compacting" ? t(step.kind) : t("working");
 }
 
-/** Like "running bash · 2 subagents". */
 export function workWords(agents: Agents | undefined, t: T): string {
   const busy = agents?.subagents.filter(({ run }) => run.kind === "busy").length ?? 0;
   return [doing(agents?.main, t), busy > 0 && t("subagents", busy)].filter(Boolean).join(" · ") || t("working");

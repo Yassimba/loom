@@ -1,31 +1,24 @@
-// Two areas of a session made one, and one made two, as plain rules over Pi's pane tree: which side of the line
-// between two areas a drag squeezes (`squeezed`), the edits that make its tabs the other side's (`mergeOf`), where a
-// view opened since stands (`openedOf`), the edits that put the chat back beside the rest (`apartOf`), and what of it
-// all shows (`standsOf`). The edits
-// are Pi's own (`PaneEdit`), which the session's host applies and keeps. Nothing of Pi or React runs in it (types
-// only); merge.tsx acts on it.
+// Rules for merging two side-by-side areas of a session into one with tabs, and for splitting them again. They only build
+// Pi's own edits (`PaneEdit`); `merge.tsx` applies them.
 
 import type { PaneEdit, PaneGroup, PaneId, PaneNode, PaneSplit } from "@earendil-works/pi-roam/v1/web/layout";
 
-/** The chat's pane in a session's area (Coding's `TRANSCRIPT`). */
 export const CHAT = "transcript" as PaneId;
 
-/** The chat's group shown alone, the views beside it kept out of sight: Pi's own "Zoom pane". */
+/** Shows the chat's group alone and hides the others: Pi's "Zoom pane". */
 export const ALONE: readonly PaneEdit[] = [{ kind: "zoom", pane: CHAT }];
 
-/** Under this width (px) a side dragged narrower is squeezed. */
+/** A side dragged narrower than this (px) merges. */
 export const LEAST = 200;
 
-/** The side of a line: the one left of it, or the one right of it. */
+/** The side left (`first`) or right (`second`) of a line. */
 export type Side = "first" | "second";
 
-/** Pi's edit for a line moved between two sides, each named by its first group. */
 export type LineEdit = Extract<PaneEdit, { readonly kind: "resize" }>;
 
 /**
- * The side a line moved by `moved` px (right: above 0) squeezes, the sides `first` and `second` px wide before: the
- * one made narrower, once under `LEAST`, or under a third of the two's room where that is less, so a line between two
- * narrow sides still has somewhere to stand.
+ * The side that a drag makes too narrow, if any. `moved` is in px, above 0 to the right. The limit is `LEAST`, or a third of both
+ * sides where that is less. Otherwise a line between two narrow sides could not stand anywhere.
  */
 export function squeezed(first: number, second: number, moved: number): Side | undefined {
   const least = Math.min(LEAST, (first + second) / 3);
@@ -39,9 +32,8 @@ function groupsOf(tree: PaneNode): readonly PaneGroup[] {
 }
 
 /**
- * What an area laid out as `tree` shows (`visible`: each group's own pane, a zoomed group's alone), the views `beside`
- * the chat's group, and whether those are `hidden` (the chat's group zoomed). Only the panes `drawn` count: one whose
- * plugin is off keeps its place in the tree.
+ * Describes `tree` (`Stands` in `areas.ts` explains the fields). Only counts the panes in `drawn`, because Pi keeps a pane in
+ * the tree while its plugin is off.
  */
 export function standsOf(tree: PaneNode, drawn: readonly PaneId[]) {
   const groups = groupsOf(tree).flatMap((group) => {
@@ -57,7 +49,7 @@ export function standsOf(tree: PaneNode, drawn: readonly PaneId[]) {
   };
 }
 
-/** The row whose line `edit` moves (the lowest holding its two groups in two children), with those children's places. */
+/** The lowest row with the line's two groups in different children, and the index of those children. */
 function rowOf(tree: PaneNode, edit: LineEdit): { readonly row: PaneSplit; readonly at: { readonly [side in Side]: number } } | undefined {
   if (tree.kind === "group" || edit.direction !== "row") return undefined;
   const holding = (group: LineEdit["first"]) => tree.children.findIndex((child) => groupsOf(child).some((each) => each.paneGroup === group));
@@ -68,10 +60,9 @@ function rowOf(tree: PaneNode, edit: LineEdit): { readonly row: PaneSplit; reado
 }
 
 /**
- * What makes `side` of the line `edit` moves in `tree` tabs of the other side: the `edits`, in order, the pane that
- * `shows` there after (the one that did before), and the panes that `went`. The chat's side comes first among the
- * tabs, the chat before its companions; two sides without it keep the order they stood in. A side of several groups
- * takes the tabs in the chat's group, else its first. `undefined` where the line is not between two sides of a row.
+ * Turns the views on `side` of the line into tabs of the other side. `shows` is the pane to show after, `went` lists the moved
+ * panes. The chat becomes the first tab. If the other side has several groups, the chat's group takes the tabs, else its first.
+ * Returns `undefined` if the line is not between two sides of a row.
  */
 export function mergeOf(
   tree: PaneNode,
@@ -90,9 +81,9 @@ export function mergeOf(
   const before = first ? (into.tabs[0] ?? null) : null;
   const shows = into.active ?? into.tabs[0]!;
   const edits: PaneEdit[] = went.map((pane) => ({ kind: "move", pane, paneGroup: into.paneGroup, before }));
-  // Each tab moved shows as it lands: the one that showed there again.
+  // Pi shows each moved tab, so go back to the one that showed.
   edits.push({ kind: "activate", pane: shows });
-  // Pi gives the room of a side gone to the one before it. Where that is a third one, it keeps the width it had.
+  // Pi gives the freed width to the side before it. If that is a third side, restore its width.
   const third = side === "first" ? row.children[at.first - 1] : undefined;
   if (third !== undefined) {
     const own = row.sizes[at.first - 1]!;
@@ -108,11 +99,8 @@ export function mergeOf(
 }
 
 /**
- * The edits that put the views opened since `before` where they belong, `now` being the tree with them and `focused`
- * the pane with the focus. While everything was one area of tabs they join it, and what showed goes on showing unless
- * one of them took the focus. While the chat was alone in its group they stand beside it: Pi puts a view among the
- * chat's tabs where the chat's group is the one that last took a view, as it is after a merge whose tabs were closed.
- * Nothing else is moved.
+ * Puts newly opened views where they belong. If everything was one group of tabs, they join it, and the shown tab stays unless a
+ * new one has the focus. If the chat was alone in its group, they go beside it: after a merge, Pi would add them to the chat's tabs.
  */
 export function openedOf(before: PaneNode, now: PaneNode, focused: PaneId | undefined): readonly PaneEdit[] {
   const had = groupsOf(before);
@@ -127,7 +115,7 @@ export function openedOf(before: PaneNode, now: PaneNode, focused: PaneId | unde
     const [pane] = among;
     if (pane === undefined) return [];
     if (among.length === 1) return [{ kind: "split", pane, paneGroup, edge: "right" }];
-    // Several: the chat leaves them their group. Where it was shown alone, the views beside it hidden, it still is.
+    // With several new views, move the chat out instead. If it was zoomed, zoom it again.
     const left: PaneEdit = { kind: "split", pane: CHAT, paneGroup, edge: "left" };
     return chats.zoomed === true ? [left, { kind: "zoom", pane: CHAT }] : [left];
   }
@@ -135,14 +123,11 @@ export function openedOf(before: PaneNode, now: PaneNode, focused: PaneId | unde
   if (apart.length === 0) return [];
   const joins = apart.map((pane): PaneEdit => ({ kind: "move", pane, paneGroup, before: null }));
   const shows = focused !== undefined && apart.includes(focused) ? focused : chats.active;
-  // The last one moved shows as it lands.
+  // Pi already shows the last one moved.
   return shows === null || shows === apart.at(-1) ? joins : [...joins, { kind: "activate", pane: shows }];
 }
 
-/**
- * The edits that put the chat back to the left of what shares its group (a zoom ended first, so both show); none where
- * nothing does.
- */
+/** Moves the chat out of its tabs, to their left. Ends a zoom first, so that both show. */
 export function apartOf(tree: PaneNode): readonly PaneEdit[] {
   const chats = groupsOf(tree).find((group) => group.tabs.includes(CHAT));
   if (chats === undefined || chats.tabs.length === 1) return [];

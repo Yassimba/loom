@@ -1,5 +1,5 @@
-// Swipe a chat's row in the sidebar to archive it, to the right or, on a trackpad, either way: Pi's own Archive, as in the row's menu. Undo shows for
-// a few seconds after. It works on Pi's rows and on those of Threads.
+// Swipe a chat in the sidebar to archive it, in Pi's own list and in Threads. A trackpad archives at once, either way. A finger
+// swipes right, then taps the Archive button.
 
 import { Button } from "@earendil-works/elanor-react";
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
@@ -7,10 +7,10 @@ import { ArchiveIcon, createPortal, ErrorLine, useAction, useMessages } from "@e
 import type { RailModel, RailRow, RailRowView } from "@earendil-works/pi-roam/v1/web/coding";
 import { type ComponentProps, type ComponentType, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { messages } from "./messages.ts";
-import { slideBack, trackSwipes } from "./swipe.ts";
+import { type Outcome, slideAway, slideBack, trackSwipes } from "./swipe.ts";
 import { type ChatRow, isChat } from "./unread.tsx";
 
-/** How long (ms) Undo shows. */
+/** How long (ms) Undo stays. */
 const UNDO = 6000;
 
 const MAC = /Mac|iP/.test(navigator.platform);
@@ -18,10 +18,10 @@ const MAC = /Mac|iP/.test(navigator.platform);
 const isUndoKey = (event: KeyboardEvent) =>
   event.key.toLowerCase() === "z" && (MAC ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) && !event.shiftKey && !event.altKey;
 
-/** The chats the sidebar draws: an element only has its chat's id. */
+/** The page's elements only have a chat's id, so this finds its row. */
 const drawn = new Map<WorkspaceId, RailRow>();
 
-/** Sidebar row `Row`, known to the swipe while it is drawn. */
+/** Records each drawn row in `drawn`. */
 export function withSwipe(Row: ComponentType<ComponentProps<typeof RailRowView>>): ComponentType<ComponentProps<typeof RailRowView>> {
   return function SwipedRow(props) {
     const { row } = props;
@@ -35,7 +35,7 @@ export function withSwipe(Row: ComponentType<ComponentProps<typeof RailRowView>>
   };
 }
 
-/** The line `target` is in, of a chat's row. */
+/** The chat row that `target` is in, without what is open below it. */
 function lineAt(target: EventTarget | null): HTMLElement | undefined {
   if (!(target instanceof Element)) return undefined;
   const line = target.closest("[data-threads-row]") ?? target.closest("[data-coding-item-of='session'], [data-coding-pinned-item]")?.firstElementChild;
@@ -48,14 +48,15 @@ function chatOf(line: HTMLElement): ChatRow | undefined {
   return row !== undefined && isChat(row) ? row : undefined;
 }
 
-type Swiped = { readonly line: HTMLElement; readonly row: ChatRow; readonly released: boolean };
-/** What the last swipe left to say, at the foot of the list. */
+/** `outcome`: none while the row follows the swipe. */
+type Swiped = { readonly line: HTMLElement; readonly row: ChatRow; readonly outcome?: Outcome };
+/** The message after a swipe, at the foot of the list. */
 type Said = { readonly row: ChatRow; readonly rail: Element; readonly error?: string };
 
 export function RowSwipe({ model }: { readonly model: RailModel }) {
   const [swiped, setSwiped] = useState<Swiped>();
   const [said, setSaid] = useState<Said>();
-  // One at a time, also while a row slides back.
+  // Allow one swipe at a time, and wait until a row is back in place.
   const busy = useRef(false);
   const back = useEffectEvent((line: HTMLElement) =>
     slideBack(line, () => {
@@ -67,20 +68,48 @@ export function RowSwipe({ model }: { readonly model: RailModel }) {
     const rail = document.querySelector<HTMLElement>("[data-coding-rail]");
     if (rail === null) return;
     return trackSwipes(rail, {
-      lineAt: (target) => (busy.current ? undefined : lineAt(target)),
+      lineAt: (target) => {
+        const line = lineAt(target);
+        return busy.current && line?.dataset["frameSwipe"] !== "open" ? undefined : line;
+      },
       onStart: (line) => {
         const row = chatOf(line);
         if (row === undefined) return;
         busy.current = true;
         setSaid(undefined);
-        setSwiped({ line, row, released: false });
+        setSwiped({ line, row });
       },
-      onEnd: (line, archive) => {
-        if (archive) setSwiped((last) => last && { ...last, released: true });
-        else back(line);
+      onEnd: (line, outcome) => {
+        if (outcome === "back") back(line);
+        else setSwiped((last) => last && { ...last, outcome });
       },
     });
   }, []);
+  const open = swiped?.outcome === "open" ? swiped.line : undefined;
+  // A tap or a scroll anywhere but on the Archive button closes the row again. On the row itself, the tap does nothing else.
+  useEffect(() => {
+    if (open === undefined) return;
+    const stop = new AbortController();
+    const options = { capture: true, signal: stop.signal };
+    const close = () => {
+      stop.abort();
+      back(open);
+    };
+    const inRow = ({ target }: Event) => target instanceof Node && open.contains(target);
+    window.addEventListener("pointerdown", (event) => inRow(event) || close(), options);
+    window.addEventListener("scroll", close, options);
+    window.addEventListener(
+      "click",
+      (event) => {
+        if (!inRow(event) || (event.target instanceof Element && event.target.closest("[data-frame-swipe-under]"))) return;
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      },
+      options,
+    );
+    return () => stop.abort();
+  }, [open]);
   return (
     <>
       {swiped === undefined ? null : (
@@ -88,12 +117,16 @@ export function RowSwipe({ model }: { readonly model: RailModel }) {
           {...swiped}
           key={swiped.row.workspace}
           model={model}
+          onArchive={() => {
+            slideAway(swiped.line);
+            setSwiped({ ...swiped, outcome: "archive" });
+          }}
           onEnd={(error) => {
             const { line, row } = swiped;
-            // Before the row goes: it takes its place in the page with it.
+            // Now, because the message must outlive the row.
             const rail = document.querySelector("[data-coding-rail]");
             if (rail !== null) setSaid({ row, rail, ...(error === undefined ? {} : { error }) });
-            // An archived row leaves the list by itself.
+            // An archived row leaves the list without help.
             if (error !== undefined) return back(line);
             busy.current = false;
             setSwiped(undefined);
@@ -107,8 +140,10 @@ export function RowSwipe({ model }: { readonly model: RailModel }) {
 
 const LOADING = { kind: "loading" } as const;
 
-/** What shows behind a pushed row; archives its chat once `released`. */
-function Archiving({ line, row, released, model: { menus }, onEnd }: Swiped & { readonly model: RailModel; readonly onEnd: (error?: string) => void }) {
+type ArchivingProps = Swiped & { readonly model: RailModel; readonly onArchive: () => void; readonly onEnd: (error?: string) => void };
+
+/** Draws the Archive button behind a swiped row. Archives the chat once that is the `outcome`. */
+function Archiving({ line, row, outcome, model: { menus }, onArchive, onEnd }: ArchivingProps) {
   const { t } = useMessages(messages);
   const action = useAction();
   const { own, parent } = menus.levelsOf(row);
@@ -119,19 +154,22 @@ function Archiving({ line, row, released, model: { menus }, onEnd }: Swiped & { 
     const result = await action.run((ctx) => item.run(ctx));
     onEnd(result.kind === "failed" ? result.error : undefined);
   });
-  const ready = released && menu.kind !== "loading";
+  const ready = outcome === "archive" && menu.kind !== "loading";
   useEffect(() => {
     if (ready) void archive();
   }, [ready]);
   return createPortal(
-    <div aria-hidden data-frame-swipe-under="">
-      <ArchiveIcon />
+    <div data-frame-swipe-under="">
+      <button onClick={onArchive} type="button">
+        <ArchiveIcon />
+        <span>{t("archive")}</span>
+      </button>
     </div>,
     line,
   );
 }
 
-/** That a chat is archived, with Undo, or why it is not. */
+/** Says that the chat is archived, with Undo, or shows the error. */
 function Foot({ row, error, model, onEnd }: Said & { readonly model: RailModel; readonly onEnd: () => void }) {
   const { t } = useMessages(messages);
   const action = useAction();
@@ -158,7 +196,7 @@ function Foot({ row, error, model, onEnd }: Said & { readonly model: RailModel; 
     if (!action.pending) void undo();
   });
   useEffect(() => {
-    // Undo is for what was done last: typing, or a press outside the sidebar, gives the key back to the page.
+    // Typing, or a click outside the sidebar, gives the undo key back to the page.
     const stop = new AbortController();
     const options = { capture: true, signal: stop.signal };
     window.addEventListener("keydown", undoByKey, options);

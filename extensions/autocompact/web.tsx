@@ -30,13 +30,11 @@ const SetBudget = {
   icon: CompressIcon,
 };
 
-/** The choices offered, the budget now among them. */
 function choicesWith(now: Budget): Budget[] {
   const presets = now === null || PRESETS.includes(now) ? PRESETS : [...PRESETS, now].sort((a, b) => a - b);
   return [...presets, null];
 }
 
-// Adds the auto-compact budget to the command menu and to Pi's settings.
 export default defineFacet((_host, self) => {
   self.contribute(Translations, labels.translations);
   command(self, SetBudget);
@@ -50,7 +48,7 @@ export default defineFacet((_host, self) => {
   });
 });
 
-/** Holds the budget here, not in the menu's page: the menu is closed by the time a pick is saved. */
+/** Saves here, because the menu closes before saving ends. */
 function BudgetCommand() {
   const list = useThings(PI_WORKSPACE, { kind: AutocompactKind, from: "here" });
   const row = list.kind === "ready" ? list.rows[0] : undefined;

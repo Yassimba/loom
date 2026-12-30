@@ -1,0 +1,107 @@
+import { ErrorLine, useAction, useMessages } from "@earendil-works/pi-roam/v1/web";
+import { useState } from "react";
+import type { ViewProps } from "./bead.tsx";
+import styles from "./beads.module.css";
+import type { Bead, Group } from "./contract.ts";
+import { messages } from "./messages.ts";
+import { moveOf } from "./src/moves.ts";
+import { keyOf } from "./use-beads.ts";
+import { takesChats, Workers } from "./workers.tsx";
+
+const COLUMNS: readonly Group[] = ["you", "ready", "working", "blocked", "later", "done"];
+const RARE: ReadonlySet<Group> = new Set(["you", "later"]);
+
+type Props = ViewProps & {
+  readonly onRelease: (bead: Bead) => void;
+};
+
+export function Board({ beads, plain, opened, onOpen, onRelease, projectNameOf }: Props) {
+  const { t } = useMessages(messages);
+  const [dragged, setDragged] = useState<Bead>();
+  const [over, setOver] = useState<Group>();
+  const [moving, setMoving] = useState("");
+  const act = useAction();
+  const drop = (bead: Bead, to: Group) => {
+    const move = moveOf(bead.group, to);
+    if (move === undefined || act.pending) return;
+    if (move === "release") return onRelease(bead);
+    const one = { project: bead.project, id: bead.id };
+    setMoving(keyOf(bead));
+    void act
+      .run(async (ctx) => {
+        if (move === "start") await plain.start({ ...one, session: null }, ctx);
+        else await plain[move](one, ctx);
+      })
+      .finally(() => setMoving(""));
+  };
+  return (
+    <>
+      <ErrorLine text={act.error} />
+      <div className={styles.board}>
+        {COLUMNS.map((group) => {
+          const cards = beads.filter((bead) => bead.group === group);
+          if (cards.length === 0 && RARE.has(group)) return null;
+          const move = dragged && moveOf(dragged.group, group);
+          return (
+            <section
+              aria-label={t(group)}
+              className={styles.column}
+              data-column={group}
+              data-drop={move ? (over === group ? "over" : "can") : undefined}
+              key={group}
+              onDragLeave={(event) => {
+                // This event also fires when the pointer moves onto a card inside the column.
+                if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setOver(undefined);
+              }}
+              onDragOver={(event) => {
+                if (!move) return;
+                event.preventDefault();
+                setOver(group);
+              }}
+              onDrop={(event) => {
+                event.preventDefault();
+                if (dragged) drop(dragged, group);
+                setDragged(undefined);
+                setOver(undefined);
+              }}
+            >
+              <h2 className={styles.heading}>{t(group)}</h2>
+              {move === "start" ? <p className={styles.hint}>{t("dropStart")}</p> : null}
+              <ul className={styles.cards}>
+                {cards.map((bead) => {
+                  const key = keyOf(bead);
+                  return (
+                    <li
+                      className={styles.card}
+                      {...takesChats(bead)}
+                      data-bead={bead.id}
+                      data-moving={key === moving ? "" : undefined}
+                      data-opened={key === opened ? "" : undefined}
+                      draggable={group !== "blocked"}
+                      key={key}
+                      onDragEnd={() => {
+                        setDragged(undefined);
+                        setOver(undefined);
+                      }}
+                      onDragStart={(event) => {
+                        event.dataTransfer.effectAllowed = "move";
+                        event.dataTransfer.setData("text/plain", `${bead.id} ${bead.title}`);
+                        setDragged(bead);
+                      }}
+                    >
+                      <button aria-pressed={key === opened} className={styles.cardOpen} onClick={() => onOpen(bead)} title={bead.title} type="button">
+                        {bead.title}
+                      </button>
+                      {projectNameOf(bead) ? <span className={styles.about}>{projectNameOf(bead)}</span> : null}
+                      <Workers bead={bead} names="all" />
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+    </>
+  );
+}

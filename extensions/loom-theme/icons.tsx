@@ -1,6 +1,5 @@
-// Pi's icons redrawn: thin outlines on a 24 grid in place of Material's filled shapes. The components are Pi's own, so
-// each drawn icon is found by the shape it draws (`icons.ts`) and given another, before the frame it appears in paints.
-// React keeps an attribute it has no change for, so the new shape stays; turning the plugin off puts the old one back.
+// Redraws Pi's icons as thin outlines. Pi offers no way to replace its icons, so this finds each one by its shape and changes it on
+// the page, before it is painted. React leaves the change alone, and turning the plugin off undoes it.
 
 import { useLayoutEffect } from "react";
 import { ICONS, keyOf } from "./icons.ts";
@@ -16,14 +15,13 @@ const PATH = {
   "stroke-linejoin": "round",
 };
 
-/** The chat icon as an image for the stylesheet, its lines 1.5px wide drawn at `size` px. */
+/** The chat icon as a CSS image. Its lines are 1.5px wide at `size` px. */
 function chat(size: number): string {
   const path = `<path d="${CHAT}" stroke-width="${(1.5 * 24) / size}"/>`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
-/** Redraws every icon on the page, and each one that comes, while it is mounted. */
 export function Icons() {
   useLayoutEffect(() => {
     const { style } = document.documentElement;
@@ -36,7 +34,7 @@ export function Icons() {
       const next = old === null ? undefined : ICONS[keyOf(old)];
       if (old === null || next === undefined || svg === null) return;
       const viewBox = svg.getAttribute("viewBox") ?? "";
-      // The Share glyph is a circle and two paths: the first path draws all of it now.
+      // Share has several shapes. The first path now draws them all.
       const others = [...svg.children].filter((child) => child !== path && !child.hasAttribute("display"));
       for (const other of others) other.setAttribute("display", "none");
       undo.set(path, () => {

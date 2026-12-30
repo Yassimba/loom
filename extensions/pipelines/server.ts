@@ -42,11 +42,10 @@ const PROXY = ["HTTPS_PROXY", "https_proxy", "NO_PROXY", "no_proxy"];
 type Root = Ctx<PiRoamPrincipal>;
 type PiProject = { readonly workspace: WorkspaceId; readonly folder: string };
 
-/** The page is made with the plugin. */
+/** Waits, because Pi creates the page when the plugin starts. */
 const thePage = async (root: Root) => (await until((await root.get(OneThing, { kind: PageKind.name })).thing, (id) => id !== "", root)) as ThingId;
 const thisDevice = async (root: Root) => (await root.get(OneThing, { kind: ThisDevice.name })).thing.value as MachineId;
 
-/** The projects of this Pi whose folder is on this computer. */
 async function projectsHere(root: Root): Promise<PiProject[]> {
   const device = await thisDevice(root);
   const list = await root.get(SelectionList, { screen: Projects.name, selection: Projects.name, workspace: PI_WORKSPACE });
@@ -72,7 +71,7 @@ export default defineFacet((host) => {
   thingServer(host, PageKind, { implement: () => ({}) });
   serveSiteTokens(host);
 
-  // The proxy of a terminal, which a server started from the Dock doesn't know of.
+  // Read the proxy from the login shell: a server started from the Dock doesn't have it.
   const shell = new Map<string, string | undefined>();
   const shellRead = Promise.withResolvers<void>();
   contribute(host, plugin.id("shell"), (self) =>
@@ -84,7 +83,7 @@ export default defineFacet((host) => {
           shell.set(name, value);
           if (PROXY.every((it) => shell.has(it))) shellRead.resolve();
         },
-        // The shell can't be read: go on with the server's own.
+        // The shell can't be read, so use the server's own variables.
         notFollowed: async (names) => {
           if (names.length > 0) shellRead.resolve();
         },
@@ -93,7 +92,7 @@ export default defineFacet((host) => {
   );
   const proxy = async (): Promise<ProxyVariables> => {
     await shellRead.promise;
-    // Of one place, never mixed: `https_proxy` of the one would win from `HTTPS_PROXY` of the other.
+    // Never mix the two sources: `https_proxy` from one would override `HTTPS_PROXY` from the other.
     const named = PROXY.some((name) => shell.get(name));
     return Object.fromEntries(
       PROXY.flatMap((name) => {
@@ -103,7 +102,6 @@ export default defineFacet((host) => {
     );
   };
 
-  /** Read once from the vault; a site without one has an empty text. */
   const tokens = new Map<string, string>();
   const loadTokens = async (hosts: Iterable<string>, root: Root) => {
     const thing = await thePage(root);
@@ -121,7 +119,6 @@ export default defineFacet((host) => {
     cache: {
       load: () => readFile(file(), "utf8").catch(() => ""),
       save: async (text) => {
-        // Whole or not at all, and only for you: it has the names of your projects.
         await writeFile(`${file()}.new`, text, { mode: 0o600 });
         await rename(`${file()}.new`, file());
       },
@@ -142,7 +139,6 @@ export default defineFacet((host) => {
       const sent = new Map<string, string>();
       const show = (snapshot: Snapshot) => {
         for (const part of ["repos", "changes", "running", "problems", "checkedAt"] as const) {
-          // What did not change is not sent again.
           const text = JSON.stringify(snapshot[part]);
           if (sent.get(part) === text) continue;
           sent.set(part, text);
@@ -166,7 +162,6 @@ export default defineFacet((host) => {
         });
         return null;
       };
-      /** Does it, and shows what came of it. What starts something is read again at once: the page would wait for its next turn. */
       const act = async <T>(what: () => Promise<T>) => {
         const done = await what().catch(refused);
         show(reader.snapshot);
@@ -180,7 +175,6 @@ export default defineFacet((host) => {
         checkedAt: self.derive([parts.checkedAt], ([it]) => it),
         refresh: ({ manual }, ctx) => refresh(manual, ctx),
         connect: async ({ host: site, token }, ctx) => {
-          // Only to a site the page asks about: never to one that the page names itself.
           if (!reader.snapshot.problems.some((it) => it.host === site && it.why === "signedOut")) throw forbidden("pipelines: no such site");
           await checkToken(site, token, await proxy());
           await runtime.value.host.root(async (root) => (await root.get(SiteTokens, {})).keep({ thing: await thePage(root), host: site, token }, root), ctx);
@@ -208,7 +202,6 @@ export default defineFacet((host) => {
   );
 });
 
-/** Says what is wrong with a token, before it is kept. */
 async function checkToken(host: string, token: string, proxy: ProxyVariables) {
   const refuse = (message: MessageData) => invalid("args", "pipelines: the token was not kept", { message });
   const reads = await canRead(host, token, proxy).catch((error) => {
@@ -218,14 +211,12 @@ async function checkToken(host: string, token: string, proxy: ProxyVariables) {
   if (!reads) throw refuse(messages.message("tokenScope", isGitHub(host) ? "repo" : "api"));
 }
 
-/** Says in the reader's language why GitLab or GitHub did not do it. */
 function refused(error: unknown): never {
   if (!(error instanceof SiteError)) throw error;
   const message = error.why === "refused" ? messages.message("refused", error.message) : messages.message("notReached");
   throw invalid("args", `pipelines: ${error.message}`, { message });
 }
 
-/** Starts a chat as the person who asks: in the project whose folder this is, else directly in Pi, and always in the repository's folder. */
 async function startChat(
   { name, folder, text }: Awaited<ReturnType<typeof taskFor>>,
   here: { machine: MachineId; projects: readonly PiProject[] },

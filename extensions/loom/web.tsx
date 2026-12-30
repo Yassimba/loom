@@ -25,7 +25,6 @@ const ACTIVITY = ["activity"] as const;
 const ON = ["on"] as const;
 const NOTHING = [] as const;
 
-/** Where a person writes to a session's main agent, or starts a session. */
 function ModeButton({ where: { session, conversation } }: ComposerButtonProps) {
   const { t } = useMessages(messages);
   const activity = useWorkspace(session, ACTIVITY);
@@ -63,7 +62,7 @@ function ModeButton({ where: { session, conversation } }: ComposerButtonProps) {
 
 function AlwaysRow({ label, description }: PreferenceControlProps) {
   const [always, setAlways] = usePreference(Always);
-  // `usePreference` refuses a change before it has loaded, and does not say when it has.
+  // `usePreference` rejects changes until it has loaded, but does not say when that is.
   const isLoaded = useHeld(MyPreferences, { key: Always.name }, NOTHING).kind === "ready";
   const action = useAction();
   return (

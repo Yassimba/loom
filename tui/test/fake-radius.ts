@@ -8,13 +8,10 @@ const read = async (from: AsyncIterable<Buffer>) => {
   return all;
 };
 
-/** Radius names each computer with a UUID. */
 const id = (n: number) => `${n}0000000-0000-4000-8000-000000000000`;
 export const MAC = id(1);
 
-/** Radius and its way to one Pi Roam: a sign-in by code, the list, a door, and a relay that asks for its cookie. */
 export async function standIn(ownerLink: () => string) {
-  /** Where the Pi Roam behind the relay is. */
   const pi = { origin: '' };
   const seen = { approved: false, refreshed: 0, doors: 0, signIns: 0, signedOut: 0, bare: 0 };
   let cookies = new Set<string>();
@@ -24,7 +21,6 @@ export async function standIn(ownerLink: () => string) {
     port: new URL(pi.origin).port,
     path: req.url,
     method: req.method,
-    // What Radius's relay sends on: the request as the Pi knows its own address.
     headers: { ...req.headers, host: new URL(pi.origin).host, origin: pi.origin, cookie: '' },
   });
   const server = createServer(async (req, res) => {
@@ -110,7 +106,6 @@ export async function standIn(ownerLink: () => string) {
       seen.bare++;
       return json(403, {});
     }
-    // The Pi's own route believes only its relay, so this one signs in as the owner in its place.
     if (url.pathname === '/_pi-roam/sign-in/radius/') {
       seen.signIns++;
       const link = new URL(ownerLink());
@@ -148,7 +143,6 @@ export async function standIn(ownerLink: () => string) {
     at: at(),
     pi,
     seen,
-    /** Radius forgets who is inside, as it does after a while. */
     forget: () => (cookies = new Set()),
     close: () => (server.closeAllConnections(), server.close()),
   };

@@ -1,4 +1,3 @@
-// What a reported limit means to a person: how much is used, when it starts over, whether it lasts until then.
 import { estimatedTimeToHitLimitSeconds, type ReportedAllowance, type SubscriptionAccount, type UsageWindow, usageWindowTiming } from "./contract.ts";
 import { EXTRA_USAGE_OFF, EXTRA_USAGE_ON } from "./window-math.ts";
 
@@ -18,14 +17,12 @@ export function money(currency: string, value: number): string {
   }
 }
 
-/** The time alone for today, with the date for another day. */
 export function timestamp(at: string): string {
   const date = new Date(at);
   if (Number.isNaN(date.getTime())) return at;
   return (date.toDateString() === new Date().toDateString() ? times : timestamps).format(date);
 }
 
-/** As short as it still helps: days alone from a day on, hours alone from ten. */
 export function duration(seconds: number): string {
   if (seconds < 60) return "<1m";
   const minutes = Math.floor(seconds / 60);
@@ -35,7 +32,6 @@ export function duration(seconds: number): string {
   return `${hours}h${hours < 10 && minutes % 60 ? ` ${minutes % 60}m` : ""}`;
 }
 
-/** A plan as people know it: `individual_pro` is Pro. */
 export function planName(plan: string): string {
   const name = plan.replace(/^individual_/, "").replaceAll("_", " ");
   return name.charAt(0).toUpperCase() + name.slice(1);
@@ -46,17 +42,13 @@ type Tone = "neutral" | "warning" | "reached";
 export interface LimitView {
   readonly label: string;
   readonly used: number;
-  /** When it starts over; empty where the provider doesn't say. */
   readonly resets: string;
-  /** Only for a limit worth a warning: when it would run out. */
   readonly forecast: string | undefined;
   readonly tone: Tone;
 }
 
-/** Even use is ahead of itself by chance early on; from here on running out is worth a colour. */
 const WORTH_A_WARNING = 50;
 
-/** What providers call the limit on everything. Under the account's own name only its length says something. */
 const WHOLE_PLAN = new Set(["Claude", "Codex", "Grok", "Rolling", "Weekly", "Monthly"]);
 
 function limitName(seconds: number | null): string {
@@ -70,7 +62,6 @@ function limitName(seconds: number | null): string {
   return Number.isInteger(hours) ? `${hours}-hour limit` : "";
 }
 
-/** The shortest name that tells `limit` from its `siblings`: beside a limit on everything, one on a model alone says so. */
 function limitLabel(limit: UsageWindow, siblings: readonly UsageWindow[]): string {
   const name = limitName(limit.durationSeconds);
   if (name && WHOLE_PLAN.has(limit.limitName)) return name;
@@ -88,13 +79,12 @@ export function limitView(limit: UsageWindow, now: number, siblings: readonly Us
   return {
     label: limitLabel(limit, siblings),
     used: clamp(limit.usedPercent),
-    resets: untilReset === undefined ? "" : untilReset <= 0 ? "resets now" : `resets in ${duration(untilReset / 1000)}`,
+    resets: untilReset === undefined ? "" : untilReset <= 0 ? "now" : duration(untilReset / 1000),
     forecast: warns ? `At this pace, runs out in ${duration(runsOutIn)}` : undefined,
     tone: reached ? "reached" : warns ? "warning" : "neutral",
   };
 }
 
-/** An account's limits: those in use, by it or by another of its `group`, and those a plan has but nothing was spent of. */
 export function limitsOf(
   account: SubscriptionAccount,
   group: readonly SubscriptionAccount[] = [account],
@@ -109,18 +99,15 @@ export function limitsOf(
   return { shown, unused: windows.filter((limit) => !shown.includes(limit)) };
 }
 
-/** The limit nearest its end. */
 export function fullest(limits: readonly UsageWindow[]): UsageWindow | undefined {
   return limits.toSorted((a, b) => b.usedPercent - a.usedPercent)[0];
 }
 
 type Fact = readonly [label: string, value: string];
 
-/** What an account reports besides its limits: what is left first, and nothing that is zero or already said. */
 export function accountFacts({ usage, provider }: SubscriptionAccount): readonly Fact[] {
   if (!usage) return [];
   const { balance, credits, resets, details = [] } = usage;
-  // Radius counts what a person topped up apart from their plan.
   const extra = provider === "radius" && usage.windows.length > 0;
   const facts: Fact[] = [];
   if (credits?.unlimited) facts.push(["Credits left", "Unlimited"]);
@@ -136,7 +123,6 @@ export function accountFacts({ usage, provider }: SubscriptionAccount): readonly
   return facts;
 }
 
-/** The allowances without a bar of their own, a fact each, and what goes on past any of them. */
 export function allowanceFacts({ usage }: SubscriptionAccount): readonly Fact[] {
   const metered = new Set(usage?.windows.map((limit) => limit.meteredFeature));
   return (usage?.allowances ?? []).flatMap((allowance): Fact[] => {

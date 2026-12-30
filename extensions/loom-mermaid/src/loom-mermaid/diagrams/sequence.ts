@@ -1,11 +1,3 @@
-/**
- * `sequenceDiagram`: participants, messages, notes and block dividers.
- * Lenient: an unreadable statement is dropped and recorded in `warnings`.
- *
- * Sequence diagrams have their own model — participants in declaration order
- * plus a flat list of items — and their own geometry in `layout-seq.ts`.
- */
-
 import { MAX_EDGES, MAX_NODES } from '../graph.ts'
 import { asciiLower, cleanLabel, decodeHtmlEntities } from '../labels.ts'
 import { layoutSequence } from '../layout-seq.ts'
@@ -26,7 +18,6 @@ export const sequence: Diagram = {
 
 type SeqHead = 'arrow' | 'cross'
 
-/** Message operators, longest-first so `-->>` wins over `-->`. */
 const SEQ_OPS: [string, boolean, SeqHead][] = [
   ['-->>', true, 'arrow'],
   ['->>', false, 'arrow'],
@@ -55,13 +46,8 @@ export type SeqItem =
       head: SeqHead
     }
   | { kind: 'note'; anchor: NoteAnchor; text: string }
-  /**
-   * A block boundary: `open` starts a `loop` / `alt` / …, `mid` is an
-   * `else` inside it, `close` its `end`. `depth` counts the blocks around it.
-   */
   | { kind: 'divider'; text: string; role: 'open' | 'mid' | 'close'; depth: number }
 
-/** A hot span of one lifeline: item indices, `to === null` while still open. */
 interface Activation {
   at: number
   from: number
@@ -73,9 +59,7 @@ export class Sequence {
   index = new Map<string, number>()
   items: SeqItem[] = []
   activations: Activation[] = []
-  /** Set when a size cap was hit; the parser stops and renders the prefix. */
   truncated: string | null = null
-  /** Statements the grammar could not read and dropped. */
   warnings: string[] = []
 
   participant(id: string, label: string | null): number | null {
@@ -93,23 +77,19 @@ export class Sequence {
     return this.labels.length - 1
   }
 
-  /** Append an item, or flag `truncated` when the item cap is reached. */
   pushItem(item: SeqItem): void {
     if (this.items.length >= MAX_EDGES) this.truncated ??= `item cap (${MAX_EDGES}) reached`
     else this.items.push(item)
   }
 
-  /** Record an unreadable statement; skipped once truncated. */
   drop(st: string): void {
     if (this.truncated === null) this.warnings.push(`dropped, unreadable statement: "${st}"`)
   }
 
-  /** Open an activation at item `from`. */
   activate(at: number, from: number): void {
     this.activations.push({ at, from, to: null })
   }
 
-  /** Close the innermost open activation of `at` at item `to`. */
   deactivate(at: number, to: number): void {
     for (let i = this.activations.length - 1; i >= 0; i--) {
       const a = this.activations[i]
@@ -129,7 +109,6 @@ function parseSequence(src: string): Sequence | null {
   const seq = new Sequence()
   let autonumber = false
   let msgCount = 0
-  /** One entry per open block; `true` when it draws a divider on `end`. */
   const blocks: boolean[] = []
 
   for (const st of statements.slice(1)) {
@@ -147,7 +126,6 @@ function parseSequence(src: string): Sequence | null {
     } else if (lower === 'autonumber') {
       autonumber = true
     } else if (lower === 'activate' || lower === 'deactivate') {
-      // Applies to the preceding message's row.
       const who = seq.index.get(st.slice(first.length).trim())
       if (who !== undefined && seq.items.length > 0) {
         if (lower === 'activate') seq.activate(who, seq.items.length - 1)
@@ -165,7 +143,6 @@ function parseSequence(src: string): Sequence | null {
         'properties',
       ].includes(lower)
     ) {
-      // No layout meaning.
     } else if (lower === 'note') {
       const note = parseNoteAnchor(st.slice(first.length).trim(), seq)
       if (!note) seq.drop(st)
@@ -173,7 +150,6 @@ function parseSequence(src: string): Sequence | null {
     } else if (
       ['loop', 'alt', 'opt', 'par', 'critical', 'break', 'else', 'and', 'option'].includes(lower)
     ) {
-      // A continuation only divides a block that opened one.
       const continues = ['else', 'and', 'option'].includes(lower)
       if (!continues) blocks.push(true)
       if (!continues || blocks.at(-1) === true) {
@@ -205,9 +181,6 @@ function parseSequence(src: string): Sequence | null {
           dashed: msg.dashed,
           head: msg.head,
         })
-        // `+` activates the receiver on this row; `-` deactivates the sender.
-        // Only once the item was accepted — an activation pointing past the
-        // item cap would dereference a message that does not exist.
         if (seq.items.length === item + 1) {
           if (msg.marks.includes('+')) seq.activate(msg.to, item)
           if (msg.marks.includes('-')) seq.deactivate(msg.from, item)
@@ -278,8 +251,6 @@ function parseSeqMessage(
     const tail = chars.slice(pos, pos + MAX_SEQ_OP).join('')
     for (const [op, dashed, head] of SEQ_OPS) {
       if (tail.startsWith(op)) {
-        // `-x` / `-)` embedded in a hyphenated token (`pre-x->>B`) is not an
-        // operator — the real one follows. Require a non-link char after.
         const after = chars[pos + op.length]
         if ((op.endsWith('x') || op.endsWith(')')) && (after === '-' || after === '>')) continue
         found = { pos, op, dashed, head }
@@ -291,7 +262,7 @@ function parseSeqMessage(
 
   const fromId = chars.slice(0, found.pos).join('').trim()
   if (fromId === '') return null
-  // `+` activates the receiver, `-` deactivates the sender.
+  // `+` activates the receiver, `-` ends the sender's activation.
   const afterOp = chars
     .slice(found.pos + [...found.op].length)
     .join('')

@@ -1,12 +1,9 @@
-// Linear window pacing, exhaustion estimates, and calendar-month duration calculations
-// (see `KINTSUGI-LICENSE.txt`).
+// Works out when a limit runs out at the current pace. License: `KINTSUGI-LICENSE.txt`.
 
 import type { UsageWindow } from "./contract.ts";
 
-/** Expected provider or authentication failures safe to surface in the Subscriptions UI. */
 export class SubscriptionUsageError extends Error {
   readonly retryAfterSeconds: number | null;
-  /** The provider's HTTP status, when it answered with a refusal. */
   readonly status: number | null;
   constructor(message: string, retryAfterSeconds: number | null = null, status: number | null = null) {
     super(message);
@@ -39,11 +36,9 @@ const UNKNOWN_TIMING: UsageWindowTiming = {
   paceDifferenceSeconds: null,
 };
 
-/** Whether an Anthropic account goes on past its limits for money, as its usage says it. */
 export const EXTRA_USAGE_ON = { label: "Extra usage", value: "On" } as const;
 export const EXTRA_USAGE_OFF = { label: "Extra usage", value: "Off" } as const;
 
-/** Parses external ISO-8601 reset timestamps without local-time or rolled-calendar guesses. */
 export function parseSubscriptionUsageDate(value: string | undefined | null, invalidMessage: string): Date | null {
   if (value == null) return null;
   if (!/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))?$/.test(value)) {
@@ -59,7 +54,6 @@ export function parseSubscriptionUsageDate(value: string | undefined | null, inv
   return reset;
 }
 
-/** Linear pacing reference comparing reported consumption against elapsed window time. */
 export function usageWindowTiming(window: UsageWindow, at: Date): UsageWindowTiming {
   if (window.resetsAt === null || window.durationSeconds === null) return UNKNOWN_TIMING;
   const reset = new Date(window.resetsAt).getTime();
@@ -84,7 +78,6 @@ export interface PacedUsageWindow {
   readonly timing: UsageWindowTiming;
 }
 
-/** Forecast at the average consumption rate since this window began (`Infinity` = not before reset). */
 export function estimatedTimeToHitLimitSeconds({ reported, timing }: PacedUsageWindow): number {
   if (timing.state !== "active" || reported.durationSeconds === null) return Number.POSITIVE_INFINITY;
   if (reported.usedPercent >= 100) return 0;
@@ -94,7 +87,6 @@ export function estimatedTimeToHitLimitSeconds({ reported, timing }: PacedUsageW
   return ((100 - reported.usedPercent) / reported.usedPercent) * elapsedSeconds;
 }
 
-/** Selects the active window with the shortest projected time to exhaustion (ties prefer higher usage). */
 export function selectPacingWindow(windows: readonly PacedUsageWindow[]): PacedUsageWindow | undefined {
   const active = windows.filter((w) => w.timing.state === "active");
   const used = active.filter((w) => w.reported.usedPercent > 0);
@@ -106,7 +98,6 @@ export function selectPacingWindow(windows: readonly PacedUsageWindow[]): PacedU
   });
 }
 
-/** Infers the preceding calendar-month length for monthly resets without an explicit start timestamp. */
 export function monthlyDurationSeconds(reset: Date | null): number | null {
   if (!reset) return null;
   const start = new Date(reset);

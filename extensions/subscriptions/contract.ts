@@ -1,5 +1,3 @@
-// Shared wire contract, data schemas, and personal preferences for `yassimba.subscriptions`.
-
 import { arr, bool, int, KindName, lit, method, nul, num, obj, oneOf, opt, Server, SessionId, type Static, str, union } from "@earendil-works/pi-roam/v1";
 import { ProviderId } from "@earendil-works/pi-roam/v1/providers";
 import { subscriptionsPlugin } from "./plugin.ts";
@@ -87,7 +85,6 @@ export const SubscriptionAccountSchema = obj({
   providerId: ProviderId,
   thingKind: opt(KindName),
   accountName: str(),
-  /** Whose sign-in it is. Only owners get it, never agents. */
   email: opt(str()),
   provider: SubscriptionProvider,
   usage: union([SubscriptionUsageSchema, nul()]),
@@ -97,18 +94,15 @@ export const SubscriptionAccountSchema = obj({
 
 export type SubscriptionAccount = Static<typeof SubscriptionAccountSchema>;
 
-/** What a chat stores where it went on with another account: the account's id alone, as everyone in the session can read it. */
 export type AccountSwitchedData = { readonly provider: string };
 export const AccountSwitched = subscriptionsPlugin.entry<AccountSwitchedData>("account-switched");
 
-/** Controls whether the fixed Subscriptions pane appears at the bottom of the Coding sidebar. */
 export const RailPanelPreference = subscriptionsPlugin.preference<boolean>("rail-panel", {
   version: 1,
   schema: bool(),
   default: true,
 });
 
-/** The accounts as last read, for owners' pages. */
 export const Subscriptions = subscriptionsPlugin.remote("subscriptions", {
   version: 5,
   params: {},
@@ -116,17 +110,14 @@ export const Subscriptions = subscriptionsPlugin.remote("subscriptions", {
   admission: obj({}),
   state: {
     accounts: arr(SubscriptionAccountSchema),
-    /** Whether chats go on with another Claude account at a limit. */
     autoSwitch: bool(),
   },
   methods: {
-    /** Reads the accounts again. `manual`: a person asks, so sooner than a page does by itself. */
     refresh: method(obj({ manual: bool() })),
     setAutoSwitch: method(obj({ on: bool() })),
   },
 });
 
-/** Worker-scoped read-only contract returning redacted subscription windows & credit balances (zero OAuth tokens). */
 export const SubscriptionsWorkerReader = subscriptionsPlugin.remote("worker-reader", {
   version: 4,
   params: {},

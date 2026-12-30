@@ -29,7 +29,6 @@ jobs:
           key: turbo-${{ github.sha }}
           restore-keys: turbo-
       - run: npm ci
-      # Most tests start browsers: more plugins at once than this, and they time out.
       - run: npm run check -- --concurrency=3
       - if: github.event_name == 'push'
         uses: actions/upload-pages-artifact@v5
@@ -40,7 +39,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # No macOS: GitHub often has no runner for it, and Loom is developed on it.
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
@@ -56,15 +54,15 @@ jobs:
           check-latest: true
           cache: npm
           cache-dependency-path: tui/package-lock.json
+      - if: runner.os == 'Windows'
+        run: node --test ../extensions/person-tags/test/windows.test.ts
       - run: npm ci
-      # The newest Roam, so that a change in it shows here first.
       - run: npm install --no-save @earendil-works/pi-roam@latest
       - run: npm run check
       - run: npm test
       - run: npm run integration
       - run: npm run installed
         env:
-          # It installs thousands of small files. On Windows the disk of the checkout is much faster at that than C:.
           TEMP: ${{ runner.os == 'Windows' && runner.temp || '' }}
 
   docs:

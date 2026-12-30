@@ -1,7 +1,7 @@
-/* The look of Elanor's controls. Its class names end in a hash that changes, so they are found by how they start; one
- * that an update renames keeps Elanor's look. */
+/* The look of Elanor's controls. Their class names end in a hash that changes, so rules match the start. If an update renames
+ * one, that control gets Elanor's look. */
 
-/* Off is dimmer than on, in light and dark. Elanor reads these tokens where it draws the track and the knob. */
+/* Off is dimmer than on. Elanor draws the track and knob from these tokens. */
 [class*="switch-module_root__"][data-unchecked] {
   --semantic-color-background-switch: color-mix(in srgb, var(--semantic-color-text-primary) 28%, var(--semantic-color-background-canvas));
   --semantic-color-background-switch-knob: var(--semantic-color-text-primary);
@@ -11,7 +11,7 @@
   --semantic-dimension-radius-small: var(--frame-radius-mark);
 }
 
-/* The chosen option is raised, in dark too, where the page is darker than the control. */
+/* The chosen option looks raised, also in dark. */
 [class*="segmented-control-module_item__"][data-pressed] {
   background: var(--frame-raised, color-mix(in oklab, var(--semantic-color-text-primary) 18%, var(--semantic-color-background-surface)));
   box-shadow: 0 1px 2px rgb(0 0 0 / 15%);
@@ -21,7 +21,7 @@
   color: var(--semantic-color-text-secondary);
 }
 
-/* A list of choices at a row's end is a button to see, not only once pointed at. */
+/* Make a dropdown at a row's end look like a button before the pointer is on it. */
 li [class*="dropdown-trigger-module_trigger__"][data-variant="ghost"]:not(:hover, [data-popup-open]) {
   background: var(--semantic-color-background-fill-secondary);
 }

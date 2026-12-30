@@ -1,0 +1,38 @@
+import { citePlugin } from "./plugin.ts";
+
+export const messages = citePlugin.messages({
+  en: {
+    citations: "Citations",
+    citation: "citation",
+    cite: "Cite",
+    tooLong: "Too long to cite",
+    tooMany: (max: number) => `No more than ${max} mentions`,
+    newCitation: "Cite this text",
+    editCitation: "Edit citation",
+    comment: "Comment",
+    commentHint: "Add a comment (optional)",
+    add: "Add",
+    save: "Save",
+    cancel: "Cancel",
+    remove: "Remove",
+    discard: "Press Escape again to discard your comment.",
+    goTo: "Go to message",
+  },
+  de: {
+    citations: "Zitate",
+    citation: "Zitat",
+    cite: "Zitieren",
+    tooLong: "Zu lang zum Zitieren",
+    tooMany: (max: number) => `Höchstens ${max} Erwähnungen`,
+    newCitation: "Diesen Text zitieren",
+    editCitation: "Zitat bearbeiten",
+    comment: "Kommentar",
+    commentHint: "Kommentar hinzufügen (optional)",
+    add: "Hinzufügen",
+    save: "Speichern",
+    cancel: "Abbrechen",
+    remove: "Entfernen",
+    discard: "Drücke noch einmal Escape, um deinen Kommentar zu verwerfen.",
+    goTo: "Zur Nachricht",
+  },
+});

@@ -1,4 +1,3 @@
-// Sessions on the items of a board, in real browsers: one person who may see them, and one who may not.
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -110,7 +109,6 @@ describe("sessions on a board", { skip: node < 26 && "Roam's session workers nee
     await shot(other, "sessions-private");
   });
 
-  /** Drags the sidebar's row of `session` to the middle of `to`, as a browser does. */
   const drag = (session: string, to: string) =>
     page.browser.evaluate(`(() => {
       const data = new DataTransfer();
@@ -173,7 +171,6 @@ describe("sessions on a board", { skip: node < 26 && "Roam's session workers nee
     assert.equal(his[0], too[0]);
     assert.notEqual(mine[0], his[0]);
     assert.doesNotMatch(mine[1], /,/, "your own says no name");
-    // The same board as Bob sees it: his own are in the color that yours have here.
     await other.wait(`${chip(refund)}?.querySelector("button").getAttribute("aria-label") === "Refund"`);
     await until("his color", async () => (await look(other, refund))[0] === mine[0]);
     await page.browser.evaluate(`${chip(refund)}.querySelector("button").focus()`);
@@ -183,7 +180,6 @@ describe("sessions on a board", { skip: node < 26 && "Roam's session workers nee
 
   it("lists who waits for you, those who need you first", async () => {
     const { browser } = page;
-    // Failed, from before.
     await browser.wait(`document.body.innerText.includes("1 to check")`);
     const as = { principal: { kind: "person", person: page.as.person, name: page.as.name } } as const;
     const { host } = page.server;
@@ -232,16 +228,13 @@ describe("sessions on a board", { skip: node < 26 && "Roam's session workers nee
     await wheel(80, 60);
     await new Promise((next) => setTimeout(next, 400));
     assert.equal(await browser.evaluate(gap), before);
-    // With the pointer on the session itself, beside the tools.
     const on = await browser.evaluate<{ right: number; y: number }>(`${chip(pay)}.getBoundingClientRect().toJSON()`);
     await browser.call("Input.dispatchMouseEvent", { type: "mouseWheel", x: on.right - 20, y: on.y + 10, deltaX: 0, deltaY: 50 });
     await browser.wait(`${chip(pay)}.getBoundingClientRect().y < ${on.y - 20}`);
-    // And its name shows there.
     await browser.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: on.right - 20, y: on.y - 30 });
     await browser.wait(`${chip(pay)}.matches(":hover")`);
     await new Promise((next) => setTimeout(next, 300));
     await shot(browser, "sessions-hover");
-    // Turned until it is far, and no further.
     await until("the board far away", async () => {
       await wheel(0, 40, 2);
       return browser.evaluate<boolean>(`Number(document.querySelector("[data-whiteboard]").style.getPropertyValue("--board-zoom")) < 0.45`);

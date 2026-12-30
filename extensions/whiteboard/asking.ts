@@ -1,4 +1,3 @@
-// The sessions that wait for this person, and since when.
 import { type EpochMs, PI_WORKSPACE, type RequestId, RequestInbox } from "@earendil-works/pi-roam/v1";
 import { useAction, useHeld, useSelection } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useMemo, useState } from "react";
@@ -14,14 +13,11 @@ export type Asking = { readonly why: Why; readonly since: EpochMs };
 export const WORDS = { "needs-you": "needsYou", failed: "failedRun", working: "working", "new-answer": "newAnswer" } as const;
 export type Status = keyof typeof WORDS | "quiet";
 
-/** What asks most of the person comes first. */
 export const statusOf = (attention: string | undefined, why: Why | undefined): Status =>
   why === "needs-you" ? why : attention === "failed" || attention === "working" ? attention : why === "new-answer" ? why : "quiet";
 
-/** By session. A session that works again asks nothing, unless it needs an answer to go on. */
 export function useAsking(): ReadonlyMap<string, Asking> {
   const requests = useRequests();
-  // shortcut: the first page of them; one that stopped long ago, below many others, shows as quiet.
   const stopped = useSelection(StoppedSessions, { workspace: PI_WORKSPACE, screen: whiteboard.id("board") });
   const rows = stopped.kind === "ready" ? stopped.rows : undefined;
   return useMemo(() => {
@@ -37,14 +33,12 @@ export function useAsking(): ReadonlyMap<string, Asking> {
   }, [rows, requests]);
 }
 
-/** The sessions with a request this person can answer, by when the first of them was asked. */
 function useRequests(): ReadonlyMap<string, EpochMs> {
   const hold = useHeld(RequestInbox, {}, REVISION);
   const held = hold.kind === "ready" ? hold.held : undefined;
   const revision = held?.data.revision;
   const { overlap } = useAction(held);
   const [requests, setRequests] = useState<ReadonlyMap<string, EpochMs>>(new Map());
-  // `revision` is read by no line below: a new one is what asks for a new read.
   useEffect(() => {
     if (!held) return;
     let current = true;

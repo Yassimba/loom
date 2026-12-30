@@ -26,7 +26,7 @@ async function newerVersion(current: string, signal?: AbortSignal): Promise<stri
     { signal },
     { timeoutMs: 10_000 },
   );
-  if (!response.ok) throw Error(`npm answered ${response.status}`);
+  if (!response.ok) throw Error(`npm answered with HTTP ${response.status}`);
   const latest = String((await response.json()).version);
   const order = comparePackageVersions(latest, current);
   if (order === undefined) throw Error('npm answered without a version');
@@ -41,18 +41,18 @@ export async function checkForUpdate(signal: AbortSignal, current = version()): 
 export async function update() {
   const current = version();
   const latest = await newerVersion(current).catch((error) => {
-    throw Error(`Could not determine the latest loom version: ${formatVersionCheckError(error)}`);
+    throw Error(`Cannot find the newest Loom version: ${formatVersionCheckError(error)}`);
   });
   if (!latest) return console.log(`loom is already up to date (v${current})`);
   const target = { packageName: NAME, installSpec: `${NAME}@${latest}` };
   const { npmCommand } = SettingsManager.create(process.cwd()).getGlobalSettings();
-  // Pi takes the folder of its own package for the one to replace, and here that is Loom's.
+  // Pi updates the package in this folder. Without this it would replace Pi instead of Loom.
   const here = fileURLToPath(new URL('..', import.meta.url));
   process.env.PI_PACKAGE_DIR = here;
   const method = detectInstallMethod();
   if (process.platform === 'win32' && method !== 'npm' && method !== 'pnpm')
     throw Error(
-      `On Windows, loom updates only npm and pnpm installs. This one is ${method}: update it there.`,
+      `On Windows, Loom updates only npm and pnpm installs. This one is ${method}. Update it the way you installed it.`,
     );
   const command = getSelfUpdateCommand(NAME, npmCommand, target);
   if (!command)
@@ -60,13 +60,13 @@ export async function update() {
       `Cannot update this installation.\n${getSelfUpdateUnavailableInstruction(NAME, npmCommand, target)}`,
     );
   if (process.platform === 'win32' && method === 'npm') {
-    // Windows does not replace a file that is in use, so Pi moves those out of the way.
+    // Windows can't replace files in use, so move them out of the way.
     cleanupWindowsSelfUpdateQuarantine(here);
     quarantineWindowsNativeDependencies(here);
   }
   console.log(`Updating loom with ${command.display}...`);
   const code = await waitForChildProcess(spawnProcess(command.command, command.args, { stdio: 'inherit' }));
   if (code !== 0)
-    throw Error(`The update failed. If this keeps failing, run this command yourself: ${command.display}`);
+    throw Error(`The update failed. Try to run this command yourself: ${command.display}`);
   console.log(`Updated loom from ${current} to ${latest}`);
 }

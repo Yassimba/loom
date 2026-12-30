@@ -1,0 +1,189 @@
+.line {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: start;
+  gap: var(--semantic-dimension-space-gap-medium);
+  min-inline-size: 0;
+  padding-block: var(--semantic-dimension-space-padding-small);
+  font: var(--semantic-typography-ui-primary);
+}
+
+.title,
+.open {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-primary);
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.open {
+  cursor: pointer;
+}
+
+.open::after {
+  position: absolute;
+  inset: 0;
+  inset-inline: calc(-1 * var(--semantic-dimension-space-padding-small));
+  border-radius: var(--semantic-dimension-radius-medium);
+  content: "";
+}
+
+@media (hover: hover) {
+  .open:hover::after {
+    background: var(--semantic-color-background-fill-ghost-neutral-hover);
+  }
+}
+
+.open:focus-visible {
+  outline: none;
+}
+
+.open:focus-visible::after {
+  outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
+}
+
+.line > :not(.mark, .words) {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  margin-block: calc((1lh - 1.5rem) / 2);
+  font: var(--semantic-typography-ui-primary);
+}
+
+.line[data-group="done"] :is(.title, .open) {
+  color: var(--semantic-color-text-secondary);
+}
+
+.quiet,
+.head > span {
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.words {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: var(--semantic-dimension-space-gap-medium);
+  min-inline-size: 0;
+}
+
+.word {
+  flex: none;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.line[data-group="you"] .word {
+  color: var(--semantic-color-text-warning);
+}
+
+.quiet {
+  margin: 0;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-small);
+  min-inline-size: 0;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.head > h3 {
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-primary);
+  font-weight: var(--semantic-font-weight-ui-selected);
+  overflow-wrap: anywhere;
+}
+
+/* Thinner than Pi's own. Two classes, because one has only the same specificity as Pi's. */
+.group .track {
+  block-size: 4px;
+}
+
+.head > span {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.lines {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  list-style: none;
+}
+
+.more {
+  align-self: start;
+  min-block-size: var(--semantic-dimension-size-medium);
+  margin-inline-start: calc(1rem + var(--semantic-dimension-space-gap-medium));
+  padding: 0;
+  border: 0;
+  border-radius: var(--semantic-dimension-radius-small);
+  background: none;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+  cursor: pointer;
+}
+
+.more:hover {
+  color: var(--semantic-color-text-primary);
+}
+
+.more:focus-visible {
+  outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-small);
+}
+
+.choice:not(:hover, :focus-within, :has(input:checked)) > button {
+  opacity: 0;
+}
+
+.pick {
+  display: flex;
+  flex: 1;
+  align-items: start;
+  gap: var(--semantic-dimension-space-gap-medium);
+  min-inline-size: 0;
+  cursor: pointer;
+}
+
+.pick > input {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1lh;
+  margin: 0;
+  margin-block-start: var(--semantic-dimension-space-padding-small);
+  accent-color: var(--semantic-color-background-fill-primary);
+  font: var(--semantic-typography-ui-primary);
+}
+
+.hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

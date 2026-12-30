@@ -3,7 +3,7 @@
   "name": "yassimba.rtk",
   "title": "RTK",
   "version": "3.17.0",
-  "description": "Shortens the output of your agent's commands with rtk, so that a chat uses fewer tokens.",
+  "description": "Shortens the output of your agent's commands with rtk, to use fewer tokens.",
   "icon": "bolt",
   "requires": ["pi.harness"]
 }

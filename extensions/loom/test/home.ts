@@ -3,9 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-export const COMMUNITY = { "dbachelder.threads": "dbachelder/pi-roam-threads", "aisroilov.pager": "IsroilovA/pi-roam-pager" };
+export const COMMUNITY = { "dbachelder.threads": "dbachelder/pi-roam-threads" };
 
-/** Has git in `home` fetch stand-ins for the plugins of others, so that no test needs the network. */
 function standInForCommunity(home: string) {
   for (const [name, path] of Object.entries(COMMUNITY)) {
     const repository = join(home, "github", path);
@@ -20,7 +19,6 @@ function standInForCommunity(home: string) {
   writeFileSync(join(home, ".gitconfig"), `[url "file://${home}/github/"]\n  insteadOf = https://github.com/\n[protocol "file"]\n  allow = always\n`);
 }
 
-/** Loom links its skills into the home folder: this gives it another than that of whoever runs the test. */
 export function temporaryHome() {
   const { HOME, USERPROFILE } = process.env;
   const home = mkdtempSync(join(tmpdir(), "loom-home-"));

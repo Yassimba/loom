@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import type { ProviderId } from "@earendil-works/pi-roam/v1/providers";
 import type { SubscriptionAccount, UsageWindow } from "../contract.ts";
-import { isLimitRefusal, nextAccounts } from "../next-account.ts";
+import { accountsAtNoExtraCost, isLimitRefusal } from "../next-account.ts";
 import { EXTRA_USAGE_OFF, EXTRA_USAGE_ON } from "../window-math.ts";
 
 const NONE: ReadonlySet<string> = new Set();
@@ -45,29 +45,29 @@ it("tells an account's limit from an overloaded service", () => {
 it("moves to the emptiest account first", () => {
   const half = claude("half", [limit(50)]);
   const fresh = claude("fresh", [limit(5)]);
-  assert.deepEqual(nextAccounts([full, half, fresh], AT), ["fresh", "half"]);
+  assert.deepEqual(accountsAtNoExtraCost([full, half, fresh], AT), ["fresh", "half"]);
 });
 
 it("never moves to an account unless Anthropic now says that it can't cost extra", () => {
   const room = claude("room", [limit(1)]);
   const saying = (details?: { label: string; value: string }[]) => ({ ...room, usage: room.usage && { ...room.usage, details } });
-  assert.deepEqual(nextAccounts([full, saying([EXTRA_USAGE_OFF])], AT), ["room"]);
-  assert.deepEqual(nextAccounts([full, saying([EXTRA_USAGE_ON])], AT), []);
-  assert.deepEqual(nextAccounts([full, saying(undefined)], AT), []);
-  assert.deepEqual(nextAccounts([full, { ...room, stale: true }], AT), []);
-  assert.deepEqual(nextAccounts([full, claude("unread", null)], AT), []);
+  assert.deepEqual(accountsAtNoExtraCost([full, saying([EXTRA_USAGE_OFF])], AT), ["room"]);
+  assert.deepEqual(accountsAtNoExtraCost([full, saying([EXTRA_USAGE_ON])], AT), []);
+  assert.deepEqual(accountsAtNoExtraCost([full, saying(undefined)], AT), []);
+  assert.deepEqual(accountsAtNoExtraCost([full, { ...room, stale: true }], AT), []);
+  assert.deepEqual(accountsAtNoExtraCost([full, claude("unread", null)], AT), []);
 });
 
 it("passes over full and refused accounts, and leaves other providers alone", () => {
   const other = claude("other", [limit(10)]);
-  assert.deepEqual(nextAccounts([full, claude("alsofull", [limit(100)])], AT), []);
-  assert.deepEqual(nextAccounts([full, other], { ...AT, refused: new Set(["other"]) }), []);
-  assert.deepEqual(nextAccounts([{ ...full, provider: "openai-codex" }, other], AT), []);
-  assert.deepEqual(nextAccounts([other], { ...AT, from: "gone" }), []);
+  assert.deepEqual(accountsAtNoExtraCost([full, claude("alsofull", [limit(100)])], AT), []);
+  assert.deepEqual(accountsAtNoExtraCost([full, other], { ...AT, refused: new Set(["other"]) }), []);
+  assert.deepEqual(accountsAtNoExtraCost([{ ...full, provider: "openai-codex" }, other], AT), []);
+  assert.deepEqual(accountsAtNoExtraCost([other], { ...AT, from: "gone" }), []);
 });
 
 it("counts another model's limit only for that model", () => {
   const opusFull = claude("opusfull", [limit(10), limit(100, "Opus")]);
-  assert.deepEqual(nextAccounts([full, opusFull], AT), []);
-  assert.deepEqual(nextAccounts([full, opusFull], { ...AT, model: "claude-sonnet-5" }), ["opusfull"]);
+  assert.deepEqual(accountsAtNoExtraCost([full, opusFull], AT), []);
+  assert.deepEqual(accountsAtNoExtraCost([full, opusFull], { ...AT, model: "claude-sonnet-5" }), ["opusfull"]);
 });

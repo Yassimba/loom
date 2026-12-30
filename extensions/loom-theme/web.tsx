@@ -4,34 +4,37 @@ import { TitleBarView } from "@earendil-works/pi-roam/v1/web/chrome";
 import { CodingRailActions, CodingRailSections, RailRowView } from "@earendil-works/pi-roam/v1/web/coding";
 import type { ComponentEntry, ComponentToken } from "@earendil-works/pi-roam/v1/web/kit";
 import { PaneLayout } from "@earendil-works/pi-roam/v1/web/layout";
+import { ModelPicker } from "@earendil-works/pi-roam/v1/web/providers";
 import { composerPart, SessionParts, sidePart } from "@earendil-works/pi-roam/v1/web/transcript";
-import type { ComponentType } from "react";
+import { type ComponentType, useEffect } from "react";
 import { FootAccount } from "./account.tsx";
 import { AppsIcon } from "./apps-icons.tsx";
 import { RowArchive } from "./archive.tsx";
-import { AppsPane, PhoneLink } from "./area.tsx";
-import { AppsBar, Bar, RailToggle } from "./bar.tsx";
+import { AppsPane } from "./area.tsx";
+import { AppsBar, BackToChat, Bar, RailToggle, toggleSidebar } from "./bar.tsx";
+import { BarColor } from "./bar-color.tsx";
 import { arrangedList, mounted, RowDrag } from "./drag.tsx";
-// The colours first: the layout builds on them.
+// In this order: later files override earlier ones.
 import "./colors.css";
 import "./controls.css";
 import "./layout.css";
 import "./threads.css";
+import "./phone.css";
+import { trackEdge } from "./edge-swipe.ts";
 import { Icons } from "./icons.tsx";
 import { Launcher, LauncherDoor } from "./launcher.tsx";
 import { withMerge } from "./merge.tsx";
 import { messages } from "./messages.ts";
+import { withModels } from "./model-picker.tsx";
+import { PhoneFoot } from "./phone-foot.tsx";
 import { themePlugin } from "./plugin.ts";
 import { RowSwipe, withSwipe } from "./row-swipe.tsx";
 import * as rows from "./rows.tsx";
+import { repairSidebar } from "./sidebar-repair.ts";
 import { ThreadsTooltips } from "./threads.tsx";
 import { TypingFocus } from "./typing.tsx";
 import { MarksLink, markActions, withLeftUnread } from "./unread.tsx";
 
-/**
- * The frame's own parts drawn from inside the sidebar: its toggle (in the title bar), the account (at its foot) and the
- * marks its menus set.
- */
 function RailChrome() {
   return (
     <>
@@ -42,7 +45,13 @@ function RailChrome() {
   );
 }
 
-/** Draws component `token` through `around`, which gets the page's own, read before ours takes its place. */
+function PhoneGestures() {
+  useEffect(trackEdge, []);
+  useEffect(() => repairSidebar(toggleSidebar), []);
+  return null;
+}
+
+/** Replaces Pi's component `token` with `around(BuiltIn)`. */
 function standIn<Props>(
   host: FacetHost<PiRoamPrincipal>,
   name: string,
@@ -62,19 +71,18 @@ function standIn<Props>(
 }
 
 export default defineFacet((host, self) => {
-  // Pi's pane layout and its sidebar's rows, drawn by ours.
   standIn(host, "panes", PaneLayout, withMerge);
   standIn(host, "rows", RailRowView, (BuiltIn) => withSwipe(withLeftUnread(BuiltIn)));
-  // Two of Pi's shared rows.
   standIn(host, "pick-row", PickRow, rows.withPick);
+  standIn(host, "models", ModelPicker, withModels);
   pageHold(self, Icons);
+  pageHold(self, BarColor);
+  pageHold(self, PhoneGestures);
   pageHold(self, TypingFocus);
   pageHold(self, ThreadsTooltips);
-  // The title bar: the sidebar's toggle at its start, the pinned apps and the right panel's toggle at its end.
   self.contribute(Components, [componentOf(TitleBarView, Bar, { replaces: true }), componentOf(InputRow, rows.InputRow, { replaces: true })]);
   pageHold(self, AppsBar);
-  // The launcher, a view of every session's side area (in its "+" menu too); its commands part and the composer's
-  // footer part tell the bar of the area they are drawn in, a phone's (a desktop's: merge.tsx). Neither draws anything.
+  pageHold(self, BackToChat);
   self.contribute(SessionParts, [
     sidePart({
       token: AppsPane,
@@ -84,11 +92,10 @@ export default defineFacet((host, self) => {
       commands: LauncherDoor,
     }),
   ]);
-  composerPart(self, { slot: "footer", part: "yassimba.loom-theme.area", component: PhoneLink });
-  // Sections for the rail's model and its life alone: they draw nothing of their own, so they take no room. A refused
-  // drop says why at the list's top.
+  composerPart(self, { slot: "footer", part: "yassimba.loom-theme.area", component: PhoneFoot });
+  // These draw no section of their own. They are here to get the sidebar's model and to live as long as the sidebar.
   self.contribute(CodingRailSections, [
-    // In the header, as Threads leaves out what is in the body.
+    // In the header, because Threads leaves out body sections.
     { slot: "header", part: "yassimba.loom-theme.swipe", order: 1000, component: RowSwipe },
     { slot: "body", part: "yassimba.loom-theme.drag", order: 1, component: RowDrag },
     { slot: "body", part: "yassimba.loom-theme.archive", order: 1000, component: RowArchive },

@@ -1,0 +1,265 @@
+/* The model picker's sheet on a phone (`model-sheet.tsx`). It keeps clear of the notch and the keyboard as Pi's own sheets do. */
+
+.viewport {
+  inset-block-start: max(var(--safe-area-inset-top, 0px), calc(var(--titlebar-area-y, 0px) + var(--titlebar-area-height, 0px)));
+  inset-block-end: var(--drawer-keyboard-inset, 0px);
+}
+
+.sheet.sheet {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  max-inline-size: 36rem;
+  max-block-size: min(100%, 90dvh);
+  padding: 0 0 max(12px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  overflow: hidden;
+  outline: none;
+  border-block-end: 0;
+  border-inline: 0;
+  border-start-start-radius: 16px;
+  border-start-end-radius: 16px;
+  background: var(--semantic-color-background-surface);
+}
+
+/* The same height while searching, so the list does not jump. */
+.sheet[data-all] {
+  block-size: 90dvh;
+}
+
+.handle {
+  flex: none;
+  align-self: center;
+  inline-size: 36px;
+  block-size: 5px;
+  margin-block: 8px 4px;
+  border-radius: 3px;
+  background: var(--semantic-color-text-secondary);
+  opacity: 0.45;
+}
+
+.list {
+  flex: 0 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+[data-all] > .list {
+  flex: 1;
+}
+
+.pair {
+  display: flex;
+}
+
+.row,
+.star,
+.back,
+.levels button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 54px;
+  padding: 6px 16px;
+  color: var(--semantic-color-text-primary);
+  font: 16px / 22px var(--semantic-typography-ui-primary-font-family);
+  text-align: start;
+}
+
+.pair > .row {
+  min-block-size: 48px;
+}
+
+.sheet svg:not([data-provider-mark]) {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+/* In the logos' column. */
+.row > svg:first-child:not([data-provider-mark]) {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.row[data-loom-all] {
+  color: var(--semantic-color-text-secondary);
+}
+
+.words {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.words > small {
+  display: block;
+  overflow: hidden;
+  color: var(--semantic-color-text-secondary);
+  font-size: 13px;
+  line-height: 17px;
+  text-overflow: ellipsis;
+}
+
+.row[aria-current] > svg:last-child {
+  color: var(--semantic-color-text-link);
+}
+
+.star {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 52px;
+  color: var(--semantic-color-icon-secondary);
+}
+
+.star[aria-pressed="true"] {
+  color: var(--semantic-color-text-link);
+}
+
+.star[aria-pressed="true"] path {
+  fill: currentColor;
+}
+
+:is(.row, .star):active {
+  background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+.head {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-block-size: 44px;
+}
+
+.title.title {
+  font: 600 17px / 22px var(--semantic-typography-ui-primary-font-family);
+}
+
+.back {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 12px 16px;
+  color: var(--semantic-color-text-link);
+  font: 16px / 22px var(--semantic-typography-ui-primary-font-family);
+}
+
+.search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 16px 8px;
+  padding-inline: 12px;
+  border-radius: 10px;
+  background: var(--semantic-color-background-fill-secondary);
+  color: var(--semantic-color-text-secondary);
+}
+
+/* 16px or more: Safari zooms in on a smaller field. */
+.search > input {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--semantic-color-text-primary);
+  font: 16px / 22px var(--semantic-typography-ui-primary-font-family);
+}
+
+.search > input::placeholder {
+  color: var(--semantic-color-text-secondary);
+  opacity: 1;
+}
+
+.account {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
+  margin: 0;
+  padding: 10px 16px 6px;
+  background: var(--semantic-color-background-surface);
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.note {
+  margin: 0;
+  padding: 10px 16px;
+  color: var(--semantic-color-text-secondary);
+  font: 14px / 20px var(--semantic-typography-ui-primary-font-family);
+}
+
+/* Last, so it is nearest to the thumb. */
+.thinking {
+  flex: none;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 12px 16px 0;
+  border: 0;
+  border-block-start: 1px solid var(--semantic-color-border-secondary);
+}
+
+.thinking > legend {
+  float: inline-start;
+  inline-size: 100%;
+  padding: 0 0 8px;
+  color: var(--semantic-color-text-secondary);
+  font: 14px / 20px var(--semantic-typography-ui-primary-font-family);
+}
+
+.levels {
+  display: flex;
+  clear: both;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--semantic-color-background-fill-secondary);
+}
+
+.levels button {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 44px;
+  padding: 0;
+  border-radius: 8px;
+  color: var(--semantic-color-text-primary);
+  font: 14px / 20px var(--semantic-typography-ui-primary-font-family);
+  text-align: center;
+}
+
+.levels button[aria-pressed="true"] {
+  background: light-dark(var(--semantic-color-background-canvas), color-mix(in oklab, var(--semantic-color-text-primary) 18%, transparent));
+  box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+}
+
+.sheet :is(button, input):focus-visible {
+  outline: 2px solid var(--semantic-color-focus-ring);
+  outline-offset: -2px;
+}
+
+.search > input:focus-visible {
+  outline: none;
+}

@@ -28,20 +28,20 @@ async function main() {
   if (values.help) {
     console.log(`loom  ·  Pi Roam in your terminal
 
-  loom login          Use a Pi Roam on another computer, through Radius. Same as /login in a chat
-                      --code signs in to Radius on another device, or with another account
-                      <link> signs in here with a link that Pi Roam made for you
-  loom doctor         Check connection and identity
-  loom sessions       List accessible sessions
+  loom login          Use a Pi Roam on another computer, through Radius
+                      --code: confirm the sign-in to Radius on another device, or use another account
+                      <link>: sign in to the Pi Roam on this computer with a link that it made for you
+  loom doctor         Check the connection and who you are signed in as
+  loom sessions       List your sessions
   loom -r             Choose a session
-  loom -c             Continue in this project or folder
-  loom --session ID   Open a specific session
-  loom [prompt]       New chat in this folder, and in its project if it has one
-  loom --scratch      New chat in a new empty folder, without a project
-  loom update         Install the newest loom
-  loom logout         End the sign-in, and go back to the Pi Roam on this computer
+  loom -c             Continue the last session of this project or folder
+  loom --session ID   Open a session
+  loom [prompt]       Start a chat in this folder
+  loom --scratch      Start a chat in a new empty folder, without a project
+  loom update         Install the newest Loom
+  loom logout         Sign out and go back to the Pi Roam on this computer
 
-  /help for commands · Ctrl+D exits without stopping the agent`);
+  In a chat, type / for its commands. Ctrl+D exits, and the agent keeps working.`);
     return;
   }
   const mode = [values.session !== undefined, values.continue, values.resume, values.scratch].filter(
@@ -55,9 +55,8 @@ async function main() {
     console.log('Signed out.');
     return;
   }
-  // A link in quotes or not, but no message that starts with the word.
   if (action === 'login' && link !== undefined && !/^https?:/.test(link))
-    throw Error('loom login takes a sign-in link, or nothing.');
+    throw Error('Type loom login alone, or add a sign-in link.');
   if (action === 'login' && !(await login({ link, code: !!values.code }))) {
     console.log('Nothing changed.');
     return;
@@ -80,7 +79,7 @@ async function main() {
     }
     return;
   }
-  if (!process.stdin.isTTY || !process.stdout.isTTY) throw Error('Interactive mode requires a terminal.');
+  if (!process.stdin.isTTY || !process.stdout.isTTY) throw Error('Loom needs an interactive terminal.');
   await run(origin, { ...values, prompt: positionals.join(' ') }, roam);
 }
 main().catch((e) => {

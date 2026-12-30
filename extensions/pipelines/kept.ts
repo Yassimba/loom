@@ -1,9 +1,7 @@
-// What the page read before, so that opening it again shows it in the same moment.
 import type { Doing } from "./rows.tsx";
 
 export type PipelineRead = Awaited<ReturnType<Doing["pipeline"]>>;
 
-/** Keeps the newest `size`. */
 function kept<T>(size: number) {
   const known = new Map<string, T>();
   return {
@@ -17,7 +15,6 @@ function kept<T>(size: number) {
 }
 
 const pipelines = kept<PipelineRead>(100);
-/** Of jobs that ended: these never change. */
 const logs = kept<string>(1000);
 
 const pipelineKey = (repo: string, pipeline: string) => `${repo} ${pipeline}`;
@@ -36,7 +33,6 @@ export async function readPipeline(plain: Doing, repo: string, pipeline: string,
   return read;
 }
 
-/** The logs of all its jobs, for the next press. */
 export async function readLogs(plain: Doing, repo: string, pipeline: string, ctx: Parameters<Doing["logs"]>[1]): Promise<void> {
   keepLogs(repo, (await plain.logs({ repo, pipeline }, ctx)).logs);
 }

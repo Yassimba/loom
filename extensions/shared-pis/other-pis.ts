@@ -14,18 +14,11 @@ import { SharedPis, Tunnel } from "./contract.ts";
 import { sharedPis as plugin } from "./plugin.ts";
 import { type Places, piIn, placesNow } from "./shared-session.ts";
 
-// The page shows another Pi's sessions as its own: Pi's views ask the page's host for all they draw, and what names a
-// place of another Pi is asked of that Pi instead. Their code never runs here: only data comes over.
-
 type PageHost = Host<PiRoamPrincipal>;
 type Hold = (Type: Contract, params: unknown, ...rest: unknown[]) => object;
 
-/** Which Pi each place is on. Kept for the next load, whose first question may name one. */
 const KEPT = plugin.id("places");
-/**
- * The page's own, not this script's: an update of this plugin replaces the script, and the views that are open go on with
- * the hosts they have.
- */
+/** Stored on the page, because a plugin update reloads this script while open views keep using the old hosts. */
 type State = { places: Places; readonly hosts: Map<string, PageHost>; routed: boolean };
 const page = globalThis as unknown as Record<symbol, State | undefined>;
 const STATE = Symbol.for(plugin.id("state"));
@@ -68,7 +61,7 @@ function route(host: PageHost) {
 }
 
 type Marks = { set(args: unknown, context: unknown): Promise<unknown> };
-/** The person's marks name their place only when set, so each goes to the Pi that has it. */
+/** Marks name their workspace only when set, so pick the Pi at that moment. */
 function marks(ref: Marks): object {
   return new Proxy(ref, {
     get(target, key) {
@@ -88,7 +81,6 @@ function marks(ref: Marks): object {
 
 const RETRY = 1_000;
 const RETRY_MAX = 30_000;
-/** Keeps `pi`'s host connected through this Pi, until the answer is called. */
 function keep(local: PageHost, pi: string): () => void {
   let stopped = false;
   let close = () => {};
@@ -111,7 +103,6 @@ function keep(local: PageHost, pi: string): () => void {
   };
 }
 
-/** A socket to `pi` made of this page's own connection. */
 function through(local: PageHost, pi: string, closed: () => void) {
   const tunnel = local.get(Tunnel, { pi, page: crypto.randomUUID() }, ctx);
   const events = new EventTarget();
@@ -137,13 +128,11 @@ function through(local: PageHost, pi: string, closed: () => void) {
     const open = await tunnel;
     while (socket.readyState === 1)
       for (const data of await open.receive(ctx)) events.dispatchEvent(new MessageEvent("message", { data: data.slice().buffer }));
-    // The other Pi, or this one, went away.
   })().catch(end);
   return { socket: socket as unknown as WebSocketLike, end };
 }
 
 const READ = ["pis", "places"] as const;
-/** Lets this page show the sessions of other Pis, for as long as it is open. */
 export function OtherPis() {
   const host = useHost() as PageHost;
   route(host);
@@ -154,7 +143,6 @@ export function OtherPis() {
   if (now && pis) state.places = placesNow(state.places, now, pis);
   const kept = JSON.stringify(state.places);
   useEffect(() => localStorage.setItem(KEPT, kept), [kept]);
-  // Only the owner of this Pi is told of others.
   const open = data ? [...new Set(Object.values(state.places))].sort().join(" ") : "";
   useEffect(() => {
     const stops = open.split(" ").flatMap((pi) => (pi ? [keep(host, pi)] : []));

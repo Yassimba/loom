@@ -1,6 +1,5 @@
 .board {
   position: relative;
-  /* A page gives its view a height; the pane beside a chat only gives it room to grow into. */
   flex: 1;
   block-size: 100%;
   min-block-size: 0;
@@ -39,7 +38,7 @@
   color: var(--semantic-color-text-negative);
 }
 
-/* Excalidraw's colors are Pi's. Its class twice: its own dark theme names two. */
+/* Gives Excalidraw Pi's colors. The class is doubled because Excalidraw's dark theme uses two. */
 .board :global(.excalidraw.excalidraw) {
   --ui-font: inherit;
   --color-primary: var(--semantic-color-background-fill-primary);
@@ -66,16 +65,13 @@
   --dialog-border-color: var(--semantic-color-border-secondary);
   --sidebar-border-color: var(--semantic-color-border-secondary);
 }
-/* Its tools are in our own bar, at the left. */
 .board :global(.excalidraw .shapes-section),
 .board :global(.excalidraw .mobile-misc-tools-container),
 .board :global(.excalidraw .App-toolbar--mobile),
 .board :global(.excalidraw .default-sidebar-trigger),
 .board :global(.excalidraw .sidebar-trigger) {
-  /* Its stylesheet comes after this one. */
   display: none !important;
 }
-/* The look of what is selected: a bar along the top, out of the way of the board. */
 .board :global(.excalidraw .App-menu_top) {
   display: flex !important;
   gap: 12px;
@@ -90,7 +86,6 @@
 }
 .board :global(.excalidraw .App-menu__left) {
   inline-size: auto !important;
-  /* Room for the people here. */
   max-inline-size: calc(100cqi - 302px);
   max-block-size: none !important;
   padding: 5px 8px !important;
@@ -101,11 +96,10 @@
   align-items: center;
 }
 .board :global(.excalidraw .selected-shape-actions :is(legend, h3)),
-/* Rarely needed, and in the menu of a right click or on a key where they matter. */
 .board
-:global(
-  .excalidraw .selected-shape-actions fieldset:has([data-testid^="fill-"], [data-testid="align-top"], [name="edges"], [name="sloppiness"], .zIndexButton)
-),
+  :global(
+    .excalidraw .selected-shape-actions fieldset:has([data-testid^="fill-"], [data-testid="align-top"], [name="edges"], [name="sloppiness"], .zIndexButton)
+  ),
 .board :global(.excalidraw .selected-shape-actions label:has(input[type="range"])) {
   display: none;
 }
@@ -114,12 +108,10 @@
   gap: 2px;
 }
 
-/* Its menu opens under what we draw over the board. */
 .board:has(:global(.excalidraw .dropdown-menu)) > :is(.tools, .colors, [data-sessions]) {
   visibility: hidden;
 }
 
-/* Beside a chat. */
 @container (max-width: 760px) {
   .board :global(.excalidraw .selected-shape-actions) {
     margin-block-start: 48px;
@@ -214,7 +206,6 @@
   outline-offset: 1px;
 }
 
-/* How a light color shows on a dark board. Lighter than Excalidraw's own, which turns a yellow note nearly black. */
 .board[data-dark] {
   --dark: invert(84%) hue-rotate(180deg) saturate(1.3);
 }

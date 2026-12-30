@@ -1,4 +1,3 @@
-// All of Loom's plugins in one Pi Roam, as people install them: a part may work alone and still break beside another.
 import assert from "node:assert/strict";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -9,6 +8,7 @@ import { McpServerKind } from "@earendil-works/pi-roam/v1/mcp";
 import { makeWorkspace, ServerRuntime, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { DESKTOP, owner as machineOwner, type OpenedPage, openPage, TEST_MODEL_PROVIDER, within } from "@earendil-works/pi-roam/v1/testing";
+import { CODEMIRROR } from "../../code-view/test/codemirror.ts";
 import { REACT_FLOW } from "../../whiteboard/test/react-flow.ts";
 import { COMMUNITY, temporaryHome } from "./home.ts";
 
@@ -17,7 +17,9 @@ const { chord } = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) a
 // Roam builds no plugin whose folder holds the running Roam, as this repo's node_modules does: test a copy.
 const loom = mkdtempSync(join(tmpdir(), "loom-all-"));
 const TUI = ["tui/src/roam/autocompact-kind.ts"];
-const PACKAGES = ["@gotgenes/pi-anthropic-auth", "cron-parser", "luxon", "openworkflow", "pi-web-access", ...REACT_FLOW].map((name) => `node_modules/${name}`);
+const PACKAGES = ["@dagrejs", "@gotgenes/pi-anthropic-auth", "cron-parser", "diff", "luxon", "openworkflow", "pi-web-access", ...CODEMIRROR, ...REACT_FLOW].map(
+  (name) => `node_modules/${name}`,
+);
 for (const path of ["package.json", "agents", "hosts", "skills/cleanup", "skills/i-have-adhd", ...TUI, ...PACKAGES, ...chord.plugins])
   cpSync(join(root, path), join(loom, path), { recursive: true });
 
@@ -50,7 +52,7 @@ describe("all of Loom", { skip: node < 26 && "Roam's session workers need Node 2
     assert.ok(linked("loom-web-access.js"));
   });
 
-  it("installs Threads and Pager", async () => {
+  it("installs Threads", async () => {
     const { plugins } = (await page.server.host.registry(ServerRuntime, context)).value;
     const missing = () => Object.keys(COMMUNITY).filter((name) => plugins.rows().byName(name as PluginName) === undefined);
     for (let tries = 0; tries < 150 && missing().length > 0; tries++) await new Promise((done) => setTimeout(done, 200));

@@ -1,4 +1,3 @@
-/* The footer's folder icon, sized and coloured like Pi's location icon. It widens for the number of added folders. */
 .folders {
   --side: calc((var(--semantic-dimension-size-small) - var(--semantic-dimension-size-icon)) / 2);
 
@@ -26,7 +25,6 @@
   overflow-wrap: anywhere;
 }
 
-/* The folder panel: one line per folder, grouped by space alone. */
 .panel {
   display: flex;
   flex-direction: column;

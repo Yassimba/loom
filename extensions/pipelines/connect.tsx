@@ -1,4 +1,3 @@
-// Connects GitLab or GitHub, one question at a time: which site, then make a token, then paste it.
 import { Button, ButtonLink, EmptyState, Field, Input } from "@earendil-works/elanor-react";
 import { ArrowBackIcon, ChevronRightIcon, OpenInNewIcon, useAction, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -8,19 +7,16 @@ import styles from "./pipelines.module.css";
 import type { Doing } from "./rows.tsx";
 import { siteOf } from "./words.ts";
 
-/** The site fills in its form from this. The permissions are what merging and rerunning need; without `workflow`, GitHub
- * can refuse to merge what changes a workflow, as updates of actions do. */
+/** GitHub can refuse to merge changes to workflow files without the `workflow` permission. */
 const tokenPage = (host: string) =>
   siteOf(host) === "GitHub"
     ? `https://${host}/settings/tokens/new?description=Pipelines+in+Pi&scopes=repo,workflow`
     : `https://${host}/-/user_settings/personal_access_tokens?name=Pi&description=Pipelines+in+Pi&scopes=api`;
 
-/** With pipelines to show, one line above them. */
 export function ConnectLine({ sites, onOpen }: { readonly sites: readonly Problem[]; readonly onOpen: () => void }) {
   const { t } = useMessages(messages);
   const [first] = sites;
   if (!first) return null;
-  // Of this one the page still shows what it had.
   const old = sites.find(({ known }) => known);
   return (
     <div className={styles.connectLine}>
@@ -36,16 +32,13 @@ type ConnectProps = {
   readonly sites: readonly Problem[];
   readonly plain: Doing;
   readonly onConnected: () => void;
-  /** Back to the pipelines; without it there are none yet. */
   readonly onClose?: (() => void) | undefined;
 };
 
-/** In place of the page. */
 export function Connect({ sites, plain, onConnected, onClose }: ConnectProps) {
   const { t } = useMessages(messages);
   const [picked, setPicked] = useState<string>();
   const [pasting, setPasting] = useState(false);
-  // The first step may come by itself: only a step somebody takes moves the focus.
   const [moved, setMoved] = useState(onClose !== undefined);
   const go = (host: string | undefined, paste = false) => {
     setPicked(host);
@@ -93,7 +86,6 @@ function Paste({ host, plain, onConnected, onBack }: PasteProps) {
   const [sent, setSent] = useState("");
   const connecting = useAction();
   const token = typed.trim();
-  // It is about the token that was sent, not about the one being typed now.
   const error = token === sent ? connecting.error : undefined;
   return (
     <Step onBack={onBack} title={t("connectTo", host)}>
@@ -132,7 +124,6 @@ function Paste({ host, plain, onConnected, onBack }: PasteProps) {
 type StepProps = {
   readonly title: string;
   readonly about?: string;
-  /** Whether its title takes the focus, as what was pressed is gone. */
   readonly focused?: boolean;
   readonly onBack: (() => void) | undefined;
   readonly children: ReactNode;

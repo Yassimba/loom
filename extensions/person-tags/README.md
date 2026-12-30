@@ -1,14 +1,36 @@
-# Tags in your Inbox
+# Inbox tags and notifications
 
-Puts a message in your Inbox when someone tags you in it with @.
+When someone tags you with @, the message goes to your Inbox. You also get notifications of new Inbox items and
+finished agents.
 
-The session is highlighted in the sidebar too, with an @ before its name, and stands first in Threads. So is a closed
-folder it is in. The highlight goes away when you open the session, or press Done in the Inbox.
+## Tags
 
-To hand it to an agent, type `@` in another session. The sessions with a tag stand first, in yellow. The agent gets the
-session and the start of the message that tagged you.
+A session with a tag gets a highlight and an @ in the sidebar, and comes first in Threads. A closed folder with such a
+session is highlighted too. To clear the tag, open the session or press Done in the Inbox.
 
-With Shared sessions on, tags in the sessions other people share with you come to your Inbox, sidebar and `@` list as well, if they
-have this plugin.
+To hand a tagged session to an agent, type `@` in another session. Tagged sessions come first, in yellow. The agent gets
+the session and the start of the message that tagged you.
 
-[Pager](https://github.com/IsroilovA/pi-roam-pager) by IsroilovA, which Loom installs too, notifies your phone and computers of what is in your Inbox.
+You also get tags from sessions that other people share with you. This needs **Search and shared sessions** here, and
+this plugin on their Pi.
+
+## Notifications
+
+You get one for each new Inbox item, such as a question or a tag, unless you are looking at that session.
+
+- **On the computer Pi runs on**, its owner gets them without a browser. They are on at first.
+- **On your phone and other computers**, open Pi in a browser and turn them on in your settings, under
+  **Notifications**. They also come when that page is closed.
+
+To hear when an agent is done or failed, press the bell beside **Send**. It works for one answer, and waits for the
+agent's subagents. You hear nothing when you stop the agent yourself.
+
+To mute a chat or project, use its ⋯ menu or Cmd+K. You can unmute one chat of a muted project. You still hear of tags.
+**Pause notifications…** in Cmd+K silences everything for a while.
+
+On the computer Pi runs on, a click on a notification does not open Pi yet. A Mac shows them as Script Editor, Windows as
+PowerShell. Linux needs `notify-send` (`libnotify-bin` on Debian and Ubuntu).
+
+[Get notifications](https://yassimba.github.io/loom/guides/pi-roam/#get-notifications) has the steps for each device.
+
+Parts of `notifications/` follow other people's work: see `notifications/THIRD_PARTY_NOTICES.md`.

@@ -1,19 +1,18 @@
-// Pi's own "Zoom the pane" acts only from inside a session's panes. This takes the same command, with the keys the
-// person gave it, on a page without panes and in a terminal too.
+// Pi's own "Zoom the pane" works only inside a session's panes. This makes the command and its keys also work on other
+// pages and in terminals.
 import { type Command, useCommand, useNarrowViewport } from "@earendil-works/pi-roam/v1/web";
 import { CommandScopeProvider, commandsAt, runCommand, useCommandsVersion, useRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 
-// Pi doesn't export its command, and finds a handler by the id alone.
+// Pi doesn't export this command, but the id is enough to find its handler.
 const Zoom = { id: "pi.layout.zoom" } as Command;
 
-/** Mounted for the page's life, so its handler comes after every other: Pi's own runs first. */
+/** Mounted as long as the page, so that Pi's own handler comes first. */
 export function ZoomAnywhere() {
   const route = useRoute();
   const place = JSON.stringify(route.kind === "target" || route.kind === "at" ? route.target : route);
   const narrow = useNarrowViewport();
   const [zoomed, setZoomed] = useState(false);
-  // Another page starts without zoom.
   useEffect(() => () => setZoomed(false), [place]);
   useLayoutEffect(() => {
     document.documentElement.toggleAttribute("data-page-zoomed", zoomed && !narrow);
@@ -31,7 +30,10 @@ export function ZoomAnywhere() {
 
 const unmarked = () => undefined;
 
-/** A terminal keeps keys such as Ctrl+Space for its program, but for commands handled in its own scope: so handle it there. */
+/**
+ * A terminal gives keys such as Ctrl+Space to its program, unless a command in its own scope handles them. So handle
+ * them there.
+ */
 function ZoomInTerminal({ zoom }: { zoom: () => void }) {
   useCommandsVersion();
   const [focused, setFocused] = useState(document.activeElement);

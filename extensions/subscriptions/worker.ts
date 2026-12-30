@@ -1,7 +1,3 @@
-// Worker facet for `yassimba.subscriptions`: exposes `yassimba__subscriptions__status` (redacted quota windows,
-// pacing, and prepaid balances) in Code Mode,
-// and moves a chat on when its Claude account is at its limit (`account-switch.worker.ts`).
-
 import { arr, bool, contribute, defineFacet, obj, opt, type PiRoamPrincipal } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { ProviderId } from "@earendil-works/pi-roam/v1/providers";
@@ -16,7 +12,7 @@ export default defineFacet((host: import("@earendil-works/pi-roam/v1").FacetHost
     const statusTool = defineTool({
       name: "yassimba__subscriptions__status",
       description:
-        "Read this session’s available AI provider subscription quota windows, remaining percentages, reset times, and prepaid credit balances (redacted; zero credentials). For openai, usage is null: https://chatgpt.com/settings/usage shows the account signed in to your browser. Only openai-codex reports Codex limits.",
+        "Read the limits of the AI subscriptions this session can use: the percentage used, reset times and prepaid credit. Returns no credentials. For openai, usage is null: https://chatgpt.com/settings/usage shows the account signed in to your browser. Only openai-codex reports Codex limits.",
       parameters: obj({
         refresh: opt(bool()),
         providerId: opt(ProviderId),
@@ -37,7 +33,7 @@ export default defineFacet((host: import("@earendil-works/pi-roam/v1").FacetHost
       name: subscriptionsPlugin.id("extension"),
       namespace: {
         name: "yassimba__subscriptions",
-        description: "Provider subscription & credit meters: inspect quota windows and remaining percentages.",
+        description: "See how much is used and left of AI subscriptions and credits.",
       },
       tools: [statusTool],
     });

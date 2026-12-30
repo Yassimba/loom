@@ -1,4 +1,3 @@
-// What vendor/excalidraw.js.gz puts on the page, typed by the package it is made from.
 import type * as Excalidraw from "@excalidraw/excalidraw";
 
 declare global {

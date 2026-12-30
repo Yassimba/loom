@@ -34,11 +34,10 @@ function AgentGraph() {
   const links = useLinks();
   const asking = useAsking();
   const list = useSelection(RecentSessions, { workspace: PI_WORKSPACE, screen: GraphApp });
-  // The newest first, by when it was made: by last work, the cards would trade places all the time.
   const rows = useMemo(() => (list.kind === "ready" ? list.rows.slice(0, MAX).sort((a, b) => (a.row < b.row ? 1 : -1)) : []), [list]);
   const { workspaces } = useTargetNames({ workspaces: rows.map(({ parent }) => parent) });
   const [agents, setAgents] = useState<ReadonlyMap<string, Agents>>(new Map());
-  // The map is fitted to the page once, when it is whole.
+  // React Flow fits the map to the page only once, so wait until every session is loaded.
   const [whole, setWhole] = useState(false);
   if (!whole && rows.length > 0 && rows.every(({ row }) => agents.has(row))) setWhole(true);
 
@@ -104,7 +103,6 @@ function AgentGraph() {
   );
 }
 
-/** Tells what the agents of a session do; draws nothing. */
 function Follow({
   session,
   tell,
@@ -123,10 +121,10 @@ const NODE_TYPES = { card: CardView };
 
 function CardView({ data: { name, status, words, href }, positionAbsoluteX: x, positionAbsoluteY: y }: NodeProps<CardNode>) {
   const { getZoom, setCenter } = useReactFlow();
-  // A card reached with Tab may be out of sight, and React Flow doesn't scroll.
+  // Tab can reach a card that is out of view, and React Flow doesn't scroll.
   const show = (card: HTMLElement) => card.matches(":focus-visible") && setCenter(x + SIZE.width / 2, y + SIZE.height / 2, { zoom: getZoom() });
   const Tag = href ? "a" : "div";
-  // "nopan": else the smallest move of a press drags the map, and the link doesn't open.
+  // Without "nopan", a small movement during a click drags the map, and the link doesn't open.
   return (
     <Tag className={`nopan ${styles.card}`} data-status={status} href={href} onFocus={(event: FocusEvent<HTMLElement>) => show(event.currentTarget)}>
       <Handle type="target" position={Position.Left} />

@@ -9,7 +9,7 @@ import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { DESKTOP, owner as machineOwner, type OpenedPage, openPage, PHONE, TEST_MODEL_PROVIDER } from "@earendil-works/pi-roam/v1/testing";
-import { archives } from "../swipe.ts";
+import { archives, staysOpen } from "../swipe.ts";
 
 const root = resolve(import.meta.dirname, "../../..");
 const node = Number(process.versions.node.split(".")[0]);
@@ -20,6 +20,13 @@ it("archives a row pushed far, or flicked", () => {
   assert.equal(archives(119, 300, 0), false);
   assert.equal(archives(60, 300, 1), true);
   assert.equal(archives(40, 300, 1), false);
+});
+
+it("leaves a row open that a finger pushed halfway, or flicked", () => {
+  assert.equal(staysOpen(44, 0), true);
+  assert.equal(staysOpen(43, 0), false);
+  assert.equal(staysOpen(20, 1), true);
+  assert.equal(staysOpen(80, -1), false);
 });
 
 describe("a swipe on a chat's row", { skip: node < 26 && "Roam needs Node 26" }, () => {
@@ -41,6 +48,17 @@ describe("a swipe on a chat's row", { skip: node < 26 && "Roam needs Node 26" },
     page.browser.call("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y }] });
   const shot = async (name: string) => {
     if (process.env.THEME_SHOTS) await page.browser.screenshot(join(process.env.THEME_SHOTS, `${name}.png`));
+  };
+  const archiveButton = `document.querySelector('[data-frame-swipe="open"] > [data-frame-swipe-under]')`;
+  const tap = async (x: number, y: number) => {
+    await touch("touchStart", x, y);
+    await touch("touchEnd");
+  };
+  /** Swipes a row open, and waits until it stands still. */
+  const open = async (name: (typeof NAMES)[number]) => {
+    await swipe(name, 200);
+    await page.browser.wait(archiveButton);
+    await new Promise((done) => setTimeout(done, 300));
   };
   const settled = `!document.querySelector("[data-frame-swipe]")`;
   const undo = `document.querySelector("[data-frame-swipe-foot] button")`;
@@ -73,7 +91,7 @@ describe("a swipe on a chat's row", { skip: node < 26 && "Roam needs Node 26" },
     rmSync(folder, { recursive: true, force: true });
   });
 
-  it("archives it on a phone, and Undo brings it back", async () => {
+  it("on a phone, uncovers an Archive button to tap, and Undo brings the chat back", async () => {
     const { x, y, height } = await boxOf("Alpha");
     const middle = y + height / 2;
     await touch("touchStart", x + 60, middle);
@@ -82,6 +100,22 @@ describe("a swipe on a chat's row", { skip: node < 26 && "Roam needs Node 26" },
     assert.equal(await run(`(({ scrollWidth, clientWidth }) => scrollWidth > clientWidth)(document.querySelector("[data-coding-rail-scroll]"))`), false);
     await shot("swipe-phone");
     await touch("touchEnd");
+    await page.browser.wait(archiveButton);
+    await new Promise((done) => setTimeout(done, 500));
+    assert.equal(await run(`${row("Alpha")} !== null && ${undo} === null`), true);
+    await shot("swipe-open");
+    assert.equal(await run(`${archiveButton}.closest("[data-frame-swipe]").getBoundingClientRect().y === ${archiveButton}.getBoundingClientRect().y`), true);
+    // Search and New are next to the thumb, right above the sidebar's foot.
+    if (process.env.THREADS_FOLDER)
+      assert.equal(
+        await run(
+          `(({ top }, { bottom }) => top >= bottom && top - bottom < 16)(...["foot", "actions"].map((part) => document.querySelector("[data-coding-drawer] [data-coding-rail-" + part + "]").getBoundingClientRect()))`,
+        ),
+        true,
+      );
+    const button = JSON.parse((await run(`JSON.stringify(${archiveButton}.getBoundingClientRect())`)) as string) as DOMRect;
+    assert.equal(button.width, 88);
+    await tap(button.x + 44, middle);
     await page.browser.wait(`!${row("Alpha")} && ${undo}`);
     assert.equal(await run(`document.querySelector("[data-coding-drawer]") !== null`), true);
     await shot("swipe-undo");
@@ -105,6 +139,22 @@ describe("a swipe on a chat's row", { skip: node < 26 && "Roam needs Node 26" },
     await touch("touchCancel");
     await page.browser.wait(settled);
     assert.equal(await run(`${row("Alpha")} !== null && !document.querySelector("[data-frame-swipe-foot]")`), true);
+  });
+
+  it("closes an open row after a tap on it, a tap elsewhere or a swipe back, and opens no chat", async () => {
+    const { x, y, height } = await boxOf("Bravo");
+    const before = await run("location.href");
+    await open("Bravo");
+    await tap(x + 200, y + height / 2);
+    await page.browser.wait(settled);
+    await open("Bravo");
+    await tap(x + 60, 700);
+    await page.browser.wait(settled);
+    await open("Bravo");
+    await page.browser.swipe(x + 200, y + height / 2, x + 60, y + height / 2);
+    await page.browser.wait(settled);
+    assert.equal(await run("location.href"), before);
+    assert.equal(await run(`${row("Bravo")} !== null && ${undo} === null && document.querySelector("[data-coding-drawer]") !== null`), true);
   });
 
   it("to the left still closes the drawer", async () => {

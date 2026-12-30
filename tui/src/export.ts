@@ -6,7 +6,6 @@ import type { Outline } from './types.ts';
 
 type Exported = { id: string; name: string; folder: string };
 
-/** A conversation as one of Pi's session files, which `/import` in Pi reads. */
 function sessionFile(entries: Outline[], session: Exported) {
   const started = entries[0]?.timestamp ?? new Date().toISOString();
   const lines: object[] = [
@@ -36,7 +35,6 @@ function sessionFile(entries: Outline[], session: Exported) {
   return lines.map((each) => JSON.stringify(each) + '\n').join('');
 }
 
-/** Pi's `/export`: a page to read, or with a `.jsonl` name a session file. Answers where it is. */
 export async function exportSession(entries: Outline[], session: Exported, to = ''): Promise<string> {
   const path = resolve(to.replace(/^~(?=[\\/]|$)/, homedir()) || `loom-session-${session.id}.html`);
   const content = sessionFile(entries, session);

@@ -1,10 +1,3 @@
-/**
- * `architecture-beta`: services and junctions inside nested groups.
- *
- * Built-in icons use stable Unicode stand-ins; custom Iconify names remain
- * visible as text because a terminal cannot draw their SVGs.
- */
-
 import { Graph, MAX_GROUP_DEPTH, MAX_GROUPS } from '../graph.ts'
 import { cleanLabel } from '../labels.ts'
 import { layoutFlowchart, layoutGrouped } from '../graph-render.ts'
@@ -23,8 +16,6 @@ export const architecture: Diagram = {
   },
 }
 
-// Icon and title are both optional: the spec's own group-edge example
-// declares `service server[Server] in groupOne`.
 const DECLARATION =
   /^(group|service)\s+([^\s()[\]:{}]+)\s*(?:\(([^)]*)\))?\s*(?:\[([^\]]*)\])?(?:\s+in\s+([^\s]+))?$/i
 const JUNCTION = /^junction\s+([^\s:{}]+)(?:\s+in\s+([^\s]+))?$/i
@@ -41,12 +32,8 @@ function parseArchitecture(src: string): Graph | null {
   const statements = statementsOf(src)
   if (headerKind(statements) !== 'architecture-beta') return null
 
-  // Architecture has no global direction; `orientEdges` picks one from the
-  // ports once every edge is known. LR is the default: it gives grouped
-  // boundary edges the existing router's more precise inner-node anchors.
   const graph = new Graph('right')
   const groupIndex = new Map<string, number>()
-  /** Per edge, the port it leaves from (`T|B|L|R`). */
   const exits: string[] = []
 
   for (const st of statements.slice(1)) {
@@ -97,8 +84,6 @@ function parseArchitecture(src: string): Graph | null {
       ) {
         exits.push(fromPort.toUpperCase())
       }
-      // `align row|column` pins coordinates for Mermaid's force-directed
-      // layout; the layered engine here decides placement itself.
     } else if (!['title', 'align'].includes(firstWord(st).toLowerCase())) {
       graph.drop(st)
     }
@@ -113,14 +98,6 @@ function parseArchitecture(src: string): Graph | null {
   return graph.nodes.length === 0 ? null : graph
 }
 
-/**
- * Mermaid's ports place nodes: `a:B --> T:b` puts `b` below `a`, `a:L --
- * R:b` puts `b` to its left. The layered engine has one flow axis, so the
- * diagram runs the way most ports point, and an edge leaving against the
- * flow is stored reversed so its target still lands on the side the
- * author asked for. Ports across the flow axis say nothing about order and
- * are ignored; routing them literally would circle around the target.
- */
 function orientEdges(graph: Graph, exits: string[]): void {
   const verticalCount = exits.filter((p) => p === 'T' || p === 'B').length
   const down = verticalCount > exits.length - verticalCount

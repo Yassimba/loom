@@ -7,12 +7,11 @@ async function kept(c: Client) {
   const thing = await thingHere(c, PI_WORKSPACE, AutocompactKind.name);
   if (!thing)
     throw Error(
-      'The budget needs Loom’s Auto-compact budget in Pi Roam. Install Loom or turn it on under Plugins.',
+      'This needs Loom’s Auto-compact budget. Turn it on in Pi Roam under Plugins.',
     );
   return { workspace: PI_WORKSPACE, thing };
 }
 
-/** The auto-compact budget of every session. */
 export async function budget(c: Client): Promise<Budget> {
   return read(c, AutocompactKind.contract, await kept(c), async (ref) => {
     if (!ref.tokens) throw Error('You cannot see the auto-compact budget.');

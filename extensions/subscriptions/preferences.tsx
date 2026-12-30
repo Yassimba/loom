@@ -7,7 +7,6 @@ import { neverCostsExtra } from "./next-account.ts";
 
 const READ = ["accounts", "autoSwitch"] as const;
 
-/** The plugin's rows in Your preferences: the sidebar's, and for an owner with several Claude accounts, the switch's. */
 export function SubscriptionsRows({ label, description }: PreferenceControlProps) {
   const [shown, setShown] = usePreference(RailPanelPreference);
   const action = useAction();

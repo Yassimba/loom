@@ -12,22 +12,18 @@ import { startPlanned } from "./start.ts";
 import { BoardStore, ELEMENTS_MAX, ERASED_MAX, serveStore } from "./store.ts";
 import { SCRIPT_PATH } from "./vendor/address.ts";
 
-/** How often a board someone works on moves up in the lists of boards: each move is a write that every sidebar hears. */
 const TOUCH_MS = 60_000;
 
 export default defineFacet((host) => {
   serveSelections(host, [RecentBoards, StoppedSessions, RecentSessions]);
   const touched = new Map<BoardId, number>();
-  /** One start at a time on each board: two people may press at once. */
   const starting = new Map<BoardId, Promise<unknown>>();
   serveStore(host);
   serveLive(host);
   contribute(host, whiteboard.id("excalidraw"), (self) =>
     self.contribute(Http, {
-      // A script element carries no sign-in, and this one is the same for everybody.
       routes: { [`GET ${SCRIPT_PATH}`]: { public: true, handler: excalidraw } },
       scripts: [SCRIPT_PATH],
-      // Its fonts are inside it.
       csp: { "font-src": ["data:"] },
     }),
   );
@@ -63,7 +59,6 @@ export default defineFacet((host) => {
           return ids.filter((_, at) => !known[at]);
         },
         start: async ({ items }, ctx) => {
-          // An agent proposes; only a person starts.
           if (caller.kind !== "person") throw forbidden("whiteboard: only a person starts sessions from a board");
           const before = starting.get(board);
           const mine = (async () => {
@@ -107,7 +102,6 @@ async function excalidraw() {
     mime: "text/javascript",
     size: script.length,
     read: async (offset: number, length: number) => script.subarray(offset, offset + length),
-    // Its address changes with its content.
     headers: { "Content-Encoding": "gzip", "Cache-Control": "public, max-age=31536000, immutable" },
   };
 }

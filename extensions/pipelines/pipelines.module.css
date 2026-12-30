@@ -1,6 +1,3 @@
-/* The page follows its own width, not the window's: the sidebar and a chat beside it take their part. Elanor's tokens
- * only. Every line has one shape: words on the left, one thing on the right. A colour always comes with a word. */
-
 .page {
   --cell: 0.875rem;
   --icon: 1.125rem;
@@ -83,7 +80,6 @@
   list-style: none;
 }
 
-/* As the lines that come. */
 .soonRow {
   display: grid;
   gap: var(--semantic-dimension-space-gap-small);
@@ -95,8 +91,6 @@
   block-size: 0.875rem;
 }
 
-/* One thing: its mark, its title with what is said of it below, and what to do. Open, all of it is one panel. Its fill
- * reaches past its words, which line up with the headings. */
 .item {
   margin-inline: calc(-1 * var(--semantic-dimension-space-padding-medium));
   border-radius: var(--semantic-dimension-radius-medium);
@@ -126,7 +120,6 @@
   }
 }
 
-/* As high as the first line of the title, however many follow. */
 .icon {
   display: grid;
   place-items: center;
@@ -173,7 +166,7 @@
   grid-column: 3;
 }
 
-/* These buttons have a small margin of their own: their words line up with the rest. */
+/* Undoes the buttons' own padding, so their text lines up. */
 .connectLine > button,
 .end > :is(button, a) {
   margin-inline-end: calc(-1 * var(--semantic-dimension-space-padding-x-small));
@@ -213,7 +206,6 @@
   white-space: nowrap;
 }
 
-/* The whole line opens it; its buttons lie above. */
 .open::after,
 .project::after {
   position: absolute;
@@ -292,7 +284,6 @@
   block-size: 1rem;
 }
 
-/* It starts below the title. */
 .detail {
   display: flex;
   flex-direction: column;
@@ -330,7 +321,6 @@
   font: var(--semantic-typography-ui-secondary);
 }
 
-/* Connecting a site takes the page over. Its title stays in one place from step to step, a little above the middle. */
 .connect {
   padding-block-start: clamp(var(--semantic-dimension-space-padding-x-large), 16svh, 10rem);
 }
@@ -353,7 +343,7 @@
   justify-self: start;
 }
 
-/* The arrow has air around it: its point lines up with the words above. */
+/* The icon has empty space around it. This lines up the arrow with the text above. */
 .back svg {
   inline-size: 1rem;
   block-size: 1rem;
@@ -427,7 +417,6 @@
   overflow-wrap: anywhere;
 }
 
-/* The ways to what is open, beside its one button. */
 .ways {
   display: flex;
   align-items: center;
@@ -474,8 +463,6 @@
   white-space: nowrap;
 }
 
-/* A pipeline flows from left to right: a column for each stage, a block for each job. The lines are half as wide as the
- * space between two stages, and `PITCH` in pipeline.tsx is a block with the space below it. */
 .flow {
   display: flex;
   gap: 2rem;
@@ -487,7 +474,6 @@
   scrollbar-width: thin;
 }
 
-/* As wide as its names, within reason. */
 .flow > li {
   flex: 1 0 auto;
   min-inline-size: 7.5rem;
@@ -538,7 +524,6 @@
   cursor: pointer;
 }
 
-/* A finger hits the space around it too. */
 .job::after {
   position: absolute;
   inset: -0.25rem 0;
@@ -639,7 +624,6 @@
   box-shadow: inset 0 0 0 1.5px var(--semantic-color-border-primary);
 }
 
-/* A dash: it was passed over. */
 .state[data-state="skipped"] {
   background: linear-gradient(var(--semantic-color-border-primary) 0 0) center / 0.5rem 1.5px no-repeat;
 }
@@ -665,7 +649,6 @@
   inline-size: 60%;
 }
 
-/* The one inset: words of a machine. */
 .log {
   margin-block: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-small);
   padding: var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-large);
@@ -687,7 +670,6 @@
   font: var(--semantic-typography-ui-secondary);
 }
 
-/* Mostly it is there before anybody could read this. */
 .log > .soon {
   animation: soon 0.2s 0.3s both;
 }
@@ -707,7 +689,6 @@
   user-select: text;
 }
 
-/* The heat map: the same line, with its days at the end. */
 .line {
   position: relative;
   display: grid;
@@ -747,7 +728,6 @@
   white-space: nowrap;
 }
 
-/* It ends with its cells, so that it keeps out of what is beside them. */
 .date[data-back="0"] {
   display: flex;
   justify-content: flex-end;
@@ -761,7 +741,6 @@
   background: var(--semantic-color-background-fill-secondary);
 }
 
-/* Today stands a little apart. */
 :is(.cell, .date)[data-back="0"] {
   margin-inline-start: 5px;
 }
@@ -811,7 +790,6 @@
   }
 }
 
-/* A long list keeps its days in sight. */
 .dates {
   position: sticky;
   z-index: 2;
@@ -821,7 +799,6 @@
   background: var(--semantic-color-background-canvas);
 }
 
-/* What the lists leave out belongs to them. */
 .foot {
   margin-block-start: calc(-1 * var(--semantic-dimension-space-gap-medium));
 }
@@ -841,7 +818,6 @@
   padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-large);
 }
 
-/* In a panel already. */
 .inside .item[data-open] {
   background: none;
 }
@@ -896,7 +872,6 @@
   user-select: text;
 }
 
-/* The page shows: the sidebar's link says so, as its rows do. */
 .link[aria-current="page"] {
   background: var(--semantic-color-background-fill-ghost-neutral-active);
   font-weight: var(--semantic-font-weight-ui-selected);
@@ -910,12 +885,10 @@
   rotate: 90deg;
 }
 
-/* On the fill of a panel they would be gone. */
 .item[data-open] :is(.track, .cell:not([data-came]), .skeleton > *) {
   background: var(--semantic-color-background-canvas);
 }
 
-/* Narrower: fewer days, the newest ones. */
 @container pipelines (width < 46rem) {
   .days
     :is([data-back^="1"], [data-back^="2"])[data-back]:not(
@@ -944,7 +917,6 @@
     margin-block-start: 0.625rem;
   }
 
-  /* A week, so that the names fit and a finger hits a day. */
   .page > * {
     --cell: 1.125rem;
   }
@@ -968,9 +940,8 @@
   }
 }
 
-/* What a finger presses. */
 @media (width < 48rem) {
-  /* Pi's own margin stands around the page already, and cuts off what reaches into it: only the fill of a line does. */
+  /* Pi already adds a margin here and cuts off what goes past it, so leave room for the wider row background. */
   .page {
     padding-block-start: var(--semantic-dimension-space-padding-medium);
     padding-inline: var(--semantic-dimension-space-padding-medium);
@@ -992,7 +963,6 @@
     gap: var(--semantic-dimension-space-gap-x-small);
   }
 
-  /* The word stays small, what a finger hits does not. */
   .end > :is(button, a) {
     position: relative;
   }

@@ -1,4 +1,3 @@
-// The agent on its session's board without naming it, while a person has only the chat open.
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -63,9 +62,7 @@ describe("the session's board", { skip: node < 26 && "Roam's session workers nee
     assert.deepEqual(read, { board, kinds: ["triangle", "rectangle", "line"] });
   });
 
-  // The harness's worker is none that a page listens to, so the test opens the board where Pi's own `open` would.
   it("waits for a page that opens it to look, and answers a drawing with its picture", async () => {
-    // The page gets the engine ahead: a slow computer needs longer for that than the agent waits.
     await page.browser.evaluate(`fetch("${SCRIPT_PATH}").then((script) => script.text()).then(() => true)`);
     const drawing = asAgent(
       `

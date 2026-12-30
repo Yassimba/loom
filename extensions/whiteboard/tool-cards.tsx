@@ -30,14 +30,13 @@ export function boardToolCards(self: FacetSelf): void {
   }
 }
 
-/** The board a make made, to open from the transcript. */
 function Made({ call }: { readonly call: ItemCall }) {
   const { t } = useMessages(messages);
   const board = madeBy(call);
   return board === undefined ? null : <ThingItem session={call.session} thing={board} said={t("made")} unseen={t("madeSomething")} />;
 }
 
-/** A finished script keeps only its calls' subjects; a call still running has its answer. */
+/** A finished script keeps only the subject of each call. A running call has its output. */
 function madeBy({ subject, output }: ItemCall): BoardId | undefined {
   if (typeof subject?.board === "string") return subject.board as BoardId;
   try {

@@ -31,14 +31,12 @@ import { automations as plugin } from "./plugin.ts";
 import { type Draft, emptyDraft, whenOf } from "./src/draft.ts";
 import { planText, useNow } from "./words.ts";
 
-/** The automation the page shows; none: the list. */
 export type Shown = { readonly workspace: WorkspaceId; readonly thing: AutomationId } | undefined;
 
 const ID = /^[\w-]{1,64}$/;
 export const overviewRoute: RouteShape<Shown> = {
   parse: ([workspace, thing, ...rest]) => {
     if (workspace === undefined) return { value: undefined, inner: [] };
-    // They are looked up as the reader, so any id may stand here.
     if (thing === undefined || rest.length > 0 || !ID.test(workspace) || !ID.test(thing)) return undefined;
     return { value: { workspace: workspace as WorkspaceId, thing: thing as AutomationId }, inner: [] };
   },
@@ -47,19 +45,17 @@ export const overviewRoute: RouteShape<Shown> = {
 
 const INFO = ["info"] as const;
 
-/** The overview: its thing and its address; `undefined` until they are known. */
 function useOverview() {
   const links = useLinks();
   const things = useThings(PI_WORKSPACE, { kind: OverviewKind });
   const top = useWorkspace(PI_WORKSPACE, INFO);
   const thing = things.kind === "ready" ? things.rows[0]?.thing : undefined;
   if (thing === undefined || top.kind !== "ready") return undefined;
-  // An address names the place itself, never its alias.
+  // An address needs the real workspace id, not the PI_WORKSPACE alias.
   const { workspace } = top.held.data.info;
   return { thing, href: links.href({ kind: "thing", workspace, thing }, { kind: "app", app: CodingApp, piece: [] }) };
 }
 
-/** In the sidebar, below Search: where the overview is, and whether it shows. */
 export function OverviewLink() {
   const { t } = useMessages(messages);
   const route = useRoute();
@@ -73,17 +69,14 @@ export function OverviewLink() {
   );
 }
 
-/** Marks the overview's own row among Pi's things, which the link above makes a second one; the styles hide it. */
 export function OwnRow() {
   return <span data-automations-own-row="" />;
 }
 
 type Row = { readonly thing: AutomationId; readonly workspace: WorkspaceId; readonly name: string; readonly summary: AutomationSummary | null };
-/** Whether it can still start by itself. A one-off that failed counts too: it asks for a look. */
 const isOn = ({ summary }: Row) =>
   summary !== null && (summary.phase === "waiting" || summary.phase === "webhook" || (summary.phase === "done" && summary.last === "failed"));
 
-/** Those whose last run failed first, then what runs next, then what waits for a call. */
 function byUrgency(a: Row, b: Row): number {
   const rank = ({ summary }: Row) => (summary?.last === "failed" ? 0 : (summary?.nextAt ?? Number.MAX_SAFE_INTEGER));
   return rank(a) - rank(b);
@@ -176,7 +169,6 @@ export function Overview({ route }: { readonly route: ViewRoute<Shown> }) {
 }
 
 function rowOf({ row, parent, name, summary }: SelectionRow): Row {
-  // The Selection holds automations alone, and the things layer checks a summary against its kind's.
   return { thing: row as AutomationId, workspace: parent, name, summary: summary as AutomationSummary | null };
 }
 
@@ -212,7 +204,6 @@ function Strip({ row }: { readonly row: Row }) {
   );
 }
 
-/** Only what the plan and the days don't say. */
 function State({ summary }: { readonly summary: AutomationSummary | null }) {
   const { t } = useMessages(messages);
   if (summary?.last === "working" || summary?.last === "checking") return <span>{t("working")}</span>;
@@ -228,7 +219,6 @@ function One({ workspace, thing }: NonNullable<Shown>) {
   return hold.kind === "ready" ? <AutomationPage held={hold.held} thing={thing} workspace={workspace} /> : null;
 }
 
-/** One automation on a page of its own, wherever a link to it was: with its name, and the way to the others. */
 export function AutomationPage({ workspace, thing, held }: AutomationProps) {
   const { t } = useMessages(messages);
   const overview = useOverview();

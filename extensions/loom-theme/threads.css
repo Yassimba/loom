@@ -1,9 +1,9 @@
-/* Only Threads has tabs: Pi's own sidebar stays as it is. */
+/* Only Threads has tabs in the sidebar, so this leaves Pi's own list alone. */
 nav[data-coding-rail]:has([role="tablist"]) {
   --calm-quiet: var(--semantic-color-text-secondary);
   gap: 12px;
 
-  /* One line: Search takes the room, the rest are icons. A button keeps its words for a screen reader. */
+  /* Search fills the line and the other buttons show only an icon. Their words stay for screen readers. */
   & > [data-coding-rail-actions] {
     flex-wrap: nowrap;
     align-items: center;
@@ -14,7 +14,7 @@ nav[data-coding-rail]:has([role="tablist"]) {
     inline-size: auto;
     min-inline-size: 0;
   }
-  /* What other plugins add stands between Search and New. */
+  /* New comes last, after other plugins' buttons. */
   & > [data-coding-rail-actions] > :has([data-coding-new]) {
     order: 1;
     padding-inline-end: 0;
@@ -32,7 +32,6 @@ nav[data-coding-rail]:has([role="tablist"]) {
     font-size: 0;
   }
 
-  /* The two views are a setting more than a heading. */
   & [role="tablist"] {
     border-block-end-color: transparent;
   }
@@ -40,7 +39,7 @@ nav[data-coding-rail]:has([role="tablist"]) {
     font-size: 12px;
   }
 
-  /* A group's name says less than the threads in it. */
+  /* Group names are quieter than the threads in them. */
   & section[data-threads-group] > button[aria-expanded] {
     min-block-size: 32px;
     color: var(--calm-quiet);
@@ -60,7 +59,6 @@ nav[data-coding-rail]:has([role="tablist"]) {
     color: var(--calm-quiet);
   }
 
-  /* The groups at the bottom are one stack. */
   & div:has(> section[data-threads-group]) {
     gap: 0;
   }
@@ -73,11 +71,11 @@ nav[data-coding-rail]:has([role="tablist"]) {
   & li + li:has(> [data-threads-row]) {
     margin-block-start: 2px;
   }
-  /* The machine of a thread is worth saying only where it is another one. The laptop is how Threads draws this one. */
+  /* Hide the laptop icon, which means this machine. Icons of other machines stay. */
   & [data-threads-row] [role="img"]:has(rect[height="11"]) {
     display: none;
   }
-  /* The thread's name leads, also while it is not the one shown. */
+  /* Thread names stand out, also when not open. */
   & [data-threads-row] [data-coding-row-name] {
     color: color-mix(in oklab, var(--semantic-color-text-primary) 82%, transparent);
     font-weight: 500;
@@ -91,7 +89,7 @@ nav[data-coding-rail]:has([role="tablist"]) {
   }
 }
 
-/* Fingers need the room more than the list does. */
+/* Bigger targets for fingers. */
 @media (width < 48rem) {
   nav[data-coding-rail]:has([role="tablist"]) {
     & > [data-coding-rail-actions] > :is(a, button)[data-icon-start]:not(:first-child),

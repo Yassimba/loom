@@ -1,4 +1,3 @@
-// ADHD mode in `loom`: /adhd switches it in this chat, /adhd always for every chat you start.
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type Ctx as Context, type Host, type PiRoamPrincipal, type SessionId, until } from "@earendil-works/pi-roam/v1";
 import { MyPreferences, readPreferenceValue } from "@earendil-works/pi-roam/v1/preferences";
@@ -27,7 +26,6 @@ async function always({ host, context }: Roam, on?: boolean): Promise<boolean> {
   }
 }
 
-/** Sets it in this chat, or in the next one while this has no message yet. Without `to` it only answers how it is. */
 async function here(roam: Roam, to?: (now: boolean) => boolean): Promise<boolean> {
   const mode = await roam.host.get(Mode, { session: roam.session ?? "" }, roam.context);
   try {
@@ -58,7 +56,6 @@ export default function adhdInLoom(pi: ExtensionAPI) {
         if (choice === "always off") {
           const now = await here(ctx.roam);
           await always(ctx.roam, false);
-          // A chat without a message yet follows what was just turned off.
           show(ctx, ctx.roam.session ? now : await here(ctx.roam));
           return ctx.ui.notify("ADHD mode is off in new chats · /adhd turns it on or off in this one");
         }
@@ -78,7 +75,6 @@ export default function adhdInLoom(pi: ExtensionAPI) {
     },
   });
 
-  // Someone may have switched it in Pi Roam.
   const refresh = async (_event: unknown, context: ExtensionContext) => {
     const ctx = context as Ctx;
     show(ctx, await here(ctx.roam));

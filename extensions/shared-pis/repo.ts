@@ -1,14 +1,9 @@
 import type { RemoteSession, SharedPi } from "./contract.ts";
 
-/** The longest line read as an address: another Pi writes them, and a pattern takes ages over an endless one. */
 const LINE_MAX = 2_048;
-/** `git@host:path`. A host of one letter is a Windows drive. */
+/** `git@host:path`. A one-letter host is a Windows drive. */
 const SCP = /^(?:[^@/]+@)?([\w.-]{2,}):(?!\/\/)([^?#]+)$/;
 
-/**
- * The repository a git remote names, the same for everyone who works on it: `host/path`. Never what signs someone in,
- * which a remote can hold. None for a folder on a disk.
- */
 export function repoOf(remote: string): string | undefined {
   if (remote.length > LINE_MAX) return undefined;
   const text = remote.trim();
@@ -20,7 +15,6 @@ export function repoOf(remote: string): string | undefined {
   return host && name ? `${host}/${name}`.toLowerCase() : undefined;
 }
 
-/** The address of `origin` in the text of a git config. */
 export function originIn(config: string): string | undefined {
   let inOrigin = false;
   for (const line of config.split("\n")) {
@@ -33,13 +27,8 @@ export function originIn(config: string): string | undefined {
   return undefined;
 }
 
-/** What the folders of sessions said: a repository, or `null` for one with no remote. One that can't be read is not in it. */
 export type ReadRepos = ReadonlyMap<string, string | null>;
 
-/**
- * The sessions with their repositories. A worktree or a folder inside a repository can't be read by most people, so
- * such a session has the repository of the others in its project, if those are all in one and the same.
- */
 export function withRepos(sessions: readonly RemoteSession[], read: ReadRepos): RemoteSession[] {
   const inProject = new Map<string, Set<string | null>>();
   for (const { session, project } of sessions) {
@@ -53,11 +42,9 @@ export function withRepos(sessions: readonly RemoteSession[], read: ReadRepos): 
   });
 }
 
-/** A shared session and whose it is; `away`: its Pi can't be reached now. */
 export type SharedRow = { row: RemoteSession; pi: string; owner: string; away: boolean };
 export const rowsOf = ({ pi, owner, status, sessions }: SharedPi): SharedRow[] => sessions.map((row) => ({ row, pi, owner, away: status !== "online" }));
 
-/** The shared sessions on a repository of yours, by your project, and what is left of each Pi. */
 export function byProject(pis: readonly SharedPi[], projects: Readonly<Record<string, string>>) {
   const byRepo = Map.groupBy(
     pis.flatMap(rowsOf).sort((a, b) => b.row.touchedAt - a.row.touchedAt),
@@ -70,7 +57,6 @@ export function byProject(pis: readonly SharedPi[], projects: Readonly<Record<st
   const mine = new Set(Object.values(projects));
   const others = pis
     .map((pi) => ({ ...pi, sessions: pi.sessions.filter(({ repo }) => repo === null || !mine.has(repo)) }))
-    // A folder left empty by the move would say that they share nothing.
     .filter(({ sessions }, i) => sessions.length || !pis[i]?.sessions.length);
   return { under, others };
 }

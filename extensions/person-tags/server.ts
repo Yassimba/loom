@@ -1,10 +1,11 @@
 import { allow, constant, defineFacet, deny, isChordError, type PiRoamPrincipal } from "@earendil-works/pi-roam/v1";
 import { People, raiseAsServer, serveRequestTypes, Things } from "@earendil-works/pi-roam/v1/server";
 import { TagFeed, Tagged, TaggedElsewhere, TagsElsewhere } from "./contract.ts";
+import { serveNotifications } from "./notifications/server.ts";
 import { personTags } from "./plugin.ts";
 
-// Puts each tag in the Inbox of the person it names.
 export default defineFacet((host, self) => {
+  serveNotifications(host);
   serveRequestTypes(self, [Tagged, TaggedElsewhere]);
   host.serve(TagsElsewhere, (_params, self) => {
     const things = self.get(Things, {});
@@ -34,7 +35,6 @@ export default defineFacet((host, self) => {
             const args = {
               workspace: session,
               input,
-              // Pager shows it under the message.
               why: `${author} tagged you.`,
               by: { kind: "person", person: by } as const,
               key: `${input.conversation}:${input.entry}:${person}`,
@@ -43,7 +43,6 @@ export default defineFacet((host, self) => {
             try {
               await raiseAsServer(things, Tagged, args, ctx);
             } catch (error) {
-              // Someone who may not see the session gets no item, and keeps nobody else from theirs.
               if (isChordError(error) && error.code === "invalid") continue;
               throw error;
             }
@@ -54,7 +53,7 @@ export default defineFacet((host, self) => {
     },
     {
       admit: (_params: object, principal: PiRoamPrincipal) =>
-        constant(principal.kind === "worker" ? allow({ session: principal.session }) : deny("person-tags: a session's worker only")),
+        constant(principal.kind === "worker" ? allow({ session: principal.session }) : deny("person-tags: only a session's worker can report tags")),
     },
   );
 });

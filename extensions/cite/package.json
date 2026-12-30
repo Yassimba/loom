@@ -1,0 +1,12 @@
+{
+  "name": "cite",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 --test-force-exit test/*.test.ts && npm run test:page",
+    "test:page": "node -e \"process.exit(Number(parseInt(process.versions.node) >= 26))\" || node --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 --test-force-exit test/*.e2e.ts"
+  },
+  "devDependencies": {
+    "jsdom": "31.0.1"
+  }
+}

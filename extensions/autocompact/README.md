@@ -1,5 +1,5 @@
 # Auto-compact budget
 
-Keeps long chats from getting expensive. You choose how long a chat may get before Pi summarises its older messages. Press Cmd+K, or Ctrl+K on Windows and Linux, and type autocompact.
+You choose how long a chat may get before Pi summarises its older messages. This saves tokens. To change it, press Cmd+K (Ctrl+K on Windows and Linux) and type autocompact.
 
-While this plugin is off, Pi summarises a chat only when it is almost full.
+Without this plugin, Pi waits until a chat is almost full.

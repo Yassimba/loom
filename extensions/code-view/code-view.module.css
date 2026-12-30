@@ -1,0 +1,624 @@
+/* Code in the cards and the pane. Elanor's tokens only. */
+.note {
+  margin: 0;
+  padding: var(--semantic-dimension-space-padding-small);
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* On the parts themselves, because a card of GenUI gives most elements the font around it. */
+.lines :is(code, .number, .sign, .gap) {
+  font: var(--semantic-typography-code-secondary);
+}
+
+/* Lines. One long line scrolls them all, and the numbers stay in sight. */
+.lines {
+  overflow-x: auto;
+  color: var(--semantic-color-text-primary);
+  tab-size: 2;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.lines > span {
+  display: block;
+  inline-size: max-content;
+  min-inline-size: 100%;
+}
+
+.lines [data-code-block] {
+  display: block;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 5ch auto;
+  min-block-size: 1lh;
+  white-space: pre;
+}
+
+.lines[data-diff] .line {
+  grid-template-columns: 5ch 5ch 2ch auto;
+}
+
+.line code {
+  padding-inline-end: var(--semantic-dimension-space-padding-large);
+}
+
+.line[data-change="add"] {
+  background: var(--semantic-color-background-fill-secondary-positive);
+}
+
+.line[data-change="remove"] {
+  background: var(--semantic-color-background-fill-secondary-negative);
+}
+
+.line[data-picked] {
+  background: var(--semantic-color-background-fill-secondary-information);
+}
+
+/* The words that changed in a line that is not all new. */
+.line[data-change="add"] [data-changed] {
+  background: color-mix(in srgb, var(--semantic-color-text-positive) 25%, transparent);
+}
+
+.line[data-change="remove"] [data-changed] {
+  background: color-mix(in srgb, var(--semantic-color-text-negative) 25%, transparent);
+}
+
+/* Said under a line. It stays in sight when a long line scrolls the code. */
+.underLine {
+  position: sticky;
+  inset-inline-start: 0;
+  box-sizing: border-box;
+  inline-size: 100cqi;
+  padding: var(--semantic-dimension-space-padding-x-small);
+}
+
+.number,
+.sign {
+  color: var(--semantic-color-text-secondary);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.number {
+  padding: 0 1ch 0 0;
+  border: 0;
+  background: none;
+  text-align: end;
+}
+
+button.number {
+  cursor: pointer;
+}
+
+button.number:hover {
+  background: var(--semantic-color-background-fill-ghost-neutral-hover);
+  color: var(--semantic-color-text-primary);
+}
+
+.sign {
+  text-align: center;
+}
+
+.gap {
+  min-block-size: 1lh;
+  padding: var(--semantic-dimension-space-padding-xx-small) 1ch;
+  background: var(--semantic-color-background-fill-secondary);
+  color: var(--semantic-color-text-secondary);
+  white-space: pre;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.counts {
+  display: inline-flex;
+  flex: none;
+  gap: var(--semantic-dimension-space-gap-x-small);
+  font: var(--semantic-typography-code-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.counts [data-change="add"] {
+  color: var(--semantic-color-text-positive);
+}
+
+.counts [data-change="remove"] {
+  color: var(--semantic-color-text-negative);
+}
+
+.fileName {
+  display: flex;
+  min-inline-size: 0;
+  font: var(--semantic-typography-code-secondary);
+  white-space: pre;
+}
+
+.fileName > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fileName > span {
+  flex: 0 1 auto;
+  color: var(--semantic-color-text-secondary);
+}
+
+.fileName > b {
+  flex: 0 0.01 auto;
+  font-weight: inherit;
+}
+
+/* A card in the chat. */
+.card {
+  min-inline-size: 0;
+  overflow: hidden;
+  border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+  border-radius: var(--semantic-dimension-radius-medium);
+}
+
+.card > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--semantic-dimension-space-gap-medium);
+  padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-small);
+  border-block-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.card > header > button,
+.title {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: var(--semantic-dimension-size-small);
+  padding: 0;
+  border: 0;
+  border-radius: var(--semantic-dimension-radius-small);
+  background: none;
+  color: var(--semantic-color-text-primary);
+  text-align: start;
+  cursor: pointer;
+}
+
+.card > header > button:disabled {
+  cursor: auto;
+}
+
+:is(.card > header > button:enabled, .title):hover b {
+  text-decoration: underline;
+}
+
+:is(.card > header > button, .title, .number, .file, .symbol, .places button):focus-visible {
+  outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
+  outline-offset: -1px;
+}
+
+.about {
+  display: flex;
+  gap: var(--semantic-dimension-space-gap-small);
+  min-inline-size: 0;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.cardBody {
+  max-block-size: 26rem;
+  overflow-y: auto;
+}
+
+/* The pane shows the list or a diff. With room for both, side by side. */
+.pane {
+  container: code-view / inline-size;
+  display: flex;
+  flex: 1 1 0;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.list,
+.reading {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-small);
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.pane[data-reading] .list,
+.pane:not([data-reading]) .reading {
+  display: none;
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-small);
+}
+
+.search,
+.title {
+  flex: 1;
+}
+
+.scopes {
+  align-self: start;
+}
+
+.diff {
+  container-type: inline-size;
+}
+
+.files,
+.diff {
+  flex: 1 1 0;
+  min-block-size: 0;
+  overflow-y: auto;
+}
+
+.files section + section {
+  margin-block-start: var(--semantic-dimension-space-gap-medium);
+}
+
+.files h3 {
+  margin: 0;
+  padding: var(--semantic-dimension-space-padding-xx-small) var(--semantic-dimension-space-padding-small);
+  overflow: hidden;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-tertiary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.files ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-small);
+  inline-size: 100%;
+  min-block-size: var(--semantic-dimension-size-medium);
+  padding: 0 var(--semantic-dimension-space-padding-small);
+  border: 0;
+  border-radius: var(--semantic-dimension-radius-small);
+  background: none;
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-primary);
+  text-align: start;
+  cursor: pointer;
+}
+
+.file:hover {
+  background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.file[aria-current] {
+  background: var(--semantic-color-background-fill-secondary-information);
+}
+
+.file[data-muted] :is(.name, .counts > *) {
+  color: var(--semantic-color-text-secondary);
+}
+
+.sort {
+  position: relative;
+}
+
+/* A better order is ready. The list waits for a click, so it never moves under someone's eyes. */
+.sort[data-new]::after {
+  position: absolute;
+  inset-block-start: 0.25rem;
+  inset-inline-end: 0.25rem;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: var(--semantic-color-text-link);
+  content: "";
+}
+
+.name {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The folder gives way before the name. */
+.name > small {
+  margin-inline-start: var(--semantic-dimension-space-gap-x-small);
+}
+
+.name[data-status="deleted"] {
+  text-decoration: line-through;
+}
+
+.file small {
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-tertiary);
+}
+
+.ask,
+.kept,
+.views {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-small);
+}
+
+.ask {
+  padding-block-start: var(--semantic-dimension-space-padding-small);
+  border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.asked {
+  display: flex;
+  flex: 1 1 12rem;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-small);
+  min-inline-size: 0;
+  font: var(--semantic-typography-ui-secondary);
+}
+
+div.asked > span {
+  flex: none;
+  max-inline-size: 45%;
+  overflow: hidden;
+  font: var(--semantic-typography-code-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+div.asked > :last-child {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.kept > details {
+  flex-basis: 100%;
+  max-block-size: 50cqb;
+  overflow: auto;
+}
+
+.kept > span {
+  flex: 1;
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.views {
+  justify-content: space-between;
+}
+
+.symbolCounts {
+  display: flex;
+  gap: var(--semantic-dimension-space-gap-medium);
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.symbolCounts [data-change="added"] {
+  color: var(--semantic-color-text-positive);
+}
+
+.symbolCounts [data-change="removed"] {
+  color: var(--semantic-color-text-negative);
+}
+
+/* Answers use the typeface of the chat, not that of long texts. */
+.explanation,
+.popup {
+  --semantic-typography-prose-primary-font-family: var(--semantic-typography-ui-primary-font-family);
+  --semantic-typography-prose-secondary-font-family: var(--semantic-typography-ui-secondary-font-family);
+}
+
+.explanation {
+  display: flex;
+  align-items: start;
+  gap: var(--semantic-dimension-space-gap-small);
+  max-inline-size: 72ch;
+  padding: var(--semantic-dimension-space-padding-small);
+  border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+  border-radius: var(--semantic-dimension-radius-medium);
+  background: var(--semantic-color-background-primary);
+  font: var(--semantic-typography-ui-primary);
+  white-space: normal;
+}
+
+.explanation > :first-child {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* The change as a list of symbols. */
+.symbols {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.symbol {
+  display: flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-small);
+  inline-size: 100%;
+  min-block-size: var(--semantic-dimension-size-large);
+  padding: 0 var(--semantic-dimension-space-padding-small);
+  border: 0;
+  border-radius: var(--semantic-dimension-radius-small);
+  background: none;
+  color: var(--semantic-color-text-primary);
+  text-align: start;
+  cursor: pointer;
+}
+
+.symbol:hover,
+.symbol[aria-expanded="true"] {
+  background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.symbol > small {
+  flex: none;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-tertiary);
+}
+
+.symbolName {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-code-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.symbolName > b {
+  color: var(--semantic-color-text-primary);
+}
+
+.symbol[data-change="removed"] b {
+  text-decoration: line-through;
+}
+
+.symbolLines {
+  margin-block: var(--semantic-dimension-space-padding-xx-small) var(--semantic-dimension-space-padding-medium);
+}
+
+.editor {
+  flex: 1 1 0;
+  min-block-size: 0;
+}
+
+.editor[hidden] {
+  display: none;
+}
+
+/* What is known about a word. */
+.look[data-has-types] code[data-line] {
+  cursor: text;
+}
+
+.popup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-small);
+  max-inline-size: min(36rem, calc(100vw - 2rem));
+  max-block-size: 20rem;
+  overflow: auto;
+}
+
+.lookActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--semantic-dimension-space-gap-small);
+}
+
+.command {
+  margin: 0;
+  padding: var(--semantic-dimension-space-padding-small);
+  border-radius: var(--semantic-dimension-radius-small);
+  background: var(--semantic-color-background-fill-secondary);
+  font: var(--semantic-typography-code-secondary);
+  white-space: pre-wrap;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.places {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.places button {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: var(--semantic-dimension-space-padding-x-small);
+  border: 0;
+  border-radius: var(--semantic-dimension-radius-small);
+  background: none;
+  color: var(--semantic-color-text-primary);
+  text-align: start;
+  cursor: pointer;
+}
+
+.places button:hover {
+  background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.places span,
+.places code {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.places span {
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-tertiary);
+}
+
+.places code {
+  font: var(--semantic-typography-code-secondary);
+}
+
+.empty {
+  display: grid;
+  flex: 1;
+  place-items: center;
+}
+
+@container code-view (width >= 48rem) {
+  .pane[data-reading] .list,
+  .list {
+    display: flex;
+    flex: 0 0 clamp(14rem, 30%, 22rem);
+    padding-inline-end: var(--semantic-dimension-space-padding-medium);
+    border-inline-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+  }
+
+  .pane:not([data-reading]) .reading,
+  .reading {
+    display: flex;
+    padding-inline-start: var(--semantic-dimension-space-padding-medium);
+  }
+
+  .back {
+    display: none;
+  }
+}
+
+/* On a phone the pane reaches the edges of the screen, as code should. The rest keeps off them. */
+@media (width < 48rem) {
+  .head,
+  .views,
+  .kept,
+  .ask {
+    padding: var(--semantic-dimension-space-padding-small);
+  }
+
+  .scopes {
+    margin-inline: var(--semantic-dimension-space-padding-small);
+  }
+}
+
+@media (pointer: coarse) {
+  .file,
+  .symbol,
+  .card > header > button {
+    min-block-size: var(--semantic-dimension-size-x-large);
+  }
+}

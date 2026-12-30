@@ -1,5 +1,3 @@
-// Accounts that Pi has no sign-in for, read through a command-line tool that is signed in on the server's machine. The tool
-// makes the request itself, so its token never gets here.
 import { execFile, spawn } from "node:child_process";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
@@ -18,19 +16,17 @@ const CLI_ACCOUNTS = [
   { providerId: "cli:openai-codex" as ProviderId, provider: "openai-codex", accountName: "OpenAI Codex", token: "", readUsage: readCodex },
 ] as const satisfies readonly ResolvedSubscriptionAccount[];
 
-/** Adds an account of each tool whose provider has none in Pi. */
 export function addCliAccounts(accounts: readonly ResolvedSubscriptionAccount[]): ResolvedSubscriptionAccount[] {
   return [...accounts, ...CLI_ACCOUNTS.filter(({ provider }) => !accounts.some((account) => account.provider === provider))];
 }
 
-/** Leaves out tools that are missing or signed out, and a ChatGPT sign-in that only has a link where Codex has the numbers. */
 export function withoutEmptyAccounts(accounts: readonly SubscriptionAccount[]): SubscriptionAccount[] {
   const read = accounts.filter(({ providerId, usage }) => usage !== null || !CLI_ACCOUNTS.some((each) => each.providerId === providerId));
   const codex = read.some(({ provider, usage }) => provider === "openai-codex" && usage !== null);
   return read.filter(({ provider, error }) => !(codex && provider === "openai" && error === null));
 }
 
-/** The environment with the usual folders of these tools: a server started from the Dock doesn't have them. */
+/** Adds the folders where these commands usually are, because a server started from the Dock doesn't have them. */
 function environment(): NodeJS.ProcessEnv {
   const folders = [process.env.PATH ?? "", join(homedir(), ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin"];
   return { ...process.env, PATH: folders.filter(Boolean).join(delimiter) };
@@ -98,7 +94,6 @@ function codexUsage({ rateLimits, rateLimitsByLimitId }: Static<typeof codexAnsw
   };
 }
 
-/** Asks Codex's app server for the account's limits: one JSON message a line, both ways. */
 function askCodex(): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const codex = spawn("codex", ["app-server"], { env: environment(), stdio: ["pipe", "pipe", "ignore"], timeout: TIMEOUT_MS });

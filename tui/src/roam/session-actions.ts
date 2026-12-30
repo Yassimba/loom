@@ -32,14 +32,12 @@ const infoOf = (c: Client, workspace: WorkspaceId) =>
 
 export async function archiveSession(c: Client, workspace: SessionId) {
   const { parent } = await infoOf(c, workspace);
-  if (!parent) throw Error('Cannot find this session’s parent.');
+  if (!parent) throw Error('Cannot archive this session, because it is in no project and not in Global.');
   await setArchived(c, workspace, parent, true);
 }
 
-/** A session in Roam's Archive, and the place it goes back to. */
 export type Archived = Session & { parent: WorkspaceId };
 
-/** The archived sessions, the newest archived first. One in an archived project comes back only with that project. */
 export async function listArchived(c: Client): Promise<Archived[]> {
   const rows = await read(c, ArchivedList, { workspace: PI_WORKSPACE, screen: randomUUID() }, async (ref) => {
     const watched = await ref.list.watch(c.ctx);

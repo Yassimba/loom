@@ -1,34 +1,36 @@
 # Loom theme
 
-A calm look for Pi Roam, in light and dark. To go back to Pi's own look, turn it off under **Plugins**. If you
-have **Facelift** or **Framelift** from I need to Pi, turn those off first: this plugin replaces both.
+Gives Pi Roam a calm look, in light and dark. To go back to Pi's own look, turn it off under **Plugins**.
 
-| To change                                             | Edit                                    |
-| ----------------------------------------------------- | --------------------------------------- |
-| Colors, fonts and text sizes                          | `colors.css`                            |
-| Frame, tabs, corners, spacing and link color          | `layout.css`                            |
-| Icons                                                 | `icons.ts`                              |
-| Buttons in the title bar                              | `bar.tsx`                               |
-| The Apps list beside a chat                           | `launcher.tsx`, `apps.module.css`       |
-| Dragging, archiving and unread marks in the sidebar   | `drag.tsx`, `archive.tsx`, `unread.tsx` |
-| The sidebar of Threads                                | `threads.css`, `threads.tsx`            |
-| Swiping a chat to archive it                          | `swipe.ts`, `row-swipe.tsx`             |
-| Switches, checkboxes, choices, text and search fields | `controls.css`, `rows.tsx`              |
+If you have **Facelift** or **Framelift** from I need to Pi, turn those off first. This plugin replaces both.
 
-`layout.css` loads after `colors.css` and wins where both set the same thing, such as corners.
+## Change the look
 
-`threads.css` loads last. It only styles the sidebar of [Threads](https://github.com/dbachelder/pi-roam-threads), after
-[T3 Code](https://github.com/pingdotgg/t3code). It finds the parts by their `data-` attributes, so a change in Threads
-can undo a rule but never break the sidebar.
+| To change                                             | Edit                                               |
+| ----------------------------------------------------- | -------------------------------------------------- |
+| Colors, fonts and text sizes                          | `colors.css`                                       |
+| Frame, tabs, corners, spacing and link color          | `layout.css`                                       |
+| The look on a phone, and the color of the phone's bar | `phone.css`, `bar-color.tsx`                       |
+| Icons                                                 | `icons.ts`                                         |
+| Buttons in the title bar                              | `bar.tsx`                                          |
+| The way back to the last chat                         | `back.ts`                                          |
+| The Apps list beside a chat                           | `launcher.tsx`, `apps.module.css`                  |
+| Dragging, archiving and unread marks in the sidebar   | `drag.tsx`, `archive.tsx`, `unread.tsx`            |
+| The sidebar of [Threads]                              | `threads.css`, `threads.tsx`                       |
+| Swiping a chat to archive it                          | `swipe.ts`, `row-swipe.tsx`                        |
+| Swiping the phone's sidebar open from the edge        | `edge-swipe.ts`                                    |
+| The sidebar's button under the message box on a phone | `phone-foot.tsx`                                   |
+| Repairing the page when its sidebar no longer opens   | `sidebar-repair.ts`                                |
+| The model picker under the message box                | `model-picker.tsx`, `model-sheet.tsx`, `models.ts` |
+| Switches, checkboxes, choices, text and search fields | `controls.css`, `rows.tsx`                         |
 
-## Controls
-
-The controls are those of [Elanor](https://github.com/earendil-works/elanor), Pi's own components, which every plugin
-gets from Pi. `controls.css` changes how they look, in every plugin that uses them. `rows.tsx` draws two of the rows that
-Pi lends to plugins another way: a choice between a few short options shows them side by side, and text gets a real field.
+`layout.css` loads after `colors.css`, so it wins where both set the same thing.
 
 ## Origin
 
-Copied on purpose, to customize it, from `facelift` 0.2.1 and `framelift` 0.18.1 of
-[I need to Pi](https://github.com/forktheseguys/i-need-to-pi/tree/4db655aa64333b3905b1df0ac403eceb15b3382c).
-Changes there do not arrive here. Their licenses are in `LICENSE`.
+A customized copy of `facelift` 0.2.1 and `framelift` 0.18.1 from [I need to Pi]. Changes there do not arrive here. Their
+licenses are in `LICENSE`. The Threads sidebar follows the look of [T3 Code].
+
+[Threads]: https://github.com/dbachelder/pi-roam-threads
+[I need to Pi]: https://github.com/forktheseguys/i-need-to-pi/tree/4db655aa64333b3905b1df0ac403eceb15b3382c
+[T3 Code]: https://github.com/pingdotgg/t3code

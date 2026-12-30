@@ -1,4 +1,3 @@
-// Loom's own commands and widgets, as an extension of Pi's like any other. What it may do more is in `Loom`.
 import type { ConversationKey } from '@earendil-works/pi-roam/v1/harness';
 import { lastName } from '@earendil-works/pi-roam/v1';
 import { type Component, Text, truncateToWidth } from '@earendil-works/pi-tui';
@@ -33,24 +32,20 @@ import type { Screen } from './screen.ts';
 import { line, reason } from './text.ts';
 import type { Session, Subagent } from './types.ts';
 
-/** What Loom's own commands work with besides Pi's API. */
 export type Loom = { link: Link; sessions: Sessions; screen(): Screen; cwd: string };
 
-/** A path as typed after a command: without the `@` of a mention or the quotes around it. */
 const typedPath = (text: string) => text.replace(/^@/, '').replace(/^(["'])(.*)\1$/, '$2');
 const without = (paths: string[], path: string) => paths.filter((each) => each !== path);
 
 export function loom({ link, sessions, screen, cwd }: Loom) {
   const pane = herdr();
 
-  /** The session on screen that Roam has. */
   function opened() {
     const { session } = sessions.current;
-    if (!session) throw Error('No session yet: your first message starts one.');
+    if (!session) throw Error('No session yet. Send a message to start one.');
     return session;
   }
 
-  /** Shows the picker over `list`, those of the project on screen first. */
   async function pick(
     list: () => Promise<Session[]>,
     actions: Omit<Parameters<typeof pickSession>[0], 'list'>,
@@ -58,7 +53,6 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
   ) {
     const rows = async () => {
       const all = await list();
-      // Outside a project with nothing in Global yet, every session is as near.
       const everywhere = !project && all.every((session) => session.project);
       return all.map((session) => ({
         session,
@@ -75,7 +69,7 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
   async function resume() {
     const { client } = link;
     const all = await listSessions(client);
-    if (!all.length) throw Error('No sessions yet: your first message starts one.');
+    if (!all.length) throw Error('No sessions yet. Send a message to start one.');
     const { session, project } = sessions.current;
     const inFolder = async () => (link.elsewhere ? undefined : (await latest(client, all, cwd))?.project);
     const near = session || project ? project : await inFolder();
@@ -100,7 +94,6 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
     if (!ctx.isIdle() && (await ctx.ui.select(working, ['Archive anyway', 'Cancel'])) !== 'Archive anyway')
       return;
     const { name } = sessions.current;
-    // Leave first: an archived session ends its live updates, which would look like a lost connection.
     await sessions.open(await sessions.draft(), undefined, 'new');
     try {
       await archiveSession(link.client, session.id);
@@ -116,7 +109,7 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
     const archived = await listArchived(client);
     if (!archived.length) return screen().showStatus('No archived sessions');
     const first = async () => {
-      throw Error('Restore the session first: Enter');
+      throw Error('Restore the session first. Press Enter.');
     };
     screen().showStatus('Archived sessions · Enter restores one and opens it');
     const actions = { search: async () => [], rename: first, archive: first };
@@ -127,7 +120,6 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
     await sessions.open(row);
   }
 
-  /** Moves the session on screen from Global into its folder's project, which is made when there is none. */
   async function intoProject(typed: string, ctx: ExtensionCommandContext) {
     const { client } = link;
     const { details, session, subagent, project } = sessions.current;
@@ -135,7 +127,7 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
     if (isDraft(details) && details.scratch !== undefined) opened();
     const { location } = details;
     if (!location) throw Error('This session has no working folder.');
-    // Roam names a scratch folder by an id.
+    // The name of a scratch folder is an id, so ask for a project name.
     if (!typed && !isDraft(details) && (await inScratch(client, details)))
       throw Error('Name the project: /project <name>');
     const { workspace, name } = await projectFor(
@@ -178,14 +170,12 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
       const picked = await ui.select(`Add ${path} for`, [mine, project.label]);
       if (!picked) return;
       forProject = picked === project.label;
-      // They may have changed while the question was open.
       [own, project] = await folderScopes(client, details);
     }
     const to = forProject ? project : own;
     if (!to?.save) throw Error('You can no longer add folders to this project.');
     if (to.paths.includes(path)) return ui.notify(known);
     await to.save([...to.paths, path]);
-    // The project's folders reach this session too.
     if (forProject && own.paths.includes(path)) await own.save?.(without(own.paths, path));
     ui.notify(`Added ${path} · ${to.label}`);
   }
@@ -197,7 +187,7 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
     const added = (await folderScopes(client, details)).flatMap((scope, index) =>
       scope?.save ? scope.paths.map((path) => ({ path, index, label: scope.label })) : [],
     );
-    if (!added.length) return ui.notify('No folders to remove · /add-dir');
+    if (!added.length) return ui.notify('No folders to remove');
     let picked: (typeof added)[number] | undefined;
     if (input) {
       const wanted = input.replace(/(.)[\\/]+$/, '$1');
@@ -205,10 +195,10 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
       picked =
         added.find(({ path }) => path === wanted) ??
         (new Set(named.map(({ path }) => path)).size === 1 ? named[0] : undefined);
-      if (!picked) throw Error('No single match. Use the full path from /dirs');
+      if (!picked) throw Error('Found none or more than one. Use the full path from /dirs');
     } else {
       const rows = added.map(({ path, label }) => `${path} · ${label}`);
-      const chosen = await ui.select('Remove from context', rows);
+      const chosen = await ui.select('Remove folder from this session', rows);
       if (!chosen) return;
       picked = added[rows.indexOf(chosen)];
     }
@@ -226,12 +216,11 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
     const now = tokens === undefined ? await budget(link.client) : tokens;
     ui.notify(
       now === null
-        ? 'Sessions compact when the context is almost full · /autocompact 400k'
-        : `Every session compacts at ${now.toLocaleString('en')} tokens · /autocompact default`,
+        ? 'Pi summarises a chat when it is almost full · To change it: /autocompact 400k'
+        : `Pi summarises every chat at ${now.toLocaleString('en')} tokens · To undo: /autocompact default`,
     );
   }
 
-  /** Goes over to another Pi Roam, with a new chat there. The agents at the one it leaves go on. */
   async function moveTo(pi: Chosen | undefined) {
     const moved = await link.move(placeOf(pi), async () => {
       await sessions.readExtensions();
@@ -260,11 +249,10 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
     if (left && !(await moveTo(undefined))) return;
     await signOutOfRadius();
     if (left)
-      screen().showStatus(`Left ${line(left)} and signed out of Radius. Loom is on this computer again.`);
+      screen().showStatus(`Left ${line(left)} and signed out of Radius. Now using the Pi Roam on this computer.`);
     else ui.notify('Signed out of Radius. The Pi Roam on this computer needs no sign-in.');
   }
 
-  /** Names extensions that did not load, and what others add that belongs to the agent. */
   function sayProblems() {
     const { extensions, errors } = screen().session.resourceLoader.getExtensions();
     const nameOf = (path: string) => path.replace(/^<inline:(.*)>$/, '$1');
@@ -274,7 +262,7 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
       const parts = each.hidden ? [] : agentParts(each);
       if (parts.length && !told.has(name))
         screen().showWarning(
-          `${name}: ${parts.join(', ')} ${parts.length > 1 ? 'belong' : 'belongs'} to the agent, which runs in Pi Roam. Put that in the worker.ts of a Pi Roam plugin.`,
+          `${name}: ${parts.join(', ')} ${parts.length > 1 ? 'do' : 'does'} nothing here, because the agent runs in Pi Roam. Put that in the worker.ts of a Pi Roam plugin.`,
         );
       told.add(name);
     }
@@ -301,7 +289,6 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
       requestRender: () => screen().ui.requestRender(),
     });
 
-    /** Follows the subagents of the session, and whether its main agent works. */
     function follow() {
       const { id, subagent } = sessions.current;
       leave();
@@ -310,7 +297,6 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
         link.client,
         id,
         (now) => subagents.show((all = now), subagent),
-        // Why the session cannot be followed is told with its conversation.
         () => {},
       );
       unwork = followWork(link.client, id, (busy) => pane.report(busy, id));
@@ -353,10 +339,8 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
         return subagents.handleKey(data, !editor.getText()) ? { consume: true } : undefined;
       });
       follow();
-      // At the start of Loom the conversation is drawn after this.
       if (event.reason !== 'startup') sayProblems();
     });
-    // The first message makes the session of a draft.
     pi.on('agent_start', () => {
       if (!following) follow();
     });
@@ -385,7 +369,6 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
           try {
             await handler(argument.trim(), ctx);
           } catch (error) {
-            // Pi would name the extension, which is Loom itself.
             screen().showError(reason(error));
           }
         },
@@ -395,7 +378,7 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
       'Make this folder a project and move this session into it: /project [name]',
       intoProject,
     );
-    command('archive', 'Archive this session and start a fresh one', (_, ctx) => archive(ctx));
+    command('archive', 'Archive this session and start a new one', (_, ctx) => archive(ctx));
     command('restore', 'Bring back an archived session', restore);
     command('agents', 'Open one of this session’s subagents', async (_, { ui }) => {
       opened();
@@ -411,13 +394,12 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
     });
     command(
       'add-dir',
-      'Include another folder in this session or its project: /add-dir [folder]',
+      'Add a folder to this session or its project: /add-dir [folder]',
       addFolder,
       (prefix) => {
         const { directory } = sessions.current;
         if (!directory) return null;
         const inside = completeDirectories(prefix, directory);
-        // Led by the one already named in full, so that Enter keeps that one.
         return inside && /[\\/]$/.test(prefix) ? [{ value: prefix, label: './' }, ...inside] : inside;
       },
     );
@@ -426,12 +408,12 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
       const lists = scopes.flatMap((scope) =>
         scope?.paths.length ? `${scope.label}: ${scope.paths.join(', ')}` : [],
       );
-      ui.notify(lists.join(' · ') || 'No folders added · /add-dir');
+      ui.notify(lists.join(' · ') || 'No folders added · /add-dir adds one');
     });
-    command('rm-dir', 'Forget an added folder without deleting files: /rm-dir [folder]', removeFolder);
+    command('rm-dir', 'Remove an added folder. Its files stay: /rm-dir [folder]', removeFolder);
     command(
       'autocompact',
-      'Set at how many tokens every session compacts: /autocompact [400k or default]',
+      'Summarise long chats sooner: /autocompact [400k or default]',
       autocompact,
     );
     command('help', 'Type / for every command, /hotkeys for the keys', (_, { ui }) =>
@@ -449,7 +431,6 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
     resume,
     reconnected: () => refollow(),
     sayProblems,
-    /** Extensions were read again. */
     reread: () => told.clear(),
     leave: () => pane.release(),
   };

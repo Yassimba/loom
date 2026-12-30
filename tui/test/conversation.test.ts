@@ -235,10 +235,10 @@ test('honors read-only and missing read grants', async () => {
   const chat = await f.open();
   assert.equal(f.latest().canSend, false);
   assert.equal(f.latest().canStop, false);
-  await assert.rejects(chat.submit('no', 'id'), /Cannot send/);
+  await assert.rejects(chat.submit('no', 'id'), /cannot send/);
   chat.close();
   Reflect.deleteProperty(f.feed, 'view');
-  await assert.rejects(f.open(), /Cannot read/);
+  await assert.rejects(f.open(), /cannot read/);
   assert.deepEqual(f.calls, ['stop', 'release', 'release']);
 });
 

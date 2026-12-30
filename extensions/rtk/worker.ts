@@ -6,7 +6,6 @@ import { INSTRUCTION, wrap } from "./src/wrap.ts";
 
 const shorten = hook(ToolTask, {
   beforeTool: (call) => {
-    // A script that calls bash often parses the output, so it gets all of it.
     if (call.name !== "bash" || call.parent) return undefined;
     const { command } = call.arguments;
     return typeof command === "string" ? { arguments: { ...call.arguments, command: wrap(command) } } : undefined;

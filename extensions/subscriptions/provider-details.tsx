@@ -1,55 +1,45 @@
 import { Meter } from "@earendil-works/elanor-react";
-import type { KindName } from "@earendil-works/pi-roam/v1";
 import { BUILT_IN_PROVIDERS, type ProviderId } from "@earendil-works/pi-roam/v1/providers";
 import { ErrorLine, useMessages } from "@earendil-works/pi-roam/v1/web";
-import { ProviderMark } from "@earendil-works/pi-roam/v1/web/providers";
-import type { ReactNode } from "react";
 import type { SubscriptionAccount } from "./contract.ts";
 import { accountFacts, allowanceFacts, type LimitView, limitsOf, limitView, percent, planName, timestamp } from "./limits.ts";
+import { Mark } from "./mark.tsx";
 import { messages } from "./messages.ts";
 import styles from "./styles.module.css";
 
-/**
- * What the accounts of one provider report. One account stands under its own name; several share the provider's, each with
- * a heading of its own.
- */
 export function ProviderDetails({
   group,
   now,
   active,
-  tools,
 }: {
   readonly group: readonly SubscriptionAccount[];
   readonly now: number;
-  /** The account of the chat in view. */
   readonly active: ProviderId | undefined;
-  /** Buttons at the end of the header. */
-  readonly tools: ReactNode;
 }) {
   const { t } = useMessages(messages);
   const [first] = group;
   if (!first) return null;
   const alone = group.length === 1;
-  const plan = ({ usage }: SubscriptionAccount) => (usage?.plan ? <span className={styles.note}>{planName(usage.plan)}</span> : null);
+  const plan = ({ usage }: SubscriptionAccount) => (usage?.plan ? <span className={styles.badge}>{planName(usage.plan)}</span> : null);
   return (
     <section className={styles.provider}>
       <header className={styles.heading}>
-        <ProviderMark kind={first.thingKind ?? (`pi.providers.${first.provider}` as KindName)} name={first.accountName} />
+        <Mark account={first} size={16} />
         <h3>{alone ? first.accountName : BUILT_IN_PROVIDERS.find(({ providerType }) => providerType === first.provider)?.name}</h3>
+        {alone && first.email && first.email !== first.accountName ? <span className={styles.email}>{first.email}</span> : null}
         {alone ? plan(first) : null}
-        {tools}
       </header>
       {group.map((account) => (
         <section aria-label={account.accountName} className={styles.account} data-subscription-account={account.providerId} key={account.providerId}>
           {alone ? null : (
             <div className={styles.heading}>
               <h4 title={account.accountName}>{account.accountName}</h4>
-              {plan(account)}
               {account.providerId === active ? (
-                <span className={styles.inUse} title={t("inUseAbout")}>
+                <span className={styles.badge} title={t("inUseAbout")}>
                   {t("inUse")}
                 </span>
               ) : null}
+              {plan(account)}
             </div>
           )}
           <AccountReport account={account} group={group} now={now} />
@@ -59,7 +49,6 @@ export function ProviderDetails({
   );
 }
 
-/** Everything one account reports: its limits, balance and allowances. */
 function AccountReport({
   account,
   group,
@@ -102,25 +91,16 @@ function AccountReport({
   );
 }
 
-const SEMANTIC = { neutral: "neutral", warning: "warning", reached: "negative" } as const;
-
-/** One limit in a line over its bar. A second line comes only with a warning. */
 function LimitMeter({ view }: { readonly view: LimitView }) {
   const { t } = useMessages(messages);
   return (
-    <Meter.Root className={styles.limit} data-tone={view.tone} semantic={SEMANTIC[view.tone]} value={view.used}>
+    <Meter.Root className={styles.limit} data-tone={view.tone} value={view.used}>
       <Meter.Label>{view.label}</Meter.Label>
-      <span className={styles.note}>{view.resets}</span>
-      <Meter.Value className={styles.note}>
-        {() => (
-          <>
-            <strong>{percent(view.used)}</strong> {t("usedShort")}
-          </>
-        )}
-      </Meter.Value>
       <Meter.Track>
         <Meter.Indicator />
       </Meter.Track>
+      <Meter.Value>{() => percent(view.used)}</Meter.Value>
+      <span title={view.resets && t("resetsIn", view.resets)}>{view.resets && `↺ ${view.resets}`}</span>
       {view.forecast ? <span className={styles.forecast}>{view.forecast}</span> : null}
     </Meter.Root>
   );

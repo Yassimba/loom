@@ -1,9 +1,3 @@
-/**
- * `journey`: a user journey as a scored list, one row per task under its
- * section, the 1–5 score as a bar and the actors named after it. Lenient: an
- * unreadable statement is dropped and recorded in `warnings`.
- */
-
 import { MAX_EDGES } from '../graph.ts'
 import { decodeHtmlEntities, fitLabel } from '../labels.ts'
 import type { Diagram } from '../registry.ts'
@@ -24,7 +18,6 @@ export const journey: Diagram = {
       if (first === 'title') title = nonEmpty(afterKeyword(st))
       else if (first === 'section') rows.push({ label: fitLabel(afterKeyword(st), limits.label), section: true })
       else {
-        // `Task name: score: actor, actor`
         const [name, score, actors] = st.split(':').map((part) => decodeHtmlEntities(part.trim()))
         const value = Number(score)
         if (!name || !Number.isFinite(value) || score === '') {

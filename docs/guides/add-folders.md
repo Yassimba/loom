@@ -5,51 +5,40 @@ a backend next to a frontend, add its folder to the session.
 
 ## In Pi Roam
 
-In an existing session, click the folder icon below the composer, next to the
-computer icon. The number beside it counts the added folders.
+1. In an existing session, click the folder icon below the message box. The
+   number beside it counts the added folders.
+2. Pick one of your projects, or search for a folder by name. You can also enter
+   a full path, or click the folder icon in the search field to browse.
+3. If Roam asks, choose who gets it: **This session**, or **Every session in**
+   your project, which includes the sessions you start later. Roam asks only in a
+   project you may edit.
 
-1. Pick a folder. Your other Pi Roam projects on the same machine are listed
-   there. For a folder that is no project, search for its name, enter its full
-   path, or click the folder icon in the search field to browse.
-2. Choose who gets it: **This session**, or **Every session in** your project,
-   which includes the sessions you start later.
+To give a session's folder to the whole project, search for it and add it again.
 
-To give a session's folder to the whole project, search for it, click it and
-choose the project. To remove a folder, click its ×. Removing a project's folder
-removes it from every session of that project.
+To remove a folder, click its ×. If it belongs to the project, every session in
+that project loses it.
 
-You choose only in a session that belongs to a project you may edit. In any
-other session, the folder goes to that session.
-
-Adding or removing sends no chat message. Roam stores the paths as instructions:
-**Loom · Session folders** in the session and **Loom · Project folders** in the
-project. A path is not tied to a machine, so a project's sessions on another
-machine get the same path.
-
-These instructions remain after you uninstall Loom. If you no longer want the
-agent to see the folders, remove them before you uninstall.
+The folders stay after you uninstall Loom, so remove them first if your agents
+should no longer see them. Roam keeps them as instructions, named
+**Loom · Session folders** and **Loom · Project folders**.
 
 ## In Pi and the Loom terminal client
 
-Type these commands in the session. `/add-dir` adds a folder by path or by
-name, `/dirs` lists the added folders, and `/rm-dir` removes one:
+Type these commands in the session:
 
-```text
-/add-dir ../backend
-/add-dir website
-/dirs
-/rm-dir backend
-```
+| Command               | What it does           |
+| --------------------- | ---------------------- |
+| `/add-dir ../backend` | Adds a folder by path  |
+| `/add-dir website`    | Finds a folder by name |
+| `/dirs`               | Lists the added folders |
+| `/rm-dir backend`     | Removes a folder       |
 
 In a project you may edit, the terminal client also asks whether the folder is
-for this session or for every session in the project. It keeps the folders in the
-same instructions as Pi Roam, so both show the same ones. In Pi, a folder is
-always for the session.
+for this session or for the whole project. In Pi, it is always for the session.
 
-Pi suggests local folders and projects up to two levels below `~/Projects`. If
-you have [zoxide](https://github.com/ajeetdsouza/zoxide), a tool that remembers
-your folders, Pi also suggests recent ones. Pi saves the paths on the session
-branch.
+Pi finds a folder by name up to two levels below `~/Projects`. If you have
+[zoxide](https://github.com/ajeetdsouza/zoxide), a tool that remembers your
+folders, Pi also finds those.
 
 ## What stays the same
 

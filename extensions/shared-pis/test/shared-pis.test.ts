@@ -56,7 +56,6 @@ test("a read counts only messages with text", () => {
 });
 
 test("a read goes on past tool calls until it has its messages, but not for ever", async () => {
-  /** A session of `last` entries, where only every `every`th has text. */
   const read = async (last: number, every: number) => {
     let pages = 0;
     const entries = async ({ maxEntry = last, limit }: { maxEntry?: number; limit: number }) => {

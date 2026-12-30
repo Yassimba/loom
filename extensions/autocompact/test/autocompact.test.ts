@@ -26,7 +26,6 @@ const root = resolve(import.meta.dirname, "../../..");
 const KIND = "tui/src/roam/autocompact-kind.ts";
 for (const path of ["extensions/autocompact", KIND]) cpSync(join(root, path), join(plugin, path), { recursive: true });
 writeFileSync(join(plugin, "package.json"), JSON.stringify({ type: "module", chord: { plugins: ["extensions/autocompact"] } }));
-// Beside tui/ the kind takes Roam from tui/node_modules, and this test needs the one it runs.
 const own = mkdtempSync(join(tmpdir(), "loom-autocompact-kind-"));
 symlinkSync(join(root, "node_modules"), join(own, "node_modules"), "junction");
 cpSync(join(root, KIND), join(own, "kind.ts"));
@@ -70,7 +69,6 @@ describe("the budget in Pi Roam", { skip: node < 26 && "Roam's session workers n
     await page?.close(context);
   });
 
-  /** The reserve a session's worker gives each model, once `done` with it. */
   async function reserves(done: (reserves: number[]) => boolean) {
     const settings = await session.host.registry(HarnessSettings, context);
     const of = (value: typeof settings.value) => Object.values(value.compaction?.modelOverrides ?? {}).map((each) => each.reserveTokens ?? 0);
@@ -103,7 +101,6 @@ describe("the budget in Pi Roam", { skip: node < 26 && "Roam's session workers n
       await browser.call("Runtime.evaluate", { expression: `document.querySelector('[role="dialog"] input').focus()` });
       await browser.call("Input.insertText", { text });
     };
-    // A page that is still loading misses the key.
     while (!(await isOpen())) {
       for (const type of ["keyDown", "keyUp"]) await browser.call("Input.dispatchKeyEvent", { type, ...key });
       for (let i = 0; i < 20 && !(await isOpen()); i++) await delay(50);

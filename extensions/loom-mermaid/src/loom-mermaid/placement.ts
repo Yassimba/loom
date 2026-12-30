@@ -1,29 +1,9 @@
-/**
- * Cross-axis coordinate assignment for a layered graph — Brandes and Köpf,
- * "Fast and Simple Horizontal Coordinate Assignment" (2002).
- *
- * Every node is aligned with a median neighbour where that crosses no
- * long-edge chain (a type-1 conflict), aligned nodes form blocks that get
- * one coordinate, and blocks are compacted as tightly as the ordering and
- * the separations allow. Of the four runs (top/bottom × left/right) the one
- * with the straightest segments is kept.
- *
- * Input and output are in the layered graph of `orderRanks`: ids are real
- * nodes and virtual chain nodes alike, `size[v]` is each one's cross-axis
- * extent, and a virtual node is any id at or past `realCount`. The returned
- * centres are non-negative integers that keep `sep(left, right)` cells
- * between each pair of neighbours. `offset(v)` moves a node off its aligned
- * coordinate afterwards — a chain that should line up with a port beside
- * its endpoint's centre rather than the centre itself.
- */
-
 import { half } from './layout-geom.ts'
 
 export interface LayeredGraph {
   layers: number[][]
   up: number[][]
   down: number[][]
-  /** Virtual nodes of returns, drawn as columns beside the boxes. */
   lanes?: Set<number>
 }
 
@@ -58,7 +38,6 @@ export function brandesKoepf(
       }
       const vpos = new Array<number>(n).fill(0)
       for (const row of view.layers) row.forEach((v, i) => (vpos[v] = i))
-      // Mirrored runs see the pair the other way round.
       const gap = fromRight ? (l: number, r: number) => sep(r, l) : sep
       const alignment = alignVertically(view, vpos, conflicts, realCount)
       const x = compact(view, vpos, size, gap, alignment)
@@ -75,21 +54,12 @@ export function brandesKoepf(
     if (list) list.push(v)
     else members.set(root[v], [v])
   }
-  // An offset is measured from the sources' row, not from wherever the
-  // compaction left the node after a sibling took the alignment: a node
-  // on its own goes to the sources' mean plus its offset, and the sweep
-  // below moves it on only where that collides.
   for (let v = 0; v < realCount; v++) {
     const ups = g.up[v].filter((u) => u < realCount)
     if (offset(v) === 0 || ups.length === 0 || (members.get(root[v])?.length ?? 1) > 1) continue
     centers[v] = ups.reduce((a, u) => a + centers[u], 0) / ups.length + offset(v)
   }
 
-  // Rounding, offsets and the class shifts of the compaction can shave a
-  // cell off a separation; sweeping each layer left to right restores it,
-  // moving a whole aligned block so the run's straight segments stay
-  // straight, until every layer holds. Then pin the origin at 0.
-  /** Centre distance that keeps `sep(l, r)` cells between the two boxes. */
   const gap = (l: number, r: number): number => size[l] / 2 + sep(l, r) + size[r] / 2
   for (let pass = 0; pass < n; pass++) {
     let moved = false
@@ -104,9 +74,6 @@ export function brandesKoepf(
     }
     if (!moved) break
   }
-  // A block a cell or two off a neighbour it was not aligned with (its
-  // median was taken) nudges onto it when the separations allow, so the
-  // edge runs straight instead of jogging one row.
   const fits = (block: number[], d: number): boolean =>
     block.every((v) => {
       const row = g.layers[layerOf[v]]
@@ -134,10 +101,6 @@ export function brandesKoepf(
   for (const row of g.layers) for (const v of row) min = Math.min(min, centers[v] - size[v] / 2)
   if (!Number.isFinite(min)) min = 0
   const cells = centers.map((c) => Math.max(0, Math.round(c - min)))
-  // A one-wide chain node has a half-cell centre; rounded apart from a
-  // box beside it, the one blank cell between them can vanish. Push the
-  // block over where it did. Lanes are placed again later, with their
-  // label room, so they may touch here.
   const edgeR = (v: number): number => cells[v] - half(size[v]) + size[v] - 1
   const edgeL = (v: number): number => cells[v] - half(size[v])
   for (const row of g.layers) {
@@ -152,13 +115,6 @@ export function brandesKoepf(
   return cells
 }
 
-/**
- * Side lanes: leaves hanging off the same aligned block on the same side,
- * one per layer, line up their outer edge. Compaction packs each against its
- * own neighbour, so the column wanders with that neighbour's width. Moving
- * outward only, to an edge that already exists, neither widens the drawing
- * nor crosses anything; a row neighbour on the far side still caps the move.
- */
 function snapLanes(
   g: LayeredGraph,
   centers: number[],
@@ -184,7 +140,6 @@ function snapLanes(
   }
   for (const { left, lane } of lanes.values()) {
     if (lane.length < 2 || new Set(lane.map((v) => layerOf[v])).size < lane.length) continue
-    // Edges as drawn: a box starts `half(size)` left of its rounded centre.
     const edge = (v: number): number => centers[v] + (left ? -half(size[v]) : size[v] - half(size[v]))
     const target = left ? Math.min(...lane.map(edge)) : Math.max(...lane.map(edge))
     for (const v of lane) {
@@ -198,11 +153,6 @@ function snapLanes(
   }
 }
 
-/**
- * Type-1 conflicts: a segment between a real node and anything crossing an
- * inner segment (virtual to virtual). Inner segments win alignment so long
- * edges stay straight; the crossing segment is barred from aligning.
- */
 function markConflicts(g: LayeredGraph, pos: number[], realCount: number): Set<number> {
   const n = g.up.length
   const conflicts = new Set<number>()
@@ -241,7 +191,6 @@ interface Alignment {
   align: number[]
 }
 
-/** Align each node with a median upper neighbour, left to right, no crossings. */
 function alignVertically(g: LayeredGraph, pos: number[], conflicts: Set<number>, realCount: number): Alignment {
   const n = g.up.length
   const root = Array.from({ length: n }, (_, v) => v)
@@ -250,20 +199,10 @@ function alignVertically(g: LayeredGraph, pos: number[], conflicts: Set<number>,
     let r = -1
     for (const v of g.layers[i]) {
       const all = [...g.up[v]].sort((a, b) => pos[a] - pos[b])
-      // A real node lines up with a real neighbour before a long edge's
-      // chain: a path of boxes read straight matters more than a straight
-      // skip (Ware et al. 2002, continuity). Chains still align with each
-      // other, so a long edge stays straight between its bends.
       const real = v < realCount ? all.filter((u) => u < realCount) : []
       const ups = real.length > 0 ? real : all
       const d = ups.length
       if (d === 0) continue
-      // A return's column ordered before the boxes would claim their
-      // parent first and, once claimed, the monotonic sweep denies every
-      // box behind it: the path of boxes bends around a line drawn beside
-      // them. It gives way where a box wants the same parent. A forward
-      // skip keeps its claim, since it runs among the boxes and reads
-      // worse bent than they do.
       if (g.lanes?.has(v) && ups.some((u) => u < realCount && g.down[u].some((w) => w < realCount))) continue
       const medians = d % 2 === 1 ? [ups[(d - 1) / 2]] : [ups[d / 2 - 1], ups[d / 2]]
       for (const u of medians) {
@@ -279,7 +218,6 @@ function alignVertically(g: LayeredGraph, pos: number[], conflicts: Set<number>,
   return { root, align }
 }
 
-/** Place blocks as far left as the ordering allows; returns centre per node. */
 function compact(
   g: LayeredGraph,
   pos: number[],
@@ -325,23 +263,12 @@ function compact(
   return out
 }
 
-/**
- * The run whose segments bend least (weighted sum of cross-axis offsets)
- * among those no wider than the narrowest run plus a fifth. Brandes–Köpf
- * balance the four by averaging medians, which splits the difference
- * wherever the runs disagree and leaves a chain kinked by a cell or two;
- * on a cell grid one consistent run reads better. On a large graph a
- * straighter run can be much wider, and width is what a terminal lacks.
- */
 function straightest(
   runs: number[][],
   g: LayeredGraph,
   size: number[],
   realCount: number,
 ): number {
-  // A kinked chain segment costs most (a bus track in every band it jogs
-  // through), a kinked edge between boxes next; the jog where a long edge
-  // leaves or reaches its box is the natural place for it to step aside.
   const weight = (v: number, w: number): number => {
     const virtual = Number(v >= realCount) + Number(w >= realCount)
     return virtual === 2 ? 8 : virtual === 1 ? 1 : 4

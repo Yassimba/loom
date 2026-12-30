@@ -67,7 +67,6 @@ describe("ADHD mode in Pi Roam", { skip: node < 26 && "Roam's session workers ne
     }, context);
   }
 
-  /** Whether ADHD mode is on in a chat once the owner wrote its first message. */
   const onAfterFirstMessage = (session: SessionId) =>
     asOwner(async (ctx) => {
       const things = await ctx.get(ThingsList, { workspace: session, kind: AgentKind.name, from: "" });

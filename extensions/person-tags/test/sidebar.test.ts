@@ -1,4 +1,3 @@
-// A tag in the sidebar of the person it names, in a real page.
 import assert from "node:assert/strict";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

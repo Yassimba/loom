@@ -32,7 +32,6 @@ const CAN_PUSH = ["ADMIN", "MAINTAIN", "WRITE"];
 function mergeOf(it: ChangeAnswer): Merge {
   if (it.mergeable === "CONFLICTING") return "conflict";
   if (it.reviewDecision === "CHANGES_REQUESTED" || it.reviewThreads.nodes.some(({ isResolved }) => !isResolved)) return "threads";
-  // Somebody else has to merge it.
   if (it.reviewDecision === "REVIEW_REQUIRED" || !CAN_PUSH.includes(it.repository.viewerPermission ?? "")) return "approval";
   if (it.mergeStateStatus === "BEHIND") return "rebase";
   if (it.mergeable === "UNKNOWN" || it.mergeStateStatus === "UNKNOWN") return "checking";
@@ -75,7 +74,7 @@ type RunAnswer = {
 };
 const runOf = (it: RunAnswer): Run => ({
   id: String(it.id),
-  // All workflows of one commit are one pipeline.
+  // GitHub has no pipelines, so all workflows of a commit count as one.
   pipeline: it.head_sha,
   state: stateOf(it.status, it.conclusion),
   ref: it.head_branch ?? "",
@@ -95,16 +94,13 @@ export function github(site: AskSite): Forge {
     const [owner, name] = path.split("/");
     return `repository(owner:${JSON.stringify(owner)},name:${JSON.stringify(name)})`;
   };
-  /** The runs last seen of each commit: what `recent` read need not be asked again. */
   const seen = new Map<string, RunAnswer[]>();
   const see = (repo: string, runs: readonly RunAnswer[]) => {
     for (const key of seen.keys()) if (key.startsWith(`${repo} `)) seen.delete(key);
     for (const [sha, some] of Map.groupBy(runs, (it) => it.head_sha)) seen.set(`${repo} ${sha}`, some);
-    // The oldest run read may have others of its commit behind it.
     const last = runs.at(-1);
     if (last && runs.length >= RECENT) seen.delete(`${repo} ${last.head_sha}`);
   };
-  /** The newest run of each workflow for a commit. */
   const runsOf = async (repo: string, sha: string) => {
     const runs =
       seen.get(`${repo} ${sha}`) ?? (await rest<{ workflow_runs: RunAnswer[] }>(`repos/${repo}/actions/runs?head_sha=${sha}&per_page=50`)).workflow_runs;
@@ -152,21 +148,19 @@ export function github(site: AskSite): Forge {
         rest<{ total_count: number; workflow_runs: RunAnswer[] }>(`repos/${repo}/actions/runs?created=${from}&per_page=${size}&page=${at}`);
       await each(repos, 8, async (repo) => {
         const read = async (at: number) => found(repo, (await page(repo, at)).workflow_runs.map(runOf));
-        /** A page takes GitHub seconds: how many there are is asked beside the first. */
+        /** Asks for the count while page 1 loads, because GitHub takes seconds per page. */
         const readRest = async () => {
           const { total_count } = await page(repo, 1, 1);
-          // GitHub gives a thousand at most.
+          // GitHub gives at most 1,000 runs.
           const pages = Math.min(10, Math.ceil(total_count / 100));
           await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, at) => read(at + 2)));
         };
         await Promise.all([read(1), readRest()]).catch((error) => {
-          // Actions can be off there.
           if (!(error instanceof SiteError && error.why === "refused")) throw error;
         });
       });
     },
     recent: async (repos) => {
-      // GitHub can't be asked for what changed since. A repository nobody pushes to runs nothing worth a call each time.
       const active = repos.filter(({ pushedAt }) => Date.now() - pushedAt < MONTH);
       const found = await each(active, 6, async ({ path }) => {
         const { workflow_runs } = await rest<{ workflow_runs: RunAnswer[] }>(`repos/${path}/actions/runs?per_page=${RECENT}`);
@@ -226,7 +220,6 @@ export function github(site: AskSite): Forge {
     },
     log: (repo, job) => site(`repos/${repo}/actions/jobs/${Number(job)}/logs`),
     merge: async ({ repo, number, head }) => {
-      // The way people last merged there, which is what GitHub's own button does.
       const { repository } = await ask<{ repository: { viewerDefaultMergeMethod: string } }>(`query{${named(repo)}{viewerDefaultMergeMethod}}`);
       const body = { sha: head, merge_method: repository.viewerDefaultMergeMethod.toLowerCase() };
       await rest(`repos/${repo}/pulls/${number}/merge`, { method: "PUT", body });

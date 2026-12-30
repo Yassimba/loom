@@ -44,7 +44,7 @@ export default function addDir(pi: ExtensionAPI) {
       return local.length || other.length ? [...local, ...other] : null;
     },
     async handler(args, ctx) {
-      const input = args.trim() || (await ctx.ui.input("Directory to add"));
+      const input = args.trim() || (await ctx.ui.input("Folder to add"));
       if (!input) return;
       const query = input.replace(/^(["'])(.*)\1$/, "$2");
       let path = absoluteDirectory(query, ctx.cwd);
@@ -56,17 +56,17 @@ export default function addDir(pi: ExtensionAPI) {
           path = absoluteDirectory(selected, ctx.cwd);
         }
       }
-      if (!path) return ctx.ui.notify("Directory not found or inaccessible", "error");
-      if (dirs.includes(path) || path === absoluteDirectory(".", ctx.cwd)) return ctx.ui.notify(`Already in context: ${path}`, "info");
+      if (!path) return ctx.ui.notify("Can't open this folder. Check the path and your access.", "error");
+      if (dirs.includes(path) || path === absoluteDirectory(".", ctx.cwd)) return ctx.ui.notify(`Already in this session: ${path}`, "info");
       save([...dirs, path], ctx);
       ctx.ui.notify(`Added ${path}`, "info");
     },
   });
   pi.registerCommand("rm-dir", {
-    description: "Forget a folder without deleting files",
+    description: "Remove an added folder from this session. Its files stay.",
     getArgumentCompletions: (prefix) => completeAddedDirectories(prefix, dirs),
     async handler(args, ctx) {
-      const input = args.trim() || (dirs.length ? await ctx.ui.select("Remove from context", dirs) : undefined);
+      const input = args.trim() || (dirs.length ? await ctx.ui.select("Remove folder from this session", dirs) : undefined);
       if (!input) return;
       const path = matchAddedDirectory(dirs, input, ctx.cwd);
       if (!path) return ctx.ui.notify("No unique match. Use the full path from /dirs.", "warning");
@@ -74,13 +74,13 @@ export default function addDir(pi: ExtensionAPI) {
         dirs.filter((d) => d !== path),
         ctx,
       );
-      ctx.ui.notify(`Removed ${path} from context`, "info");
+      ctx.ui.notify(`Removed ${path} from this session`, "info");
     },
   });
   pi.registerCommand("dirs", {
-    description: "List additional folders in this session",
+    description: "List the folders added to this session",
     async handler(_, ctx) {
-      ctx.ui.notify(dirs.join("\n") || "No additional folders", "info");
+      ctx.ui.notify(dirs.join("\n") || "No folders added. Add one with /add-dir.", "info");
     },
   });
   pi.on("before_agent_start", (event, ctx) => {

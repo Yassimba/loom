@@ -8,7 +8,7 @@ import { HarnessPlugins, type OpenHarness, SessionHarness, SessionSettings } fro
 import { Mode } from "./adhd/contract.ts";
 import { loom } from "./plugin.ts";
 
-// `pluginFile` itself refuses a path outside the plugin.
+// `resolve`, because `pluginFile` rejects paths outside the plugin.
 const RULES = readFileSync(resolve(pluginFile("."), "../../skills/i-have-adhd/SKILL.md"), "utf8")
   .replace(/^---\n[\s\S]*?\n---\n/, "")
   .trim();
@@ -32,15 +32,13 @@ export default defineFacet((host) => {
         name: loom.id("adhd-rules"),
         sections: [
           section("i-have-adhd", async ({ conversationId }, context) => {
-            // Subagents write for an agent.
             const now = settings.value;
             if (!now?.known || now.main !== conversationKey(conversationId)) return undefined;
             try {
               last = await isOn(conversationId, context);
             } catch (error) {
-              // The chat goes on as it was.
               if (context.abortSignal?.aborted) throw error;
-              reportError("adhd: can't read whether ADHD mode is on", error, context);
+              reportError("adhd: can't read the mode of this chat", error, context);
             }
             return last ? RULES : undefined;
           }),
@@ -50,7 +48,6 @@ export default defineFacet((host) => {
   });
 });
 
-/** Who wrote first in the chat, if a person did. */
 async function starterOf(harness: OpenHarness | undefined, id: ConversationId, context: Context): Promise<PersonId | undefined> {
   const conversation = await harness?.durable.conversation(id, context);
   for (let cursor: Parameters<NonNullable<typeof conversation>["entries"]>[2]; conversation; ) {

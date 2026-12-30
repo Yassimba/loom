@@ -14,20 +14,15 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { Tagged, TaggedElsewhere } from "./contract.ts";
 
-// The tags in a person's Inbox, on this Pi or on that of someone else. Shared sessions uses it too.
-
 type AnyHost = Host<PiRoamPrincipal>;
-/** A tag nobody finished yet, and the session it is in. */
 export type Tag = Pick<RequestView, "request" | "type" | "raisedAt"> & {
   session: SessionId;
   message: Static<typeof Tagged.input>;
-  /** The session's name and who tagged; `pi`: the shared Pi it is on. */
   from?: { name: string; by: string; pi?: string } | undefined;
 };
 
 const PAGE = 100;
 
-/** Another Pi may send anything, so an input is checked. */
 function tagOf({ request, type, place, asker, raisedAt, workspace, input }: RequestView): Tag[] {
   const tag = { request, type, raisedAt };
   if (type === Tagged.name && checkValue(Tagged.input, input) === undefined)
@@ -46,7 +41,6 @@ function tagOf({ request, type, place, asker, raisedAt, workspace, input }: Requ
   return [];
 }
 
-/** Tells `changed` the tags in the Inbox on `host`, now and at every change there, until `ctx` ends. */
 export async function followTags(host: AnyHost, changed: (tags: Tag[]) => void, ctx: Context) {
   const inbox = await host.get(RequestInbox, {}, ctx);
   const read = async () => {
@@ -69,7 +63,6 @@ export async function followTags(host: AnyHost, changed: (tags: Tag[]) => void, 
   }
 }
 
-/** Does what Done in the Inbox does. */
 export async function finish(host: AnyHost, request: RequestId, ctx: Context) {
   const open = await host.get(Request, { request }, ctx);
   try {

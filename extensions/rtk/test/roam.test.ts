@@ -32,11 +32,9 @@ import {
 import type { ConversationView } from "@earendil-works/pi-roam/v1/web";
 import { fauxAssistantMessage, fauxText } from "@earendil-works/pi-roam/v1/worker";
 
-// Roam builds no plugin whose folder holds the running Roam, as this repo's node_modules does: test a copy.
 const loom = mkdtempSync(join(tmpdir(), "rtk-roam-"));
 cpSync(resolve(import.meta.dirname, ".."), join(loom, "plugin"), { recursive: true });
 writeFileSync(join(loom, "package.json"), JSON.stringify({ type: "module", chord: { plugins: ["plugin"] } }));
-// A stand-in, as CI has no rtk.
 writeFileSync(join(loom, "rtk"), "#!/bin/sh\necho 'echo short'\nexit 3\n");
 chmodSync(join(loom, "rtk"), 0o755);
 
@@ -56,7 +54,6 @@ describe("an agent in Pi Roam", { skip: node < 26 && "Roam's session workers nee
     rmSync(loom, { recursive: true, force: true });
   });
 
-  /** What the chat keeps of an agent that calls `tool` once: the call and its result. */
   async function chatAfter(tool: string, args: Record<string, string>) {
     const by = { kind: "person", person: owner.person } as const;
     const workspace = await server.host.root(async (ctx) => {

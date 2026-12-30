@@ -7,10 +7,8 @@ export type CardNode = Node<Card, "card">;
 
 const COLUMN = 300;
 const ROW = 72;
-/** As in the stylesheet. Told, React Flow need not measure and draw all again at each change. */
 export const SIZE = { width: 220, height: 56 };
 
-/** Projects, their sessions and those sessions' subagents, from left to right; each is halfway down what it leads to. */
 export function graphOf(sessions: readonly Session[], projects: ReadonlyMap<string, string>): { nodes: CardNode[]; edges: Edge[] } {
   const nodes: CardNode[] = [];
   const edges: Edge[] = [];

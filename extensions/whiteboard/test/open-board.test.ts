@@ -1,4 +1,3 @@
-// The ways to a whiteboard, in a real browser.
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";

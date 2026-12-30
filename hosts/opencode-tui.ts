@@ -18,7 +18,7 @@ async function pickUntilDone(context: TuiContext, on: Set<string>): Promise<"don
       current: choice,
       options: [
         ...allRoles.map((role) => ({ title: `${on.has(role.name) ? "✓" : " "} ${role.name}`, value: role.name, description: role.description })),
-        { title: "Done", value: "", description: "Save and reload skills. Nothing ticked means every skill." },
+        { title: "Done", value: "", description: "Save and reload skills. If you tick none, all skills are on." },
       ],
     });
     if (choice === undefined) return "cancelled";

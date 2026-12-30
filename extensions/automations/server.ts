@@ -56,7 +56,7 @@ export default defineFacet((host) => {
   serveAgents(host);
   serveHooks(host);
   contribute(host, plugin.id("echarts"), (self) =>
-    // A script element carries no sign-in, and this one is the same for everybody.
+    // Public, because a script element sends no sign-in. The file holds nothing private.
     self.contribute(Http, { routes: { [`GET ${SCRIPT_PATH}`]: { public: true, handler: echarts } }, scripts: [SCRIPT_PATH] }),
   );
 });
@@ -73,19 +73,17 @@ function serveKind(host: FacetHost<PiRoamPrincipal>): void {
       const row = self.derive([read], ([{ rows }]) => rows[0]);
       const address = async (ctx: Ctx<PiRoamPrincipal>) => {
         const [found] = (await store.rows.one.page({ automation }, 1, ctx)).items;
-        if (found === undefined || !hasWebhook(found.when)) throw invalid("args", "automations: it has no webhook");
+        if (found === undefined || !hasWebhook(found.when)) throw invalid("args", "automations: this automation has no webhook");
         let internet = await door.origin({}, ctx);
-        // Until another service calls, somebody is setting it up. Later, one who closed it wants it closed.
-        const used = async () => (await store.runs.of.page({ automation }, RUNS_KEPT, ctx)).items.some(({ from }) => from === "webhook");
-        if (internet === null && !(await used())) {
+        const calledFromOutside = async () => (await store.runs.of.page({ automation }, RUNS_KEPT, ctx)).items.some(({ from }) => from === "webhook");
+        if (internet === null && !(await calledFromOutside())) {
           await door.open({ session: sessionOf(workspace) }, ctx);
           internet = await door.origin({}, ctx);
         }
-        if (internet !== null) return { url: `${internet}/hook/${found.hook}`, public: true };
+        if (internet !== null) return { url: `${internet}/hook/${found.hook}`, reach: "internet" as const };
         const own = addresses.value.find((address) => address.kind === "host");
         const base = own?.kind === "host" ? own.origin : `http://localhost:${runtime.value.listening()?.port}`;
-        // A Tailscale name is one inside its own network.
-        return { url: `${base}${HOOKS}/${found.hook}`, public: own?.kind === "host" && !own.origin.endsWith(".ts.net") };
+        return { url: `${base}${HOOKS}/${found.hook}`, reach: own?.kind === "host" ? ("unknown" as const) : ("local" as const) };
       };
       return {
         task: () => self.derive([row], ([row]) => row?.task ?? ""),
@@ -109,8 +107,8 @@ function serveKind(host: FacetHost<PiRoamPrincipal>): void {
         example: async ({ data }, ctx) => {
           if (!isJson(data)) throw invalid("args", "automations: `data` is not JSON", { message: messages.message("notJson") });
           const [row] = (await store.rows.one.page({ automation }, 1, ctx)).items;
-          if (row?.when.kind !== "webhook") throw invalid("args", "automations: a call brings it no data: run it without `data`");
-          // Over the address that others call, so that it shows whether they can.
+          if (row?.when.kind !== "webhook")
+            throw invalid("args", "automations: `data` only works if the automation starts only by webhook. Run it without `data`");
           const { url } = await address(ctx);
           const headers = { "content-type": "application/json", [EXAMPLE]: "1" };
           const status = await fetch(url, { method: "POST", headers, body: data, signal: AbortSignal.timeout(EXAMPLE_MS) }).then(
@@ -119,7 +117,7 @@ function serveKind(host: FacetHost<PiRoamPrincipal>): void {
           );
           if (status === 202) return null;
           const why = ({ 409: "examplePaused", 413: "exampleLarge", 429: "exampleBusy" } as const)[status] ?? "exampleLost";
-          throw invalid("args", `automations: its webhook did not take the call (${status || "no answer"})`, { message: messages.message(why) });
+          throw invalid("args", `automations: the webhook did not accept the call (${status || "no answer"})`, { message: messages.message(why) });
         },
         data: ({ run }, ctx) => store.data({ automation, run }, ctx),
         address: (_args, ctx) => address(ctx),
@@ -127,7 +125,7 @@ function serveKind(host: FacetHost<PiRoamPrincipal>): void {
     },
     making: async ({ thing, workspace, input }, ctx) => {
       if ((await ctx.get(WorkspaceKindOf, { workspace })).kind.value !== SessionWorkspace.name)
-        throw invalid("args", "automations: an automation lives in a session, whose agent does the task", { message: messages.message("makeInSession") });
+        throw invalid("args", "automations: make it in a session. That session's agent does the task", { message: messages.message("makeInSession") });
       await (await ctx.get(AutomationStore, {})).prepare({ automation: thing, task: input.task, check: input.check ?? "", when: input.when }, ctx);
     },
     made: async ({ thing, workspace, input }, ctx) => {
@@ -145,7 +143,7 @@ function serveAgents(host: FacetHost<PiRoamPrincipal>): void {
   host.serve(
     AgentAutomations,
     (_params, _principal, { session }) => {
-      // A session is a workspace, by the same id.
+      // A session is a workspace with the same id.
       const workspace = session as unknown as WorkspaceId;
       const list = async (ctx: Ctx<PiRoamPrincipal>) => {
         const things = await ctx.get(ThingsList, { workspace, kind: AutomationKind.name, from: "here" });
@@ -153,7 +151,7 @@ function serveAgents(host: FacetHost<PiRoamPrincipal>): void {
       };
       const one = async (id: string | undefined, ctx: Ctx<PiRoamPrincipal>) => {
         const found = (await list(ctx)).find((each) => each.id === id);
-        if (!found) throw invalid("args", `automations: no automation ${id ?? "without an id"} in this session: "list" shows them`);
+        if (!found) throw invalid("args", `automations: no automation ${id ?? "without an id"} in this session. Use "list" to see them`);
         return found;
       };
       const place = async (ctx: Ctx<PiRoamPrincipal>) => ctx.get(Workspace, { workspace });
@@ -174,7 +172,7 @@ function serveAgents(host: FacetHost<PiRoamPrincipal>): void {
           when: whenText(row.when),
           paused: row.paused,
           ...(row.nextAt === 0 ? {} : { next: new Date(row.nextAt).toISOString() }),
-          ...(address === undefined ? {} : { webhook: { url: address.url, note: address.public ? PUBLIC : LOCAL } }),
+          ...(address === undefined ? {} : { webhook: { url: address.url, note: NOTES[address.reach] } }),
           runs: runs.map(({ state, from, startedAt, text }) => ({ state, from, started: new Date(startedAt).toISOString(), text })),
         };
       };
@@ -212,17 +210,21 @@ function serveAgents(host: FacetHost<PiRoamPrincipal>): void {
     },
     {
       admit: (_params, principal) =>
-        constant(principal.kind === "worker" ? allow({ session: principal.session }) : deny("automations: a session's agents only")),
+        constant(principal.kind === "worker" ? allow({ session: principal.session }) : deny("automations: only a session's agents can use this")),
     },
   );
 }
 
-const PUBLIC = "It works from the internet. Whoever has this address can start the automation: treat it as a password.";
-const LOCAL =
-  "It only works from this computer or its own network. For calls from the internet, the owner signs in under Global, Radius and turns on Remote access; then set `when` to a webhook again. Tell the person if that is in the way.";
+const TURN_ON =
+  "For calls from the internet, the owner signs in under Global, Radius and turns on Remote access. Then set `when` to a webhook again. Tell the person if their task needs this.";
+const NOTES = {
+  internet: "It works from the internet. Anyone with this address can start the automation, so treat it like a password.",
+  unknown: `It works wherever this Pi's own address does, and that may be the whole internet. Anyone with this address can start the automation, so treat it like a password. If the other service can't reach it: ${TURN_ON}`,
+  local: `It only works from this computer or its own network. ${TURN_ON}`,
+};
 
 function refuse(): never {
-  throw forbidden("automations: the agents of this session may not change things in it");
+  throw forbidden("automations: this session's agents may not make changes in it");
 }
 
 function whenOf(said: Static<typeof AgentWhen>): Static<typeof When> {
@@ -253,12 +255,10 @@ async function echarts() {
     mime: "text/javascript",
     size: script.length,
     read: async (offset: number, length: number) => script.subarray(offset, offset + length),
-    // Its address changes with its content.
     headers: { "Content-Encoding": "gzip", "Cache-Control": "public, max-age=31536000, immutable" },
   };
 }
 
-/** Pi's own address takes calls too, for services on this computer or its network. */
 function serveHooks(host: FacetHost<PiRoamPrincipal>): void {
   contribute(host, plugin.id("hooks"), (self) => {
     const store = self.get(AutomationStore, {});

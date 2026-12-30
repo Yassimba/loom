@@ -19,7 +19,6 @@ import { detail, draftBeside, draftHere, draftScratch } from './roam/sessions.ts
 import { RoamSession, type Voice } from './session.ts';
 import type { Detail, Draft, Session } from './types.ts';
 
-/** What Pi's runtime keeps to itself and sessions elsewhere have to go through. */
 type Inside = {
   emitBeforeSwitch(reason: 'new' | 'resume', target?: string): Promise<{ cancelled: boolean }>;
   teardownCurrent(reason: 'new' | 'resume', target?: string): Promise<void>;
@@ -28,19 +27,15 @@ type Inside = {
 };
 type NewSession = NonNullable<Parameters<AgentSessionRuntime['newSession']>[0]>;
 
-/** The path Pi knows a session of Roam's by. */
 export const pathOf = (session: Session | undefined) => session && `roam:${session.id}`;
 
-/** Pi's runtime over Roam's sessions: it opens them, and Pi's session, extensions and screen do the rest. */
 export class Sessions {
   readonly #link: Link;
   readonly #cwd: string;
   readonly #voice: Voice;
-  /** Loom's own extensions, which are there before the others. */
   readonly own: InlineExtension[];
   #read: InlineExtension[] = [];
   #models!: ModelRuntime;
-  /** What Pi's runtime makes a session for next. */
   #next!: RoamSession;
   #replacing: Promise<unknown> = Promise.resolve();
   runtime!: AgentSessionRuntime;
@@ -53,16 +48,13 @@ export class Sessions {
   }
 
   current!: RoamSession;
-  /** Text that came back to a session after it left the screen, by its id. */
   readonly #kept = new Map<string, string>();
 
-  /** Puts text back in the editor of the session it came from, now or when that one is opened again. */
   giveBack(text: string, from: RoamSession, show: (text: string) => void) {
     if (from === this.current) show(text);
     else if (from.id) this.#kept.set(from.id, text);
   }
 
-  /** Reads the files of extensions again, for the next session. */
   async readExtensions() {
     this.#read = await readExtensions(this.#link.elsewhere ? undefined : () => this.#link.client);
   }
@@ -80,35 +72,32 @@ export class Sessions {
     Object.assign(this.runtime, {
       newSession: (options: NewSession = {}) => this.#startNew(inside, options),
       switchSession: async () => {
-        throw Error('Pi’s session files do not open here. /resume lists the sessions of Pi Roam.');
+        throw Error('Loom cannot open Pi’s session files. Type /resume to choose a session.');
       },
       fork: async () => {
-        throw Error('Pi Roam keeps one line of conversation, so a session cannot be forked.');
+        throw Error('Pi Roam cannot fork a session.');
       },
       importFromJsonl: async () => {
-        throw Error('Pi Roam does not take session files.');
+        throw Error('Pi Roam cannot import session files.');
       },
     });
     return this.runtime;
   }
 
-  /** Shows a session, a subagent's conversation in one, or a draft that is made at its first message. */
   open(target: Draft | Session, subagent?: ConversationKey, reason: 'new' | 'resume' = 'resume') {
     return this.#replace(this.runtime as unknown as Inside, reason, () => this.#load(target, subagent));
   }
 
   async #startNew(inside: Inside, { setup, withSession }: NewSession) {
-    if (setup) throw Error('newSession({ setup }) writes a session file, which Pi Roam does not take.');
+    if (setup) throw Error('newSession({ setup }) does not work here, because Pi Roam takes no session files.');
     return this.#replace(inside, 'new', async () => this.#load(await this.draft()), withSession);
   }
 
-  /** A draft in the folder Loom was started in. That folder is not on another computer, so there it gets a new one. */
   fresh(): Promise<Draft> {
     const { client, elsewhere } = this.#link;
     return elsewhere ? draftScratch(client) : draftHere(client, this.#cwd);
   }
 
-  /** A draft in the project and folder of the session on screen, or in this folder when that is out of reach. */
   async draft(): Promise<Draft> {
     const { client } = this.#link;
     const { current } = this;
@@ -131,7 +120,7 @@ export class Sessions {
         return { cancelled };
       }
       const previousSessionFile = pathOf(this.current.session);
-      // Pi stops the agent of the session it leaves. Here it goes on working.
+      // Pi would stop the agent of the session it leaves. Here that agent must keep working.
       this.runtime.session.abort = async () => {};
       await inside.teardownCurrent(reason, path);
       this.#next = next;
@@ -146,7 +135,6 @@ export class Sessions {
     return done;
   }
 
-  /** Reads a session from Roam, whole, before the one on screen goes. */
   async #load(target: Draft | Session, subagent?: ConversationKey): Promise<RoamSession> {
     const { client } = this.#link;
     const session = 'place' in target ? undefined : target;
@@ -164,7 +152,7 @@ export class Sessions {
     file.getSessionFile = () => pathOf(opened.session);
     file.getSessionId = () => opened.id ?? '';
     file.getCwd = () => folderOf(opened.details) || this.#cwd;
-    // Pi shows what is left for the model. The person sees the whole conversation.
+    // Pi would show only what the model still sees. Show the whole conversation.
     file.buildContextEntries = () => file.getBranch();
     if (session?.name) file.appendSessionInfo(session.name);
     await opened.locate();
@@ -182,7 +170,6 @@ export class Sessions {
       settingsManager: settings,
       modelRuntime: this.#models,
       resourceLoaderOptions: {
-        // Skills, templates and instructions are the agent's, which Roam reads where it runs.
         noExtensions: true,
         noSkills: true,
         noPromptTemplates: true,
@@ -211,7 +198,6 @@ export class Sessions {
       }),
     });
     const model = next.models.find(({ key }) => key === next.details.model);
-    // One runtime serves every session, with the models of the one on screen.
     this.#offered = next.models;
     const scope = scopeOf(next.models);
     const made = await createAgentSessionFromServices({
@@ -223,7 +209,7 @@ export class Sessions {
       scopedModels: scope.map((each) => ({ model: each })),
       noTools: 'all',
     });
-    // Pi would choose one itself, which Roam knows nothing of.
+    // Otherwise Pi picks a model that Roam doesn't know.
     if (!model) Object.assign(made.session.agent.state, { model: undefined });
     next.attach(made.session);
     this.current = next;
@@ -236,7 +222,6 @@ export class Sessions {
 
   #offered: LoomModel[] = [];
 
-  /** Pi's catalogue of models, with those Roam offers in it. */
   async #modelRuntime() {
     const models = await ModelRuntime.create({ modelsPath: null, refreshOnCreate: false });
     const named = (provider: string, id: string) =>
@@ -256,7 +241,6 @@ export class Sessions {
     }) as unknown as ModelRuntime;
   }
 
-  /** Pi's settings, with what a person chooses about models kept by Loom: Pi's own would name the models of Pi. */
   #settings(session: RoamSession, cwd: string) {
     const settings = SettingsManager.create(cwd, getAgentDir());
     const { models } = session;
@@ -290,10 +274,8 @@ export class Sessions {
   }
 }
 
-/** Where the session works, as it is shown. */
 const folderOf = (d: Detail | Draft) => ('place' in d && d.scratch) || d.location?.folder;
 
-/** The models Ctrl+P cycles through: those chosen in Loom, else those chosen in Pi. */
 function scopeOf(models: LoomModel[]) {
   const { scope } = preferences();
   if (scope) return scope.flatMap((key) => models.find((each) => each.key === key) ?? []);

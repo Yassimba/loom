@@ -1,12 +1,8 @@
 import { privatePath, readPrivate, writePrivate } from './private-file.ts';
 
-/** What a person chose for models in Loom, by Roam's keys for them. */
 export type Preferences = {
-  /** The models Ctrl+P cycles through, in order. */
   scope?: string[];
-  /** The thinking level each model starts with. */
   thinking: Record<string, string>;
-  /** The model of a new chat where Roam names none. */
   model?: string;
 };
 
@@ -25,7 +21,7 @@ export function preferences(): Preferences {
     (data.scope !== undefined &&
       !(Array.isArray(data.scope) && data.scope.every((key: unknown) => typeof key === 'string')))
   )
-    throw Error(`Invalid model preferences in ${privatePath(FILE)}`);
+    throw Error(`Cannot read the model settings in ${privatePath(FILE)}. Delete this file to reset them.`);
   return data;
 }
 

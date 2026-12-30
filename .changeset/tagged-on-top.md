@@ -2,4 +2,4 @@
 "@yassimba/loom": minor
 ---
 
-A session someone tags you in is highlighted in Pi Roam's sidebar. Tags in sessions shared with you are highlighted as well, and now come to your own Inbox.
+Pi Roam's sidebar now highlights the sessions that someone tags you in. Tags in sessions shared with you count too, and now reach your own Inbox.

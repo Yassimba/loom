@@ -4,18 +4,13 @@ import { type ConversationKey, conversationKey, type ModelChoice } from "@earend
 import { chord, defineExtension, GenerationTask, type HookApi, hook } from "@earendil-works/pi-roam/v1/worker";
 import type { Holding, OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
 import { AccountSwitched, SubscriptionsWorkerReader } from "./contract.ts";
-import { isLimitRefusal, nextAccounts } from "./next-account.ts";
+import { accountsAtNoExtraCost, isLimitRefusal } from "./next-account.ts";
 import { subscriptionsPlugin } from "./plugin.ts";
 
-/** How long an account that refused a request is passed over. */
 const REFUSED_MS = 5 * 60_000;
-/** The refused request waits for the switch this long at most. */
 const SWITCH_MS = 12_000;
 
-/**
- * Moves a conversation whose Claude account is at its limit to the next account, where an owner turned that on, and says so
- * in the chat. Pi reads the model again for each retry, so its own retry then answers there.
- */
+/** Pi reads the model again for each retry, so its own retry uses the new account. */
 export function accountSwitch({
   held,
   harness,
@@ -36,7 +31,6 @@ export function accountSwitch({
           if (model === undefined) return;
           const conversation = conversationKey(api.conversationId);
           const chosen = chosenModel(conversation);
-          // Someone chose another model while the request ran.
           if (chosen && (chosen.provider !== model.provider || chosen.model !== model.modelId)) return;
           refusedUntil.set(model.provider, api.now() + REFUSED_MS);
           const configure = withTicks(held()?.agent, "configure");
@@ -46,7 +40,7 @@ export function accountSwitch({
             const reader = await ctx.get(SubscriptionsWorkerReader, {});
             const { accounts, autoSwitch } = await reader.list({}, ctx);
             if (!autoSwitch) return undefined;
-            const next = nextAccounts(accounts, { from: model.provider, model: model.modelId, refused }).find(
+            const next = accountsAtNoExtraCost(accounts, { from: model.provider, model: model.modelId, refused }).find(
               (provider) => api.models.getModel(provider, model.modelId) !== undefined,
             );
             if (next === undefined) return undefined;
@@ -67,9 +61,8 @@ export function accountSwitch({
             const next = await chord(move, withAbortSignal(AbortSignal.timeout(SWITCH_MS), context));
             if (next !== undefined) await noteSwitch(harness(), api, next, context);
           } catch (error) {
-            // The chat goes on as without the switch: Pi shows the limit.
             if (context.abortSignal?.aborted) throw error;
-            console.warn("yassimba.subscriptions: could not move a chat to another Claude account", error);
+            console.warn("yassimba.subscriptions: can't move a chat to another Claude account", error);
           }
         },
       }),
@@ -77,7 +70,6 @@ export function accountSwitch({
   });
 }
 
-/** Writes in the chat which account it goes on with. The model never reads it. */
 export async function noteSwitch(
   harness: OpenHarness | undefined,
   { conversationId, taskId }: Pick<HookApi, "conversationId" | "taskId">,

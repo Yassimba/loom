@@ -5,7 +5,6 @@ import type { ResolvedSubscriptionAccount } from "./service.ts";
 
 const RETRY_MS = 5 * 60_000;
 
-/** Adds the email each sign-in belongs to, to tell a provider's accounts apart. It is asked once for each token. */
 export function createAccountEmails(fetcher: Fetcher = fetch, now: () => number = Date.now) {
   const known = new Map<ProviderId, { readonly token: string; readonly email: string | undefined; readonly until: number }>();
 
@@ -38,7 +37,6 @@ async function claudeEmail(token: string, fetcher: Fetcher): Promise<string | un
   return response.ok ? textAt(await response.json(), "account", "email") : undefined;
 }
 
-/** OpenAI writes it in the token itself. */
 async function codexEmail(token: string): Promise<string | undefined> {
   return textAt(JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8")), "https://api.openai.com/profile", "email");
 }

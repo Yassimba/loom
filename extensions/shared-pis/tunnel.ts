@@ -1,13 +1,10 @@
 import { type Context, type Ctx, forbidden, type PiRoamPrincipal, sleep, untilAborted } from "@earendil-works/pi-roam/v1";
 import type { WebSocket } from "@earendil-works/pi-roam/v1/server";
 
-/** `names`: what has one id there and another here, as pairs of theirs and ours. */
 type Way = { socket: WebSocket; names: readonly (readonly [theirs: string, ours: string])[] };
 const ASK_AGAIN = 500;
-/** What a page may leave unread before its connection ends: Pi's own server allows a link as much in one message. */
 const UNREAD_MAX = 32 * 1024 * 1024;
 
-/** `data` with each first id of `pairs` replaced by its second: ids of one length, so no length in the message changes. */
 export function renamed(data: Uint8Array, pairs: Iterable<readonly [string, string]>): Uint8Array {
   const bytes = Buffer.from(data);
   for (const [from, to] of pairs)
@@ -21,7 +18,6 @@ const toTheirs = (data: Uint8Array, { names }: Way) =>
     names.map(([theirs, ours]) => [ours, theirs]),
   );
 
-/** Carries one page's messages to and from another Pi, once `open` finds the way. */
 export function tunnel(self: { onLive(run: (ctx: Ctx<PiRoamPrincipal>) => Promise<void>): void }, open: (ctx: Context) => Promise<Way | null>) {
   let way: Way | undefined;
   let over = false;
@@ -59,7 +55,7 @@ export function tunnel(self: { onLive(run: (ctx: Ctx<PiRoamPrincipal>) => Promis
   return {
     async send(data: Uint8Array) {
       if (over) throw forbidden("Connection lost.");
-      // Before the way is known, the only messages are the link's own greeting: they name no place.
+      // The first messages are only a greeting without ids, so they can wait unchanged.
       if (way && way.socket.readyState === 1) way.socket.send(toTheirs(data, way));
       else waiting.push(way ? toTheirs(data, way) : data);
       return null;

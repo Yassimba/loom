@@ -1,4 +1,3 @@
-// Pi's keys of two steps on a board that has the focus, with Ctrl+Space as the first step.
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";

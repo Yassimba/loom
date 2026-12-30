@@ -7,7 +7,6 @@ import { messages } from "./messages.ts";
 import { matching } from "./shared-session.ts";
 import { useSharedPis } from "./use-shared.ts";
 
-/** Shared sessions in the composer's `@` list and in the command menu. */
 export function sharedSessionPage(self: FacetSelf) {
   mentionType(self, SharedSessionMention, {
     title: messages.message("sessions"),
@@ -18,13 +17,10 @@ export function sharedSessionPage(self: FacetSelf) {
   });
 }
 
-/** Pi's mention type of skills, which Pi exports no name for. */
+/** Pi exports no constant for this. */
 const SKILLS = "pi.prompt.skill";
 
-/**
- * Reports only once the skills have: Pi's list keeps its groups in the order they answered, and the skills must stay
- * above these sessions. The skills' own source runs here to say when that is.
- */
+/** Pi lists groups in the order they answer. This waits for the skills, so they stay on top. */
 function Source(props: SourceProps<SharedSession>) {
   const { query, base, report } = props;
   const pis = useSharedPis();
@@ -35,7 +31,7 @@ function Source(props: SourceProps<SharedSession>) {
   }, []);
   const waits = base && (!pis || (Skills !== undefined && answered !== query));
   useEffect(() => {
-    // The list asks once for each place a chip adds; these sessions are in none of them.
+    // The list also asks for each workspace mentioned in the message. Shared sessions belong to none.
     const found = base && pis && !waits ? matching(pis, query) : [];
     const items = found.map(({ at, name, hint, score }) => ({ key: `${at.pi}:${at.session}`, subject: at, label: name, hint, score }));
     report({ query, items, done: !waits });

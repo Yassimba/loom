@@ -1,9 +1,3 @@
-/**
- * `kanban`: columns side by side, each a heading over its cards. Indentation
- * is the grammar: the shallowest lines are columns, deeper ones their cards.
- * Lenient: an unreadable line is dropped and recorded in `warnings`.
- */
-
 import { Canvas, drawText } from '../canvas.ts'
 import { MAX_NODES } from '../graph.ts'
 import { cleanLabel, srcLines, wrapLabel } from '../labels.ts'
@@ -13,7 +7,6 @@ import { stringWidth } from '../width.ts'
 
 const GAP = 2
 
-/** `id[Text]`, `[Text]` or bare text, with any `@{ … }` metadata dropped. */
 function cardText(body: string): string {
   const plain = body.replace(/@\{.*\}\s*$/, '').trim()
   const bracket = /^[^[]*\[(.*)\]$/.exec(plain)

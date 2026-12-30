@@ -27,39 +27,33 @@ import { sharedPis as plugin } from "./plugin.ts";
 const RemoteSession = obj({
   session: str(),
   name: str(),
-  /** The project it is in; `null` outside one. */
   project: union([obj({ id: str(), name: str() }), nul()]),
   touchedAt: EpochMs,
   attention: oneOf("failed", "needs-you", "none", "working"),
-  /** The repository its folder is in (see `repoOf`); `null` for none, or while unknown. */
   repo: union([str(), nul()]),
 });
 export type RemoteSession = Static<typeof RemoteSession>;
 
-/** A Pi someone shares with this Pi's owner, and the sessions the owner may see there. */
 export const SharedPi = obj({
   pi: str(),
-  /** Whose Pi it is: the name the owner gave it here, else the one there, else its computer's. */
   owner: str(),
   status: oneOf("connecting", "online", "offline", "failed"),
   sessions: arr(RemoteSession),
 });
 export type SharedPi = Static<typeof SharedPi>;
 
-/** A part of an address, of this Pi or another. */
 export const Id = str({ min: 1, max: 100, pattern: "^[\\w-]+$" });
-/** One session on a shared Pi, as `@` names it. */
 export const SharedSession = obj({ pi: Id, session: Id });
 export type SharedSession = Static<typeof SharedSession>;
 
 export const SharedSessionMention = defineMentionType(plugin.id("session"), SharedSession);
 
 export const SHARED_PIS_SWITCHES = ["list", "search", "read", "rename"] as const;
-/** The agent tools. A place switches each on or off, as Roam's own. */
 export const SharedPisTools = plugin.thing("shared-pis", toolSwitches(SHARED_PIS_SWITCHES, "Shared sessions"));
 
 export const Entry = int<EntryId>({ min: 1 });
-const project = opt(described(lit("this"), "`this`: only sessions on the same git repository as this session, whoever has it and whatever they call it."));
+const role = oneOf("user", "assistant");
+const project = opt(described(lit("this"), "`this`: only sessions on the same git repository as yours."));
 export const ListArgs = { project };
 export const SearchArgs = { query: str({ min: 1, max: 200 }), pi: opt(str({ min: 1, max: 100 })), limit: opt(int({ min: 1, max: 50 })), project };
 export const ReadArgs = {
@@ -70,7 +64,7 @@ export const ReadArgs = {
   limit: opt(
     described(
       int({ min: 1, max: 100 }),
-      "The most messages with text, 30 if left out. Entries with only tool calls come on top. If you get fewer and there is a `before`, older ones follow.",
+      "Maximum messages with text. Default: 30. Entries with only tool calls are not counted. If the answer has `before`, there are older ones.",
     ),
   ),
 };
@@ -84,24 +78,20 @@ export const SearchAnswer = obj({
       conversation: ConversationKey,
       name: str(),
       entry: Entry,
-      role: oneOf("user", "assistant"),
+      role,
       at: EpochMs,
       snippet: str(),
     }),
   ),
-  /** The Pis that could not be searched, or not in full, and why. */
   failed: arr(obj({ owner: str(), why: str() })),
 });
 export const ReadAnswer = obj({
-  /** `tools`: the tools an answer called, by name. */
-  entries: arr(obj({ entry: Entry, role: oneOf("user", "assistant"), author: opt(str()), text: str(), tools: opt(arr(str())) })),
-  /** Pass as `before` for the entries above these. */
+  entries: arr(obj({ entry: Entry, role, author: opt(str()), text: str(), tools: opt(arr(str())) })),
   before: opt(Entry),
   truncated: bool(),
 });
 export type ReadAnswer = Static<typeof ReadAnswer>;
 
-/** The shared Pis, for the owner's own page only: they are read with the owner's sign-in. */
 export const SharedPis = plugin.remote("page", {
   version: 1,
   params: {},
@@ -109,17 +99,11 @@ export const SharedPis = plugin.remote("page", {
   admission: obj({}),
   state: {
     pis: arr(SharedPi),
-    /** Which Pi each place there is on, by the place's id. None of them is a place of this Pi. */
     places: map(Id),
-    /** The repository of each project of this Pi that has one, by the project's id. */
     repos: map(str()),
   },
 });
 
-/**
- * A page's own connection to a shared Pi, carried in the page's connection to this one: the page never gets the sign-in.
- * `page` tells the pages apart.
- */
 export const Tunnel = plugin.remote("tunnel", {
   version: 1,
   params: { pi: Id, page: Id },
@@ -130,7 +114,6 @@ export const Tunnel = plugin.remote("tunnel", {
 
 export const RenameArgs = { pi: str({ min: 1, max: 100 }), name: str({ min: 1, max: 60 }) };
 
-/** What the tools ask of the server. `by` is the person whose message the agent works on. */
 const by = PersonId;
 export const AgentSharedPis = plugin.remote("agents", {
   version: 1,
@@ -142,5 +125,32 @@ export const AgentSharedPis = plugin.remote("agents", {
     search: method(obj({ by, ...SearchArgs }), SearchAnswer),
     read: method(obj({ by, ...ReadArgs }), ReadAnswer),
     rename: method(obj({ by, ...RenameArgs }), arr(SharedPi)),
+  },
+});
+
+export const OWN_SEARCH_TOOL = "search_sessions";
+export const OwnSearchArgs = {
+  queries: arr(str({ min: 1, max: 200 }), { min: 1, max: 3 }),
+  limit: opt(int({ min: 1, max: 20 })),
+  session: opt(described(SessionId, "Search only this session.")),
+};
+const foundAt = { session: SessionId, name: opt(str()), archived: opt(lit(true)), entry: Entry, at: EpochMs };
+export const OwnSearchAnswer = obj({
+  matches: arr(obj({ ...foundAt, role, question: opt(str()), text: str() })),
+  others: arr(obj({ ...foundAt, about: str() })),
+});
+
+export const OWN_READ_TOOL = "read_session";
+export const OwnReadArgs = { session: SessionId, entry: Entry };
+export const OwnReadAnswer = obj({ entries: arr(obj({ entry: Entry, role, at: EpochMs, text: str() })) });
+
+export const OwnSearch = plugin.remote("own-search", {
+  version: 1,
+  params: {},
+  hostAddress: () => Server(),
+  admission: obj({ session: SessionId }),
+  methods: {
+    search: method(obj({ by, ...OwnSearchArgs }), OwnSearchAnswer),
+    read: method(obj({ by, ...OwnReadArgs }), OwnReadAnswer),
   },
 });

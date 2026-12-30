@@ -1,7 +1,6 @@
 import { readdir } from "node:fs/promises";
 import { basename, join } from "node:path";
 
-// Include projects organized by owner or team, without walking entire repositories.
 export async function projects(home: string) {
   const folders = async (root: string) => {
     try {

@@ -3,4 +3,4 @@
 "@yassimba/pi-loom-mermaid": patch
 ---
 
-Loom puts less text in each chat: shorter skill descriptions, tool descriptions and instructions.
+Loom adds less text to each chat, so it uses fewer tokens.

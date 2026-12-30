@@ -1,4 +1,3 @@
-// The sessions that work on the board's items, drawn over it: Excalidraw draws only its own shapes.
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { LockIcon, useLinks, useMessages, useWorkspace } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useRef } from "react";
@@ -15,7 +14,6 @@ const FACTS = ["info", "activity"] as const;
 export function SessionsLayer(props: {
   readonly items: readonly Worked[];
   readonly owners: Owners;
-  /** The item a dragged session would go on. */
   readonly target: Box | undefined;
   readonly onDetach: ((item: string, session: string) => void) | undefined;
 }) {
@@ -23,7 +21,7 @@ export function SessionsLayer(props: {
   const layer = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = layer.current;
-    // A turn of the wheel on a session moves the board, as beside it. Not React's: that one can't keep the page from zooming.
+    // Pass the wheel on to the board. React's own wheel events can't stop the page from zooming.
     const wheel = (event: WheelEvent) => {
       event.preventDefault();
       element?.parentElement?.querySelector("canvas.interactive")?.dispatchEvent(new WheelEvent("wheel", event));
@@ -41,7 +39,6 @@ export function SessionsLayer(props: {
   );
 }
 
-/** Apart, so that a board without sessions follows nobody's. */
 function Items({ items, owners, onDetach }: Pick<Parameters<typeof SessionsLayer>[0], "items" | "owners" | "onDetach">) {
   const asking = useAsking();
   return items.map(({ id, x, y, width, height, sessions, corner, bare, task }) => (
@@ -69,7 +66,6 @@ function Items({ items, owners, onDetach }: Pick<Parameters<typeof SessionsLayer
   ));
 }
 
-/** Where a session would come, once a person starts it. */
 function Ready() {
   const { t } = useMessages(messages);
   return (
@@ -95,10 +91,8 @@ function Name({ session }: { readonly session: SessionId }) {
   return <span className={styles.name}>{held.kind === "ready" ? held.held.data.info.name || t("kind") : t("privateSession")}</span>;
 }
 
-/** Closer to the top of the board than this, a marker's words go under it. */
 const ROOM_ABOVE = 60;
 
-/** A session as a round marker, with what it is doing on its edge. */
 function Marker({
   session,
   owner,
@@ -114,7 +108,6 @@ function Marker({
   const links = useLinks();
   const held = useWorkspace(session, FACTS);
   if (held.kind === "loading") return null;
-  // Gone, or not this person's to see: one answer for both.
   const data = held.kind === "ready" ? held.held.data : undefined;
   const name = data ? data.info.name || t("kind") : t("privateSession");
   const attention = data?.activity.attention;
@@ -164,7 +157,6 @@ function Work({ session }: { readonly session: SessionId }) {
   return workWords(useAgents(session), t);
 }
 
-/** The first letters of its first two words, or the first two of its only one. */
 export function initials(name: string): string {
   const words = name.match(/[\p{L}\p{N}]+/gu) ?? [];
   const letters = words.length > 1 ? words.slice(0, 2).map((word) => [...word][0]) : [...(words[0] ?? name)].slice(0, 2);

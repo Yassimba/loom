@@ -1,5 +1,3 @@
-// Only the owner can enumerate workspaces. Workers resolve providers from their authenticated session's Use grants.
-
 import {
   allow,
   type Context,
@@ -61,11 +59,9 @@ interface DiscoveredProviderThing {
 
 const SECRETS_OWNER = "pi.secrets" as PluginName;
 const BUILTIN_KIND_PREFIX = "pi.providers.";
-/** Providers whose billing/usage APIs only accept subscription OAuth tokens (not standard pay-per-token API keys). */
 const OAUTH_ONLY = new Set<SubscriptionProvider>(["anthropic", "xai"]);
 const EXPIRY_BUFFER_MS = 30_000;
 
-/** Reads a remote `Watchable`'s current value by opening a single watch and stopping it immediately. */
 async function valueOnce<T>(member: Watchable<T>, ctx: Context): Promise<T> {
   const watched = await member.watch(ctx);
   try {
@@ -75,16 +71,14 @@ async function valueOnce<T>(member: Watchable<T>, ctx: Context): Promise<T> {
   }
 }
 
-/** Resolves real UUIDv7 `WorkspaceId`s (never `""` / `PI_WORKSPACE`, which `ThingKind.contract` does not accept). */
+/** Real ids only, never `PI_WORKSPACE`, because `ThingKind.contract` does not accept that. */
 async function listLiveWorkspaces(callCtx: Ctx<PiRoamPrincipal>): Promise<readonly WorkspaceId[]> {
   const ids = new Set<WorkspaceId>();
   try {
     const rootWs = await callCtx.get(Workspace, { workspace: PI_WORKSPACE });
     const rootInfo = await valueOnce(rootWs.info, callCtx);
     if (rootInfo.workspace) ids.add(rootInfo.workspace);
-  } catch {
-    // Continue to RolePlaces fallback.
-  }
+  } catch {}
   try {
     const places = await callCtx.get(RolePlaces, {
       under: PI_WORKSPACE,
@@ -97,9 +91,7 @@ async function listLiveWorkspaces(callCtx: Ctx<PiRoamPrincipal>): Promise<readon
     for (const row of listed.rows) {
       if (row.workspace) ids.add(row.workspace);
     }
-  } catch {
-    // Keep already discovered root workspace.
-  }
+  } catch {}
   return [...ids];
 }
 
@@ -140,7 +132,7 @@ async function readSecretPayload(
 ): Promise<StoredSecretPayload | null> {
   const records = await ctx.get(ThingRecords, {});
   const page = await records.records.ofThing.page({ owner: SECRETS_OWNER, thing }, 8, ctx);
-  // Tokens are opaque, not chronological. Don't guess which Codex account to bill during a sign-in change.
+  // During a sign-in change there can be two secrets, and nothing says which is newer. Don't guess the account.
   if (provider === "openai-codex" && page.items.length !== 1) return null;
   const secrets = await ctx.get(Secrets, {});
   for (const item of page.items.toReversed()) {
@@ -189,9 +181,8 @@ async function resolveAccount(ctx: ServerContext, entry: DiscoveredProviderThing
   if (info && info.providerType !== provider) return null;
   if (!identity.accountName && info) identity.accountName = info.providerName;
   if (provider === "openai" || provider === "openai-codex") {
-    // info.method describes the stored login even when a file or app key takes precedence.
+    // `info.method` stays "oauth" even when Pi uses a key from a file or app instead, so check the source too.
     if (!ref || info?.method !== "oauth" || (await valueOnce(ref.source, ctx)).kind !== "stored" || !allowed()) return null;
-    // Direct ChatGPT sign-in is status-only, even for an explicit refresh.
     if (provider === "openai") return { ...identity, provider, status: info.status };
     if (info.status !== "signedIn") return null;
     let payload = await readSecretPayload(ctx, entry.provider, provider, allowed);
@@ -208,7 +199,8 @@ async function resolveAccount(ctx: ServerContext, entry: DiscoveredProviderThing
         );
       };
       if (!ref.authorize || !(await stillOAuth())) return null;
-      // Trigger Pi's refresh but never pair request auth with an old account id or use a configured key.
+      // This makes Pi refresh the stored token. Ignore the answer and read the token again below: the answer can be a
+      // configured key, or not match the old account id.
       await ref.authorize({}, ctx);
       if (!(await stillOAuth())) return null;
       payload = await readSecretPayload(ctx, entry.provider, provider, allowed);
@@ -222,7 +214,7 @@ async function resolveAccount(ctx: ServerContext, entry: DiscoveredProviderThing
     };
   }
 
-  // Other adapters retain their own credential selection. Radius's movable models use Pi's singleton account.
+  // Radius keeps its sign-in on one account for the whole Pi, apart from its models.
   const thing = globalRadius ? (await ctx.get(OneThing, { kind: "pi.radius.account" as KindName })).thing.value : entry.provider;
   if (!thing || !allowed()) return null;
   const payload = await readSecretPayload(ctx, thing, provider, allowed).catch(() => null);
@@ -295,7 +287,6 @@ export default defineFacet((host, self) => {
   self.contribute(Preferences, [RailPanelPreference]);
   serveAutoSwitch(host);
   const autoSwitch = async (server: ServerContext) => (await server.get(AutoSwitch, {})).on({}, server);
-  // One for every page and chat: a provider also limits how often its usage is read.
   const service = createSubscriptionService();
   const withEmails = createAccountEmails();
 
@@ -338,8 +329,6 @@ export default defineFacet((host, self) => {
           const { host } = runtime.value;
           const accounts = await service(() => host.root((server) => resolveSessionAccounts(server, session, providerId), callCtx), refresh === true);
           if (accounts.length === 0) return { accounts, autoSwitch: false };
-          // Use can be revoked while a slower provider is polling. Check all rows, including cached
-          // and status-only ones, against a fresh permission snapshot without resolving secrets again.
           return host
             .root(async (server) => {
               const models = await sessionModels(server, session);

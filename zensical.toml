@@ -26,13 +26,13 @@ nav = [
 [project.theme]
 features = [
   "content.code.copy",
-  "navigation.footer",      # links to the previous and the next page
-  "navigation.instant",     # a click loads only the new content
-  "navigation.path",        # breadcrumbs
-  "navigation.tabs",        # the top sections as tabs, so the left menu holds one section
+  "navigation.footer",
+  "navigation.instant",
+  "navigation.path",
+  "navigation.tabs",
   "navigation.tabs.sticky",
-  "navigation.top",         # back-to-top button
-  "navigation.tracking",    # the address follows the heading you read
+  "navigation.top",
+  "navigation.tracking",
   "search.highlight",
   "toc.follow",
 ]

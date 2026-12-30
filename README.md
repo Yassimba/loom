@@ -5,7 +5,7 @@ of instructions for one kind of task, such as reviewing code.
 
 ## Install
 
-Follow the steps for your agent. Run the commands in a terminal.
+Run the commands for your agent in a terminal.
 
 **Claude Code**
 
@@ -48,7 +48,7 @@ Click **Look up**, then **Install**. In the settings of **Global**, turn on
 **Pi Roam in your terminal**
 
 [Install `loom`](https://github.com/Yassimba/loom/blob/main/tui/README.md#install),
-a separate program, to chat with your Pi Roam agents in a terminal.
+a separate program.
 
 **OpenCode**
 
@@ -93,8 +93,7 @@ flowchart TD
     E -->|all done| F["/release<br/>Open a pull request"]
 ```
 
-The [tutorial](https://yassimba.github.io/loom/tutorial/) takes you through it
-step by step.
+The [tutorial](https://yassimba.github.io/loom/tutorial/) shows each step.
 
 ## More
 

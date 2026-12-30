@@ -1,12 +1,5 @@
-// Two areas of a session made one by dragging the line between them, and put side by side again (merge.ts has the
-// rules). `withMerge` draws Pi's own pane layout (`PaneLayout`, taken from the page's components as web.tsx registers
-// this in its place) with one difference in what it tells its host: a line let go where it squeezes a side becomes the
-// moves of that side's tabs into the other. While it would, the two sides are marked (`data-frame-merge`: `goes`,
-// `stays`) for the stylesheet. Only a session's area merges (the layout holding the chat); any other is Pi's as it is.
-//
-// The drag itself stays Pi's: `followLine` only listens beside it, from the press on, so it knows the side squeezed
-// by the time Pi hands over the resize that ends the drag. Escape or a pointer taken away squeezes nothing, and Pi
-// keeps the size reached, as it does without this.
+// Wraps Pi's pane layout: dragging the line between two areas of a session far to one side merges them. Pi still does the drag.
+// `followLine` only watches it, and the resize that Pi reports at the end becomes a merge. If the drag is cancelled, Pi keeps the size.
 
 import { type SessionTabs, useSessionTabs } from "@earendil-works/pi-roam/v1/web/coding";
 import { applyPaneEdit, type PaneEdit, type PaneLayoutProps, type PaneNode } from "@earendil-works/pi-roam/v1/web/layout";
@@ -16,11 +9,10 @@ import { ALONE, CHAT, mergeOf, openedOf, type Side, squeezed, standsOf } from ".
 
 type Layout = ComponentType<PaneLayoutProps>;
 
-/** Pi's pane layout `BuiltIn`, a session's two areas merging where the line between them is dragged to an edge. */
 export function withMerge(BuiltIn: Layout): Layout {
   return function Panes(props: PaneLayoutProps) {
     const tabs = useSessionTabs();
-    // A layout inside one of the session's views reads the same tabs, but holds no chat.
+    // A layout inside a view gets the same tabs, but doesn't hold the chat.
     return tabs !== undefined && props.panes.some(({ pane }) => pane === CHAT) ? (
       <Merging BuiltIn={BuiltIn} layout={props} tabs={tabs} />
     ) : (
@@ -29,14 +21,13 @@ export function withMerge(BuiltIn: Layout): Layout {
   };
 }
 
-/** The host's `tree`, the `edits` its views opened since ask for, and the tree with them (`shown`). */
+/** `edits` puts new views in place in the host's `tree`; `shown` is the result. */
 type Settled = { readonly tree: PaneNode; readonly edits: readonly PaneEdit[]; readonly shown: PaneNode };
 
 function Merging({ BuiltIn, tabs, layout }: { readonly BuiltIn: Layout; readonly tabs: SessionTabs; readonly layout: PaneLayoutProps }) {
   const { tree, focused, onChange: change } = layout;
-  // What a view opened since the last tree makes of this one, drawn at once and handed to the host after: Pi's own
-  // place for it is never drawn, so nothing is drawn anew that only seemed to move. The way to keep a value that
-  // follows a prop is React's: set while rendering, on a change only.
+  // Draw the fixed tree at once and send the edits to the host after. Otherwise new views would first flash in Pi's own place.
+  // Setting state while rendering is React's way to follow a prop.
   const [settled, settle] = useState<Settled>({ tree, edits: [], shown: tree });
   if (settled.tree !== tree) {
     const edits = openedOf(settled.tree, tree, focused);
@@ -56,14 +47,14 @@ function Merging({ BuiltIn, tabs, layout }: { readonly BuiltIn: Layout; readonly
     const merge = edit.kind === "resize" && side !== undefined ? mergeOf(tree, edit, side) : undefined;
     if (merge === undefined) return change(edit);
     arrange(merge.edits);
-    // The focus was on a tab now out of sight: to the one that shows, in place, as a press in it moves it.
+    // The focused tab is now hidden, so focus the one that shows.
     if (focused !== undefined && merge.went.includes(focused)) layout.onFocus(merge.shows, { by: "press" });
   };
-  // After the host's own effects, which settle the tree it applies them to.
+  // In an effect, so the host already has the tree that these edits are for.
   useEffect(() => arrange(settled.edits), [settled, arrange]);
   const { shown } = settled;
   useEffect(() => {
-    // A hide the bar asked for while another view had the focus: done now that the chat has it.
+    // The title bar asked for a hide, which had to wait until the chat had the focus.
     if (tabs.shown === CHAT && areas.take(area, Date.now())) arrange(ALONE);
     const stands = standsOf(
       shown,
@@ -74,16 +65,15 @@ function Merging({ BuiltIn, tabs, layout }: { readonly BuiltIn: Layout; readonly
   return <BuiltIn {...layout} onChange={onChange} tree={shown} />;
 }
 
-/** How far (px) Pi lets a pointer move before it drags. */
+/** Pi starts a drag after this many px. */
 const DRAG_START = 6;
 
-/** Marks a side of the line while letting go would merge the two: `goes`, or `stays`. */
+/** For `layout.css`, while letting go would merge: `goes` or `stays`. */
 const MARK = "data-frame-merge";
 
 /**
- * Keeps in `line` the side squeezed while a line between two side-by-side areas of `area` is dragged, and marks both
- * sides meanwhile; the answer stops it. Its listeners are on the window before Pi's own of the same drag, so `line` is
- * right when Pi acts on the release, and it is taken back once Pi has.
+ * Sets `line` to the side that would merge, and marks both sides. Its listeners capture on the window, so they run before Pi's.
+ * Call the result to stop.
  */
 function followLine(area: SessionTabs["area"], line: { current: Side | undefined }): () => void {
   let stop = () => {};
@@ -92,7 +82,7 @@ function followLine(area: SessionTabs["area"], line: { current: Side | undefined
     const divider = at?.closest('[data-pane-divider][data-direction="row"]');
     const [first, second] = [divider?.previousElementSibling, divider?.nextElementSibling];
     if (event.button !== 0 || !first || !second) return;
-    // The area's own layout, not one inside a view.
+    // Ignore layouts inside a view.
     if (divider?.closest("[data-pane-layout]") !== area.current?.querySelector("[data-pane-layout]")) return;
     stop();
     const { pointerId, clientX } = event;
@@ -114,7 +104,7 @@ function followLine(area: SessionTabs["area"], line: { current: Side | undefined
       if (next.pointerId !== pointerId) return;
       detach();
       stop = () => {};
-      // After Pi's own listener of this release.
+      // Wait until Pi has handled this release.
       setTimeout(() => set(undefined));
     };
     const cancel = (next: PointerEvent) => {

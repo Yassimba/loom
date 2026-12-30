@@ -1,4 +1,3 @@
-// In the page, for owners: a row of providers above the sidebar's foot (or one for all, where it is folded), a preference and two commands.
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { type Command, command, DockToRightIcon, MonitoringIcon, pageHold, useAction, useCommand, useMe } from "@earendil-works/pi-roam/v1/web";
 import { preferenceView, usePreference } from "@earendil-works/pi-roam/v1/web/preferences";

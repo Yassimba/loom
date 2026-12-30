@@ -1,5 +1,3 @@
-// Starts the sessions that wait on a board's items, as the person who pressed. An agent that made them itself would need a
-// role in the project, which makes its own session Private.
 import {
   type Ctx,
   forbidden,
@@ -25,14 +23,11 @@ const NAME_MAX = 80;
 
 export type Board = {
   readonly read: (ctx: Ctx<PiRoamPrincipal>) => Promise<readonly Element[]>;
-  /** Answers the ids that won. */
   readonly write: (elements: readonly Element[], ctx: Ctx<PiRoamPrincipal>) => Promise<readonly string[]>;
 };
 
-/** Starts one session for each of `items` that still waits, in the project `workspace` is in. */
 export async function startPlanned(items: readonly Planned[], board: Board, workspace: WorkspaceId, ctx: Ctx<PiRoamPrincipal>): Promise<void> {
   const waits = new Map(shown(await board.read(ctx)).flatMap((one) => (one.task ? [[one.id, one.text?.trim()] as const] : [])));
-  // Someone else may have pressed first.
   const all = items.filter(({ id }) => waits.has(id)).map((one) => ({ ...one, name: nameOf(waits.get(one.id) || one.task) }));
   const here = (await ctx.get(Workspace, { workspace })).info.value;
   const from = here.kind === SessionWorkspace.name ? here.workspace : undefined;
@@ -44,7 +39,6 @@ export async function startPlanned(items: readonly Planned[], board: Board, work
     const session = sessionOf(workspace);
     const others = all.filter((other) => other !== one).map(({ name }) => name);
     await say(session, firstMessage(one, others, from), ctx);
-    // One by one, so that what failed still waits on the board, and what runs never starts twice.
     await write(board, one.id, { task: "", sessions: { add: [session] } }, ctx);
   }
 }
@@ -67,7 +61,6 @@ function firstMessage({ name, task }: Planned & { readonly name: string }, other
   return `${task}\n\nYou work on "${name}", an item on the whiteboard${from === undefined ? "" : ` of session ${from}`}.${beside}${report}`;
 }
 
-/** Gives the session's agent its first message. */
 async function say(session: SessionId, text: string, ctx: Ctx<PiRoamPrincipal>): Promise<void> {
   const { list } = await ctx.get(ThingsList, { workspace: session, kind: AgentKind.name, from: "" });
   const [row] = (await until(list, ({ rows }) => rows.length > 0, ctx)).rows;
@@ -78,11 +71,9 @@ async function say(session: SessionId, text: string, ctx: Ctx<PiRoamPrincipal>):
   await feed.submit({ parts: [text], whenBusy: "followUp", requestId: uuidv7() }, ctx);
 }
 
-/** Changes one item, again when someone else changed it at the same moment. */
 async function write(board: Board, id: string, work: Work, ctx: Ctx<PiRoamPrincipal>): Promise<void> {
   for (let tries = 0; tries < 5; tries++) {
     const item = (await board.read(ctx)).find((one) => one.id === id && !one.isDeleted);
-    // Erased meanwhile: the session runs, and is in the sidebar.
     if (!item || (await board.write([assigned(item, work)], ctx)).length > 0) return;
   }
 }

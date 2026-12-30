@@ -17,7 +17,6 @@ const POLL_MS = 60_000;
 const READ = ["accounts", "autoSwitch"] as const;
 const MODEL = ["model"] as const;
 
-/** A mark for each provider above the sidebar's foot, or one for all where the sidebar is folded or the marks are hidden. */
 export function Sidebar({ shown, onToggle }: { readonly shown: boolean; readonly onToggle: () => void }) {
   const route = useRoute();
   const target = route.kind === "target" || route.kind === "at" ? route.target : undefined;
@@ -27,7 +26,6 @@ export function Sidebar({ shown, onToggle }: { readonly shown: boolean; readonly
 
 type MarksProps = Parameters<typeof Sidebar>[0] & { readonly active: ProviderId | undefined };
 
-/** The marks beside a chat, which know the account it uses. */
 function OfChat({ workspace, ...props }: Parameters<typeof Sidebar>[0] & { readonly workspace: WorkspaceId }) {
   const session = sessionOf(workspace);
   const main = useMainConversation(session);
@@ -63,7 +61,6 @@ function Marks({ shown, onToggle, active }: MarksProps) {
   );
 }
 
-/** Reads the accounts now and every minute while the page is in view; the time of the last read. */
 function usePolling(refresh: Refresh | undefined): number {
   const [now, setNow] = useState(Date.now);
   const { overlap } = useAction();

@@ -1,4 +1,3 @@
-// A session of one Pi in the page of another: two real Pis, with only Radius between them made up.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -11,7 +10,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { BACKGROUND_CONTEXT as ctx, type FolderPath, sessionOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { type MachineId, ThisDevice } from "@earendil-works/pi-roam/v1/environments";
-import { makeWorkspace, OneThing, Things } from "@earendil-works/pi-roam/v1/server";
+import { makeThing, makeWorkspace, OneThing, Things } from "@earendil-works/pi-roam/v1/server";
 import { SignIns } from "@earendil-works/pi-roam/v1/server/sign-in";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
@@ -27,9 +26,12 @@ import {
   testHarness,
   testModelProvider,
   testServer,
+  thingsStore,
 } from "@earendil-works/pi-roam/v1/testing";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-roam/v1/worker";
 import { done, inbox, say as sayAs, tag } from "../../person-tags/test/people.ts";
+import { BoardKind } from "../../whiteboard/contract.ts";
+import { REACT_FLOW } from "../../whiteboard/test/react-flow.ts";
 
 const node = Number(process.versions.node.split(".")[0]);
 describe("another Pi's session in this one's page", { skip: node < 26 && "Roam's session workers need Node 26" }, () => {
@@ -38,11 +40,9 @@ describe("another Pi's session in this one's page", { skip: node < 26 && "Roam's
   let mine: OpenedPage;
   let session: WorkspaceId;
   let orson: PagePerson;
-  /** The owner of this Pi, as the other one knows them. */
   let me: PagePerson;
   let token: string;
   const lines = new Set<Socket>();
-  /** What the other Pi says instead of an id, once it lies. */
   let lie: { id: string; instead: string } | undefined;
 
   const radius = createServer((request, response) => {
@@ -73,7 +73,6 @@ describe("another Pi's session in this one's page", { skip: node < 26 && "Roam's
     lines.clear();
   };
 
-  /** A checkout of `remote`, as one person has it. */
   const checkout = (name: string, remote: string) => {
     const folder = join(home, name);
     execFileSync("git", ["init", "-q", folder]);
@@ -108,13 +107,18 @@ describe("another Pi's session in this one's page", { skip: node < 26 && "Roam's
       mkdirSync(join(loom, "extensions", name), { recursive: true });
       for (const file of readdirSync(join(root, "..", name)).filter(isSource)) cpSync(join(root, "..", name, file), join(loom, "extensions", name, file));
     }
+    cpSync(join(root, "../person-tags/notifications"), join(loom, "extensions/person-tags/notifications"), { recursive: true });
+    cpSync(join(root, "../whiteboard"), join(loom, "extensions/whiteboard"), { recursive: true, filter: (file) => !/\/(node_modules|test)$/.test(file) });
+    for (const name of REACT_FLOW) cpSync(resolve(root, "../../node_modules", name), join(loom, "node_modules", name), { recursive: true });
     cpSync(resolve(root, "../../hosts/asker.ts"), join(loom, "hosts/asker.ts"));
-    writeFileSync(join(loom, "package.json"), JSON.stringify({ type: "module", chord: { plugins: ["extensions/shared-pis", "extensions/person-tags"] } }));
+    const plugins = ["shared-pis", "person-tags", "whiteboard"].map((name) => `extensions/${name}`);
+    writeFileSync(join(loom, "package.json"), JSON.stringify({ type: "module", workspaces: ["extensions/*"], chord: { plugins } }));
     const tags = join(home, "tags");
     cpSync(join(loom, "extensions/person-tags"), tags, { recursive: true });
 
     theirs = await testServer({ plugins: [tags, TEST_MODEL_PROVIDER] }, ctx);
-    orson = await owner(theirs, ctx);
+    orson = { ...(await owner(theirs, ctx)), name: "Orson" };
+    await (await thingsStore(theirs.host, ctx)).renamePerson({ person: orson.person, name: orson.name }, ctx);
     const shop = checkout("theirs", "ssh://git@example.com:2240/team/shop.git");
     session = await make(theirs, orson, "Functions", ["The viewer is dark now.", "The switch is there too."], shop);
     const other = await make(theirs, orson, "Solar", [], checkout("solar", "git@example.com:team/solar.git"));
@@ -190,7 +194,6 @@ export default defineFacet((host) => {
     await shows("The viewer is dark now.");
     const sidebar = await evaluate<string>("document.querySelector('[data-coding-sidebar]').innerText");
     assert.match(sidebar, /Functions[\s\S]*my-poc/);
-    // What is on no repository of yours stays with its owner.
     assert.match(sidebar, /Shared sessions\s+1/);
     assert.doesNotMatch(sidebar, /Nothing here yet[\s\S]*Functions/);
     assert.doesNotMatch(await evaluate("document.body.innerText"), /Not available|no access/);
@@ -199,13 +202,11 @@ export default defineFacet((host) => {
   it("highlights a session someone tagged you in, or the closed fold it is in, until you open it", async () => {
     await mine.browser.call("Emulation.setFocusEmulationEnabled", { enabled: true });
     await mine.open("/-/?app=pi.coding.app");
-    // It was left open.
     await mine.browser.wait(level("my-app"));
     await sayAs(theirs, sessionOf(session), orson, "people", [tag(me.person, "Yassin"), " is the viewer done?"]);
     const [item] = await inbox(mine.server, mine.as, 1);
     assert.match(item.why, / tagged you in Functions\.$/);
     assert.equal(item.description, "@Yassin is the viewer done?");
-    // What the `@` list shows of it.
     assert.deepEqual((item.input as { from?: object }).from, { pi: "pi-1", name: "Functions", by: orson.name });
     const mark = `getComputedStyle(document.querySelector('[data-coding-row="${session}"] [data-coding-row-name]'), '::before').content`;
     await mine.browser.wait(`document.querySelector('[data-coding-row="${session}"]') && ${mark}.includes('@')`);
@@ -231,7 +232,6 @@ export default defineFacet((host) => {
     await done(mine.server, mine.as, item.request);
     await inbox(theirs, me, 0);
     await inbox(mine.server, mine.as, 0);
-    // The rest of the tests go on in it.
     await press("a", "Functions");
     await shows("one more");
   });
@@ -257,9 +257,37 @@ export default defineFacet((host) => {
     const offered = await evaluate<string[]>(
       `[...document.querySelectorAll('[data-coding-menu] [data-coding-action]')].map((each) => each.dataset.codingAction)`,
     );
-    // A participant can't rename it.
     assert.deepEqual(offered, ["pi.coding.settings"]);
     await mine.browser.escape();
+  });
+
+  it("puts a shared session on a whiteboard, with its name, and opens it from there", async () => {
+    const at = await make(mine.server, mine.as, "Plan");
+    const board = await mine.server.host.root(async (ctx) => {
+      const by = { kind: "person", person: mine.as.person } as const;
+      return (await makeThing(await ctx.get(Things, {}), BoardKind, { workspace: at, name: "Shop", input: {}, by }, ctx)).thing;
+    }, ctx);
+    await mine.open(`/at/w/${at}/-/~thing/${board}?app=pi.coding.app`);
+    await mine.browser.wait(`document.querySelector('[data-coding-row="${session}"]') && document.querySelector('[data-whiteboard] canvas.interactive')`);
+    const marker = `document.querySelector('[data-board-session="${session}"]')`;
+    await evaluate(`(() => {
+      const dataTransfer = new DataTransfer();
+      document.querySelector('[data-coding-row="${session}"]').dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer }));
+      const canvas = document.querySelector("[data-whiteboard] canvas.interactive");
+      const { x, y, width, height } = canvas.getBoundingClientRect();
+      const over = { bubbles: true, cancelable: true, dataTransfer, clientX: x + width / 2, clientY: y + height / 2 };
+      for (const type of ["dragover", "drop"]) canvas.dispatchEvent(new DragEvent(type, over));
+    })()`);
+    const named = `${marker}?.textContent.includes('Functions') && ${marker}.dataset.status !== 'private'`;
+    await mine.browser.wait(named);
+    await delay(1_000);
+    await mine.browser.call("Page.reload", {});
+    await delay(500);
+    await mine.browser.wait(named);
+    await mine.browser.wait(`${marker}.querySelector('button').getAttribute('aria-label').startsWith('Functions, ${orson.name}')`);
+    if (process.env.SHOTS) await mine.browser.screenshot(join(process.env.SHOTS, "shared-on-board.png"));
+    await evaluate(`${marker}.querySelector('button').click()`);
+    await shows("The viewer is dark now.");
   });
 
   it("gives an agent the shared sessions on the repository it works in, and no others", async () => {
@@ -291,7 +319,6 @@ export default defineFacet((host) => {
 
   it("goes on after a lost connection, and after the page loads again", async () => {
     cut();
-    // The first new attempt comes after a second, and the other Pi's list after five.
     await delay(6_500);
     await say("And a switch");
     await shows("The switch is there too.");

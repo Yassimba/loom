@@ -1,11 +1,3 @@
-/**
- * `erDiagram`: entities with attribute compartments and crow's-foot
- * relationships. Lenient: an unreadable statement is dropped and recorded in
- * `warnings`.
- *
- * Entities use `Node.sections` as `[title, attrs]`.
- */
-
 import { Graph, type LineKind, MAX_MEMBERS, type Node } from '../graph.ts'
 import { cleanLabel, decodeHtmlEntities, displayGenerics } from '../labels.ts'
 import { layoutClass } from '../graph-render.ts'
@@ -30,7 +22,6 @@ function parseEr(src: string): Graph | null {
   if (kind === null || !er.headers.includes(kind)) return null
 
   const graph = new Graph()
-  /** The open `{` body: an entity index, `'skip'` for a dropped one, or none. */
   let curEntity: number | 'skip' | null = null
 
   for (const st of statements.slice(1)) {
@@ -65,8 +56,6 @@ function parseEr(src: string): Graph | null {
       const open = st.endsWith('{')
       const decl = open ? st.slice(0, -1).trim() : st
       if (decl === '' || erTokens(decl).length !== 1) {
-        // A bad declaration that opened a body swallows it whole; reading the
-        // attributes as top-level statements would misparse everything inside.
         graph.drop(st)
         if (open) curEntity = 'skip'
       } else {
@@ -83,9 +72,6 @@ function parseEr(src: string): Graph | null {
   return graph.nodes.length === 0 ? null : graph
 }
 
-/** Resolve an entity token (`NAME`, `"Quoted Name"` or `id[Label]`), keeping
- * its title row fresh. A quoted name is its own identity; the quotes are not
- * part of the title. */
 function erEntity(graph: Graph, token: string): number | null {
   const open = token.startsWith('"') ? -1 : token.indexOf('[')
   let idx: number | null
@@ -111,7 +97,6 @@ function erEntity(graph: Graph, token: string): number | null {
   return idx
 }
 
-/** Whitespace tokens, quoted spans kept whole so aliases may contain spaces. */
 function erTokens(s: string): string[] {
   const out: string[] = []
   let cur = ''
@@ -145,7 +130,6 @@ const isAscii = (s: string): boolean => {
   return true
 }
 
-/** A crow's-foot operator: two cardinality glyphs around `--` or `..`. */
 function parseErOp(tok: string): { cardL: string; cardR: string; line: LineKind } | null {
   if (tok.length !== 6 || !isAscii(tok)) return null
   const mid = tok.slice(2, 4)
@@ -174,7 +158,6 @@ function erCard(tok: string): string | null {
   }
 }
 
-/** ER attributes are `type name`; a trailing quoted comment is dropped. */
 function pushErAttribute(node: Node, raw: string): void {
   const attrs = (node.sections as string[][])[1]
   const parts: string[] = []

@@ -3,7 +3,6 @@ import { discover, saved, signInHere } from './auth.ts';
 import { connect, SignInRequired } from './connection.ts';
 import { type Chosen, connectThroughRadius } from './radius.ts';
 
-/** The Roam on this computer. */
 const here: Roam = {
   discover,
   async connect(origin, lost) {
@@ -20,7 +19,6 @@ const here: Roam = {
 
 export const addressOf = ({ server }: Pick<Chosen, 'server'>) => `radius:${server}`;
 
-/** The Roam reached through Radius that a person chose, else the one on this computer. */
 export function placeOf(chosen: Chosen | undefined): Roam {
   if (!chosen) return here;
   let door: Awaited<ReturnType<typeof connectThroughRadius>>['door'];

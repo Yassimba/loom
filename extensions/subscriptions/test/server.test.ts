@@ -104,7 +104,7 @@ it("shows Radius's balance alone without a plan, but never takes a failed plan r
       "fixture",
       answering(() => jsonResponse({}, 503)),
     ),
-    /HTTP 503/,
+    /error 503/,
   );
 });
 
@@ -249,7 +249,6 @@ it("keeps ChatGPT sign-in separate from Codex usage, including on manual refresh
     accountName: "OpenAI",
     provider: "openai",
     status: "signedIn",
-    // Simulate the old resolver passing a direct token without a Codex account claim.
     token: "header.e30.signature",
   } as const;
   const codex = {
@@ -342,12 +341,10 @@ it("computes linear pacing, caches with Retry-After cooldowns, and scrubs secret
   assert.equal(first[0]?.accountName, "Anthropic Work");
   assert.equal(first[0]?.stale, false);
 
-  // Within 60s Anthropic cooldown, even manual=true returns cached result without hitting upstream
   clock += 30_000;
   await poll(work, true);
   assert.equal(calls, 1);
 
-  // Past 60s cooldown, manual=true refreshes; on 429, preserves cached usage as stale and honours Retry-After
   clock += 35_000;
   shouldFail = true;
   const staleRes = await poll(work, true);

@@ -1,5 +1,5 @@
-// `skills update` is not used: run by an agent, it writes to that agent's folder instead of skills/.
-// The version is pinned: later versions write to .agents/skills/ instead of skills/.
+// Don't use `skills update`: run by an agent, it writes to that agent's folder instead of skills/.
+// Keep version 1.9.0: later versions write to .agents/skills/.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname } from "node:path";

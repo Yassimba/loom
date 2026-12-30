@@ -27,16 +27,12 @@ import type { ReadAnswer, RemoteSession } from "./contract.ts";
 import { originIn, repoOf } from "./repo.ts";
 
 type RemoteHost = Host<PiRoamPrincipal>;
-/** The most text one read answers. */
 export const READ_BUDGET = 30_000;
-/** How many entries one page asks for, and the most pages of one read: long work can be nothing but tool calls. */
 const PAGE = 100;
 const PAGES_MAX = 3;
 
-/** How long a session stays open after a read: opening it again takes longer than reading it. */
 const KEEP_OPEN = 60_000;
 
-/** Uses an object of another Pi, then lets go of it, `keep` milliseconds later. */
 async function using<C extends Contract, T>(
   host: RemoteHost,
   contract: C,
@@ -55,14 +51,12 @@ async function using<C extends Contract, T>(
 }
 const now = () => true;
 
-/** Who this Pi's owner is there. */
 export const personOn = (host: RemoteHost, ctx: Context) =>
   using(host, Me, {}, ctx, async (ref) => {
     const me = await until(ref.me, now, ctx);
     return me.kind === "person" ? me.person : "";
   });
 
-/** Whose Pi it is, as a session shared there says: its owner has access to each. */
 export const ownerOf = (host: RemoteHost, session: string, ctx: Context) =>
   using(host, ShareList, { workspace: session as SessionId, thing: NO_THING }, ctx, async (ref) => {
     const { rows } = await until(ref.list, now, ctx);
@@ -75,13 +69,11 @@ export type Place = {
   path: { workspace: string; name: string }[];
   activity?: Pick<RemoteSession, "touchedAt" | "attention"> | undefined;
 };
-/** Where a session is, its path starting at the Pi and ending at itself. */
 function projectIn(path: Place["path"]): RemoteSession["project"] {
   const above = path.length > 2 ? path.at(-2) : undefined;
   return above ? { id: above.workspace, name: above.name } : null;
 }
 
-/** The sessions as the sidebar shows them, the newest first. Roam names a session after its first message, however long. */
 export const sessionsOf = (rows: readonly Place[]): RemoteSession[] =>
   rows
     .map(({ workspace, name, path, activity }) => ({
@@ -94,7 +86,6 @@ export const sessionsOf = (rows: readonly Place[]): RemoteSession[] =>
     }))
     .sort((a, b) => b.touchedAt - a.touchedAt);
 
-/** Tells `changed` the sessions the owner may see on another Pi, now and at every change, until `ended` settles. */
 export function followSessions(host: RemoteHost, ended: Promise<unknown>, changed: (rows: readonly Place[]) => void, ctx: Context) {
   const params = { under: PI_WORKSPACE, kind: SessionWorkspace.name, containers: false, makes: "", activity: true };
   return using(host, RolePlaces, params, ctx, async (ref) => {
@@ -121,7 +112,7 @@ async function agentOf(host: RemoteHost, session: SessionId, ctx: Context): Prom
     const { rows } = await until(ref.list, now, ctx);
     return rows.find((row) => row.letIn && !row.hidden)?.thing;
   });
-  if (!thing) throw forbidden("Can't open this session. It was deleted, or you have no access.");
+  if (!thing) throw forbidden("This session was deleted, or you have no access.");
   return { workspace: session, thing } as ParamsOf<typeof AgentKind.contract>;
 }
 
@@ -132,23 +123,18 @@ async function mainOf(host: RemoteHost, session: SessionId, ctx: Context): Promi
   return main;
 }
 
-/** Where a session works, `null` for nowhere, and its main conversation, if it has one yet. */
 export const placeOf = async (host: RemoteHost, session: SessionId, ctx: Context) =>
   using(host, AgentKind.contract, await agentOf(host, session, ctx), ctx, async (ref) => {
     const [location, main] = await Promise.all([until(ref.location, now, ctx), until(ref.main, now, ctx)]);
     return { location, main };
   });
 
-/** What is known of the repositories of a Pi's sessions, when each session was asked, and the main conversations it told. */
 export type RepoReads = { said: Map<string, string | null>; askedAt: Map<string, number>; mains: Map<SessionId, ConversationKey> };
-/** How many sessions are asked at once, for how long, and after what time again: a session can move to another folder. */
 const REPOS_AT_ONCE = 8;
 const REPO_WAIT = 20_000;
 const REPO_AGAIN = 300_000;
-/** The most text of a git config read here. */
 const CONFIG_MAX = 65_536;
 
-/** Asks the sessions of another Pi that were not asked for a while which repository they work in. */
 export async function readRepos(host: RemoteHost, sessions: readonly string[], { said, askedAt, mains }: RepoReads, ctx: Context): Promise<void> {
   const asked = sessions.filter((session) => Date.now() - (askedAt.get(session) ?? 0) > REPO_AGAIN);
   for (const session of asked) askedAt.set(session, Date.now());
@@ -162,27 +148,23 @@ export async function readRepos(host: RemoteHost, sessions: readonly string[], {
         }),
       )),
     );
-  // All together: a session takes the repository of the others in its project only when all of them have answered.
   for (const [session, repo] of answers) if (repo !== undefined) said.set(session, repo);
 }
 
 /**
- * The repository a session of another Pi works in: `null` for one with no remote, `undefined` when its folder does not
- * say. People with Read there reach only the session's own folder, so a worktree or a folder inside a repository does not.
+ * `null` means no remote. `undefined` means unknown: readers can't open the git config of a worktree or of a
+ * folder inside a repository.
  */
 async function readRepo(host: RemoteHost, session: SessionId, mains: RepoReads["mains"], ctx: Context): Promise<string | null | undefined> {
   const { location: at, main } = await placeOf(host, session, ctx);
-  // A read of the session then starts at once.
   if (main) mains.set(session, main);
   const path = at && appendedPath(at.folder, ".git/config");
   if (!path) return undefined;
   const config = await using(host, Files, { workspace: session, machine: at.machine }, ctx, (files) => files.read({ path }, ctx));
   if (config.kind !== "text" || config.text.length > CONFIG_MAX) return undefined;
-  // The address may hold a token: only the repository's name leaves this function.
   return repoOf(originIn(config.text) ?? "") ?? null;
 }
 
-/** Up to `limit` of the newest messages with text of a conversation, the session's main one unless named, or those before `before`. */
 export async function readSession(
   host: RemoteHost,
   {
@@ -204,23 +186,20 @@ export async function readSession(
   const read = async (ref: Reference<typeof AgentConversation>) => {
     const records: EntryRecord[] = [];
     for (let pages = 1; ; pages++) {
-      // Its owner can take the access back between two pages.
-      if (!ref.entries) throw forbidden("You have no access to this session. Ask its owner to share it.");
+      if (!ref.entries) throw forbidden("You have no access. Ask the owner to share this session.");
       const end = records.at(-1)?.id ?? before;
       const page = await ref.entries({ ...(end === undefined ? {} : { maxEntry: (end - 1) as EntryId }), order: "descending", limit: PAGE }, ctx);
-      // A page holds its entries oldest first.
+      // Each page is oldest first.
       records.push(...(page.items as EntryRecord[]).toSorted((a, b) => b.id - a.id));
       const said = quoted(records, page.more, limit);
       if (!page.more || pages === PAGES_MAX || said.truncated || said.entries.filter(({ text }) => text).length >= limit) return said;
     }
   };
   const answer = await using(host, AgentConversation, { session, conversation: key }, ctx, read, KEEP_OPEN);
-  // A session's main conversation hardly ever changes, and asking for it takes as long as the read: look again for the next one.
   if (!conversation && known) void main().catch(() => mains.delete(session));
   return answer;
 }
 
-/** The newest `limit` messages with text in `records`, given newest first, and the tool calls between them: within the budget and oldest first. */
 export function quoted(records: readonly EntryRecord[], more: boolean, limit: number): ReadAnswer {
   const entries: ReadAnswer["entries"] = [];
   let room = READ_BUDGET;
@@ -245,7 +224,6 @@ export function quoted(records: readonly EntryRecord[], more: boolean, limit: nu
 }
 
 function saidIn(record: EntryRecord): ReadAnswer["entries"][number] | undefined {
-  // What people say to each other, which their agent does not answer.
   if (record.kind === ChatEntry.kind) {
     const { author, said } = record.data as unknown as ChatData;
     return { entry: record.id, role: "user", author: author.name, text: said };

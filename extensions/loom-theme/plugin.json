@@ -3,7 +3,7 @@
   "name": "yassimba.loom-theme",
   "title": "Loom theme",
   "version": "3.17.0",
-  "description": "A calm look for Pi: soft greys in light and dark, one frame around the sidebar and title bar, pill tabs, and more room in the Threads sidebar. Also lets you drag chats into your own order and pin apps beside a chat.",
+  "description": "Gives Pi a calm look in light and dark, a model picker with favorites, and Threads more room. You can also drag chats into your own order, swipe them to archive, and pin apps to the title bar.",
   "icon": "ink_eraser",
-  "requires": ["pi.chrome", "pi.coding", "pi.layout", "pi.sessions", "pi.transcript"]
+  "requires": ["pi.chrome", "pi.coding", "pi.layout", "pi.preferences", "pi.providers", "pi.sessions", "pi.transcript"]
 }

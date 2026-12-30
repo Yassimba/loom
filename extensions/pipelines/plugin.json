@@ -3,7 +3,7 @@
   "name": "yassimba.pipelines",
   "title": "Pipelines",
   "version": "3.17.0",
-  "description": "One page with what runs, what failed and what needs you, over all your GitLab and GitHub projects. Pi can fix a failed pipeline for you.",
+  "description": "Shows what runs, what failed and what needs you in the GitLab and GitHub projects you added to Pi. Pi can also fix a failed pipeline.",
   "icon": "monitoring",
   "requires": ["pi.coding", "pi.environments", "pi.harness", "pi.secrets", "pi.sessions", "pi.shell-env"]
 }

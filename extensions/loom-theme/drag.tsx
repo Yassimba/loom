@@ -1,6 +1,5 @@
-// Dragging the sidebar's rows: a chat among chats, a project among projects or a pin among pins to put it there; a chat
-// onto a project, or between its chats, to move it there, and past the rows to take it out. Pi's rows are links that
-// drag already (a row dropped on the chat field becomes a mention); this only gives them places to drop in the sidebar.
+// Lets people drag sidebar rows: to reorder chats, projects and pins, or to move a chat into or out of a project. Pi already
+// makes the rows draggable, to mention a chat in the message field; this adds places to drop them in the sidebar.
 
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { arr, map, str } from "@earendil-works/pi-roam/v1";
@@ -10,16 +9,16 @@ import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { MoveChat } from "./move.tsx";
 import { type Kind, listOf, type Orders, orderCss, placed } from "./order.ts";
 
-/** The order the person dragged the rows into, on this device. */
+/** Saved on this device. */
 const Order = plugin("yassimba.loom-theme").pageSlot<Orders>("order", {
   initial: {},
   stored: { version: 1, schema: map(arr(str())) },
 });
 
-/** The mounted sidebar's orders, for its row menus: their items run outside any component. */
+/** For the row menus, whose actions run outside any component. */
 export const mounted: { orders: Orders; reset: (list: string) => void } = { orders: {}, reset: () => {} };
 
-/** The list `row` is in, where the person arranged it. */
+/** The list `row` is in, if someone arranged that list. */
 export function arrangedList(row: RailRow): string | undefined {
   if (row.kind !== "workspace") return undefined;
   const pinned = row.presence.kind === "present" && row.presence.marks["pi.coding.pinned"] === true;
@@ -28,20 +27,19 @@ export function arrangedList(row: RailRow): string | undefined {
   return list in mounted.orders ? list : undefined;
 }
 
-/** A row's item: the row and all that is open below it. */
+/** `element` holds the row and everything open below it. */
 type Item = {
   readonly element: HTMLElement;
   readonly kind: Kind;
   readonly id: WorkspaceId;
-  /** The place it is listed in; "" for a pin. */
+  /** "" for a pin. */
   readonly place: WorkspaceId | "";
 };
 
-/** What dropping here does, and where it shows: a line between two rows, or a frame around one. */
 type Drop = {
-  /** The place the chat moves to. */
+  /** The place to move the chat to. */
   readonly to?: WorkspaceId;
-  /** The list the row stands in, as it is after the drop. */
+  /** The list's order after the drop. */
   readonly list?: { readonly name: string; readonly ids: readonly string[] };
   readonly mark: Mark;
 };
@@ -54,7 +52,6 @@ type Mark = {
   readonly height: number;
 };
 
-/** The chat, project or pin `target` is in, if any. */
 function itemAt(target: Element): Item | undefined {
   const element = target.closest<HTMLElement>("[data-coding-item-of], [data-coding-pinned-item]");
   if (element === null) return undefined;
@@ -70,7 +67,7 @@ function itemAt(target: Element): Item | undefined {
   };
 }
 
-/** The rows of `kind` in `list`, from top to bottom. */
+/** The rows of `kind` as shown, from top to bottom. */
 function listed(list: Element | null, kind: Kind): readonly Item[] {
   const top = ({ element }: Item) => element.getBoundingClientRect().top;
   return [...(list?.children ?? [])]
@@ -81,7 +78,7 @@ function listed(list: Element | null, kind: Kind): readonly Item[] {
     .sort((a, b) => top(a) - top(b));
 }
 
-/** Dropping `from` above or below `item`, whichever half `y` is in; nothing where that leaves it where it is. */
+/** Drops `from` above or below `item`, by the half that `y` is in. `undefined` if nothing would change. */
 function beside(from: Item, item: Item, y: number): Drop | undefined {
   const box = item.element.getBoundingClientRect();
   const below = y > box.top + box.height / 2;
@@ -104,10 +101,10 @@ function beside(from: Item, item: Item, y: number): Drop | undefined {
   };
 }
 
-/** What dropping `from` on `target` does, the pointer at `y`; nothing where it can't be dropped. */
+/** What a drop on `target` does. `undefined` if `from` can't go there. */
 function dropAt(from: Item, target: Element, y: number): Drop | undefined {
   if (from.kind !== "session") {
-    // Among its own: what is open inside a project counts as the project.
+    // Anything open inside a project counts as that project.
     const own = listed(from.element.parentElement, from.kind).find(({ element }) => element.contains(target));
     if (own !== undefined) return beside(from, own, y);
     if (from.kind === "place") return undefined;
@@ -120,7 +117,7 @@ function dropAt(from: Item, target: Element, y: number): Drop | undefined {
   }
   if (from.kind === "pinned") return undefined;
   if (item?.kind === "session") return beside(from, item, y);
-  // Past the rows: out of its project, below the root's chats.
+  // A drop below the rows takes the chat out of its project.
   const root = document.querySelector<HTMLElement>("[data-coding-places] > [data-coding-level]");
   const rows = root?.querySelector(":scope > ul");
   const to = root?.dataset["codingLevel"] as WorkspaceId | undefined;
@@ -131,13 +128,10 @@ function dropAt(from: Item, target: Element, y: number): Drop | undefined {
   return { to, mark: { into: false, left, top, width, height: 0 } };
 }
 
-/** The sidebar's parts that take no chat. */
+/** Parts of the sidebar that take no chat. */
 const ELSEWHERE = "[data-coding-rail-actions], [data-coding-pinned], [data-coding-archive], [data-coding-rail-foot], [data-coding-things-label]";
 
-/**
- * After a drag, WebKit keeps some rows looking pointed at until the pointer passes them again. Putting such a row back
- * where it is clears it.
- */
+/** Works around WebKit, which can keep rows in their hover look after a drag. Putting a row back in place clears it. */
 function unhover({ target }: Event) {
   for (const row of document.querySelectorAll("[data-coding-sidebar] li > :first-child:hover"))
     if (!(target instanceof Node && row.contains(target))) row.parentNode?.insertBefore(row, row.nextSibling);
@@ -160,7 +154,7 @@ export function RowDrag() {
     [setOrders],
   );
   useLayoutEffect(() => {
-    // Pi's page takes no inline <style>.
+    // Pi's page allows no inline <style>.
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(orderCss(orders));
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
@@ -185,7 +179,7 @@ export function RowDrag() {
       const row = event.target instanceof Element ? event.target.closest("[data-coding-row]") : null;
       if (row === null || event.dataTransfer === null) return;
       from = itemAt(row);
-      // Pi's rows only offer a copy, for the chat field.
+      // Pi's rows allow only a copy.
       if (from !== undefined) event.dataTransfer.effectAllowed = "copyMove";
     };
     const over = (event: DragEvent) => {
@@ -194,7 +188,7 @@ export function RowDrag() {
       const drop = inside ? dropAt(from, event.target, event.clientY) : undefined;
       setMark((last) => (sameMark(last, drop?.mark) ? last : drop?.mark));
       if (!inside) return;
-      // Also where nothing can be dropped: the browser would follow the row's link there.
+      // Always, or the browser would open the row's link.
       event.preventDefault();
       event.dataTransfer.dropEffect = drop === undefined ? "none" : "move";
     };

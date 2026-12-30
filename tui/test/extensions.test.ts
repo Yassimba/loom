@@ -42,6 +42,24 @@ test('a Pi Roam plugin that is on brings its terminal part, and one that is off 
   await see(/Unknown command/);
 });
 
+test('an extension shows another session', async (t) => {
+  put(
+    join(own, 'open.ts'),
+    `pi.registerCommand('show', { async handler(id, ctx) {
+      await ctx.roam.open(id).catch((error) => ctx.ui.notify(error.message));
+    } });`,
+  );
+  const roam = new FakeRoam();
+  roam.add('one').said.push('words of one');
+  roam.add('two').said.push('words of two');
+  const { enter, see } = await start(t, roam, { session: 'one' });
+  await see(/words of one/);
+  await enter('/show two');
+  await see(/words of two/);
+  await enter('/show three');
+  await see(/Session not found/);
+});
+
 test('the person’s own extensions draw, ask, and follow the session', async (t) => {
   put(
     join(own, 'mine.ts'),
@@ -105,7 +123,7 @@ test('/reload loads an extension again, and says what cannot work here', async (
   );
   put(join(own, 'broken.ts'), `throw Error('no good');`);
   await enter('/reload');
-  await see(/greet: the tool search, before_provider_request belong to the agent/);
+  await see(/greet: the tool search, before_provider_request do nothing here/);
   assert.match(read(), /broken>\s+no good/);
   assert.match(read(), /'\/new' conflicts with built-in/);
   await enter('/greet');
@@ -149,7 +167,7 @@ test('an extension knows a model by Pi’s name for it and can choose one', asyn
   await enter('/swap opus');
   await see(/anthropic opus true/);
   await enter('/swap none');
-  await see(/not offered anthropic\/none/);
+  await see(/cannot use anthropic\/none/);
 });
 
 test('the first message of a new chat keeps what extensions drew', async (t) => {
@@ -175,7 +193,6 @@ test('the first message of a new chat keeps what extensions drew', async (t) => 
   assert.deepEqual(seen(), ['start startup']);
   await enter('/new');
   await delay(100);
-  // Roam has not named the chat yet.
   const [{ id }] = roam.sessions;
   assert.deepEqual(seen(), ['start startup', `end new undefined ${id}`, 'start new']);
 });
@@ -382,7 +399,7 @@ test('what an extension says to the agent goes to Roam, and what only a local ag
   for (let i = 0; i < 100 && !roam.submitted.length; i++) await delay(10);
   assert.deepEqual(roam.submitted[0]?.parts, ['look again']);
   await enter('/tools');
-  await see(/pi\.setActiveTools belongs to the agent/);
+  await see(/pi\.setActiveTools does nothing here/);
 });
 
 test('an extension that never finishes loading is named, and Loom starts without it', async (t) => {
@@ -392,7 +409,7 @@ test('an extension that never finishes loading is named, and Loom starts without
     `pi.registerCommand('fine', { async handler(_, ctx) { ctx.ui.notify('all fine'); } });`,
   );
   const { enter, see } = await start(t, new FakeRoam());
-  await see(/a-stuck did not load: .*not finish/);
+  await see(/a-stuck did not load: loading took longer/);
   await enter('/fine');
   await see(/all fine/);
 });

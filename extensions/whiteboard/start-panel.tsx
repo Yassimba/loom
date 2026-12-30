@@ -1,5 +1,3 @@
-// The sessions an agent proposes for items on the board: nothing starts until a person presses. Its button says all
-// there is to say, and a task opens for who wants to read it.
 import { Button, TextArea } from "@earendil-works/elanor-react";
 import { type Access, ErrorLine, useAction, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
@@ -19,7 +17,6 @@ export function StartPanel({
 }) {
   const { t } = useMessages(messages);
   const start = useAction(draw);
-  /** What this person made of a task, by the task as it was proposed: a new proposal shows as it is. */
   const [typed, setTyped] = useState<Readonly<Record<string, string>>>({});
   const waiting = items.flatMap(({ id, title, task }) => {
     const key = `${id} ${task}`;
