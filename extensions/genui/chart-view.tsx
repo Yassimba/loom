@@ -1,5 +1,4 @@
-import { useMessages } from "@earendil-works/pi-roam/v1/web";
-import { type ComponentType, useEffect, useRef, useState } from "react";
+import { type ComponentType, useEffect, useMemo, useRef } from "react";
 import { useDark } from "../whiteboard/use-dark.ts";
 import * as options from "./chart-options.ts";
 import * as charts from "./charts.ts";
@@ -7,7 +6,6 @@ import type { Component } from "./contract.ts";
 import { genuiExtension, type RendererProps } from "./contract.web.ts";
 import type { EChart } from "./echarts.d.ts";
 import { useECharts } from "./load.ts";
-import { messages } from "./messages.ts";
 import { TooOld } from "./too-old.tsx";
 
 const COLORS = {
@@ -16,6 +14,8 @@ const COLORS = {
   line: "border-secondary",
   surface: "background-canvas",
 } as const;
+
+const PLAIN: options.Look = { text: "#000", muted: "#000", line: "#000", surface: "#fff", font: "" };
 
 /** Draws each color to read it as hex, because a browser may keep it as `oklch(...)`, which ECharts can't read. */
 function lookOf(host: HTMLElement): options.Look {
@@ -38,14 +38,12 @@ type Pick = Readonly<Record<string, unknown>>;
 type DrawingProps = { readonly parameters: object; readonly draw: (look: options.Look) => options.Drawing; readonly onPick: (pick: Pick) => void };
 
 function Drawing({ parameters, draw, onPick }: DrawingProps) {
-  const { t } = useMessages(messages);
   const isDark = useDark();
   const echarts = useECharts(true);
   const host = useRef<HTMLDivElement>(null);
   const chart = useRef<EChart>(undefined);
   const latest = useRef(onPick);
   latest.current = onPick;
-  const [height, setHeight] = useState<number>();
   const isReady = echarts !== undefined && echarts !== "failed";
 
   useEffect(() => {
@@ -66,24 +64,18 @@ function Drawing({ parameters, draw, onPick }: DrawingProps) {
   }, [isReady]);
 
   const asked = JSON.stringify(parameters);
+  // Known before ECharts is there, so that the chat does not jump when it is.
+  const { height } = useMemo(() => draw(PLAIN), [asked]);
   useEffect(() => {
     if (!chart.current || !host.current) return;
-    const { height, option } = draw(lookOf(host.current));
-    // At once, so that ECharts measures the new height.
-    host.current.style.height = `${height}px`;
-    setHeight(height);
+    const { option } = draw(lookOf(host.current));
     chart.current.resize();
     const isCalm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     chart.current.setOption({ ...option, animation: !isCalm }, { replaceMerge: ["series"] });
   }, [isReady, isDark, asked]);
 
   if (echarts === "failed") return <TooOld />;
-  return (
-    <>
-      {!isReady && <p aria-busy="true">{t("loading")}</p>}
-      <div data-genui-chart ref={host} style={{ width: "100%", height }} />
-    </>
-  );
+  return <div aria-busy={!isReady} data-genui-chart ref={host} style={{ width: "100%", height }} />;
 }
 
 function viewOf<P extends object>(draw: (parameters: P, look: options.Look) => options.Drawing): ComponentType<RendererProps<P, undefined>> {

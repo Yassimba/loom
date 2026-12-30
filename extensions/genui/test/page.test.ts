@@ -208,6 +208,11 @@ describe("cards in a chat", { skip: node < 26 && "Roam's session workers need No
       }
       if (at > 0) continue;
       const bar = `[...${last}.querySelectorAll("[data-genui-chart] svg path[fill='#0285ff']")].sort((a, b) => b.getBoundingClientRect().height - a.getBoundingClientRect().height)[0]`;
+      // The chat follows its end until someone scrolls.
+      const top = `${last}.getBoundingClientRect().y`;
+      const before = await page.browser.evaluate(top);
+      await page.browser.call("Input.dispatchMouseEvent", { type: "mouseWheel", x: 790, y: 400, deltaX: 0, deltaY: -300 });
+      await see(`${top} !== ${before}`);
       // Bars grow when a chart opens.
       await see(`${bar}?.getBoundingClientRect().height > 120`);
       await click(bar);
