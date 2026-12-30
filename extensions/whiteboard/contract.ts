@@ -17,6 +17,7 @@ import {
   oneOf,
   participant,
   Server,
+  SessionId,
   type Static,
   str,
   union,
@@ -90,6 +91,11 @@ export const FilePart = obj({
 });
 export type FilePart = Static<typeof FilePart>;
 
+export const TASK_MAX = 10_000;
+/** An item a person starts a session for, with its task as that person read it. */
+export const Planned = obj({ id: Id, task: str({ min: 1, max: TASK_MAX }) });
+export type Planned = Static<typeof Planned>;
+
 export const BoardView = whiteboard.view("board");
 
 export const BoardKind = whiteboard.thing("board", {
@@ -112,11 +118,15 @@ export const BoardKind = whiteboard.thing("board", {
     /** Writes elements; answers the ids that won over what the board had. */
     put: method(obj({ elements: arr(str({ max: ELEMENT_MAX }), { min: 1, max: PER_CALL }) }), arr(str())),
     putFile: method(FilePart),
+    /** Those of `ids` that are no session of this Pi. */
+    notSessions: method(obj({ ids: arr(SessionId, { max: PER_CALL }) }), arr(SessionId)),
+    /** Starts a session for each of `items` that still waits, as the caller. */
+    start: method(obj({ items: arr(Planned, { min: 1, max: 20 }) })),
     pictured: method(obj({ request: str(), data: nullable(str({ max: 900_000 })) })),
   },
   ticks: {
     read: { label: messages.message("look"), gives: ["elements", "here", "live", "readElements", "file", "picture", "looking"], atLeast: viewer },
-    draw: { label: messages.message("draw"), gives: ["read", "put", "putFile", "pictured"], atLeast: participant },
+    draw: { label: messages.message("draw"), gives: ["read", "put", "putFile", "notSessions", "start", "pictured"], atLeast: participant },
   },
   input: obj({}),
 });

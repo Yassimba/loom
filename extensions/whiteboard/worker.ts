@@ -18,6 +18,7 @@ import {
   type PiRoamPrincipal,
   type Reference,
   SessionId,
+  type Static,
   str,
   ThingsList,
   union,
@@ -38,15 +39,17 @@ import {
   WORKSPACE_FROM,
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { thingMention } from "@earendil-works/pi-roam/v1/worker/mentions";
-import { BoardId, BoardKind, PART_MAX, PER_CALL } from "./contract.ts";
+import { BoardId, BoardKind, PART_MAX, PER_CALL, TASK_MAX } from "./contract.ts";
 import { type Box, type Change, COLOR_NAMES, changed, drawn, type Element, erased, extent, type Item, placed, shown } from "./src/elements.ts";
 
 const SPACE = agentKind(BoardKind.name);
+const MESSAGES = "pi.agent-to-agent.messages";
+const A2A = { list: agentTool(MESSAGES, "list"), answer: agentTool(MESSAGES, "answer"), send: agentTool(MESSAGES, "send") };
 
 export default defineFacet((_host, self) => {
   thingTools(self, BoardKind, {
     description:
-      "The whiteboard you share with the people in your session: look at what is on it and what they look at, and draw, change and erase beside them. For a diagram, sticky notes, a sketch.",
+      "The whiteboard you share with the people in your session: look at what is on it and what they look at, and draw, change and erase beside them. Also shows which session works on what, and proposes new ones for its items. For a diagram, sticky notes, a sketch, a plan.",
     instructions: INSTRUCTIONS,
     tools: ({ here }) => [look(here), draw(here), change(here), erase(here), make(here)],
   });
@@ -54,7 +57,7 @@ export default defineFacet((_host, self) => {
     expand: async (board, budget, ctx) => {
       const reader = withTicks(board, "read");
       if (reader === undefined) return { kind: "unavailable" };
-      const items = shown(elementsOf(await reader.readElements({}, ctx)));
+      const items = await withSessions(shown(elementsOf(await reader.readElements({}, ctx))), ctx);
       const kept = fitting(items, budget.bytes);
       const content = [{ type: "text" as const, text: JSON.stringify({ items: kept }) }];
       if (kept.length === items.length) return { kind: "expanded", content };
@@ -74,10 +77,13 @@ const { picture } = ${tool("draw")}({ picture: true, items: [
 ] });
 if (picture) image(picture);
 ${tool("change")}({ items: [{ id: "build", color: "green" }] });
+${tool("change")}({ items: [{ id: "idea", sessions: { add: [session] } }] });
+${tool("change")}({ items: [{ id: "build", task: "Build the page in src/page.tsx. Done when its tests pass." }] });
 ${tool("erase")}({ ids: ["idea"] });
 
 Item: a note, shape, line, arrow, text or frame, with an id. x and y are its top left corner; y goes down. Later items lie over earlier ones. A note is 200 by 200 and its text shrinks to fit; a shape is filled when it has a color, and a line when it is \`closed\` too. An arrow between ids follows them, and a frame takes along what is in it.
-Session: a note, shape or frame can hold the sessions that work on it, as in \`sessions: [id]\`; people see each one's name and status there, live, and open it. So draw an architecture with one shape per part, and give a part the sessions people mention for it. Most sessions are not yours to see: ask, never guess.
+Session: who works on a note, shape or frame, any number of them. People see each one's name and status there, live, and open it. look gives them on their item, with a \`status\`: working, failed, or quiet, which is done or waiting: its last answer says which (${A2A.answer}). One without a name or status is hidden from you: ask the person about it. An id comes from a mention, or from ${A2A.list}; your own is in your prompt. change only marks who works where: the session keeps running and hears nothing, so give it its work with ${A2A.send}.
+Task: what a new session would do on an item. When people ask you to have items worked on, give each its \`task\` with change; they read it on the board and press Start, which makes the sessions as them. So say that it is ready to start, and end your turn. Do it for the items without a session, and ask about the others: does that session do the work, or a new one? The new agent knows its task and the names of the other items started with it, nothing else: write the goal, the files or links, and when it is done. They all work in the folder of your project, so give each its own files. Once started, the session is on the item and the task is gone; it sends you one message when it is done or stuck.
 People: who has the board open, who moved last first; find who asks you by name. Their "this" is what they selected, else what is on their screen: look({ area: person.screen }).
 Area: a part of the board, { x, y, w, h }. look takes one, and draw answers where your drawing is.
 Picture: ask for one to check what you drew, or to see what a \`drawing\` (by pen) or an \`image\` shows. Give it to image(); never return it, it is a long text. It can take seconds, and opens the board beside the chat of the people here; with nobody here there is none. Everything else is quick.
@@ -93,7 +99,9 @@ const words = str({ max: 5_000 });
 const color = opt(oneOf(...COLOR_NAMES));
 const Spot = obj({ x: at, y: at });
 const End = described(union([str(), Spot]), "The id of an item, also one of this call, or a point.");
-const sessions = opt(described(arr(SessionId, { max: 20 }), "The ids of all the sessions that work on it: give the ones it has too, or they go."));
+const SESSIONS_MAX = 20;
+const Sessions = arr(SessionId, { max: SESSIONS_MAX });
+const sessions = opt(described(Sessions, "Ids of the sessions that work on it."));
 const DrawItem = union([
   obj({ kind: lit("note"), id, x: at, y: at, text: words, color, w: opt(size), h: opt(size), sessions }),
   obj({ kind: oneOf("rectangle", "ellipse", "diamond"), id, x: at, y: at, w: size, h: size, text: opt(words), color, sessions }),
@@ -112,7 +120,11 @@ const DrawItem = union([
   }),
   obj({ kind: lit("frame"), id, x: at, y: at, w: size, h: size, text: words, sessions }),
 ]);
-const ChangeItem = obj({ id: str(), x: opt(at), y: opt(at), w: opt(size), h: opt(size), text: opt(words), color, sessions });
+const SessionsChange = opt(described(obj({ add: opt(Sessions), remove: opt(Sessions) }), "Ids of sessions to put on it or take off; the others stay."));
+const Task = opt(described(str({ max: TASK_MAX }), "What a new session would do here, for a person to start. Empty takes it away."));
+const ChangeItem = obj({ id: str(), x: opt(at), y: opt(at), w: opt(size), h: opt(size), text: opt(words), color, sessions: SessionsChange, task: Task });
+const Working = obj({ id: str(), name: opt(str()), status: opt(oneOf("working", "failed", "quiet")) });
+type Working = Static<typeof Working>;
 const ShownItem = obj({
   id: str(),
   kind: str(),
@@ -125,7 +137,8 @@ const ShownItem = obj({
   from: opt(str()),
   to: opt(str()),
   frame: opt(str()),
-  sessions: opt(arr(str())),
+  sessions: opt(arr(Working)),
+  task: opt(str()),
 });
 const Area = obj({ x: num(), y: num(), w: num(), h: num() });
 const AreaArg = opt(
@@ -137,7 +150,6 @@ const AreaArg = opt(
 const PictureArg = opt(described(bool(), "Also answer a `picture`, for image()."));
 const Picture = { picture: opt(obj({ type: lit("image"), data: str(), mimeType: str() })) };
 const Person = obj({ name: str(), screen: described(Area, "What they see now."), selected: described(arr(str()), "Ids.") });
-const Working = obj({ id: str(), name: str(), status: oneOf("working", "failed", "quiet") });
 const Changed = obj({ board: BoardId, ids: arr(str()) });
 const CHANGED = "Answers the ids it did; one that is missing was gone, or a person changed it at that moment: look again.";
 
@@ -216,24 +228,21 @@ function look(here: Here) {
       area: described(Area, "The part you asked for, else where all the items are."),
       people: arr(Person),
       items: arr(ShownItem),
-      sessions: described(arr(Working), "Of the sessions on these items, those you may see. `quiet`: not running now, whether done or waiting."),
       ...Picture,
     }),
     replay: "safe",
     execute: async ({ board, area, picture }, api, context) => {
       const own = board ?? (await chord((ctx) => ownBoard(here, ctx), context));
-      if (own === undefined) return withPicture({ answer: { board: null, area: areaOf(extent([])), people: [], items: [], sessions: [] }, image: undefined });
+      if (own === undefined) return withPicture({ answer: { board: null, area: areaOf(extent([])), people: [], items: [] }, image: undefined });
       if (picture) await shownToPeople(own, api, context);
-      return withPicture(
-        await chord(async (ctx) => {
-          const { ref, elements } = await opened(own, "read", ctx);
-          const part = boxed(area) ?? extent(elements);
-          const image = picture ? await pictureOf(ref, part, ctx) : undefined;
-          const items = shown(elements, boxed(area));
-          const sessions = await sessionsOn(items, ctx);
-          return { answer: { board: own, area: areaOf(part), people: await peopleOn(ref, ctx), items, sessions }, image };
-        }, context),
-      );
+      const { answer, image } = await chord(async (ctx) => {
+        const { ref, elements } = await opened(own, "read", ctx);
+        const part = boxed(area) ?? extent(elements);
+        const image = picture ? await pictureOf(ref, part, ctx) : undefined;
+        const items = await withSessions(shown(elements, boxed(area)), ctx);
+        return { answer: { board: own, area: areaOf(part), people: await peopleOn(ref, ctx), items }, image };
+      }, context);
+      return withPicture({ answer: { ...answer, items: await asked(answer.items, api, context) }, image });
     },
   });
 }
@@ -265,6 +274,11 @@ function draw(here: Here) {
       return withPicture(
         await chord(async (ctx) => {
           const { ref, elements } = await opened(own, "draw", ctx);
+          await areSessions(
+            ref,
+            items.flatMap((one) => ("sessions" in one ? (one.sessions ?? []) : [])),
+            ctx,
+          );
           const [person] = await ref.looking({}, ctx);
           const place = overlap ? { items: items as readonly Item[], moved: false } : placed(items as readonly Item[], elements, person?.view);
           const made = drawn(place.items, elements);
@@ -290,7 +304,7 @@ function change(here: Here) {
   return defineTool({
     name: "change",
     subject: onBoard,
-    description: `Moves, resizes, recolors or rewrites items: give an id and only what changes. What belongs to an item follows it. ${CHANGED}`,
+    description: `Moves, resizes, recolors or rewrites items, puts sessions on them or takes them off, and proposes new sessions with \`task\`: give an id and only what changes. What belongs to an item follows it. ${CHANGED}`,
     parameters: obj({ items: arr(ChangeItem, { min: 1, max: 200 }), board: BOARD }),
     structuredOutputSchema: Changed,
     execute: async ({ board, items }, _api, context) =>
@@ -298,6 +312,11 @@ function change(here: Here) {
         await chord(async (ctx) => {
           const own = await given(here, board, ctx);
           const { ref, elements } = await opened(own, "draw", ctx);
+          await areSessions(
+            ref,
+            items.flatMap((one) => one.sessions?.add ?? []),
+            ctx,
+          );
           const won = new Set(await put(ref, changed(items as readonly Change[], elements), ctx));
           return { board: own, ids: items.map((one) => one.id).filter((one) => won.has(one)) };
         }, context),
@@ -373,22 +392,60 @@ const areaOf = ({ x, y, width, height }: Box) => ({ x: Math.round(x), y: Math.ro
 const peopleOn = async (ref: Pick<Required<Board>, "looking">, ctx: Ctx<PiRoamPrincipal>) =>
   (await ref.looking({}, ctx)).map(({ name, view, selected }) => ({ name, screen: areaOf(view), selected }));
 
-/** The sessions on `items`, but for those these agents have no role in. */
-async function sessionsOn(items: ReturnType<typeof shown>, ctx: Ctx<PiRoamPrincipal>) {
+/** Refuses the ids an item can't hold: people could not open them, nor see what they do. */
+async function areSessions(ref: Pick<Required<Board>, "notSessions">, ids: readonly SessionId[], ctx: Ctx<PiRoamPrincipal>): Promise<void> {
+  const wrong = ids.length === 0 ? [] : await ref.notSessions({ ids: [...new Set(ids)] }, ctx);
+  if (wrong.length > 0)
+    throw new Error(
+      `no_session: ${wrong.join(", ")} is no session of this Pi. Take an id from a mention or from ${A2A.list}. A session on someone else's Pi can't be on a board yet.`,
+    );
+}
+
+const statusOf = (attention: string) => (attention === "working" || attention === "failed" ? attention : "quiet");
+
+/** `items` with the name and status of each session on them that these agents have a role in. */
+async function withSessions(items: ReturnType<typeof shown>, ctx: Ctx<PiRoamPrincipal>) {
   const ids = [...new Set(items.flatMap(({ sessions }) => sessions ?? []))];
   const found = await Promise.all(
-    ids.map(async (id) => {
+    ids.map(async (id): Promise<Working> => {
       try {
         const held = await ctx.get(Workspace, { workspace: id as WorkspaceId });
         const { attention } = await until(held.activity!, () => true, ctx);
-        const status = attention === "working" || attention === "failed" ? attention : "quiet";
-        return [{ id, name: held.info.value.name, status } as const];
+        return { id, name: held.info.value.name, status: statusOf(attention) };
       } catch {
-        return [];
+        return { id };
       }
     }),
   );
-  return found.flat();
+  const byId = new Map(found.map((one) => [one.id, one]));
+  return items.map(({ sessions, ...item }) => (sessions ? { ...item, sessions: sessions.map((id) => byId.get(id)!) } : item));
+}
+
+type Seen = Awaited<ReturnType<typeof withSessions>>;
+
+/** `items` with what the agent to agent tools tell of the sessions these agents have no role in. */
+async function asked(items: Seen, api: Pick<ToolExecutionApi, "executeTool">, context: Parameters<typeof chord>[1]): Promise<Seen> {
+  const hidden = new Set(items.flatMap((item) => ("sessions" in item ? item.sessions : [])).flatMap(({ id, name }) => (name === undefined ? [id] : [])));
+  const known = new Map<string, Working>();
+  let cursor: string | undefined;
+  while (hidden.size > known.size) {
+    const page = await api.executeTool(A2A.list, cursor === undefined ? {} : { cursor }, context);
+    // Refused to a subagent, and where a person switched it off: those sessions then stay without a name.
+    if (page.isError) break;
+    const { sessions, next } = page.structuredOutput as { sessions: { may: string; session: string; name: string }[]; next?: string };
+    for (const { may, session, name } of sessions) if (may === "start" && hidden.has(session)) known.set(session, { id: session, name });
+    cursor = next;
+    if (cursor === undefined) break;
+  }
+  await Promise.all(
+    [...known].map(async ([session, one]) => {
+      const now = await api.executeTool(A2A.answer, { session }, context);
+      if (now.isError) return;
+      const { state } = now.structuredOutput as { state: "working" | "idle" };
+      known.set(session, { ...one, status: state === "working" ? "working" : "quiet" });
+    }),
+  );
+  return items.map((item) => ("sessions" in item ? { ...item, sessions: item.sessions.map((one) => known.get(one.id) ?? one) } : item));
 }
 
 const boxed = (area: { x: number; y: number; w: number; h: number } | undefined): Box | undefined =>

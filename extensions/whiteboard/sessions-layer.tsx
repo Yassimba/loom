@@ -43,7 +43,7 @@ export function SessionsLayer(props: {
 function Items({ items, onDetach }: Pick<Parameters<typeof SessionsLayer>[0], "items" | "onDetach">) {
   const asking = useAsking();
   const [workers] = usePageSlot(Workers, BOARDS);
-  return items.map(({ id, x, y, width, height, sessions, corner, bare }) => (
+  return items.map(({ id, x, y, width, height, sessions, corner, bare, task }) => (
     <div key={id} className={styles.item} style={{ left: x, top: y, width, height }}>
       {bare && (
         <span className={styles.names}>
@@ -66,9 +66,29 @@ function Items({ items, onDetach }: Pick<Parameters<typeof SessionsLayer>[0], "i
             onDetach={onDetach && (() => onDetach(id, session))}
           />
         ))}
+        {task && <Ready />}
       </div>
     </div>
   ));
+}
+
+/** Where a session would come, once a person starts it. */
+function Ready() {
+  const { t } = useMessages(messages);
+  return (
+    <span className={styles.marker} data-status="ready" role="img" aria-label={t("readyToStart")}>
+      <span className={styles.ready}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 5l11 7-11 7z" fill="currentColor" />
+        </svg>
+      </span>
+      <span className={styles.tip}>
+        <span className={styles.about}>
+          <span className={styles.name}>{t("readyToStart")}</span>
+        </span>
+      </span>
+    </span>
+  );
 }
 
 function Name({ session }: { readonly session: SessionId }) {

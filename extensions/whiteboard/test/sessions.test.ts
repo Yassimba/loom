@@ -151,7 +151,7 @@ describe("sessions on a board", { skip: node < 26 && "Roam's session workers nee
   it("lists who waits for you, those who need you first", async () => {
     const { browser } = page;
     // Failed, from before.
-    await browser.wait(`document.body.innerText.includes("1 waiting for you")`);
+    await browser.wait(`document.body.innerText.includes("1 to check")`);
     const as = { principal: { kind: "person", person: page.as.person, name: page.as.name } } as const;
     const { host } = page.server;
     await host.root(async (ctx) => (await ctx.get(MyMarks, {})).set({ workspace: home, row: home, mark: ReadAt.name, value: 1 }, ctx), context, as);
@@ -159,14 +159,14 @@ describe("sessions on a board", { skip: node < 26 && "Roam's session workers nee
       const summary = { run: "idle", busy: 0, answeredAt: epochNow(), main: ROOT_CONVERSATION } as const;
       await setRowFacts(await ctx.get(Things, {}), SessionWorkspace, { row: home, attention: "none", summary }, ctx);
       await (await ctx.get(BoardStore, {})).put(
-        { board, elements: changed([{ id: "warehouse", sessions: [stock] }], await elements(ctx)).map((one) => JSON.stringify(one)) },
+        { board, elements: changed([{ id: "warehouse", sessions: { add: [stock] } }], await elements(ctx)).map((one) => JSON.stringify(one)) },
         ctx,
       );
     }, context);
     await agentAsks(host, stock, Question, { input: { question: "Count the boxes too?" }, why: "To go on" }, context);
-    await browser.wait(`${chip(stock)}?.dataset.status === "needs-you" && document.body.innerText.includes("waiting for you")`);
+    await browser.wait(`${chip(stock)}?.dataset.status === "needs-you" && document.body.innerText.includes("to check")`);
     await shot(browser, "sessions-asking");
-    await browser.evaluate(`[...document.querySelectorAll("[data-whiteboard] button")].find((one) => one.textContent.includes("waiting for you")).click()`);
+    await browser.evaluate(`[...document.querySelectorAll("[data-whiteboard] button")].find((one) => one.textContent.includes("to check")).click()`);
     await browser.wait(`document.querySelector("[data-waiting-list]")`);
     await new Promise((next) => setTimeout(next, 400));
     await shot(browser, "sessions-waiting");

@@ -1,6 +1,17 @@
 import { checkValue } from "@earendil-works/pi-roam/v1";
 import { SessionMention, SessionSubject } from "@earendil-works/pi-roam/v1/sessions";
-import { CheckIcon, type ThingViewProps, useAction, useCommandTakes, useErrorText, useEvents, useMessages, usePageSlot } from "@earendil-works/pi-roam/v1/web";
+import {
+  CheckIcon,
+  slotOf,
+  type ThingViewProps,
+  useAction,
+  useCommandTakes,
+  useErrorText,
+  useEvents,
+  useHost,
+  useMessages,
+  usePageSlot,
+} from "@earendil-works/pi-roam/v1/web";
 import { carriesMentions, droppedMentions } from "@earendil-works/pi-roam/v1/web/mentions";
 import type { OrderedExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { AppState, ExcalidrawImperativeAPI, OnUserFollowedPayload } from "@excalidraw/excalidraw/types";
@@ -10,6 +21,7 @@ import type { BoardKind, Row } from "./contract.ts";
 import type { Engine } from "./excalidraw.d.ts";
 import { FullScreen } from "./full-screen.tsx";
 import { LastBoard } from "./last-board.ts";
+import { LastView } from "./last-view.ts";
 import { useEngine } from "./load.ts";
 import { BOARDS, Workers } from "./look.ts";
 import { messages } from "./messages.ts";
@@ -17,6 +29,7 @@ import { picture } from "./picture.ts";
 import { usePresence } from "./presence.ts";
 import { SessionsLayer, Worker } from "./sessions-layer.tsx";
 import { type Box, boxOf, type Color, changed, drawn, type Element, hostAt, type Item, NOTE_SIZE, type Point, type Worked, worked } from "./src/elements.ts";
+import { StartPanel } from "./start-panel.tsx";
 import { elementsOf, useSync } from "./sync.ts";
 import { type Tool, Toolbar } from "./toolbar.tsx";
 import { useDark } from "./use-dark.ts";
@@ -71,11 +84,15 @@ function Board({ engine, workspace, thing, held }: Props & { readonly engine: En
     });
   });
 
-  const start = useMemo(
-    () => ({
+  // Not usePageSlot: that would draw the board again at every step of a scroll.
+  const lastView = slotOf(useHost(), LastView, thing);
+  const start = useMemo(() => {
+    const view = lastView.read();
+    return {
       elements: elementsOf(engine, rows),
-      scrollToContent: true,
+      scrollToContent: view === null,
       appState: {
+        ...(view && { scrollX: view.scrollX, scrollY: view.scrollY, zoom: { value: view.zoom as AppState["zoom"]["value"] } }),
         // The dots behind the board show through.
         viewBackgroundColor: "transparent",
         currentItemRoughness: 0,
@@ -84,14 +101,14 @@ function Board({ engine, workspace, thing, held }: Props & { readonly engine: En
         currentItemFillStyle: "solid",
         objectsSnapModeEnabled: true,
       } satisfies Partial<AppState>,
-    }),
+    };
     // Only what Excalidraw starts with: useSync brings in the rest.
-    [engine],
-  );
+  }, [engine]);
 
   const [items, setItems] = useState<readonly Worked[]>([]);
   const [target, setTarget] = useState<Box>();
 
+  const openedAt = useRef<Pick<AppState, "scrollX" | "scrollY" | "zoom">>(undefined);
   /** What moves with the board: the dots behind it, and the sessions over it. */
   const follow = ({ scrollX, scrollY, zoom }: Pick<AppState, "scrollX" | "scrollY" | "zoom">) => {
     const board = frame.current;
@@ -100,6 +117,11 @@ function Board({ engine, workspace, thing, held }: Props & { readonly engine: En
     board.style.setProperty("--board-y", `${scrollY * zoom.value}px`);
     board.style.setProperty("--board-dot", `${dotStep(zoom.value)}px`);
     board.style.setProperty("--board-zoom", `${zoom.value}`);
+    openedAt.current ??= { scrollX, scrollY, zoom };
+    const from = openedAt.current;
+    const moved = scrollX !== from.scrollX || scrollY !== from.scrollY || zoom.value !== from.zoom.value;
+    // A board nobody moved opens at what is on it, also when that was drawn since.
+    if (moved || lastView.read()) lastView.set({ scrollX, scrollY, zoom: zoom.value });
   };
 
   const pointOf = ({ clientX, clientY }: { readonly clientX: number; readonly clientY: number }): Point => {
@@ -118,16 +140,11 @@ function Board({ engine, workspace, thing, held }: Props & { readonly engine: En
   /** Puts `sessions` to work on what is at `point`; on an item of their own where nothing is. */
   const attach = (sessions: readonly string[], point: Point) => {
     const host = hostAt(scene(), point);
-    if (host) return put(changed([{ id: host.id, sessions: [...new Set([...(host.customData?.sessions ?? []), ...sessions])] }], scene()));
+    if (host) return put(changed([{ id: host.id, sessions: { add: sessions } }], scene()));
     const card: Item = { kind: "rectangle", x: point.x - CARD.w / 2, y: point.y - CARD.h / 2, ...CARD, sessions };
     put(drawn([card], scene()).elements);
   };
-  const detach = (item: string, session: string) => {
-    const left = scene()
-      .find(({ id }) => id === item)
-      ?.customData?.sessions?.filter((one) => one !== session);
-    if (left) put(changed([{ id: item, sessions: left }], scene()));
-  };
+  const detach = (item: string, session: string) => put(changed([{ id: item, sessions: { remove: [session] } }], scene()));
 
   const pick = useCallback(
     (next: Tool) => {
@@ -243,6 +260,20 @@ function Board({ engine, workspace, thing, held }: Props & { readonly engine: En
       </Excalidraw>
       <SessionsLayer items={items} target={target} onDetach={draw && detach} />
       {items.length > 0 && <WaitingList items={items} />}
+      {draw && (
+        <StartPanel
+          items={items}
+          draw={draw}
+          onDrop={(ids) =>
+            put(
+              changed(
+                ids.map((id) => ({ id, task: "" })),
+                scene(),
+              ),
+            )
+          }
+        />
+      )}
       <FullScreen board={frame} />
       {draw && <Toolbar tool={tool} color={color} onPick={pick} onColor={setColor} />}
       {sync.error !== undefined && (

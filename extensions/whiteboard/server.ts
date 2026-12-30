@@ -1,10 +1,13 @@
 import { readFile } from "node:fs/promises";
 import { pluginFile } from "@earendil-works/chord/plugins";
-import { contribute, defineFacet, epochNow } from "@earendil-works/pi-roam/v1";
-import { Http, serveSelections, setRowFacts, Things, thingServer } from "@earendil-works/pi-roam/v1/server";
+import { type Ctx, contribute, defineFacet, epochNow, forbidden, isChordError, type PiRoamPrincipal, type SessionId } from "@earendil-works/pi-roam/v1";
+import { Http, serveSelections, setRowFacts, Things, thingServer, WorkspaceKindOf } from "@earendil-works/pi-roam/v1/server";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { type BoardId, BoardKind, RecentBoards, type Row, StoppedSessions } from "./contract.ts";
 import { BoardLive, serveLive } from "./live.ts";
 import { whiteboard } from "./plugin.ts";
+import type { Element } from "./src/elements.ts";
+import { startPlanned } from "./start.ts";
 import { BoardStore, ELEMENTS_MAX, ERASED_MAX, serveStore } from "./store.ts";
 import { SCRIPT_PATH } from "./vendor/address.ts";
 
@@ -14,6 +17,8 @@ const TOUCH_MS = 60_000;
 export default defineFacet((host) => {
   serveSelections(host, [RecentBoards, StoppedSessions]);
   const touched = new Map<BoardId, number>();
+  /** One start at a time on each board: two people may press at once. */
+  const starting = new Map<BoardId, Promise<unknown>>();
   serveStore(host);
   serveLive(host);
   contribute(host, whiteboard.id("excalidraw"), (self) =>
@@ -30,11 +35,12 @@ export default defineFacet((host) => {
       const store = self.get(BoardStore, {});
       const live = self.get(BoardLive, { workspace, board });
       const things = self.get(Things, {});
+      const readElements = async (ctx: Ctx<PiRoamPrincipal>) => (await store.elements.ofBoard.page({ board }, ELEMENTS_MAX + ERASED_MAX, ctx)).items as Row[];
       return {
         elements: () => self.list("elements", [[store.elements.ofBoard, { board }]]).value,
         here: () => live.here,
         live: () => live.live,
-        readElements: async (_args, ctx) => (await store.elements.ofBoard.page({ board }, ELEMENTS_MAX + ERASED_MAX, ctx)).items as Row[],
+        readElements: (_args, ctx) => readElements(ctx),
         file: ({ id, part }, ctx) => store.file({ board, id, part }, ctx),
         looking: (_args, ctx) => live.looking({}, ctx),
         picture: (args, ctx) => live.picture(args, ctx),
@@ -51,6 +57,29 @@ export default defineFacet((host) => {
           return won;
         },
         putFile: (file, ctx) => store.putFile({ board, file }, ctx),
+        notSessions: async ({ ids }, ctx) => {
+          const known = await Promise.all(ids.map((id) => isSession(id, ctx)));
+          return ids.filter((_, at) => !known[at]);
+        },
+        start: async ({ items }, ctx) => {
+          // An agent proposes; only a person starts.
+          if (caller.kind !== "person") throw forbidden("whiteboard: only a person starts sessions from a board");
+          const before = starting.get(board);
+          const mine = (async () => {
+            await before?.catch(() => undefined);
+            const read = async (ctx: Ctx<PiRoamPrincipal>) => (await readElements(ctx)).map(({ data }) => JSON.parse(data) as Element);
+            const write = (elements: readonly Element[], ctx: Ctx<PiRoamPrincipal>) =>
+              store.put({ board, elements: elements.map((one) => JSON.stringify(one)) }, ctx);
+            await startPlanned(items, { read, write }, workspace, ctx);
+          })();
+          starting.set(board, mine);
+          try {
+            await mine;
+          } finally {
+            if (starting.get(board) === mine) starting.delete(board);
+          }
+          return null;
+        },
         pictured: (args, ctx) => live.pictured(args, ctx),
       };
     },
@@ -60,6 +89,15 @@ export default defineFacet((host) => {
     },
   });
 });
+
+async function isSession(workspace: SessionId, ctx: Ctx<PiRoamPrincipal>): Promise<boolean> {
+  try {
+    return (await ctx.get(WorkspaceKindOf, { workspace })).kind.value === SessionWorkspace.name;
+  } catch (error) {
+    if (isChordError(error, "forbidden")) return false;
+    throw error;
+  }
+}
 
 async function excalidraw() {
   const script = await readFile(pluginFile("vendor/excalidraw.js.gz"));

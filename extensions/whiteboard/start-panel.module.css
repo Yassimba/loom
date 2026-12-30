@@ -1,0 +1,48 @@
+/* As wide as a task needs to be read. */
+.panel {
+  position: absolute;
+  inset-block-end: 64px;
+  inset-inline-end: 16px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  inline-size: 320px;
+  max-inline-size: calc(100% - 88px);
+  max-block-size: calc(100% - 180px);
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--semantic-color-background-surface);
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-secondary);
+  box-shadow:
+    0 0 0 1px var(--semantic-color-border-secondary),
+    0 8px 24px rgb(0 0 0 / 12%);
+}
+.tasks {
+  min-block-size: 0;
+  overflow-y: auto;
+}
+.tasks summary {
+  overflow: hidden;
+  padding: 6px 4px;
+  border-radius: 6px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tasks summary:hover {
+  background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+.tasks summary:focus-visible {
+  outline: 2px solid var(--semantic-color-background-fill-primary);
+  outline-offset: -2px;
+}
+.tasks details[open] {
+  padding-block-end: 8px;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}

@@ -412,15 +412,26 @@ their view.
 To see which sessions work on what, draw your plan or architecture and drag a
 session from the sidebar onto a part of it. It shows there as a round marker with
 its initials. A ring turns around it while it works, **!** means that it needs you
-or failed, and a green dot is a new answer. Hover over it for its name, or to take
-it off with **×**. Click it to open the session. Someone without access to a session
+or failed, and a green dot is a new answer. Hover over it for its name. **×** takes
+it off the board, and the session goes on. Click it to open the session. Someone without access to a session
 sees only a lock.
 
-**Waiting for you** at the top right lists the sessions on the board that need you,
+**To check** at the top right lists the sessions on the board that need you,
 failed or have a new answer, the longest wait first. Click one to open it.
 
 To see little robots instead of markers, choose **☰ → Robots**. They type while they
 work and wave when they need you. Only you see them so.
+
+Your agent can put sessions on the board too: "put @Payments on Checkout". Or ask it
+"who works on what?".
+
+To start new sessions from the board:
+
+1. Ask your agent: "start a session for each of these four".
+2. At the bottom right of the board, open a task to read or change it.
+3. Press **Start 4 sessions**. **Discard** deletes the tasks and keeps the items.
+
+Each session appears on its item and tells your agent when it is done or stuck.
 
 To have your agent work on the board, ask in the chat: "add the risks to the
 whiteboard". It finds the session's board by itself. It also knows which part you

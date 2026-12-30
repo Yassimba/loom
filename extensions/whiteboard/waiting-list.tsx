@@ -25,9 +25,10 @@ export function WaitingList({ items }: { readonly items: readonly Worked[] }) {
     .sort((a, b) => FIRST[a.why] - FIRST[b.why] || a.since - b.since);
   const names = useTargetNames({ workspaces: waiting.map(({ session }) => session) }).workspaces;
   if (waiting.length === 0) return null;
-  const on = (session: string) =>
+  /** The items it is on, but for one that is called as it is. */
+  const on = (session: string, name: string) =>
     items
-      .filter(({ sessions, title }) => title !== "" && sessions.includes(session))
+      .filter(({ sessions, title }) => title !== "" && title !== name && sessions.includes(session))
       .map(({ title }) => title)
       .join(", ");
   return (
@@ -61,7 +62,7 @@ export function WaitingList({ items }: { readonly items: readonly Worked[] }) {
                   </span>
                   <span className={styles.about}>
                     <span className={styles.name}>{name}</span>
-                    {on(session) && <span className={styles.place}>{on(session)}</span>}
+                    {on(session, name) && <span className={styles.place}>{on(session, name)}</span>}
                   </span>
                   <span className={styles.why}>
                     {t(WORDS[why])}
