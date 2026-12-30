@@ -1,0 +1,18 @@
+.beads/issues.jsonl
+  h_f4f8b47c8af6c2 4,10
+extensions/genui/chart-view.tsx
+  h_f4f8b47c8af6c2 1,18-19,67-68,71,78
+extensions/genui/test/page.test.ts
+  h_f4f8b47c8af6c2 211-215
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "cf8de72df3a47f6b66d1abf9684d376b1255f4be",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
