@@ -7,6 +7,9 @@ import { BACKGROUND_CONTEXT as context, type SessionId, sessionOf } from "@earen
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { type OpenedPage, openPage, owner } from "@earendil-works/pi-roam/v1/testing";
+import type { BoardId } from "../contract.ts";
+import { drawn } from "../src/elements.ts";
+import { BoardStore } from "../store.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const mac = process.platform === "darwin";
@@ -93,6 +96,48 @@ describe("opening a whiteboard", { skip: node < 26 && "Roam's session workers ne
     await browser.wait(`document.querySelector("[data-composer-footer]")`);
     await new Promise((next) => setTimeout(next, 800));
     await shot("open-new");
+  });
+
+  it("comes back where the person left it after another chat", async () => {
+    const { browser } = page;
+    const second = (await shown()) as BoardId;
+    const settled = () => new Promise((next) => setTimeout(next, 800));
+    const view = () =>
+      browser.evaluate<{ x: number; y: number; zoom: number }>(`(() => {
+        const [x, y, zoom] = ["x", "y", "zoom"].map((name) => Number.parseFloat(${BOARD}.style.getPropertyValue("--board-" + name)));
+        return { x, y, zoom };
+      })()`);
+    const away = async () => {
+      await browser.evaluate("history.back()");
+      await browser.wait(`${BOARD}?.dataset.whiteboard === "${first}"`);
+    };
+    const back = async () => {
+      await browser.evaluate("history.forward()");
+      await browser.wait(`${BOARD}?.dataset.whiteboard === "${second}" && ${BOARD}.querySelector("canvas.interactive")`);
+      await settled();
+    };
+
+    await page.server.host.root(async (ctx) => {
+      const { elements } = drawn([{ kind: "rectangle", id: "far", x: 5000, y: 5000, w: 200, h: 100 }], []);
+      await (await ctx.get(BoardStore, {})).put({ board: second, elements: elements.map((one) => JSON.stringify(one)) }, ctx);
+    }, context);
+    await browser.wait(`${BOARD}.innerText.includes("Scroll back to content")`);
+    await away();
+    await back();
+    const start = await view();
+    assert.ok(start.x < -4000 && start.y < -4000, `a board nobody moved opens at what is on it: ${JSON.stringify(start)}`);
+
+    const at = await browser.evaluate<{ x: number; y: number }>(`${BOARD}.getBoundingClientRect().toJSON()`);
+    const wheel = (deltaX: number, deltaY: number, modifiers: number) =>
+      browser.call("Input.dispatchMouseEvent", { type: "mouseWheel", x: at.x + 300, y: at.y + 300, deltaX, deltaY, modifiers });
+    await wheel(700, 400, 0);
+    await wheel(0, -100, 2);
+    await settled();
+    const left = await view();
+    assert.ok(left.zoom !== start.zoom && left.x !== start.x, "the person moved and zoomed");
+    await away();
+    await back();
+    assert.deepEqual(await view(), left);
   });
 
   it("is found in the command menu by what people call it", async () => {
