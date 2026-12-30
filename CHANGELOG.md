@@ -1,5 +1,12 @@
 # loom
 
+## 3.19.0
+
+### Minor Changes
+
+- 8b0a111: You can now drag a session someone shares with you onto a whiteboard in Pi Roam. It shows its name and status there, and a click opens it.
+- 8b0a111: The color of a session on a whiteboard in Pi Roam now says whose it is: yours are blue, and each other person has a color of their own. Hover over it for their name. The robots do the same.
+
 ## 3.18.0
 
 ### Minor Changes
