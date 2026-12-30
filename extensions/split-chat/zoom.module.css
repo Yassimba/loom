@@ -1,11 +1,15 @@
-/* Follow Pi's native pane zoom. Don't touch saved sidebar or split sizes. */
-[data-frame="app"]:has([data-coding-app="desktop"] [data-coding-area] [data-pane-group][data-zoomed]) [data-title-bar],
-[data-coding-app="desktop"]:has([data-coding-area] [data-pane-group][data-zoomed]) > :is([data-coding-sidebar], [data-coding-splitter]),
-[data-coding-app="desktop"] [data-coding-area] [data-pane-group][data-zoomed] > [data-pane-tabs] {
+/* What is zoomed gets the whole window: a session's pane by Pi's native zoom, a page without panes by zoom.tsx. Don't
+ * touch saved sidebar or split sizes. */
+[data-frame]:has([data-coding-app="desktop"] [data-coding-area] [data-pane-group][data-zoomed])
+  :is([data-title-bar], [data-coding-sidebar], [data-coding-splitter], [data-pane-group][data-zoomed] > [data-pane-tabs]),
+:root[data-page-zoomed] :is([data-title-bar], [data-coding-sidebar], [data-coding-splitter]) {
   display: none !important;
 }
 
-/* The desktop layout normally reserves this space for the shared title row. */
-[data-coding-app="desktop"] [data-coding-area] [data-title-row][data-zoomed] {
-  padding-block-start: 0;
+/* No room for the shared title row, nor for the frame that Loom's theme draws around the content. */
+[data-frame]:has([data-coding-app="desktop"] [data-coding-area] [data-pane-group][data-zoomed]),
+:root[data-page-zoomed] [data-frame] {
+  --title-row-block-size: 0px !important;
+  --frame-gap: 0px !important;
+  --frame-radius: 0px !important;
 }

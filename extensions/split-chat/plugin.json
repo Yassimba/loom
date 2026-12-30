@@ -5,5 +5,5 @@
   "version": "3.17.0",
   "description": "Shows several chats next to each other. Press Ctrl+Space, then % for a chat on the right or \" for one below.",
   "icon": "view_column_2",
-  "requires": ["pi.coding", "pi.sessions", "pi.transcript"]
+  "requires": ["pi.coding", "pi.layout", "pi.sessions", "pi.transcript"]
 }

@@ -10,6 +10,7 @@ import {
   ErrorLine,
   HostedView,
   NotAvailable,
+  pageHold,
   plugin,
   type RouteShape,
   RowHeading,
@@ -27,6 +28,7 @@ import { SessionParts, SessionSideProvider, type SidePartProps, type SideTabName
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import styles from "./split.module.css";
 import "./zoom.module.css";
+import { ZoomAnywhere } from "./zoom.tsx";
 
 // The page's own maker of names: only this one makes side parts.
 const split = plugin("yassimba.split-chat");
@@ -283,6 +285,7 @@ function SplitChat({ session, route, direction }: SidePartProps<string> & { dire
 // Adds the "Split chat" panes and their commands to a session.
 export default defineFacet((_host, self) => {
   self.contribute(Translations, labels.translations);
+  pageHold(self, ZoomAnywhere);
   const parts = [];
   for (const [direction, placement, key] of [
     ["below", "below", "ctrl+space shift+'"],

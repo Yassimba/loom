@@ -77,8 +77,12 @@ so they bill to the plan, not to extra usage. Roam still handles sign-in.
 
 **Split chat** opens another chat in the same session view. Press
 `Ctrl+Space` then `"` to open it below, or `Ctrl+Space` then `%` to open it on
-the right. Both are also in the command menu. Zooming a pane hides the sidebar
-and title bar.
+the right. Both are also in the command menu.
+
+**Zoom the pane** gives what you look at the whole window, without the sidebar
+and title bar: a chat, a view beside it, a terminal, or a page of its own. Press
+`Cmd+;` then `Z` (`Ctrl+;` on Windows and Linux), and again to go back. In an
+HTML widget or file, click outside its content first.
 
 Each press opens one more pane. The first goes beside or below the main chat.
 Later ones on the right share the space of the first right pane, and later ones
