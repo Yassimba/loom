@@ -1,0 +1,26 @@
+extensions/loom-theme/apps.module.css
+  h_f4f8b47c8af6c2 130-134,174-195
+extensions/loom-theme/back.ts
+  h_f4f8b47c8af6c2 5,15-17,20,33-35
+extensions/loom-theme/bar.tsx
+  h_f4f8b47c8af6c2 3,5,8,151,153-154,157,162-190,337
+extensions/loom-theme/test/back.test.ts
+  h_f4f8b47c8af6c2 15-24,28-31,54,57-62
+extensions/loom-theme/test/radius-host/package.json
+  h_f4f8b47c8af6c2 1-5
+extensions/loom-theme/test/radius-host/plugin.json
+  h_f4f8b47c8af6c2 1-8
+extensions/loom-theme/test/radius-host/web.tsx
+  h_f4f8b47c8af6c2 1-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "230c007992a3cfe8355b6b77f8fcc5d7d5393427",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
