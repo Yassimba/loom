@@ -30,6 +30,11 @@
     "extensions/loom-mermaid/opencode.ts",
     "extensions/loom-mermaid/opencode-tui.ts",
     "extensions/loom-mermaid/src",
+    "extensions/subscriptions/contract.server.ts",
+    "extensions/subscriptions/contract.ts",
+    "extensions/subscriptions/messages.ts",
+    "extensions/subscriptions/plugin.ts",
+    "extensions/subscriptions/window-math.ts",
     "hooks",
     "hosts",
     "skills",
@@ -46,6 +51,7 @@
   "main": "./hosts/opencode.ts",
   "exports": {
     ".": "./hosts/opencode.ts",
+    "./subscriptions": "./extensions/subscriptions/contract.server.ts",
     "./tui": "./hosts/opencode-tui.ts"
   },
   "chord": {

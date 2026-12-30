@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { it } from "node:test";
@@ -397,7 +397,7 @@ it("builds, loads the server facet, and answers yassimba__subscriptions__status 
   }
 });
 
-it("takes sources from a plugin with its own copy of the registry, which also loads without Loom", async () => {
+it("takes sources from a plugin that has the interface from Loom's package, and also loads without Loom", async () => {
   const isolated = await mkdtemp(join(tmpdir(), "subscriptions-sources-"));
   const pluginDir = join(isolated, "subscriptions");
   const contributor = join(isolated, "acme-gateway");
@@ -405,10 +405,18 @@ it("takes sources from a plugin with its own copy of the registry, which also lo
   await mkdir(contributor);
   const manifest = { name: "acme.gateway", version: "1.0.0", title: "Gateway", description: "Reads a gateway." };
   await writeFile(join(contributor, "plugin.json"), JSON.stringify(manifest));
+  await writeFile(join(contributor, "package.json"), JSON.stringify({ type: "module", dependencies: { "@yassimba/loom": "*" } }));
+  // Only what npm publishes of the interface.
+  const repo = join(ROOT, "../..");
+  const { name, exports, files } = JSON.parse(await readFile(join(repo, "package.json"), "utf8")) as { name: string; exports: object; files: string[] };
+  const published = join(contributor, "node_modules/@yassimba/loom");
+  for (const file of files.filter((it) => it.startsWith("extensions/subscriptions/"))) await cp(join(repo, file), join(published, file));
+  await mkdir(published, { recursive: true });
+  await writeFile(join(published, "package.json"), JSON.stringify({ name, exports, type: "module" }));
   await writeFile(
     join(contributor, "server.ts"),
-    `import { defineFacet, plugin } from "@earendil-works/pi-roam/v1";
-const UsageSources = plugin("yassimba.subscriptions").registry("usage-sources", { version: 1 });
+    `import { defineFacet } from "@earendil-works/pi-roam/v1";
+import { UsageSources } from "@yassimba/loom/subscriptions";
 export default defineFacet((_host, self) => {
   self.contribute(UsageSources, [{ kind: "pi.providers.compatible", read: async () => null }]);
 });

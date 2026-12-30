@@ -15,14 +15,14 @@ A plugin of yours can add the usage of a model provider that Loom can't read, su
 ```ts
 import { defineFacet } from "@earendil-works/pi-roam/v1";
 import { CompatibleKind } from "@earendil-works/pi-roam/v1/providers";
-import { UsageSources } from "./usage-sources.ts";
+import { UsageSources } from "@yassimba/loom/subscriptions";
 
 export default defineFacet((_host, self) => {
   self.contribute(UsageSources, [{ kind: CompatibleKind.name, read: async (provider, ctx) => null }]);
 });
 ```
 
-`usage-sources.ts` is your copy of [`contract.server.ts`](contract.server.ts), which says what `read` answers. In the copy, make the registry with `plugin("yassimba.subscriptions").registry(…)` and take over the parts of `SubscriptionUsage` that you use from [`contract.ts`](contract.ts). Pi Roam matches registries by name and version, so a copy works.
+Add `@yassimba/loom` at an exact version to `dependencies` in your plugin's `package.json`. Pi Roam builds only the interface into your plugin, not the rest of Loom. [`contract.server.ts`](contract.server.ts) says what `read` answers.
 
 Without Loom, or with a version that has no `UsageSources`, your plugin still loads. Pi Roam then writes `registry_undeclared` in its log.
 

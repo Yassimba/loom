@@ -409,6 +409,33 @@ it("shows a source's own failure, but never the text of what it threw or data th
   ]);
 });
 
+it("asks the next source when one fails, and shows the failure only when none knows the provider", async () => {
+  const { owner, server } = providers();
+  const read = async (...reads: UsageSource["read"][]) => {
+    const sources = reads.map((read) => ({ kind: compatible, read }));
+    const accounts = await createSubscriptionService()(() =>
+      resolveOwnerAccounts(
+        owner,
+        server,
+        gateway,
+        accountsFrom(sources, (work) => work(server)),
+      ),
+    );
+    return accounts.map(({ usage, error }) => [usage, error]);
+  };
+  const broken = () => Promise.reject(new Error("refused sk-secret"));
+  assert.deepEqual(await read(broken, async () => USAGE), [[USAGE, null]]);
+  assert.deepEqual(await read(broken, async () => null), [[null, "Couldn't check your usage. Try again later."]]);
+  // A source that answers with a failure knows the provider.
+  assert.deepEqual(
+    await read(
+      async () => ({ error: "Your key ran out." }),
+      async () => USAGE,
+    ),
+    [[null, "Your key ran out."]],
+  );
+});
+
 it("asks a source only for a provider the session may use", async () => {
   const { server, grants } = providers();
   let reads = 0;

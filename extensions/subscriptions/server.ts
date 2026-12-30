@@ -152,17 +152,23 @@ export const accountsFrom =
       provider: "other",
       token: "",
       // Not in the caller's context: others wait for the same answer, also once the page that asked is closed.
-      readSource: () =>
-        asServer(
-          async (server) => {
-            for (const source of ofKind) {
-              const answer = await source.read(entry.provider, server);
-              if (answer !== null) return answer;
-            }
-            return null;
-          },
-          withAbortSignal(AbortSignal.timeout(SOURCE_TIMEOUT_MS), BACKGROUND_CONTEXT),
-        ),
+      readSource: async () => {
+        let failure: { readonly error: unknown } | undefined;
+        for (const source of ofKind) {
+          try {
+            const answer = await asServer(
+              (server) => source.read(entry.provider, server),
+              withAbortSignal(AbortSignal.timeout(SOURCE_TIMEOUT_MS), BACKGROUND_CONTEXT),
+            );
+            if (answer !== null) return answer;
+          } catch (error) {
+            // Another source may still know the provider.
+            failure ??= { error };
+          }
+        }
+        if (failure) throw failure.error;
+        return null;
+      },
     };
   };
 
