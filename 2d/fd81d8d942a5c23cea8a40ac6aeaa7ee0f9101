@@ -1,0 +1,66 @@
+.changeset/login-with-radius.md
+  h_f4f8b47c8af6c2 1-5
+tui/README.md
+  h_f4f8b47c8af6c2 24,30,49,54-81
+tui/package-lock.json
+  h_f4f8b47c8af6c2 12
+tui/package.json
+  h_f4f8b47c8af6c2 31,46
+tui/src/app.ts
+  h_f4f8b47c8af6c2 7,16,74-76
+tui/src/cli.ts
+  h_f4f8b47c8af6c2 3-5,21,31-33,42,51-52,54,58-69,71,76-77,84
+tui/src/extensions.ts
+  h_f4f8b47c8af6c2 94,96-97,99
+tui/src/link.ts
+  h_f4f8b47c8af6c2 10-13,20-21,28,32-36,43-51,61-97,110-113,115,117-118,121-123,126
+tui/src/login.ts
+  h_f4f8b47c8af6c2 1-112
+tui/src/loom.ts
+  h_f4f8b47c8af6c2 10,17-19,33,80-81,234-266,440-443
+tui/src/pi.ts
+  h_f4f8b47c8af6c2 9,13,69-70,96,114-118
+tui/src/roam/auth.ts
+  h_f4f8b47c8af6c2 4,7,9-10,18,20-25,27-29,33-49,79,86-100,103,114
+tui/src/roam/connection.ts
+  h_f4f8b47c8af6c2 5,14,18-37,39-46,58,86,88-90
+tui/src/roam/files.ts
+  h_f4f8b47c8af6c2 51-57,60
+tui/src/roam/place.ts
+  h_f4f8b47c8af6c2 1-38
+tui/src/roam/private-file.ts
+  h_f4f8b47c8af6c2 2,21-23
+tui/src/roam/radius-account.ts
+  h_f4f8b47c8af6c2 1-186
+tui/src/roam/radius.ts
+  h_f4f8b47c8af6c2 1-75
+tui/src/runtime.ts
+  h_f4f8b47c8af6c2 18,67,105-110,115-116
+tui/src/screen.ts
+  h_f4f8b47c8af6c2 13,21,39-40,42-43,180,186-191,233-237,286-287,326-351
+tui/src/session.ts
+  h_f4f8b47c8af6c2 516-517
+tui/test/app.test.ts
+  h_f4f8b47c8af6c2 23-25
+tui/test/fake-radius.ts
+  h_f4f8b47c8af6c2 1-155
+tui/test/installed.mjs
+  h_f4f8b47c8af6c2 1,5,51,53-54,56-62
+tui/test/link.test.ts
+  h_f4f8b47c8af6c2 1-87
+tui/test/radius-roam.ts
+  h_f4f8b47c8af6c2 1-203
+tui/test/roundtrip.ts
+  h_f4f8b47c8af6c2 372-378
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2dfd81d8d942a5c23cea8a40ac6aeaa7ee0f9101",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
