@@ -67,7 +67,12 @@ export const ReadArgs = {
   session: SessionId,
   conversation: opt(ConversationKey),
   before: opt(Entry),
-  limit: opt(int({ min: 1, max: 100 })),
+  limit: opt(
+    described(
+      int({ min: 1, max: 100 }),
+      "The most messages with text, 30 if left out. Entries with only tool calls come on top. If you get fewer and there is a `before`, older ones follow.",
+    ),
+  ),
 };
 
 export const SearchAnswer = obj({

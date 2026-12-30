@@ -21,7 +21,7 @@ import {
 import { Files } from "@earendil-works/pi-roam/v1/files";
 import { type ConversationKey, inputAuthor, saidParts } from "@earendil-works/pi-roam/v1/harness";
 import { SessionSearch } from "@earendil-works/pi-roam/v1/search";
-import { AgentConversation, AgentKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { AgentConversation, AgentKind, type ChatData, ChatEntry, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import type { EntryId, EntryRecord } from "@earendil-works/pi-roam/v1/worker";
 import type { ReadAnswer, RemoteSession } from "./contract.ts";
 import { originIn, repoOf } from "./repo.ts";
@@ -29,20 +29,28 @@ import { originIn, repoOf } from "./repo.ts";
 type RemoteHost = Host<PiRoamPrincipal>;
 /** The most text one read answers. */
 export const READ_BUDGET = 30_000;
+/** How many entries one page asks for, and the most pages of one read: long work can be nothing but tool calls. */
+const PAGE = 100;
+const PAGES_MAX = 3;
 
-/** Uses an object of another Pi, then lets go of it. */
+/** How long a session stays open after a read: opening it again takes longer than reading it. */
+const KEEP_OPEN = 60_000;
+
+/** Uses an object of another Pi, then lets go of it, `keep` milliseconds later. */
 async function using<C extends Contract, T>(
   host: RemoteHost,
   contract: C,
   params: ParamsOf<C>,
   ctx: Context,
   use: (ref: Reference<C>) => Promise<T>,
+  keep = 0,
 ): Promise<T> {
   const ref = await host.get(contract, params, ctx);
   try {
     return await use(ref);
   } finally {
-    ref.release();
+    if (keep) setTimeout(() => ref.release(), keep).unref();
+    else ref.release();
   }
 }
 const now = () => true;
@@ -174,7 +182,7 @@ async function readRepo(host: RemoteHost, session: SessionId, mains: RepoReads["
   return repoOf(originIn(config.text) ?? "") ?? null;
 }
 
-/** The newest messages of a conversation, the session's main one unless named, or those before `before`. */
+/** Up to `limit` of the newest messages with text of a conversation, the session's main one unless named, or those before `before`. */
 export async function readSession(
   host: RemoteHost,
   {
@@ -193,25 +201,33 @@ export async function readSession(
     return found;
   };
   const key = conversation ?? known ?? (await main());
-  const page = await using(host, AgentConversation, { session, conversation: key }, ctx, (ref) => {
-    if (!ref.entries) throw forbidden("You have no access to this session. Ask its owner to share it.");
-    return ref.entries({ ...(before === undefined ? {} : { maxEntry: (before - 1) as EntryId }), order: "descending", limit }, ctx);
-  });
+  const read = async (ref: Reference<typeof AgentConversation>) => {
+    const records: EntryRecord[] = [];
+    for (let pages = 1; ; pages++) {
+      // Its owner can take the access back between two pages.
+      if (!ref.entries) throw forbidden("You have no access to this session. Ask its owner to share it.");
+      const end = records.at(-1)?.id ?? before;
+      const page = await ref.entries({ ...(end === undefined ? {} : { maxEntry: (end - 1) as EntryId }), order: "descending", limit: PAGE }, ctx);
+      // A page holds its entries oldest first.
+      records.push(...(page.items as EntryRecord[]).toSorted((a, b) => b.id - a.id));
+      const said = quoted(records, page.more, limit);
+      if (!page.more || pages === PAGES_MAX || said.truncated || said.entries.filter(({ text }) => text).length >= limit) return said;
+    }
+  };
+  const answer = await using(host, AgentConversation, { session, conversation: key }, ctx, read, KEEP_OPEN);
   // A session's main conversation hardly ever changes, and asking for it takes as long as the read: look again for the next one.
   if (!conversation && known) void main().catch(() => mains.delete(session));
-  // The page asked for the newest, and holds them oldest first.
-  return quoted(
-    (page.items as EntryRecord[]).toSorted((a, b) => b.id - a.id),
-    page.more,
-  );
+  return answer;
 }
 
-/** What people and agents said in `records`, given newest first, within the budget and oldest first. */
-export function quoted(records: readonly EntryRecord[], more: boolean): ReadAnswer {
+/** The newest `limit` messages with text in `records`, given newest first, and the tool calls between them: within the budget and oldest first. */
+export function quoted(records: readonly EntryRecord[], more: boolean, limit: number): ReadAnswer {
   const entries: ReadAnswer["entries"] = [];
   let room = READ_BUDGET;
   let oldest: EntryId | undefined;
+  let left = limit;
   for (const record of records) {
+    if (left === 0) return { entries: entries.reverse(), ...(oldest === undefined ? {} : { before: oldest }), truncated: false };
     const said = saidIn(record);
     if (said && said.text.length > room) {
       if (entries.length) return { entries: entries.reverse(), ...(oldest === undefined ? {} : { before: oldest }), truncated: true };
@@ -221,6 +237,7 @@ export function quoted(records: readonly EntryRecord[], more: boolean): ReadAnsw
     if (said) {
       entries.push(said);
       room -= said.text.length;
+      if (said.text) left--;
     }
     oldest = record.id;
   }
@@ -228,6 +245,11 @@ export function quoted(records: readonly EntryRecord[], more: boolean): ReadAnsw
 }
 
 function saidIn(record: EntryRecord): ReadAnswer["entries"][number] | undefined {
+  // What people say to each other, which their agent does not answer.
+  if (record.kind === ChatEntry.kind) {
+    const { author, said } = record.data as unknown as ChatData;
+    return { entry: record.id, role: "user", author: author.name, text: said };
+  }
   const message = record.model?.[0];
   if (message?.role === "user") {
     const author = inputAuthor(record);

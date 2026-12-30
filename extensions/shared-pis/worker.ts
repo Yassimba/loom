@@ -57,7 +57,8 @@ export default defineFacet((_host, self) => {
       description:
         `Reads the newest messages of a shared session, oldest first. Take \`pi\` and \`session\` ${FROM_LIST}. ` +
         "For older messages, pass the `before` from the last answer. " +
-        "To read around a search hit, pass its `conversation`, and its `entry` plus 1 as `before`. Very long messages are cut off.",
+        "To read around a search hit, pass its `conversation`, and its `entry` plus 1 as `before`. Very long messages are cut off. " +
+        "What people say to each other, and not to the agent, is in it too, as `user`.",
       parameters: obj(ReadArgs),
       structuredOutputSchema: ReadAnswer,
       scope: "main",

@@ -4,7 +4,8 @@ import { after, afterEach, before, beforeEach, describe, it } from "node:test";
 import { type Context, BACKGROUND_CONTEXT as ctx, type SessionId, sessionOf } from "@earendil-works/pi-roam/v1";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { owner, type PagePerson, person, type TestServer, testServer } from "@earendil-works/pi-roam/v1/testing";
+import { owner, type PagePerson, person, type TestServer, testServer, thingsStore } from "@earendil-works/pi-roam/v1/testing";
+import { say } from "../../person-tags/test/people.ts";
 import type { ListedPi } from "../radius.ts";
 import { RemotePi } from "../remote-pi.ts";
 
@@ -15,9 +16,10 @@ describe("a shared Pi", { skip: node < 26 && "Roam needs Node 26" }, () => {
   let theirs: TestServer;
   let me: PagePerson;
   let session: SessionId;
+  let orson: PagePerson;
   before(async () => {
     theirs = await testServer({ plugins: [] }, ctx);
-    const orson = await owner(theirs, ctx);
+    orson = await owner(theirs, ctx);
     session = await theirs.host.root(async (ctx) => {
       const things = await ctx.get(Things, {});
       const by = { kind: "person", person: orson.person } as const;
@@ -137,5 +139,20 @@ describe("a shared Pi", { skip: node < 26 && "Roam needs Node 26" }, () => {
     remote.listed({ ...ONLINE, status: "offline" }, ctx);
     await signedOut();
     assert.deepEqual([remote.state.status, remote.state.sessions.length, remote.state.claims.length], ["offline", 1, 1]);
+  });
+
+  it("reads a session it still holds open, but not once access to it is taken back", async () => {
+    await say(theirs, session, orson, "agent", ["Use a cable model."]);
+    remote.listed(ONLINE, ctx);
+    await online();
+    const asks = async () => (await remote.read({ session }, ctx)).entries.flatMap(({ role, text }) => (role === "user" ? [text] : []));
+    assert.deepEqual(await asks(), ["Use a cable model."]);
+    await say(theirs, session, orson, "agent", ["Or not."]);
+    assert.deepEqual(await asks(), ["Use a cable model.", "Or not."]);
+    await say(theirs, session, orson, "people", ["Rob, which one do you want?"]);
+    assert.partialDeepStrictEqual((await remote.read({ session }, ctx)).entries.at(-1), { author: orson.name, text: "Rob, which one do you want?" });
+    const things = await thingsStore(theirs.host, ctx);
+    await things.unsetRole({ workspace: session, party: { kind: "person", person: me.person } }, ctx);
+    await assert.rejects(remote.read({ session }, ctx), /no access/);
   });
 });
