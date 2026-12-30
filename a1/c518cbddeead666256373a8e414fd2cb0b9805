@@ -1,0 +1,14 @@
+extensions/subscriptions/test/cli-accounts.test.ts
+  h_f4f8b47c8af6c2 25-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a1c518cbddeead666256373a8e414fd2cb0b9805",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
