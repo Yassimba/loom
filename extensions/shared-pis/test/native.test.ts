@@ -98,8 +98,8 @@ describe("another Pi's session in this one's page", { skip: node < 26 && "Roam's
   before(async () => {
     theirs = await testServer({ plugins: [TEST_MODEL_PROVIDER] }, ctx);
     const orson = await owner(theirs, ctx);
-    const inner = checkout("theirs", "ssh://git@example.com:2240/team/inner.git");
-    session = await make(theirs, orson, "Functions", ["The viewer is dark now.", "The switch is there too."], inner);
+    const shop = checkout("theirs", "ssh://git@example.com:2240/team/shop.git");
+    session = await make(theirs, orson, "Functions", ["The viewer is dark now.", "The switch is there too."], shop);
     const other = await make(theirs, orson, "Solar", [], checkout("solar", "git@example.com:team/solar.git"));
     const me = await person(theirs, { name: "Yassin", in: [session, other], role: "participant" }, ctx);
     token = await theirs.host.root(async (ctx) => {
@@ -135,8 +135,8 @@ export default defineFacet((host) => {
 `,
     );
     mine = await openPage({ plugins: [loom, fake, TEST_MODEL_PROVIDER], as: owner, viewport: DESKTOP, ownServer: "it is connected to another Pi" }, ctx);
-    await project(mine.server, mine.as, "my-inner", checkout("mine", "https://me:secret-token@example.com/team/inner"));
-    await project(mine.server, mine.as, "my-poc", checkout("poc", "https://example.com/team/inner-poc"));
+    await project(mine.server, mine.as, "my-app", checkout("mine", "https://me:secret-token@example.com/team/shop"));
+    await project(mine.server, mine.as, "my-poc", checkout("poc", "https://example.com/team/shop-poc"));
     await mine.open("/-/?app=pi.coding.app");
   });
 
@@ -172,9 +172,9 @@ export default defineFacet((host) => {
   }
 
   it("opens and answers in Pi's own view, beside this Pi's own sidebar", async () => {
-    await opened("my-inner");
+    await opened("my-app");
     await opened("my-poc");
-    await mine.browser.wait(`${level("my-inner")}?.nextElementSibling?.textContent.includes('Functions')`);
+    await mine.browser.wait(`${level("my-app")}?.nextElementSibling?.textContent.includes('Functions')`);
     assert.doesNotMatch(await evaluate(`${level("my-poc")}.parentElement.innerText`), /Functions/);
     await press("a", "Functions");
     await say("Make it dark");
@@ -188,21 +188,21 @@ export default defineFacet((host) => {
   });
 
   it("closes other people's sessions in a project, and leaves them closed", async () => {
-    const folder = `${level("my-inner")}?.nextElementSibling?.querySelector('button[aria-expanded]')`;
-    const text = `${level("my-inner")}.nextElementSibling.innerText`;
+    const folder = `${level("my-app")}?.nextElementSibling?.querySelector('button[aria-expanded]')`;
+    const text = `${level("my-app")}.nextElementSibling.innerText`;
     await evaluate(`${folder}.click()`);
     await mine.browser.wait(`!${text}.includes('Functions')`);
     assert.match(await evaluate(text), /Shared sessions\s+1/);
     await mine.browser.call("Page.reload", {});
     await delay(500);
-    await opened("my-inner");
+    await opened("my-app");
     await mine.browser.wait(`${folder}?.getAttribute('aria-expanded') === 'false'`);
     await evaluate(`${folder}.click()`);
     await mine.browser.wait(`${text}.includes('Functions')`);
   });
 
   it("offers nothing on a shared session that takes it from its owner", async () => {
-    const more = `${level("my-inner")}.nextElementSibling.querySelector('[data-coding-more]')`;
+    const more = `${level("my-app")}.nextElementSibling.querySelector('[data-coding-more]')`;
     await evaluate(`${more}.click()`);
     await mine.browser.wait(`document.querySelector('[data-coding-menu] [data-coding-action]')`);
     const offered = await evaluate<string[]>(
@@ -228,14 +228,14 @@ export default defineFacet((host) => {
     const list = (args: string) =>
       `return (await tools.yassimba__shared_pis__shared_pis__list(${args})).flatMap(({ sessions }) => sessions.map(({ name, repo }) => name + "@" + repo));`;
     const search = `return (await tools.yassimba__shared_pis__shared_pis__search({ query: "dark", project: "this" })).hits.map(({ name }) => name);`;
-    const [inner, poc, none] = [join(home, "mine"), join(home, "poc"), home];
-    const all = await ask(inner, list("{}"));
-    assert.match(all, /Functions@example\.com\/team\/inner"/);
+    const [shop, poc, none] = [join(home, "mine"), join(home, "poc"), home];
+    const all = await ask(shop, list("{}"));
+    assert.match(all, /Functions@example\.com\/team\/shop"/);
     assert.match(all, /Solar@example\.com\/team\/solar"/);
-    const same = await ask(inner, list(`{ project: "this" }`));
+    const same = await ask(shop, list(`{ project: "this" }`));
     assert.match(same, /Functions/);
     assert.doesNotMatch(same, /Solar/);
-    assert.match(await ask(inner, search), /Functions/);
+    assert.match(await ask(shop, search), /Functions/);
     assert.doesNotMatch(await ask(poc, search), /Functions/);
     assert.match(await ask(none, search), /no git remote/);
   });

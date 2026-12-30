@@ -1,5 +1,5 @@
-// Four weeks of an automation, a cell for each day: how its runs went, and which days have one planned. The look is
-// Turbine's: a good day is quiet, a fault is strong and has a cross, so that it is not its colour alone.
+// Four weeks of an automation, a cell for each day: how its runs went, and which days have one planned.
+// A good day is quiet, a fault is strong and has a cross, so that it is not its colour alone.
 import { useMemo } from "react";
 import styles from "./automations.module.css";
 import { Chart } from "./chart.tsx";
