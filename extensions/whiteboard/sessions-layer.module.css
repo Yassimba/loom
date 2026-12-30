@@ -73,7 +73,7 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: oklch(0.52 0.14 var(--hue));
+  background: oklch(0.52 var(--chroma, 0.14) var(--hue));
   color: #fff;
   font: inherit;
   font-weight: 650;
@@ -196,7 +196,7 @@
   gap: 8px;
   align-items: center;
   inline-size: max-content;
-  max-inline-size: 280px;
+  max-inline-size: 360px;
   min-block-size: 32px;
   padding-inline: 12px;
   border-radius: 8px;
@@ -206,6 +206,23 @@
   box-shadow:
     0 0 0 1px var(--semantic-color-border-secondary),
     0 4px 16px rgb(0 0 0 / 16%);
+}
+.owner {
+  flex: none;
+  max-inline-size: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--semantic-color-text-secondary);
+}
+.owner::before {
+  display: inline-block;
+  inline-size: 8px;
+  block-size: 8px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: oklch(0.6 0.14 var(--hue));
+  content: "";
 }
 .words {
   flex: none;
@@ -259,7 +276,7 @@
 .markers[data-workers] .open {
   border-radius: 8px;
   background: none;
-  color: oklch(0.64 0.15 var(--hue));
+  color: oklch(0.64 var(--chroma, 0.15) var(--hue));
   box-shadow: none;
 }
 .markers[data-workers] .marker[data-status="private"] .open {
@@ -353,7 +370,7 @@
  */
 @media (prefers-reduced-motion: no-preference) {
   .markers[data-workers] .marker {
-    --late: calc(var(--hue) * -11ms);
+    --late: calc(var(--beat-offset) * -11ms);
   }
   /* Set down on the item. */
   .markers[data-workers] .open {

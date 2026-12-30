@@ -422,6 +422,13 @@ or failed, and a green dot is a new answer. Hover over it for its name. **×** t
 it off the board, and the session goes on. Click it to open the session. Someone without access to a session
 sees only a lock.
 
+The color says whose session it is: yours are blue, and each other person has a color
+of their own. Hover over a session of someone else to see their name too. A gray one
+was started by an agent, not by a person.
+
+You can also drag in a session from **Shared sessions**. Others on the board see a
+lock for it, because the session is shared only with you.
+
 **To check** at the top right lists the sessions on the board that need you,
 failed or have a new answer, the longest wait first. Click one to open it.
 
