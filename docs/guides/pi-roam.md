@@ -42,6 +42,7 @@ use its switch. Everyone who uses this Pi Roam gets the same parts.
 | Subscriptions       | Shows how much of your AI plans you have used                   |
 | Automations         | Lets your agent start work by itself, on time or by webhook     |
 | Calm sidebar        | Gives the Threads sidebar more room                             |
+| Pipelines           | Shows what runs, failed and needs you in GitLab and GitHub      |
 | Whiteboard          | Gives people and your agent one board to draw on together       |
 | Web search          | Lets your agents search the web and read web pages              |
 | Auto-compact budget | Lets you choose how long a chat may get before Pi summarises it |
@@ -306,6 +307,53 @@ not to follow them, but nothing enforces that. For webhooks strangers can fill, 
 as new issues in a public repository, use a session that can do little harm.
 
 Archiving the session stops its automations.
+
+## See your pipelines and merge requests
+
+Select **Pipelines** in the sidebar. The page shows, over all your GitLab and
+GitHub projects at once:
+
+1. **Needs you:** your merge requests and pull requests that failed, have conflicts
+   or can be merged, reviews people ask you for, and broken main branches in your
+   projects. Each has one button for the next step. In red is the job that failed.
+2. **Running:** what runs now, and how long it still takes. The time comes from the
+   last run that passed.
+3. **Projects:** a line for each project and a cell for each of the last 28 days, or 7
+   on a phone. Green is a day where all passed, light red one where some runs failed,
+   and dark red one where at least half did. Beside the name is how many changes are
+   open, and the main branch if it is broken.
+
+Select a line to see its pipeline: its stages, and below them the jobs of one stage.
+It starts at the stage that failed, with the log of the failed job open and its errors
+in red. Select another stage to see its jobs, or a job to open its log.
+Select a cell for the runs of that day, or a project for everything that is open in it.
+
+- **Fix** starts a chat in the project, with the log. Pi finds the cause and
+  asks you before it pushes.
+- **Merge** asks you first. You can also merge all updates of a bot such as Renovate
+  that passed, in one go: select the project.
+- **Mine** shows projects where you have something open, projects of your own, and
+  those you added to Pi. **All** shows every project you can push to.
+- Press `/` to search projects, changes and people.
+
+### Connect GitLab and GitHub
+
+Pipelines uses the command-line tools [`glab`](https://gitlab.com/gitlab-org/cli) and
+[`gh`](https://cli.github.com) on the computer Pi Roam runs on, with the sign-ins you
+have there. It keeps no token of its own, only the last state of the page. For each
+site you use, run one of these:
+
+```bash
+glab auth login --hostname gitlab.example.com
+gh auth login
+```
+
+It finds your projects by the git remotes in the folders around the projects you added
+to Pi. If you added `~/projects/work/app`, it looks in all of `~/projects`. At the
+bottom, the page says which sites it did not read. Select that line to see why.
+
+Only an owner of this Pi Roam sees the page, as it can do what you can do on those
+sites.
 
 ## Draw together on a whiteboard
 

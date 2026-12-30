@@ -1,0 +1,910 @@
+/* The page follows its own width, not the window's: the sidebar and a chat beside it take their part. Elanor's tokens
+ * only. Every line has one shape: words on the left, one thing on the right. A colour always comes with a word. */
+
+.page {
+  --cell: 0.875rem;
+  --icon: 1.125rem;
+  container: pipelines / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-x-large);
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 56rem;
+  min-inline-size: 0;
+  margin-inline: auto;
+  padding-block: var(--semantic-dimension-space-padding-xx-large) var(--semantic-dimension-space-padding-xxxx-large);
+  padding-inline: var(--semantic-dimension-space-padding-x-large);
+}
+
+.hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.page [data-tone="negative"] {
+  color: var(--semantic-color-text-negative);
+}
+
+.page [data-tone="warning"] {
+  color: var(--semantic-color-text-warning);
+}
+
+.page [data-tone="positive"] {
+  color: var(--semantic-color-text-positive);
+}
+
+.page [data-tone="information"] {
+  color: var(--semantic-color-text-information);
+}
+
+.page [data-tone="quiet"] {
+  color: var(--semantic-color-text-secondary);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-small);
+}
+
+.head > :first-child {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 0;
+}
+
+.head > :nth-child(2) {
+  flex: none;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-small);
+  margin: 0 0 var(--semantic-dimension-space-gap-x-small);
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-primary);
+  font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+.quiet {
+  max-inline-size: 65ch;
+  margin: var(--semantic-dimension-space-gap-x-small) 0;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.list,
+.problems,
+.quietRepos,
+.runs,
+.stages,
+.jobs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* As the lines that come. */
+.soonRow {
+  display: grid;
+  gap: var(--semantic-dimension-space-gap-small);
+  align-content: center;
+  block-size: 3.5rem;
+}
+
+.soonRow > * {
+  block-size: 0.875rem;
+}
+
+/* One thing: its mark, its title with what is said of it below, and what to do. Open, all of it is one panel. Its fill
+ * reaches past its words, which line up with the headings. */
+.item {
+  margin-inline: calc(-1 * var(--semantic-dimension-space-padding-medium));
+  border-radius: var(--semantic-dimension-radius-medium);
+}
+
+.item[data-open] {
+  background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.item[data-open]:has(+ .item) {
+  margin-block-end: var(--semantic-dimension-space-gap-small);
+}
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--icon) minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--semantic-dimension-space-gap-small);
+  padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+  border-radius: inherit;
+}
+
+@media (hover: hover) {
+  .item:not([data-open]) > :is(.row, .line):hover {
+    background: var(--semantic-color-background-fill-ghost-neutral-hover);
+  }
+}
+
+/* As high as the first line of the title, however many follow. */
+.icon {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  block-size: 1lh;
+  font: var(--semantic-typography-ui-primary);
+}
+
+.icon svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  grid-row: 2;
+  grid-column: 2;
+  min-inline-size: 0;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.about > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.about > :not(:last-child)::after {
+  margin-inline: 0.75ch;
+  color: var(--semantic-color-text-secondary);
+  content: "·";
+}
+
+.end {
+  position: relative;
+  z-index: 1;
+  grid-row: 1 / 3;
+  grid-column: 3;
+}
+
+/* These buttons have a small margin of their own: their words line up with the rest. */
+.end > :is(button, a) {
+  margin-inline-end: calc(-1 * var(--semantic-dimension-space-padding-x-small));
+}
+
+.bots > button {
+  margin-inline-start: calc(-1 * var(--semantic-dimension-space-padding-x-small));
+}
+
+.pulse {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.open,
+.project,
+.more,
+.fold {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--semantic-color-text-primary);
+  text-align: start;
+  cursor: pointer;
+}
+
+.open {
+  min-inline-size: 0;
+}
+
+.project {
+  overflow: hidden;
+  font: var(--semantic-typography-ui-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The whole line opens it; its buttons lie above. */
+.open::after,
+.project::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--semantic-dimension-radius-medium);
+  content: "";
+}
+
+.open:focus-visible,
+.project:focus-visible {
+  outline: none;
+}
+
+.open:focus-visible::after,
+.project:focus-visible::after {
+  outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
+  outline-offset: calc(-1 * var(--semantic-dimension-border-width-focus-ring));
+}
+
+.title {
+  display: block;
+  overflow: hidden;
+  font: var(--semantic-typography-ui-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item[data-open] .title {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.track {
+  display: block;
+  inline-size: 6rem;
+  block-size: 0.25rem;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--semantic-color-background-fill-secondary);
+}
+
+.track > span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--semantic-color-text-information);
+  transition: inline-size 1s linear;
+}
+
+.more,
+.fold {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-x-small);
+  min-block-size: var(--semantic-dimension-size-medium);
+  border-radius: var(--semantic-dimension-radius-small);
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.more:focus-visible,
+.fold:focus-visible {
+  outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
+  outline-offset: 0.125rem;
+}
+
+@media (hover: hover) {
+  .more:hover,
+  .fold:hover {
+    color: var(--semantic-color-text-primary);
+  }
+}
+
+.fold svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+/* It starts below the title. */
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-medium);
+  padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-large);
+  padding-inline-start: calc(var(--semantic-dimension-space-padding-medium) + var(--icon) + var(--semantic-dimension-space-gap-small));
+}
+
+.inside h3 {
+  margin: 0;
+  font: var(--semantic-typography-ui-secondary);
+  font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+.runs li {
+  display: flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-small);
+  min-block-size: 1.375rem;
+}
+
+.took {
+  color: var(--semantic-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.acts,
+.bots,
+.nothing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-small);
+}
+
+.acts:empty {
+  display: none;
+}
+
+.bots {
+  padding-block-start: var(--semantic-dimension-space-padding-small);
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.quietRepos {
+  columns: 13rem;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.quietRepos a {
+  display: block;
+  overflow: hidden;
+  padding-block: var(--semantic-dimension-space-padding-xx-small);
+  color: inherit;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quietRepos a:hover {
+  color: var(--semantic-color-text-primary);
+  text-decoration: underline;
+}
+
+/* Where a change goes, and the ways to it: said once, quietly. */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-medium);
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.facts .acts {
+  gap: var(--semantic-dimension-space-gap-medium);
+}
+
+/* The links stay beside it: the branch gives way, where it goes to does not. */
+.branches {
+  display: flex;
+  flex: 1 1 12rem;
+  gap: 0.5ch;
+  min-inline-size: 0;
+  white-space: nowrap;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.branches > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.branches > :last-child {
+  flex: none;
+}
+
+.quietLink {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-x-small);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.quietLink:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.quietLink svg {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+
+.quietLink:not(:disabled):hover {
+  color: var(--semantic-color-text-primary);
+}
+
+:is(.quietLink, .quietRepos a, .stage, .job):focus-visible {
+  border-radius: var(--semantic-dimension-radius-small);
+  outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
+  outline-offset: 1px;
+}
+
+.jobName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A pipeline: its stages on one line, the jobs of one of them below. */
+.stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--semantic-dimension-space-gap-x-small);
+  margin-inline-start: calc(-1 * var(--semantic-dimension-space-padding-medium));
+}
+
+.stage {
+  display: flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-small);
+  min-block-size: 1.75rem;
+  padding: 0 var(--semantic-dimension-space-padding-medium);
+  border: 0;
+  border-radius: var(--semantic-dimension-radius-small);
+  background: none;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+  cursor: pointer;
+}
+
+.stage[aria-pressed="true"] {
+  background: var(--semantic-color-background-canvas);
+  color: var(--semantic-color-text-primary);
+  font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+.job {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-small);
+  min-inline-size: 0;
+  min-block-size: 1.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-secondary);
+  text-align: start;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .stage:hover {
+    color: var(--semantic-color-text-primary);
+  }
+
+  .job:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
+.jobLine {
+  display: flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.state {
+  --tone: var(--semantic-color-text-secondary);
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1rem;
+  block-size: 1rem;
+  border-radius: 50%;
+  color: var(--tone);
+}
+
+.state svg {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+}
+
+.state[data-state="passed"] {
+  --tone: var(--semantic-color-text-positive);
+  background: color-mix(in oklab, var(--tone) 20%, transparent);
+}
+
+.state[data-state="failed"] {
+  --tone: var(--semantic-color-text-negative);
+  background: var(--tone);
+  color: var(--semantic-color-background-canvas);
+}
+
+.state[data-state="allowed"] {
+  --tone: var(--semantic-color-text-warning);
+  background: color-mix(in oklab, var(--tone) 20%, transparent);
+}
+
+.state[data-state="waiting"] {
+  box-shadow: inset 0 0 0 1.5px var(--semantic-color-border-primary);
+}
+
+/* A dash: it was passed over. */
+.state[data-state="skipped"] {
+  background: linear-gradient(var(--semantic-color-border-primary) 0 0) center / 0.5rem 1.5px no-repeat;
+}
+
+.state[data-state="running"] {
+  background: conic-gradient(var(--semantic-color-text-information) var(--done), var(--semantic-color-border-secondary) 0);
+  mask: radial-gradient(circle, transparent 0.3125rem, #000 0.34375rem);
+}
+
+.job:has([data-state="skipped"], [data-state="waiting"]) {
+  color: var(--semantic-color-text-secondary);
+}
+
+.skeleton {
+  display: grid;
+  gap: var(--semantic-dimension-space-gap-small);
+}
+
+.skeleton > * {
+  inline-size: 30%;
+  block-size: 1.25rem;
+  border-radius: var(--semantic-dimension-radius-small);
+  background: var(--semantic-color-background-fill-secondary);
+}
+
+.skeleton > :first-child {
+  inline-size: 60%;
+}
+
+/* The one inset: words of a machine. */
+.log {
+  margin-block: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-small);
+  padding: var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-large);
+  border-radius: var(--semantic-dimension-radius-medium);
+  background: var(--semantic-color-background-canvas);
+}
+
+.log > * {
+  margin: 0;
+}
+
+.log > p {
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+/* Mostly it is there before anybody could read this. */
+.log > .soon {
+  animation: soon 0.2s 0.3s both;
+}
+
+@keyframes soon {
+  from {
+    opacity: 0;
+  }
+}
+
+.log > pre {
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-code-secondary);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* The heat map: the same line, with its days at the end. */
+.line {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--semantic-dimension-space-gap-medium);
+  min-block-size: 2rem;
+  padding-inline: var(--semantic-dimension-space-padding-medium);
+  border-radius: inherit;
+}
+
+.who {
+  display: flex;
+  align-items: baseline;
+  gap: var(--semantic-dimension-space-gap-small);
+  min-inline-size: 0;
+  font: var(--semantic-typography-ui-tertiary);
+  white-space: nowrap;
+}
+
+.days {
+  display: flex;
+  grid-column: 2;
+  gap: 3px;
+}
+
+.line[data-project] .days {
+  position: relative;
+  z-index: 1;
+}
+
+.date {
+  flex: none;
+  inline-size: var(--cell);
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-tertiary);
+  white-space: nowrap;
+}
+
+/* It ends with its cells, so that it keeps out of what is beside them. */
+.date[data-back="0"] {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.cell {
+  flex: none;
+  inline-size: var(--cell);
+  block-size: var(--cell);
+  border-radius: 3px;
+  background: var(--semantic-color-background-fill-secondary);
+}
+
+/* Today stands a little apart. */
+:is(.cell, .date)[data-back="0"] {
+  margin-inline-start: 5px;
+}
+
+.cell[data-came="none"] {
+  background: color-mix(in oklab, var(--semantic-color-text-secondary) 35%, var(--semantic-color-background-canvas));
+}
+
+.cell[data-came="passed"] {
+  background: color-mix(in oklab, var(--semantic-color-text-positive) 35%, var(--semantic-color-background-canvas));
+}
+
+.cell[data-came="some"] {
+  background: color-mix(in oklab, var(--semantic-color-text-negative) 45%, var(--semantic-color-background-canvas));
+}
+
+.cell[data-came="most"] {
+  background: var(--semantic-color-text-negative);
+}
+
+.cell[data-came] {
+  cursor: pointer;
+}
+
+.cell[data-picked] {
+  outline: 2px solid var(--semantic-color-text-primary);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) {
+  .cell[data-came]:hover {
+    outline: 2px solid var(--semantic-color-text-primary);
+    outline-offset: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cell[data-busy],
+  .pulse {
+    animation: pulse 1.8s ease-in-out infinite;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* A long list keeps its days in sight. */
+.dates {
+  position: sticky;
+  z-index: 2;
+  inset-block-start: 0;
+  margin-inline: calc(-1 * var(--semantic-dimension-space-padding-medium));
+  border-radius: 0;
+  background: var(--semantic-color-background-canvas);
+}
+
+/* What the lists leave out belongs to them. */
+.foot {
+  margin-block-start: calc(-1 * var(--semantic-dimension-space-gap-medium));
+}
+
+.unread {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--semantic-dimension-space-gap-small);
+  padding-block: var(--semantic-dimension-space-padding-small);
+}
+
+.inside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-small);
+  padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-large);
+}
+
+/* In a panel already. */
+.inside .item[data-open] {
+  background: none;
+}
+
+.inside h3:not(:first-child) {
+  margin-block-start: var(--semantic-dimension-space-gap-small);
+}
+
+.runs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  column-gap: var(--semantic-dimension-space-gap-medium);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.runs li > :nth-child(3) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.runs .took {
+  flex: none;
+}
+
+.tip {
+  position: fixed;
+  z-index: 10;
+  translate: -50% calc(-100% - 0.375rem);
+  padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-medium);
+  border-radius: var(--semantic-dimension-radius-medium);
+  background: var(--semantic-color-background-fill-inverse);
+  color: var(--semantic-color-text-on-inverse-fill);
+  font: var(--semantic-typography-ui-tertiary);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.problems code {
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-code-secondary);
+}
+
+.problems {
+  display: flex;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-x-small);
+  max-inline-size: 75ch;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* The page shows: the sidebar's link says so, as its rows do. */
+.link[aria-current="page"] {
+  background: var(--semantic-color-background-fill-ghost-neutral-active);
+  font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+:global(li[data-coding-item]:not([data-coding-item-of]):has([data-pipelines-own-row])) {
+  display: none;
+}
+
+.fold[data-panel-open] svg {
+  rotate: 90deg;
+}
+
+/* On the fill of a panel they would be gone. */
+.item[data-open] :is(.track, .cell:not([data-came]), .skeleton > *) {
+  background: var(--semantic-color-background-canvas);
+}
+
+/* Narrower: fewer days, the newest ones. */
+@container pipelines (width < 46rem) {
+  .days
+    :is([data-back^="1"], [data-back^="2"])[data-back]:not(
+      [data-back="1"],
+      [data-back="2"],
+      [data-back="10"],
+      [data-back="11"],
+      [data-back="12"],
+      [data-back="13"]
+    ) {
+    display: none;
+  }
+}
+
+@container pipelines (width < 38rem) {
+  .title {
+    white-space: normal;
+  }
+
+  .row {
+    align-items: start;
+  }
+
+  .track {
+    inline-size: 3.5rem;
+    margin-block-start: 0.625rem;
+  }
+
+  /* A week, so that the names fit and a finger hits a day. */
+  .page > * {
+    --cell: 1.125rem;
+  }
+
+  .days [data-back]:not([data-back="0"], [data-back="1"], [data-back="2"], [data-back="3"], [data-back="4"], [data-back="5"], [data-back="6"]) {
+    display: none;
+  }
+
+  .who {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .who > * {
+    max-inline-size: 100%;
+  }
+
+  .detail {
+    gap: var(--semantic-dimension-space-gap-small);
+    padding-inline-start: var(--semantic-dimension-space-padding-medium);
+  }
+
+  .stages {
+    margin-inline-start: 0;
+  }
+
+  .branches {
+    flex-basis: 100%;
+  }
+
+  .facts .acts {
+    gap: var(--semantic-dimension-space-gap-large);
+  }
+}
+
+/* What a finger presses. */
+@media (width < 48rem) {
+  /* Pi's own margin stands around the page already, and cuts off what reaches into it: only the fill of a line does. */
+  .page {
+    padding-block-start: var(--semantic-dimension-space-padding-medium);
+    padding-inline: var(--semantic-dimension-space-padding-medium);
+  }
+
+  .line[data-project],
+  .more,
+  .fold {
+    min-block-size: 2.75rem;
+  }
+
+  .job,
+  .stage,
+  .quietLink {
+    min-block-size: 2.25rem;
+  }
+
+  .quietRepos a {
+    padding-block: var(--semantic-dimension-space-padding-large);
+  }
+
+  /* The word stays small, what a finger hits does not. */
+  .end > :is(button, a) {
+    position: relative;
+  }
+
+  .end > :is(button, a)::after {
+    position: absolute;
+    inset: -0.625rem -0.25rem;
+    content: "";
+  }
+}
