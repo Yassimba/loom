@@ -1,0 +1,72 @@
+.changeset/lighter-prompts.md
+  h_f4f8b47c8af6c2 1-6
+extensions/automations/contract.ts
+  h_f4f8b47c8af6c2 139,143-145,151-152,159
+extensions/automations/worker.ts
+  h_f4f8b47c8af6c2 28-31,46
+extensions/loom-mermaid/src/shared.ts
+  h_f4f8b47c8af6c2 6
+skills/architecture-documentation/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/bdd/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/blueprint/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/cleanup/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/code-interface-design/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/code-naming-design/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/code-review/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/confluence-export/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/datadog/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/excalidraw/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/explain-code-flow/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/explain-simply/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/glab/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/irrefutable-proof/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/jira/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/markitdown/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/modularity-review/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/never-again/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/pptx/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/release/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/setup-loom/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/setup-matt-pocock-skills/SKILL.md
+  h_f4f8b47c8af6c2 4
+skills/tdd/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/technical-writing/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/watch/SKILL.md
+  h_f4f8b47c8af6c2 3
+skills/write-simply/SKILL.md
+  h_f4f8b47c8af6c2 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b0064a01694424e20663f098bd408968f14f6793",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
