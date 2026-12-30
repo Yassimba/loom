@@ -25,11 +25,18 @@ export function More({ onClick, children }: { readonly onClick: () => void; read
   );
 }
 
-/** To GitLab or GitHub. */
-export function Out({ href, children }: { readonly href: string; readonly children: ReactNode }) {
+/** To GitLab or GitHub. `about` says what it opens, for what the words don't: without any it is only an icon. */
+export function Out({ href, about, children }: { readonly href: string; readonly about?: string; readonly children?: ReactNode }) {
   const { t } = useMessages(messages);
   return (
-    <a className={styles.quietLink} href={href} rel="noreferrer" target="_blank" title={t("openAt", siteOf(href.replace("https://", "")))}>
+    <a
+      aria-label={children === undefined ? about : undefined}
+      className={styles.quietLink}
+      href={href}
+      rel="noreferrer"
+      target="_blank"
+      title={about ?? t("openAt", siteOf(href.replace("https://", "")))}
+    >
       {children}
       <OpenInNewIcon />
     </a>

@@ -7,6 +7,8 @@ import { useRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type ComponentType, memo, type ReactNode, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTaggedSessions } from "../person-tags/follow.ts";
+import { tagFold, useFolderMarks } from "../person-tags/marks.tsx";
 import type { SharedPi } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { sharedPis as shared } from "./plugin.ts";
@@ -42,6 +44,7 @@ export function InProjects({ model }: InRail) {
 /** Other people's sessions in a folder of their own. Pi has no place for one in an open project: it goes in after its rows by itself. */
 function UnderProject({ project, sessions, model }: InRail & { project: WorkspaceId; sessions: SharedRow[] }) {
   const open = model.state.useOpening(project) !== "folded";
+  useFolderMarks(useAnyTagged(sessions.map(({ row }) => row)) ? [project] : []);
   const { here, box } = useBox(open, (rail, own) => {
     const level = rail.querySelector(`[data-coding-level="${CSS.escape(project)}"]`);
     if (level && level.nextSibling !== own) level.after(own);
@@ -122,10 +125,10 @@ function Shared({ place, pis, model }: InRail & { place: Place; pis: readonly Sh
 }
 
 /** A fold of shared sessions: closed, it says how many are in it, or that one is working. */
-function Group({ sessions, ...fold }: Omit<FoldProps, "name" | "end"> & { sessions: SharedPi["sessions"] }) {
+function Group({ sessions, ...fold }: Omit<FoldProps, "name" | "end">) {
   const { t } = useMessages(messages);
   const end = (open: boolean) => !open && (isWorking(sessions) ? <Working /> : <span className={styles.count}>{sessions.length || ""}</span>);
-  return <Fold {...fold} name={t("sessions")} end={end} />;
+  return <Fold {...fold} sessions={sessions} name={t("sessions")} end={end} />;
 }
 
 function Person({ pi, model }: InRail & { pi: SharedPi }) {
@@ -145,14 +148,19 @@ function Person({ pi, model }: InRail & { pi: SharedPi }) {
   );
 }
 
-type FolderProps = Pick<FoldProps, "name" | "slot" | "children"> & { sessions: SharedPi["sessions"]; status?: SharedPi["status"] };
+type FolderProps = Pick<FoldProps, "name" | "slot" | "sessions" | "children"> & { status?: SharedPi["status"] };
 function Folder({ sessions, status = "online", ...fold }: FolderProps) {
   const { t } = useMessages(messages);
   const end = (open: boolean) => {
     const says = folderEnd(status, sessions, open);
     return says === "working" ? <Working /> : says && <span className={styles.note}>{t(says)}</span>;
   };
-  return <Fold {...fold} startsOpen Icon={FolderIcon} OpenIcon={FolderOpenIcon} end={end} />;
+  return <Fold {...fold} sessions={sessions} startsOpen Icon={FolderIcon} OpenIcon={FolderOpenIcon} end={end} />;
+}
+
+function useAnyTagged(sessions: SharedPi["sessions"]) {
+  const tagged: ReadonlySet<string> = useTaggedSessions();
+  return sessions.some(({ session }) => tagged.has(session));
 }
 
 type FoldProps = {
@@ -160,25 +168,28 @@ type FoldProps = {
   slot: string;
   place?: Place;
   startsOpen?: boolean;
+  /** All that are in it: closed, it is highlighted for a tag in one. */
+  sessions: SharedPi["sessions"];
   Icon?: ComponentType | undefined;
   OpenIcon?: ComponentType;
   end: (open: boolean) => ReactNode;
   children: ReactNode;
 };
-function Fold({ name, slot, place, startsOpen = false, Icon, OpenIcon = Icon, end, children }: FoldProps) {
+function Fold({ name, slot, place, startsOpen = false, sessions, Icon, OpenIcon = Icon, end, children }: FoldProps) {
   const [chosen, setChosen] = usePageSlot(Folds, slot);
   const label = useId();
   const open = chosen ?? startsOpen;
+  const tagged = useAnyTagged(sessions);
   const ShownIcon = open ? OpenIcon : Icon;
   return (
     <section aria-labelledby={label} className={styles.group}>
-      <Button aria-expanded={open} className={styles.fold} data-place={place} hierarchy="tertiary" onClick={() => setChosen(!open)}>
+      <Button aria-expanded={open} className={styles.fold} data-place={place} {...tagFold(tagged)} hierarchy="tertiary" onClick={() => setChosen(!open)}>
         {ShownIcon && (
           <span className={styles.icon}>
             <ShownIcon />
           </span>
         )}
-        <span id={label} className={styles.name}>
+        <span id={label} className={styles.name} data-tag-name="">
           {name}
         </span>
         {end(open)}
@@ -211,11 +222,14 @@ const SHOWN = 5;
 function Sessions({ sessions, model, owned = false }: InRail & { sessions: readonly SharedRow[]; owned?: boolean }) {
   const [all, setAll] = useState(false);
   const { t } = useMessages(messages);
+  const tagged: ReadonlySet<string> = useTaggedSessions();
+  // A tagged one is never among those left out.
+  const sorted = sessions.toSorted((a, b) => Number(tagged.has(b.row.session)) - Number(tagged.has(a.row.session)));
   const shared = useMemo(() => sharedModel(model, owned ? OWNED : undefined), [model, owned]);
   return (
     <SideNavigation.Root>
       <SideNavigation.List className={styles.sessions}>
-        {(all ? sessions : sessions.slice(0, SHOWN)).map((each) => (
+        {(all ? sorted : sorted.slice(0, SHOWN)).map((each) => (
           <Session key={each.row.session} {...each} model={shared} />
         ))}
       </SideNavigation.List>

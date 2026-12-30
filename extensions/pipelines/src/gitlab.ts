@@ -1,4 +1,5 @@
-import { each, type Forge, type ForgeChange, groupsOf, type Job, type Merge, type Run, type RunTool, type State, time } from "./forge.ts";
+import { each, type Forge, type ForgeChange, groupsOf, type Job, type Merge, type Run, type State, time } from "./forge.ts";
+import type { AskSite } from "./request.ts";
 
 const STATES: Record<string, State> = { success: "passed", failed: "failed", running: "running", canceling: "running" };
 const WAITING = ["created", "pending", "preparing", "waiting_for_resource", "waiting_for_callback", "scheduled"];
@@ -72,21 +73,18 @@ const runOf = (it: RunAnswer): Run => ({
 /** The number of the merge request a pipeline ran for. */
 export const mergeRequestOf = (ref: string) => Number(/^refs\/merge-requests\/(\d+)\//.exec(ref)?.[1] ?? 0);
 
-export function gitlab(host: string, run: RunTool): Forge {
-  const rest = async <T>(path: string, ...more: string[]): Promise<T> =>
-    JSON.parse((await run("glab", ["api", "--hostname", host, path, ...more])) || "null") as T;
+export function gitlab(host: string, site: AskSite): Forge {
+  const rest = async <T>(...asked: Parameters<AskSite>): Promise<T> => JSON.parse((await site(...asked)) || "null") as T;
   const ask = async <T>(query: string): Promise<T> => {
-    const answer = await rest<{ data?: T; errors?: { message: string }[] }>("graphql", "-f", `query=${query}`);
+    const answer = await rest<{ data?: T; errors?: { message: string }[] }>("graphql", { method: "POST", body: { query } });
     if (!answer.data) throw new Error(answer.errors?.[0]?.message ?? "GitLab gave no answer");
     return answer.data;
   };
   const list = (items: readonly string[]) => JSON.stringify(items);
   const id = encodeURIComponent;
-  const act = (method: string, path: string, ...fields: string[]) => rest(path, "--method", method, ...fields.flatMap((field) => ["-f", field]));
   let recheckedAt = 0;
 
   return {
-    tool: "glab",
     login: async () => (await rest<{ username: string }>("user")).username,
     repos: async (paths) => {
       type Answer = {
@@ -211,16 +209,16 @@ export function gitlab(host: string, run: RunTool): Forge {
           .filter(({ jobs }) => jobs.length > 0),
       };
     },
-    log: (repo, job) => run("glab", ["api", "--hostname", host, `projects/${id(repo)}/jobs/${Number(job)}/trace`]),
+    log: (repo, job) => site(`projects/${id(repo)}/jobs/${Number(job)}/trace`),
     merge: async ({ repo, number, head }) => {
       // With the commit the page showed, so that nothing newer gets merged unseen.
-      await act("PUT", `projects/${id(repo)}/merge_requests/${number}/merge`, `sha=${head}`);
+      await rest(`projects/${id(repo)}/merge_requests/${number}/merge`, { method: "PUT", body: { sha: head } });
     },
     rebase: async ({ repo, number }) => {
-      await act("PUT", `projects/${id(repo)}/merge_requests/${number}/rebase`);
+      await rest(`projects/${id(repo)}/merge_requests/${number}/rebase`, { method: "PUT" });
     },
     retry: async (repo, pipeline) => {
-      await act("POST", `projects/${id(repo)}/pipelines/${Number(pipeline)}/retry`);
+      await rest(`projects/${id(repo)}/pipelines/${Number(pipeline)}/retry`, { method: "POST" });
     },
   };
 }

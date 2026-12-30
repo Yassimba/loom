@@ -9,13 +9,13 @@ import type { ForgeChange } from "../src/forge.ts";
 import { github } from "../src/github.ts";
 import { gitlab } from "../src/gitlab.ts";
 import { endOfLog, linesOf } from "../src/log.ts";
-import { errorOf } from "../src/tools.ts";
+import { addressOf, errorOfAnswer, siteRequest } from "../src/request.ts";
 
 /** Answers each call with the first of `answers` whose words are all in it, and keeps the calls. */
 function standIn(...answers: [string, unknown][]) {
   const calls: string[] = [];
-  const run = async (_tool: string, args: readonly string[]) => {
-    const call = args.join(" ");
+  const run = async (...asked: unknown[]) => {
+    const call = asked.map((it) => (typeof it === "string" ? it : JSON.stringify(it))).join(" ");
     calls.push(call);
     const answer = answers.find(([words]) => words.split(" ").every((word) => call.includes(word)));
     assert.ok(answer, `no answer for ${call}`);
@@ -126,7 +126,7 @@ describe("GitLab", () => {
   it("merges only the commit the page showed", async () => {
     const { run, calls } = standIn(["projects/a%2Fb/merge_requests/6/merge", {}]);
     await gitlab("gitlab.example.com", run).merge({ repo: "a/b", number: 6, head: "abc" } as ForgeChange);
-    assert.match(calls[0] ?? "", /--method PUT -f sha=abc/);
+    assert.match(calls[0] ?? "", /"method":"PUT","body":{"sha":"abc"}/);
   });
 });
 
@@ -150,7 +150,7 @@ describe("GitHub", () => {
   };
   const mergeOf = async (change: object) => {
     const { run } = standIn(["graphql viewer", { data: { viewer: { pullRequests: { nodes: [{ ...pullRequest, ...change }] } }, search: { nodes: [] } } }]);
-    return (await github("github.com", run).mine()).authored[0];
+    return (await github(run).mine()).authored[0];
   };
 
   it("says what is in the way of a merge", async () => {
@@ -160,20 +160,6 @@ describe("GitHub", () => {
     assert.equal((await mergeOf({ mergeStateStatus: "BEHIND" }))?.merge, "rebase");
     assert.equal((await mergeOf({ reviewThreads: { nodes: [{ isResolved: false }] } }))?.merge, "threads");
     assert.equal((await mergeOf({ repository: { nameWithOwner: "a/b", viewerPermission: "READ" } }))?.merge, "approval");
-  });
-
-  it("gets a log with colours, also from a `gh` without a word for that", async () => {
-    const asked: string[] = [];
-    const run = (old: boolean) => async (_tool: string, args: readonly string[]) => {
-      asked.push(args.join(" "));
-      if (old && args.includes("--allow-escape-sequences")) throw new Error("unknown flag: --allow-escape-sequences");
-      return "\u001b[31mno\u001b[0m";
-    };
-    for (const old of [false, true]) assert.equal(endOfLog(await github("github.com", run(old)).log("a/b", "7")), "no");
-    assert.deepEqual(
-      asked.map((call) => call.includes("--allow-escape-sequences")),
-      [true, true, false],
-    );
   });
 
   it("reruns only the workflows that failed, and only their newest run", async () => {
@@ -192,7 +178,7 @@ describe("GitHub", () => {
       { ...flow, id: 1, name: "Release", conclusion: "failure" },
     ];
     const { run, calls } = standIn(["runs?head_sha=f00", { workflow_runs: runs }], ["rerun-failed-jobs", ""]);
-    await github("github.com", run).retry("a/b", "f00");
+    await github(run).retry("a/b", "f00");
     assert.deepEqual(
       calls.filter((call) => call.includes("rerun")).map((call) => /runs\/(\d+)/.exec(call)?.[1]),
       ["3"],
@@ -249,13 +235,29 @@ it("keeps the end of a log that says why", () => {
   assert.equal(endOfLog(log), "\nbuild\ncompiling\n100%\nTypeError: no".trim());
 });
 
-it("tells signed out, refused and gone apart", () => {
-  assert.equal(errorOf('{"message":"401 Unauthorized"}', "glab: 401").why, "signedOut");
+it("tells a refusal of a site from a page that something before it sends", async () => {
+  const why = (status: number, text: string) => errorOfAnswer(status, text).why;
+  assert.equal(why(401, '{"message":"401 Unauthorized"}'), "signedOut");
+  assert.equal(why(403, '{"message":"403 Forbidden"}'), "refused");
+  assert.equal(why(403, "<!DOCTYPE html>"), "unreachable");
+  assert.equal(why(503, '{"message":"busy"}'), "unreachable");
+  // Not a refusal: a project would look as if it had no runs.
+  assert.equal(why(403, '{"message":"API rate limit exceeded for user ID 1."}'), "unreachable");
   assert.deepEqual(
-    [errorOf('{"message":"405 Method Not Allowed"}', "").why, errorOf('{"message":"405 Method Not Allowed"}', "").message],
-    ["refused", "405 Method Not Allowed"],
+    ["gitlab.example.com", "github.com", "github.example.com"].map((host) => [addressOf(host, "user"), addressOf(host, "graphql")]),
+    [
+      ["https://gitlab.example.com/api/v4/user", "https://gitlab.example.com/api/graphql"],
+      ["https://api.github.com/user", "https://api.github.com/graphql"],
+      ["https://github.example.com/api/v3/user", "https://github.example.com/api/graphql"],
+    ],
   );
-  assert.equal(errorOf("", "dial tcp: lookup gitlab.example.com: no such host").why, "unreachable");
+  // Without a token nothing is asked at all.
+  const ask = siteRequest(
+    "gitlab.example.com",
+    () => "",
+    () => assert.fail("asked"),
+  );
+  await assert.rejects(ask("user"), { why: "signedOut" });
 });
 
 it("shows the part of a log that says what is wrong", () => {

@@ -59,10 +59,3 @@ export function stateOf(jobs: readonly Job[]): RunState {
   if (has("waiting")) return has("passed") || has("allowed") ? "running" : "waiting";
   return has("passed") || has("allowed") ? "passed" : "skipped";
 }
-
-/** How much of a stage is behind it, 0 to 1. */
-export function shareOf(jobs: readonly Job[], now: number): number {
-  const weight = ({ seconds, usual }: Job) => Math.max(1, seconds || usual);
-  const total = jobs.reduce((sum, job) => sum + weight(job), 0);
-  return jobs.reduce((sum, job) => sum + weight(job) * doneOf(job, now), 0) / Math.max(1, total);
-}

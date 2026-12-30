@@ -1,5 +1,6 @@
 import { rankLabel } from "@earendil-works/pi-roam/v1/mentions";
 import type { RemoteSession, SharedPi, SharedSession } from "./contract.ts";
+import type { PiState } from "./remote-pi.ts";
 
 export type Match = { at: SharedSession; name: string; hint: string; score: number };
 
@@ -54,13 +55,17 @@ export function piIn(params: unknown, places: Places): string | undefined {
 
 const PLACE_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 /**
- * Which Pi each place is on, of the places each Pi says it has. No Pi gets one that is no id, or that another says it
- * has too: what the owner writes there would go to the wrong person.
+ * What the shared Pis have, of what each claims. No Pi gets a place that is no id, or that another claims too: what the
+ * owner writes there would go to the wrong person. So the list, the tags and the page's own routing all take it from here.
  */
-export function placesOf(said: Readonly<Record<string, readonly string[]>>): Places {
-  const rows = Object.entries(said).flatMap(([pi, places]) => [...new Set(places)].map((place) => [place, pi] as const));
-  const times = Map.groupBy(rows, ([place]) => place);
-  return Object.fromEntries(rows.filter(([place]) => PLACE_ID.test(place) && times.get(place)?.length === 1));
+export function undisputed(states: readonly PiState[]): { pis: SharedPi[]; places: Places } {
+  const claims = states.flatMap(({ pi, claims }) => claims.filter((place) => PLACE_ID.test(place)).map((place) => [place, pi] as const));
+  const byPlace = Map.groupBy(claims, ([place]) => place);
+  const places = Object.fromEntries(claims.filter(([place]) => byPlace.get(place)?.length === 1));
+  return {
+    pis: states.map(({ claims: _claims, ...row }) => ({ ...row, sessions: row.sessions.filter(({ session }) => places[session] === row.pi) })),
+    places,
+  };
 }
 
 /** Which Pi each place is on now. One that is away, or not looked for yet, still has the places it had. */

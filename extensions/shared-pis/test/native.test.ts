@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
-import { BACKGROUND_CONTEXT as ctx, type FolderPath, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { BACKGROUND_CONTEXT as ctx, type FolderPath, sessionOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { type MachineId, ThisDevice } from "@earendil-works/pi-roam/v1/environments";
 import { makeWorkspace, OneThing, Things } from "@earendil-works/pi-roam/v1/server";
@@ -29,6 +29,7 @@ import {
   testServer,
 } from "@earendil-works/pi-roam/v1/testing";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-roam/v1/worker";
+import { done, inbox, say as sayAs, tag } from "../../person-tags/test/people.ts";
 
 const node = Number(process.versions.node.split(".")[0]);
 describe("another Pi's session in this one's page", { skip: node < 26 && "Roam's session workers need Node 26" }, () => {
@@ -36,6 +37,9 @@ describe("another Pi's session in this one's page", { skip: node < 26 && "Roam's
   let theirs: TestServer;
   let mine: OpenedPage;
   let session: WorkspaceId;
+  let orson: PagePerson;
+  /** The owner of this Pi, as the other one knows them. */
+  let me: PagePerson;
   let token: string;
   const lines = new Set<Socket>();
   /** What the other Pi says instead of an id, once it lies. */
@@ -96,29 +100,34 @@ describe("another Pi's session in this one's page", { skip: node < 26 && "Roam's
     }, ctx);
 
   before(async () => {
-    theirs = await testServer({ plugins: [TEST_MODEL_PROVIDER] }, ctx);
-    const orson = await owner(theirs, ctx);
+    const isSource = (name: string) => /\.(tsx?|css)$|^plugin\.json$/.test(name);
+    // Roam builds no plugin whose folder holds the running Roam, as node_modules here does: test a copy.
+    const root = resolve(import.meta.dirname, "..");
+    const loom = join(home, "loom");
+    for (const name of ["shared-pis", "person-tags"]) {
+      mkdirSync(join(loom, "extensions", name), { recursive: true });
+      for (const file of readdirSync(join(root, "..", name)).filter(isSource)) cpSync(join(root, "..", name, file), join(loom, "extensions", name, file));
+    }
+    cpSync(resolve(root, "../../hosts/asker.ts"), join(loom, "hosts/asker.ts"));
+    writeFileSync(join(loom, "package.json"), JSON.stringify({ type: "module", chord: { plugins: ["extensions/shared-pis", "extensions/person-tags"] } }));
+    const tags = join(home, "tags");
+    cpSync(join(loom, "extensions/person-tags"), tags, { recursive: true });
+
+    theirs = await testServer({ plugins: [tags, TEST_MODEL_PROVIDER] }, ctx);
+    orson = await owner(theirs, ctx);
     const shop = checkout("theirs", "ssh://git@example.com:2240/team/shop.git");
     session = await make(theirs, orson, "Functions", ["The viewer is dark now.", "The switch is there too."], shop);
     const other = await make(theirs, orson, "Solar", [], checkout("solar", "git@example.com:team/solar.git"));
-    const me = await person(theirs, { name: "Yassin", in: [session, other], role: "participant" }, ctx);
+    me = await person(theirs, { name: "Yassin", in: [session, other], role: "participant" }, ctx);
     token = await theirs.host.root(async (ctx) => {
       const issued = await (await ctx.get(SignIns, {})).issue({ ...me, provider: "test", subject: me.person, label: "test", kind: "browser" } as never, ctx);
       return issued.token;
     }, ctx);
     await new Promise<void>((ready) => radius.listen(0, "127.0.0.1", ready));
 
-    // Roam builds no plugin whose folder holds the running Roam, as node_modules here does: test a copy.
-    const root = resolve(import.meta.dirname, "..");
-    const loom = join(home, "loom");
-    const plugin = join(loom, "extensions/shared-pis");
     const fake = join(home, "fake-radius");
-    mkdirSync(plugin, { recursive: true });
     mkdirSync(fake);
-    cpSync(resolve(root, "../../hosts/asker.ts"), join(loom, "hosts/asker.ts"));
-    writeFileSync(join(loom, "package.json"), JSON.stringify({ type: "module", chord: { plugins: ["extensions/shared-pis"] } }));
     writeFileSync(join(fake, "package.json"), JSON.stringify({ type: "module" }));
-    for (const file of readdirSync(root).filter((name) => /\.(tsx?|css)$|^plugin\.json$/.test(name))) cpSync(join(root, file), join(plugin, file));
     writeFileSync(join(fake, "plugin.json"), JSON.stringify({ name: "acme.radius", version: "0.0.0", title: "Radius", description: "Test" }));
     const answers = {
       "radius-pis": { kind: "pis", pis: [{ server: "pi-1", name: "Orson", status: "online", shared: true, organization: { id: "org", name: "Personal" } }] },
@@ -185,6 +194,46 @@ export default defineFacet((host) => {
     assert.match(sidebar, /Shared sessions\s+1/);
     assert.doesNotMatch(sidebar, /Nothing here yet[\s\S]*Functions/);
     assert.doesNotMatch(await evaluate("document.body.innerText"), /Not available|no access/);
+  });
+
+  it("highlights a session someone tagged you in, or the closed fold it is in, until you open it", async () => {
+    await mine.browser.call("Emulation.setFocusEmulationEnabled", { enabled: true });
+    await mine.open("/-/?app=pi.coding.app");
+    // It was left open.
+    await mine.browser.wait(level("my-app"));
+    await sayAs(theirs, sessionOf(session), orson, "people", [tag(me.person, "Yassin"), " is the viewer done?"]);
+    const [item] = await inbox(mine.server, mine.as, 1);
+    assert.match(item.why, / tagged you in Functions\.$/);
+    assert.equal(item.description, "@Yassin is the viewer done?");
+    // What the `@` list shows of it.
+    assert.deepEqual((item.input as { from?: object }).from, { pi: "pi-1", name: "Functions", by: "Yassin" });
+    const mark = `getComputedStyle(document.querySelector('[data-coding-row="${session}"] [data-coding-row-name]'), '::before').content`;
+    await mine.browser.wait(`document.querySelector('[data-coding-row="${session}"]') && ${mark}.includes('@')`);
+    const folder = `${level("my-app")}?.nextElementSibling?.querySelector('button[aria-expanded]')`;
+    await evaluate(`${folder}.click()`);
+    const folderMark = `getComputedStyle(${folder}.querySelector('[data-tag-name]'), '::before').content`;
+    await mine.browser.wait(`${folderMark}.includes('@')`);
+    await evaluate(`${folder}.click()`);
+    await mine.browser.wait(`document.querySelector('[data-coding-row="${session}"]')`);
+    assert.equal(await evaluate(folderMark), "none");
+    await press("a", "Functions");
+    await shows("is the viewer done?");
+    await mine.browser.wait(`${mark} === 'none'`);
+    await inbox(mine.server, mine.as, 0);
+    await inbox(theirs, me, 0);
+  });
+
+  it("finishes a tag there once it is done in the Inbox here, also after a lost connection", async () => {
+    await mine.open("/-/?app=pi.coding.app");
+    await sayAs(theirs, sessionOf(session), orson, "people", [tag(me.person, "Yassin"), " one more"]);
+    const [item] = await inbox(mine.server, mine.as, 1);
+    cut();
+    await done(mine.server, mine.as, item.request);
+    await inbox(theirs, me, 0);
+    await inbox(mine.server, mine.as, 0);
+    // The rest of the tests go on in it.
+    await press("a", "Functions");
+    await shows("one more");
   });
 
   it("closes other people's sessions in a project, and leaves them closed", async () => {

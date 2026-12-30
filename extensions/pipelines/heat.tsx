@@ -264,7 +264,7 @@ function Changes({ people, bots, repo, ...row }: ChangesProps) {
                 const { merged, left } = await row.plain.mergeBots({ repo }, ctx);
                 setMerged(t("mergedBots", merged, left));
               }}
-              text={t("mergeBotsText")}
+              text={t("mergeText")}
               title={t("mergeBotsTitle", ready)}
               trigger={
                 <Button density="compact" hierarchy="tertiary" semantic="neutral">

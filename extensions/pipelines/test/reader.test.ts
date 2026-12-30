@@ -7,7 +7,7 @@ import type { Forge, ForgeChange, Run } from "../src/forge.ts";
 import { byNeed, namesOf, needOf } from "../src/need.ts";
 import { doneOf, secondsLeft, shareDone, stateOf } from "../src/progress.ts";
 import { createReader, dayOf, daysOf, lastOf } from "../src/reader.ts";
-import { ToolError } from "../src/tools.ts";
+import { SiteError } from "../src/request.ts";
 import { agoText, shortTitle } from "../words.ts";
 
 const NOW = new Date(2026, 11, 29, 12).getTime();
@@ -43,7 +43,6 @@ const runsOf =
 function site(fields: Partial<Forge> = {}, cache?: { load(): Promise<string>; save(text: string): Promise<void> }) {
   const done: string[] = [];
   const forge: Forge = {
-    tool: "glab",
     login: async () => "ann",
     repos: async () => [
       { path: "a/app", url: "", main: "main", canPush: true, pushedAt: NOW },
@@ -105,7 +104,7 @@ describe("the reader", () => {
     let away = false;
     const { reader } = site({
       mine: async () => {
-        if (away) throw new ToolError("unreachable", "no such host");
+        if (away) throw new SiteError("unreachable", "no such host");
         return { authored: [change()], review: [] };
       },
     });
@@ -113,7 +112,7 @@ describe("the reader", () => {
     away = true;
     await reader.refresh(true, () => {});
     assert.equal(reader.snapshot().changes.length, 3);
-    assert.deepEqual(reader.snapshot().problems, [{ host: "gitlab.example.com", why: "unreachable", tool: "glab", repos: 2, known: true }]);
+    assert.deepEqual(reader.snapshot().problems, [{ host: "gitlab.example.com", why: "unreachable", repos: 2, known: true }]);
     away = false;
     await reader.refresh(true, () => {});
     assert.deepEqual(reader.snapshot().problems, []);
@@ -156,7 +155,7 @@ describe("the reader", () => {
     let shown = 0;
     const forges = createReader({
       now: () => NOW,
-      forgeOf: (host) => (host.includes("far") ? ({ tool: "glab", login: () => new Promise(() => {}) } as unknown as Forge) : ready.forge),
+      forgeOf: (host) => (host.includes("far") ? ({ login: () => new Promise(() => {}) } as unknown as Forge) : ready.forge),
     });
     void forges.refresh(
       false,

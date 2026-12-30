@@ -16,6 +16,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { useRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { type ReactNode, useCallback, useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { Connect, ConnectLine } from "./connect.tsx";
 import { type Change, PageKind, Pipelines, type Problem, type Repo, type Running } from "./contract.ts";
 import { HeatMap, type Shown } from "./heat.tsx";
 import { messages } from "./messages.ts";
@@ -136,8 +137,14 @@ type BoardProps = {
 
 const BROKEN: Need = { group: "you", reason: "failed", act: "fix", rank: 0 };
 
-function Board({ repos, changes, running, problems, checkedAt, now, plain, children }: BoardProps) {
+const needsToken = ({ why }: Problem) => why === "signedOut";
+
+function Board({ repos, changes, running, problems: all, checkedAt, now, plain, children }: BoardProps) {
   const { t } = useMessages(messages);
+  const problems = all.filter((problem) => !needsToken(problem));
+  const sites = all.filter(needsToken);
+  const [connecting, setConnecting] = useState(false);
+  const reading = useAction();
   const [scope, setScope] = useState<"mine" | "all">("mine");
   const [typed, setTyped] = useState("");
   const [opened, setOpened] = useState("");
@@ -185,6 +192,24 @@ function Board({ repos, changes, running, problems, checkedAt, now, plain, child
   }, [listed, busy]);
   const nothing = query !== "" && checkedAt > 0 && yours.length + going.length + others.length + listed.length === 0;
 
+  const empty = repos.length === 0 && changes.length === 0;
+  const isReading = checkedAt === 0 || reading.pending;
+  if (sites.length > 0 && (connecting || (empty && !isReading)))
+    return (
+      <div className={styles.page}>
+        <h1 className={styles.hidden}>{t("title")}</h1>
+        <Connect
+          onClose={empty ? undefined : () => setConnecting(false)}
+          onConnected={() => {
+            setConnecting(false);
+            void reading.run((ctx) => plain.refresh({ manual: false }, ctx));
+          }}
+          plain={plain}
+          sites={sites}
+        />
+      </div>
+    );
+
   return (
     <div className={styles.page} ref={page}>
       <h1 className={styles.hidden}>{t("title")}</h1>
@@ -209,17 +234,19 @@ function Board({ repos, changes, running, problems, checkedAt, now, plain, child
         </SegmentedControl.Root>
       </header>
       {children}
-      {checkedAt > 0 && now - checkedAt > STALE_MS ? (
+      <ErrorLine text={reading.error} />
+      <ConnectLine onOpen={() => setConnecting(true)} sites={sites} />
+      {checkedAt > 0 && now - checkedAt > STALE_MS && !sites.some(({ known }) => known) ? (
         <p className={styles.quiet} role="status">
           {t("stillReading", agoText(checkedAt, now))}
         </p>
       ) : null}
-      {checkedAt === 0 && repos.length === 0 && changes.length === 0 ? (
+      {empty && isReading ? (
         <>
           <Reading t={t} />
           <Hidden plain={plain} problems={problems} quiet={[]} t={t} />
         </>
-      ) : repos.length === 0 && changes.length === 0 ? (
+      ) : empty ? (
         <>
           <Hidden plain={plain} problems={problems} quiet={[]} t={t} />
           {problems.length > 0 ? null : (
@@ -289,7 +316,7 @@ function Board({ repos, changes, running, problems, checkedAt, now, plain, child
           )}
           {nothing ? (
             <div className={styles.nothing}>
-              <p className={styles.quiet}>{t("noMatch", query)}</p>
+              <p className={styles.quiet}>{t("noMatch")}</p>
               {scope === "mine" ? (
                 <Button hierarchy="secondary" onClick={() => setScope("all")}>
                   {t("searchAll")}
@@ -357,16 +384,7 @@ type HiddenProps = {
 /** What the page leaves out, in one line; what can be old now is said at once. */
 function Hidden({ quiet, problems, plain, t }: HiddenProps) {
   const asked = useAction();
-  const words = ({ host, why, tool }: Problem) => {
-    if (why === "signedOut")
-      return (
-        <>
-          {t("signedOut", host)} <code>{`${tool} auth login --hostname ${host}`}</code>
-        </>
-      );
-    return why === "missing" ? t("missing", host, tool) : t("unreachable", host);
-  };
-  const stale = problems.filter(({ known, why }) => known && why !== "signedOut");
+  const stale = problems.filter(({ known }) => known);
   const unread = problems.filter((problem) => !stale.includes(problem));
   const summary = [quiet.length > 0 ? t("quiet", quiet.length) : "", unread.length > 0 ? t("unread", unread.length) : ""].filter(Boolean).join(", ");
   return (
@@ -396,7 +414,7 @@ function Hidden({ quiet, problems, plain, t }: HiddenProps) {
               <div className={styles.unread}>
                 <ul className={styles.problems}>
                   {unread.map((problem) => (
-                    <li key={problem.host}>{words(problem)}</li>
+                    <li key={problem.host}>{problem.host}</li>
                   ))}
                 </ul>
                 <Button

@@ -79,8 +79,7 @@ export type Running = Static<typeof Running>;
 /** A site that can't be read now. `known`: it could be before, so the page still shows what it had. */
 export const Problem = obj({
   host: str(),
-  why: oneOf("missing", "signedOut", "refused", "unreachable"),
-  tool: oneOf("gh", "glab"),
+  why: oneOf("signedOut", "refused", "unreachable"),
   repos: int(),
   known: bool(),
 });
@@ -94,7 +93,7 @@ export type Snapshot = Static<typeof Snapshot>;
 const JobLog = obj({ job: str(), log: str() });
 const Id = str({ min: 1, max: 500 });
 
-/** For owners alone: it reads and acts with the owner's own sign-ins to GitLab and GitHub. */
+/** For owners alone: it reads and acts with the owner's own tokens for GitLab and GitHub. */
 export const Pipelines = plugin.remote("pipelines", {
   version: 1,
   params: {},
@@ -104,6 +103,8 @@ export const Pipelines = plugin.remote("pipelines", {
   methods: {
     /** Reads what is due. `manual`: a person asks, so everything. */
     refresh: method(obj({ manual: bool() })),
+    /** Keeps a token for a site that asks for one, once the site accepts it. */
+    connect: method(obj({ host: Id, token: str({ min: 1, max: 1000 }) })),
     pipeline: method(obj({ repo: Id, pipeline: Id }), obj({ url: str(), stages: arr(StageShown), logs: arr(JobLog) })),
     /** The end of the log of a job in it. */
     log: method(obj({ repo: Id, pipeline: Id, job: Id }), obj({ log: str() })),

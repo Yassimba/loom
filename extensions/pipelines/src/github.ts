@@ -1,5 +1,5 @@
-import { each, type Forge, type ForgeChange, groupsOf, type Merge, type RepoInfo, type Run, type RunTool, type Stage, type State, time } from "./forge.ts";
-import { ToolError } from "./tools.ts";
+import { each, type Forge, type ForgeChange, groupsOf, type Merge, type RepoInfo, type Run, type Stage, type State, time } from "./forge.ts";
+import { type AskSite, SiteError } from "./request.ts";
 
 const ENDS: Record<string, State> = { success: "passed", failure: "failed", timed_out: "failed", startup_failure: "failed" };
 const stateOf = (status: string, conclusion: string | null): State =>
@@ -84,11 +84,10 @@ const runOf = (it: RunAnswer): Run => ({
 const RECENT = 50;
 const MONTH = 28 * 86_400_000;
 
-export function github(host: string, run: RunTool): Forge {
-  const rest = async <T>(path: string, ...more: string[]): Promise<T> =>
-    JSON.parse((await run("gh", ["api", "--hostname", host, path, ...more])) || "null") as T;
+export function github(site: AskSite): Forge {
+  const rest = async <T>(...asked: Parameters<AskSite>): Promise<T> => JSON.parse((await site(...asked)) || "null") as T;
   const ask = async <T>(query: string): Promise<T> => {
-    const answer = await rest<{ data?: T; errors?: { message: string }[] }>("graphql", "-f", `query=${query}`);
+    const answer = await rest<{ data?: T; errors?: { message: string }[] }>("graphql", { method: "POST", body: { query } });
     if (!answer.data) throw new Error(answer.errors?.[0]?.message ?? "GitHub gave no answer");
     return answer.data;
   };
@@ -115,7 +114,6 @@ export function github(host: string, run: RunTool): Forge {
   };
 
   return {
-    tool: "gh",
     login: async () => (await rest<{ login: string }>("user")).login,
     repos: async (paths) => {
       type Answer = Record<
@@ -157,7 +155,7 @@ export function github(host: string, run: RunTool): Forge {
       await each(repos, 8, async (repo) => {
         const first = await page(repo, 1).catch((error) => {
           // Actions can be off there.
-          if (error instanceof ToolError && error.why === "refused") return { total_count: 0, workflow_runs: [] };
+          if (error instanceof SiteError && error.why === "refused") return { total_count: 0, workflow_runs: [] };
           throw error;
         });
         // GitHub gives a thousand at most.
@@ -231,34 +229,20 @@ export function github(host: string, run: RunTool): Forge {
         stages: stages.filter(({ jobs }) => jobs.length > 0),
       };
     },
-    log: async (repo, job) => {
-      const path = `repos/${repo}/actions/jobs/${Number(job)}/logs`;
-      // A log has colours, which `gh` only gives when told to; before it had that option it just gave them.
-      return run("gh", ["api", "--hostname", host, "--allow-escape-sequences", path]).catch((error) => {
-        if (/unknown flag/.test(String(error))) return run("gh", ["api", "--hostname", host, path]);
-        throw error;
-      });
-    },
+    log: (repo, job) => site(`repos/${repo}/actions/jobs/${Number(job)}/logs`),
     merge: async ({ repo, number, head }) => {
       // The way people last merged there, which is what GitHub's own button does.
       const { repository } = await ask<{ repository: { viewerDefaultMergeMethod: string } }>(`query{${named(repo)}{viewerDefaultMergeMethod}}`);
-      await rest(
-        `repos/${repo}/pulls/${number}/merge`,
-        "--method",
-        "PUT",
-        "-f",
-        `sha=${head}`,
-        "-f",
-        `merge_method=${repository.viewerDefaultMergeMethod.toLowerCase()}`,
-      );
+      const body = { sha: head, merge_method: repository.viewerDefaultMergeMethod.toLowerCase() };
+      await rest(`repos/${repo}/pulls/${number}/merge`, { method: "PUT", body });
     },
     rebase: async ({ repo, number, head }) => {
-      await rest(`repos/${repo}/pulls/${number}/update-branch`, "--method", "PUT", "-f", `expected_head_sha=${head}`);
+      await rest(`repos/${repo}/pulls/${number}/update-branch`, { method: "PUT", body: { expected_head_sha: head } });
     },
     retry: async (repo, sha) => {
       seen.delete(`${repo} ${sha}`);
       const failed = (await runsOf(repo, sha)).filter((it) => stateOf(it.status, it.conclusion) === "failed");
-      await each(failed, 4, (it) => rest(`repos/${repo}/actions/runs/${it.id}/rerun-failed-jobs`, "--method", "POST"));
+      await each(failed, 4, (it) => rest(`repos/${repo}/actions/runs/${it.id}/rerun-failed-jobs`, { method: "POST" }));
     },
   };
 }

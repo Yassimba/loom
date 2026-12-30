@@ -19,6 +19,9 @@ const radius = join(home, "fake-radius");
 const root = resolve(import.meta.dirname, "..");
 mkdirSync(plugin, { recursive: true });
 cpSync(resolve(root, "../../hosts/asker.ts"), join(loom, "hosts/asker.ts"));
+cpSync(resolve(import.meta.dirname, "../../person-tags"), join(loom, "extensions/person-tags"), {
+  recursive: true,
+});
 mkdirSync(radius);
 for (const file of readdirSync(root).filter((name) => /\.(tsx?|css)$|^plugin\.json$/.test(name))) cpSync(join(root, file), join(plugin, file));
 writeFileSync(join(loom, "package.json"), JSON.stringify({ type: "module", chord: { plugins: ["extensions/shared-pis"] } }));

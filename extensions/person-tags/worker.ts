@@ -1,14 +1,30 @@
 import { checkValue, contribute, defineFacet, reportError, untilAborted } from "@earendil-works/pi-roam/v1";
 import { conversationKey, INPUT_ENTRY, inputAuthor, inputMentions, type SentMention, saidParts } from "@earendil-works/pi-roam/v1/harness";
 import { PartyMention, PartySubject } from "@earendil-works/pi-roam/v1/mentions";
-import { type ChatData, ChatEntry } from "@earendil-works/pi-roam/v1/sessions";
+import { type ChatData, ChatEntry, SessionMention } from "@earendil-works/pi-roam/v1/sessions";
 import { type EntryRecord, WorkerRuntime } from "@earendil-works/pi-roam/v1/worker";
 import { type OpenHarness, SessionHarness } from "@earendil-works/pi-roam/v1/worker/harness";
+import { MentionExpanders, mentionExpander } from "@earendil-works/pi-roam/v1/worker/mentions";
 import { TagFeed, type Tags, TEXT_MAX } from "./contract.ts";
+import { SHARED_SESSION, TaggedSessionMention, withTag } from "./mention.ts";
 import { personTags } from "./plugin.ts";
 
-// Reports each message that tags people to the server, as the session stores it.
+// Reports each message that tags people to the server, as the session stores it, and tells the agent what a tagged
+// session in a message is.
 export default defineFacet((host) => {
+  contribute(host, personTags.id("tagged-session"), (self) => {
+    const expanders = self.registry(MentionExpanders);
+    mentionExpander(self, TaggedSessionMention, {
+      ids: ({ session, pi }) => [...(pi ? [["pi", pi] as const] : []), ["session", session]],
+      // The message comes along with the mention, also when the agent may not open its session.
+      available: () => ({ kind: "readable" }),
+      expand: async (subject, at, budget, ctx) => {
+        const { session, pi } = subject;
+        const type = pi ? SHARED_SESSION : SessionMention.name;
+        return withTag(subject, await expanders.value?.get(type)?.value.worker.expand(pi ? { pi, session } : { session }, at, budget, ctx));
+      },
+    });
+  });
   contribute(host, personTags.id("tag-watcher"), (self) => {
     const runtime = self.registry(WorkerRuntime);
     const harness = self.registry(SessionHarness);

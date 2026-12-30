@@ -1,6 +1,7 @@
-// A pipeline: its stages on one line, and below that the jobs of the one that is picked. The log of a job opens inside it.
+// A pipeline as it flows: a column for each stage, a block for each job, and lines from each stage to the next. Below it
+// is the log of the job that is picked.
 import { ErrorLine, useAction, useMessages } from "@earendil-works/pi-roam/v1/web";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { StageShown } from "./contract.ts";
 import { keepLog, logKept } from "./kept.ts";
 import { messages } from "./messages.ts";
@@ -8,7 +9,7 @@ import { Mark, More, Out, stateText } from "./parts.tsx";
 import styles from "./pipelines.module.css";
 import type { Doing } from "./rows.tsx";
 import { linesOf } from "./src/log.ts";
-import { byState, doneOf, shareOf, stateOf } from "./src/progress.ts";
+import { byState, doneOf, stateOf } from "./src/progress.ts";
 import { durationText } from "./words.ts";
 
 type Job = StageShown["jobs"][number];
@@ -24,97 +25,134 @@ type PipelineProps = {
   readonly plain: Doing;
 };
 
-/** The stage whose jobs show, and maybe the job whose log does. */
-type Picked = { readonly stage: string; readonly job: string };
-
-/** With the log that is likely wanted: of what failed, or of its only job. */
-function pick({ name, jobs }: StageShown): Picked {
-  const job = jobs.find(({ state }) => state === "failed") ?? (jobs.length === 1 ? jobs[0] : undefined);
-  return { stage: name, job: job?.id ?? "" };
-}
-
-export function Pipeline({ stages, now, ...where }: PipelineProps) {
-  const { t } = useMessages(messages);
-  const [chosen, setChosen] = useState<Picked>();
-  if (!stages) return <Skeleton />;
-  // Until somebody picks one: what failed, or what runs.
-  const first = ["failed", "running"].map((state) => stages.find(({ jobs }) => stateOf(jobs) === state)).find(Boolean) ?? stages[0];
-  const stage = stages.find(({ name }) => name === chosen?.stage) ?? first;
-  if (!stage) return null;
-  const job = chosen?.stage === stage.name ? chosen.job : stateOf(stage.jobs) === "failed" ? pick(stage).job : "";
-  return (
-    <>
-      {stages.length === 1 ? null : (
-        <ol className={styles.stages}>
-          {stages.map((it) => (
-            <li key={it.name}>
-              <button
-                aria-label={`${stageName(it)}, ${stateText(stateOf(it.jobs), t)}`}
-                aria-pressed={it === stage}
-                className={styles.stage}
-                onClick={() => setChosen(pick(it))}
-                type="button"
-              >
-                <Mark done={shareOf(it.jobs, now)} state={stateOf(it.jobs)} />
-                {stageName(it)}
-              </button>
-            </li>
-          ))}
-        </ol>
-      )}
-      <Jobs key={stage.name} {...where} job={job} now={now} onOpen={(next) => setChosen({ stage: stage.name, job: next })} stage={stage} />
-    </>
-  );
-}
-
+/** What opens by itself: what failed, or what runs. */
+const likely = (jobs: readonly Job[]) => ["failed", "running"].map((state) => jobs.find((job) => job.state === state)).find(Boolean);
+const hasRun = ({ jobs }: StageShown) => jobs.some(({ state }) => state !== "waiting" && state !== "skipped");
 /** GitLab's own first and last stages are called `.pre` and `.post`. */
 const stageName = ({ name }: StageShown) => name.replace(/^\./, "");
 
-type JobsProps = Omit<PipelineProps, "stages"> & { readonly stage: StageShown; readonly job: string; readonly onOpen: (job: string) => void };
-
-function Jobs({ stage, job: opened, now, onOpen, repo, pipeline, plain }: JobsProps) {
-  const { t } = useMessages(messages);
-  const [all, setAll] = useState(false);
+export function Pipeline({ stages, now, repo, pipeline, plain }: PipelineProps) {
+  const [chosen, setChosen] = useState<string>();
   const { overlap } = useAction();
+  const flow = useRef<HTMLOListElement>(null);
+  const jobs = stages?.flatMap((stage) => stage.jobs) ?? [];
+  const id = chosen ?? likely(jobs)?.id ?? "";
+  const picked = jobs.find((job) => job.id === id);
+  // A long pipeline scrolls: what is picked is in view.
+  useEffect(() => {
+    const [box, block] = [flow.current, flow.current?.querySelector<HTMLElement>("[aria-pressed=true]")];
+    if (id === "" || !box || !block) return;
+    const [outer, inner] = [box.getBoundingClientRect(), block.getBoundingClientRect()];
+    if (inner.left < outer.left || inner.right > outer.right) box.scrollLeft += inner.left - outer.left - (outer.width - inner.width) / 2;
+  }, [id]);
+  if (!stages) return <Skeleton />;
   /** The pointer comes to a job: its log is likely next, before the others that are read in the background. */
   const readAhead = (job: Job) => {
     if (job.state === "running" || job.state === "skipped" || job.state === "waiting" || logKept(repo, job.id) !== undefined) return;
     void overlap(async (ctx) => keepLog(repo, job.id, (await plain.log({ repo, pipeline, job: job.id }, ctx)).log));
   };
-  const jobs = stage.jobs.toSorted(byState);
-  // One more line costs as much as the words that hide it.
-  const shown = all || jobs.length <= JOBS_SHOWN + 1 ? jobs : jobs.slice(0, JOBS_SHOWN);
   return (
-    <div>
-      <ul aria-label={stageName(stage)} className={styles.jobs}>
-        {shown.map((job) => {
-          const open = opened === job.id;
+    <>
+      <ol className={styles.flow} ref={flow}>
+        {stages.map((stage, at) => (
+          <Stage
+            key={stage.name}
+            named={stages.length > 1}
+            next={stages[at + 1]}
+            previous={stages[at - 1]}
+            now={now}
+            onPick={(job) => setChosen(job === id ? "" : job)}
+            onReadAhead={readAhead}
+            picked={id}
+            stage={stage}
+          />
+        ))}
+      </ol>
+      {picked ? <Log job={picked} key={picked.id} pipeline={pipeline} plain={plain} repo={repo} /> : null}
+    </>
+  );
+}
+
+type StageProps = {
+  readonly stage: StageShown;
+  readonly previous: StageShown | undefined;
+  readonly next: StageShown | undefined;
+  readonly named: boolean;
+  readonly picked: string;
+  readonly now: number;
+  readonly onPick: (job: string) => void;
+  readonly onReadAhead: (job: Job) => void;
+};
+
+function Stage({ stage, previous, next, named, picked, now, onPick, onReadAhead }: StageProps) {
+  const { t } = useMessages(messages);
+  const [all, setAll] = useState(false);
+  const jobs = stage.jobs.toSorted(byState);
+  // One more block costs as much as the words that hide it.
+  const shown = all || jobs.length <= JOBS_SHOWN + 1 ? jobs : jobs.slice(0, JOBS_SHOWN);
+  /** The line to a job is solid when the pipeline came that way. */
+  const wayTo = ({ state }: Job) => {
+    if (state === "waiting" || state === "skipped" || !previous || !hasRun(previous)) return "ahead";
+    return state === "running" ? "now" : "behind";
+  };
+  const goesOn = next !== undefined && hasRun(stage) && hasRun(next);
+  return (
+    <li>
+      {named ? (
+        <span className={styles.stageName} title={stageName(stage)}>
+          {/* Its only job can say the same already. */}
+          {jobs.length === 1 && jobs[0]?.name === stageName(stage) ? "\u00a0" : stageName(stage)}
+        </span>
+      ) : null}
+      <ul aria-label={`${stageName(stage)}, ${stateText(stateOf(stage.jobs), t)}`}>
+        {shown.map((job, row) => {
           const time = timeText(job, now);
           return (
-            <li data-open={open || undefined} key={job.id}>
-              <div className={styles.jobLine}>
-                <button
-                  aria-expanded={open}
-                  aria-label={[job.name, stateText(job.state, t), time].filter(Boolean).join(", ")}
-                  className={styles.job}
-                  onClick={() => onOpen(open ? "" : job.id)}
-                  onPointerEnter={() => readAhead(job)}
-                  title={job.name}
-                  type="button"
-                >
-                  <Mark done={doneOf(job, now)} state={job.state} />
-                  <span className={styles.jobName}>{job.name}</span>
-                  <span className={styles.took}>{time}</span>
-                </button>
-                {open ? <Out href={job.url}>{t("wholeLog")}</Out> : null}
-              </div>
-              {open ? <Log job={job} pipeline={pipeline} plain={plain} repo={repo} /> : null}
+            <li key={job.id}>
+              {previous ? <Way kind={wayTo(job)} row={row} /> : null}
+              <button
+                aria-label={[job.name, stateText(job.state, t), time].filter(Boolean).join(", ")}
+                aria-pressed={job.id === picked}
+                className={styles.job}
+                data-state={job.state}
+                onClick={() => onPick(job.id)}
+                onPointerEnter={() => onReadAhead(job)}
+                title={[job.name, time].filter(Boolean).join(", ")}
+                type="button"
+              >
+                <Mark done={doneOf(job, now)} state={job.state} />
+                <span className={styles.jobName}>{job.name}</span>
+                {job.state === "running" ? <span className={styles.took}>{time}</span> : null}
+              </button>
+              {next ? <Way kind={goesOn ? "behind" : "ahead"} out row={row} /> : null}
             </li>
           );
         })}
       </ul>
       {shown.length < jobs.length ? <More onClick={() => setAll(true)}>{t("showMore", jobs.length - shown.length)}</More> : null}
-    </div>
+    </li>
+  );
+}
+
+/** How far a job is below the one before it, and how round a corner is; the styles have the first one too. */
+const PITCH = 42;
+const CORNER = 10;
+const HALF_GAP = 16;
+
+/** Half of the way between two stages: from a job to the line that joins them, or from there to a job. */
+function Way({ kind, row, out = false }: { readonly kind: "behind" | "now" | "ahead"; readonly row: number; readonly out?: boolean }) {
+  const down = row * PITCH;
+  const straight = HALF_GAP - CORNER;
+  const path =
+    row === 0
+      ? `M0 1H${HALF_GAP}`
+      : out
+        ? `M0 ${down}h${straight}q${CORNER} 0 ${CORNER} ${-CORNER}V0`
+        : `M0 0V${down - CORNER}q0 ${CORNER} ${CORNER} ${CORNER}H${HALF_GAP}`;
+  return (
+    <svg aria-hidden="true" className={styles.way} data-kind={kind} data-out={out || undefined} viewBox={`0 0 ${HALF_GAP} ${Math.max(1, down)}`}>
+      <path d={path} />
+    </svg>
   );
 }
 
@@ -147,6 +185,9 @@ function Log({ job, repo, pipeline, plain }: LogProps) {
   const lines = linesOf(log ?? "");
   return (
     <section aria-label={job.name} className={styles.log}>
+      <span className={styles.toLog}>
+        <Out about={t("wholeLog")} href={job.url} />
+      </span>
       <ErrorLine text={error} />
       {!ran ? <p>{t(job.state === "waiting" ? "waitingToStart" : "wasSkipped")}</p> : null}
       {ran && log === undefined && !error ? <p className={styles.soon}>{t("readingLog")}</p> : null}

@@ -1,10 +1,27 @@
 import { allow, constant, defineFacet, deny, isChordError, type PiRoamPrincipal } from "@earendil-works/pi-roam/v1";
 import { People, raiseAsServer, serveRequestTypes, Things } from "@earendil-works/pi-roam/v1/server";
-import { TagFeed, Tagged } from "./contract.ts";
+import { TagFeed, Tagged, TaggedElsewhere, TagsElsewhere } from "./contract.ts";
+import { personTags } from "./plugin.ts";
 
 // Puts each tag in the Inbox of the person it names.
 export default defineFacet((host, self) => {
-  serveRequestTypes(self, [Tagged]);
+  serveRequestTypes(self, [Tagged, TaggedElsewhere]);
+  host.serve(TagsElsewhere, (_params, self) => {
+    const things = self.get(Things, {});
+    return {
+      async raise({ input, key }, ctx) {
+        const args = {
+          workspace: await things.pi({}, ctx),
+          input,
+          why: `${input.from?.by || "Someone"} tagged you in ${input.from?.name || "a shared session"}.`,
+          by: { kind: "plugin", plugin: personTags.name } as const,
+          key,
+          to: [await things.owner({}, ctx)],
+        };
+        return (await raiseAsServer(things, TaggedElsewhere, args, ctx)).request;
+      },
+    };
+  });
   host.serve(
     TagFeed,
     (_params, _principal, { session }, self) => {

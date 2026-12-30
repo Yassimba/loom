@@ -4,7 +4,7 @@ import type { Clone } from "./folders.ts";
 import { each, type Forge, type ForgeChange, type Pipeline, type RepoInfo, type Run } from "./forge.ts";
 import { mergeRequestOf } from "./gitlab.ts";
 import { endOfLog } from "./log.ts";
-import { ToolError } from "./tools.ts";
+import { SiteError } from "./request.ts";
 
 export const DAYS = 28;
 const DAY_MS = 86_400_000;
@@ -219,7 +219,7 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
   function report(problem: Problem) {
     problems = [...problems.filter(({ host }) => host !== problem.host), problem].sort((a, b) => a.host.localeCompare(b.host));
   }
-  const whyOf = (error: unknown) => (error instanceof ToolError ? error.why : "unreachable");
+  const whyOf = (error: unknown) => (error instanceof SiteError ? error.why : "unreachable");
 
   /** Reads one site. Each part starts as soon as it can, and no site waits for another. */
   async function readSite(host: string, paths: readonly string[], manual: boolean) {
@@ -233,7 +233,7 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
         failed.set(host, now());
         const why = whyOf(error);
         // A site that is no GitLab or GitHub has a git remote too.
-        if (why !== "refused" && /git(lab|hub)/.test(host)) report({ host, why, tool: forge.tool, repos: paths.length, known: false });
+        if (why !== "refused" && /git(lab|hub)/.test(host)) report({ host, why, repos: paths.length, known: false });
         publishSoon();
         return;
       }
@@ -271,7 +271,7 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
       readAhead(it);
     } catch (error) {
       // The page keeps what it had, and says so.
-      report({ host, why: whyOf(error), tool: it.forge.tool, repos: it.repos.size, known: true });
+      report({ host, why: whyOf(error), repos: it.repos.size, known: true });
       publishSoon();
     }
   }
@@ -664,6 +664,14 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
       await site.forge.retry(path, pipeline);
       forget(site, path, pipeline);
       site.asked.now = Number.NEGATIVE_INFINITY;
+    },
+    /** Somebody just signed in there: what is known of it is due again. */
+    signedIn(host: string) {
+      failed.delete(host);
+      solve(host);
+      const site = sites.get(host);
+      if (site) for (const part of ["now", "open", "repos"] as const) site.asked[part] = Number.NEGATIVE_INFINITY;
+      publish();
     },
     /** What an agent needs to work on a change: where its code is on this computer, and the change itself. */
     work(repo: string, id: string) {

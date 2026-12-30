@@ -38,11 +38,7 @@ export type ForgeChange = {
   readonly updatedAt: number;
 };
 
-/** Runs `gh` or `glab` and gives what it printed. */
-export type RunTool = (tool: "gh" | "glab", args: readonly string[]) => Promise<string>;
-
 export type Forge = {
-  readonly tool: "gh" | "glab";
   /** The name you are signed in with. Fails when you are not. */
   login(): Promise<string>;
   /** Those of `paths` you can read. */
