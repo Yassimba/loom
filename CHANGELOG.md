@@ -1,5 +1,20 @@
 # loom
 
+## 3.16.0
+
+### Minor Changes
+
+- Automations: make and edit one yourself on the page, and see how the last three weeks went and what comes next. Try a webhook with an example before you connect a service to it, and see what each call sent. An automation that watches something now passes on only what is new.
+- 7831b64: Terminal client: `loom` is now Pi's own screen on top of Pi Roam. It works like Pi in every detail and runs Pi extensions, also ones that replace the editor. Put them in `~/.pi/agent/loom-extensions`, or in the `tui.ts` of a Pi Roam plugin. `/refresh`, `/earlier` and `/status` are gone: long chats load by themselves, and `/session` says where you are.
+- 1c7b803: `/release` now follows the pull or merge request it opened in Pi Roam: failed checks, conflicts, reviews and comments come back to the same chat until it is merged. It needs the Automations plugin.
+- 2dfd81d: Terminal client: `/login` in a chat, or `loom login`, opens a Pi Roam on another computer through Radius. It uses the sign-in to Radius of your own Pi Roam when that has one. On the computer of your own Pi Roam, `loom` needs no login.
+- 07e8662: New Pi Roam plugin **Pipelines**: one page over all your GitLab and GitHub projects, with what needs you, what runs and how long it still takes, and a heat map of the last 28 days for each project. Merge, rebase or rerun from there, or let Pi fix a failed pipeline. It uses your sign-ins to `glab` and `gh`.
+- 7ad1830: New skill **`/watch`** for Pi Roam: ask your agent to watch something, such as failed pipelines, labelled issues or alerts. Each new item goes to a helper of its own, which works on it in its own copy of the repo.
+
+### Patch Changes
+
+- 878020b: Cmd+Shift+B (Ctrl+Shift+B on Windows and Linux) now also opens and closes the whiteboard while you type a message.
+
 ## 3.15.0
 
 ### Minor Changes
