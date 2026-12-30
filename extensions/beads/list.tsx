@@ -1,5 +1,5 @@
 // The beads in the order they ask for attention, and what to do first when there are none.
-import { Button, ButtonLink, EmptyState, Skeleton } from "@earendil-works/elanor-react";
+import { Button, ButtonLink, Collapsible, EmptyState, Skeleton } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { AddIcon, ChevronRightIcon, ErrorLine, SearchField, useAction, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { type ReactNode, useDeferredValue, useEffect, useRef, useState } from "react";
@@ -54,22 +54,21 @@ export function BeadList({ program, projects, beads, readAt, plain, project: wan
 
   const names = new Map(projects.map(({ folder, name }) => [folder, name]));
   const shown = beads.filter((bead) => (!project || bead.project === project.folder) && (query === "" || matches(query, bead, names.get(bead.project) ?? "")));
+  const titles = new Map(beads.map((bead) => [keyOf(bead), bead.title]));
   const onOpen = (bead: Pick<Bead, "project" | "id">) => onOpened(keyOf(bead) === opened ? undefined : bead);
   return (
     <div className={styles.page} ref={page}>
       <header className={styles.head}>
         <SearchField autoFocus={false} clearLabel={t("clear")} data={{ "data-beads-search": "" }} onChange={setTyped} placeholder={t("search")} value={typed} />
         {onProject && kept.length > 1 ? (
-          <Choice label={t("project")} onChange={onProject} value={project?.folder ?? ""}>
-            <option value="">{t("allProjects")}</option>
-            {kept.map(({ folder, name }) => (
-              <option key={folder} value={folder}>
-                {name}
-              </option>
-            ))}
-          </Choice>
+          <Choice
+            label={t("project")}
+            onChange={onProject}
+            options={[{ value: "", label: t("allProjects") }, ...kept.map(({ folder, name }) => ({ value: folder, label: name }))]}
+            value={project?.folder ?? ""}
+          />
         ) : null}
-        <Button density="compact" hierarchy="secondary" iconStart={<AddIcon />} onClick={() => setAdding(true)} semantic="neutral">
+        <Button disabled={adding} hierarchy="secondary" iconStart={<AddIcon />} onClick={() => setAdding(true)} semantic="neutral">
           {t("add")}
         </Button>
       </header>
@@ -94,6 +93,7 @@ export function BeadList({ program, projects, beads, readAt, plain, project: wan
                     onOpen={onOpen}
                     open={keyOf(bead) === opened}
                     plain={plain}
+                    titleOf={(id) => titles.get(keyOf({ project: bead.project, id })) ?? id}
                     projectName={project || kept.length === 1 ? undefined : names.get(bead.project)}
                   />
                 ))
@@ -129,7 +129,7 @@ function Section({ group, count, folded, children }: SectionProps) {
     <>
       <ul className={styles.list}>{children(limit)}</ul>
       {count > limit ? (
-        <button className={styles.fold} onClick={() => setAll(true)} type="button">
+        <button className={styles.more} onClick={() => setAll(true)} type="button">
           {t("showMore", count - limit)}
         </button>
       ) : null}
@@ -150,17 +150,16 @@ function Section({ group, count, folded, children }: SectionProps) {
 }
 
 function Fold({ title, children }: { readonly title: ReactNode; readonly children: ReactNode }) {
-  const [open, setOpen] = useState(false);
   return (
-    <section>
+    <Collapsible.Root render={<section data-fold="" />}>
       <h2 className={styles.heading}>
-        <button aria-expanded={open} className={styles.fold} onClick={() => setOpen(!open)} type="button">
-          <ChevronRightIcon />
+        <Collapsible.Trigger className={styles.fold}>
           <span>{title}</span>
-        </button>
+          <ChevronRightIcon />
+        </Collapsible.Trigger>
       </h2>
-      {open ? children : null}
-    </section>
+      <Collapsible.Panel>{children}</Collapsible.Panel>
+    </Collapsible.Root>
   );
 }
 
@@ -168,40 +167,31 @@ function NewBead({ projects, plain, onDone }: { readonly projects: readonly Bead
   const { t } = useMessages(messages);
   const [project, setProject] = useState(projects[0]?.folder ?? "");
   return (
-    <div className={styles.new}>
+    <BeadForm
+      onCancel={onDone}
+      onSave={async ({ title, description, type, priority }, ctx) => {
+        await plain.create({ project, title, description, type, priority }, ctx);
+        onDone();
+      }}
+    >
       {projects.length > 1 ? (
-        <Choice label={t("project")} onChange={setProject} value={project}>
-          {projects.map(({ folder, name }) => (
-            <option key={folder} value={folder}>
-              {name}
-            </option>
-          ))}
-        </Choice>
+        <Choice label={t("project")} onChange={setProject} options={projects.map(({ folder, name }) => ({ value: folder, label: name }))} value={project} />
       ) : null}
-      <BeadForm
-        onCancel={onDone}
-        onSave={async ({ title, description, type, priority }, ctx) => {
-          await plain.create({ project, title, description, type, priority }, ctx);
-          onDone();
-        }}
-      />
-    </div>
+    </BeadForm>
   );
 }
 
 export function Empty({ title, about, children }: { readonly title: string; readonly about: string; readonly children?: ReactNode }) {
   return (
-    <div className={styles.page}>
-      <EmptyState.Root>
-        <EmptyState.Body>
-          <EmptyState.Copy>
-            <EmptyState.Title level={2}>{title}</EmptyState.Title>
-            <EmptyState.Description>{about}</EmptyState.Description>
-          </EmptyState.Copy>
-          {children}
-        </EmptyState.Body>
-      </EmptyState.Root>
-    </div>
+    <EmptyState.Root className={styles.empty}>
+      <EmptyState.Body className={styles.emptyBody}>
+        <EmptyState.Copy>
+          <EmptyState.Title level={2}>{title}</EmptyState.Title>
+          <EmptyState.Description>{about}</EmptyState.Description>
+        </EmptyState.Copy>
+        {children}
+      </EmptyState.Body>
+    </EmptyState.Root>
   );
 }
 
@@ -226,9 +216,19 @@ function Install({ canInstall, plain }: { readonly canInstall: boolean; readonly
 
 function SetUp({ projects, plain }: { readonly projects: readonly BeadProject[]; readonly plain: Doing }) {
   const { t } = useMessages(messages);
-  const [only] = projects;
+  const making = useAction();
+  const [only, ...others] = projects;
+  if (only && others.length === 0)
+    return (
+      <Empty about={t("setUpAbout", only.name)} title={t("setUpTitle")}>
+        <Button onClick={() => void making.run((ctx) => plain.setUp({ project: only.folder }, ctx))} pending={making.pending}>
+          {t("setUpTitle")}
+        </Button>
+        <ErrorLine text={making.error} />
+      </Empty>
+    );
   return (
-    <Empty about={t("setUpAbout", projects.length === 1 && only ? only.name : t("theProject"))} title={t("setUpTitle")}>
+    <Empty about={t("setUpAbout", t("theProject"))} title={t("setUpTitle")}>
       <ul className={styles.bare}>
         {projects.map((it) => (
           <Bare key={it.folder} plain={plain} project={it} />
@@ -249,7 +249,7 @@ function Bare({ project: { folder, name }, plain }: { readonly project: BeadProj
       <Button
         aria-label={`${t("setUp")}: ${name}`}
         density="compact"
-        hierarchy="secondary"
+        hierarchy="tertiary"
         onClick={() => void making.run((ctx) => plain.setUp({ project: folder }, ctx))}
         pending={making.pending}
         semantic="neutral"

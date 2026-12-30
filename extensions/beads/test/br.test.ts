@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { actorOf, sessionIn } from "../src/actor.ts";
+import { actorOf, nameOf, sessionIn } from "../src/actor.ts";
 import { groupOf } from "../src/br.ts";
 import { briefOf } from "../src/brief.ts";
 import { holderOf, isOfBd } from "../src/folders.ts";
@@ -29,6 +29,7 @@ it("knows a chat of Pi by its name in br, and nobody else", () => {
   const session = "01a2c80a-7d16-723c-afa8-f03b0a6939b1";
   assert.equal(sessionIn(actorOf(session)), session);
   for (const other of ["yassin", `codex-${session}`, "pi-you"]) assert.equal(sessionIn(other), "");
+  assert.deepEqual([actorOf(session), `claude-${session}`, "yassin", "pi-you"].map(nameOf), ["Pi", "Claude", "yassin", "pi-you"]);
 });
 
 it("gives an agent as much of a bead as fits, never half a character", () => {

@@ -399,7 +399,7 @@ The page shows the beads of all your projects on this computer:
 
 1. **Needs you:** beads with the label `human`, where an agent asks you something. Write your
    answer and select **Answer**: the label goes, and an agent can take the bead again.
-2. **Working:** what is in progress. Select the state at the end of the line to open the chat.
+2. **In progress:** what is worked on. Select the state at the end of the line to open the chat.
    **Stopped** means that the chat ended its turn without closing the bead.
 3. **Ready:** what nothing holds back, the most urgent first.
 4. **Blocked**, **Later** and **Closed this week** open when you select them.
@@ -407,10 +407,10 @@ The page shows the beads of all your projects on this computer:
 - **Start** makes a chat in the project, claims the bead for it and has the agent begin. The
   agent closes the bead when its work is done and checked. If it can't finish, it says in a
   comment what is left.
-- Select a bead to read it, comment, edit or close it. **Release** takes it from whoever
-  works on it, for example when its chat is gone.
-- Beside a chat, select **+** and **Beads** for those of its project. There the arrow beside
-  **Start** can also give a bead to the chat you are in.
+- Select a bead to read it, comment or close it. Under **⋯** you can edit it, or **Release**
+  it: that takes it from whoever works on it, for example when its chat is gone.
+- Beside a chat, select **+** and **Beads** for those of its project. Open a bead there to
+  give it to the chat you are in, with **Start in this chat**.
 - Type `@` in a message to name a bead. The agent then gets its text.
 - In the terminal, `/beads` lists them and starts a chat, and `/bead` shows the one of this chat.
 

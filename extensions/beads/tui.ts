@@ -4,6 +4,7 @@ import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-c
 import { type Ctx as Context, type Host, type PiRoamPrincipal, until } from "@earendil-works/pi-roam/v1";
 import { type Component, Input, matchesKey, truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { type Bead, type BeadProject, Beads, type Detail } from "./contract.ts";
+import { nameOf } from "./src/actor.ts";
 
 type Roam = {
   readonly host: Host<PiRoamPrincipal>;
@@ -240,7 +241,7 @@ class Reader implements Component {
       ...part("Waits for", detail.blockers.map(({ id, title }) => `${id} ${title}`).join("\n")),
       ...part("Design", detail.design),
       ...part("Notes", detail.notes),
-      ...part("Comments", detail.comments.map(({ author, text }) => `${author.startsWith("pi-") ? "Pi" : author}: ${text}`).join("\n\n")),
+      ...part("Comments", detail.comments.map(({ author, text }) => `${nameOf(author)}: ${text}`).join("\n\n")),
     ].join("\n");
     const lines = wrapTextWithAnsi(text, width);
     const room = ROWS + 6;

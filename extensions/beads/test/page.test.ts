@@ -65,6 +65,16 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
     await run(`document.querySelector(${JSON.stringify(field)}).focus()`);
     await page.browser.call("Input.insertText", { text });
   };
+  const key = async (name: string, code: number, at?: string) => {
+    if (at !== undefined) await run(`${at}.focus()`);
+    const text = name === "Enter" ? "\r" : undefined;
+    await page.browser.call("Input.dispatchKeyEvent", { type: "keyDown", key: name, code: name, windowsVirtualKeyCode: code, ...(text && { text }) });
+    await page.browser.call("Input.dispatchKeyEvent", { type: "keyUp", key: name, code: name, windowsVirtualKeyCode: code });
+  };
+  const edit = async () => {
+    await click("[data-open] button", "More");
+    await click('[role="menuitem"]', "Edit");
+  };
   const inGroup = (group: string, title: string) =>
     page.browser.wait(
       `[...document.querySelectorAll("section")].some((it) => it.querySelector("h2")?.innerText.startsWith(${JSON.stringify(group)}) && it.innerText.includes(${JSON.stringify(title)}))`,
@@ -124,7 +134,7 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
   it("sets up a project that has none", async () => {
     await sees("Set up beads");
     await shot("set-up");
-    await click("button", "Set up: App");
+    await click("button", "Set up beads");
     await sees("No beads yet");
     assert.deepEqual(br("list").issues, []);
   });
@@ -133,17 +143,31 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
     await click("button", "New bead");
     await type("form input", "Show the time of the last sync");
     await type("form textarea", "Below the **map**.");
+    // Escape closes the open list, and leaves the form with what was typed.
+    const ready = `document.activeElement?.matches('[role="option"][data-highlighted]')`;
+    const typeOf = `document.querySelector('form [role="combobox"][aria-label="Type"]')`;
+    await key("Enter", 13, typeOf);
+    await page.browser.wait(ready);
     await shot("new");
+    await key("Escape", 27);
+    await page.browser.wait(`${typeOf}?.getAttribute("aria-expanded") === "false" && document.querySelector("form input").value.startsWith("Show")`);
+    await key("Enter", 13, typeOf);
+    await page.browser.wait(ready);
+    await key("ArrowDown", 40);
+    await page.browser.wait(`${ready} && document.activeElement.textContent.includes("bug")`);
+    await key("Enter", 13);
+    await page.browser.wait(`${typeOf}.innerText.includes("bug")`);
     await click("button", "Add");
     await inGroup("Ready", "Show the time of the last sync");
     const { id } = br("create", "--title=Load the map in parts", "--priority=1", "--type=feature");
     const first = br("list").issues.find((it: { title: string }) => it.title.startsWith("Show"));
+    assert.equal(first.issue_type, "bug");
     br("dep", "add", first.id, id);
     br("create", "--title=Which colour is the legend?", "--labels=human");
     await inGroup("Ready", "Load the map in parts");
     await inGroup("Needs you", "Which colour is the legend?");
     await click("button", "Blocked 1");
-    await sees(`waits for ${id}`);
+    await sees("Waits for Load the map in parts");
     await shot("list");
   });
 
@@ -161,7 +185,7 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
 
   it("does not write over what somebody else wrote", async () => {
     // The answer leaves it open.
-    await click("[data-open] button", "Edit");
+    await edit();
     const { id } = br("list").issues.find((it: { title: string }) => it.title.startsWith("Which"));
     br("update", id, "--description=From the terminal");
     await type("form input", " Really?");
@@ -173,7 +197,7 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
     await click("button", "Cancel");
     await sees("From the terminal");
     // A person may empty a text, which br refuses by itself.
-    await click("[data-open] button", "Edit");
+    await edit();
     await run(`document.querySelector("form textarea").focus(), document.activeElement.select()`);
     await page.browser.call("Input.insertText", { text: "Short" });
     await click("button", "Save");
@@ -191,9 +215,9 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
     assert.match(bead.assignee, /^pi-[0-9a-f-]{36}$/);
     // Its bead is beside the chat.
     await run(`document.querySelector("[data-chat-bead]").click()`);
-    await inGroup("Working", "Load the map in parts");
+    await inGroup("In progress", "Load the map in parts");
     await shot("pane");
-    await click("[data-open] button", "Close");
+    await click("[data-open] button", "Close bead");
     await page.browser.wait(`!document.querySelector("[data-chat-bead]")`);
     assert.equal(br("show", bead.id)[0].status, "closed");
     // What waited for it can start now.

@@ -13,11 +13,6 @@
   padding-inline: var(--semantic-dimension-space-padding-x-large);
 }
 
-.pane {
-  block-size: 100%;
-  overflow-y: auto;
-}
-
 .pane .page {
   padding-block-start: var(--semantic-dimension-space-padding-large);
 }
@@ -32,17 +27,11 @@
 }
 
 .head,
-.actions,
-.end,
-.split {
+.actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--semantic-dimension-space-gap-small);
-}
-
-.head,
-.actions {
-  flex-wrap: wrap;
 }
 
 .head > :first-child {
@@ -51,12 +40,30 @@
   padding: 0;
 }
 
-.split {
-  gap: 0;
-}
-
 .space {
   flex: 1;
+}
+
+/* As the page: it stands alone, or below the search. */
+.empty {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 56rem;
+  margin-inline: auto;
+  padding: var(--semantic-dimension-space-padding-xxxx-large) var(--semantic-dimension-space-padding-x-large);
+}
+
+.page > .empty {
+  padding: var(--semantic-dimension-space-padding-large) 0;
+}
+
+.emptyBody {
+  max-inline-size: 32rem;
+}
+
+.emptyBody > :is(a, button) {
+  align-self: start;
+  justify-self: start;
 }
 
 .heading {
@@ -66,9 +73,19 @@
   font-weight: var(--semantic-font-weight-ui-selected);
 }
 
+/* What waits is one quiet group at the end. */
+[data-fold] + [data-fold] {
+  margin-block-start: calc(var(--semantic-dimension-space-gap-small) - var(--semantic-dimension-space-gap-x-large));
+}
+
+[data-fold] > .heading {
+  margin: 0;
+}
+
 .count,
 .quiet,
 .about,
+.facts,
 .part {
   color: var(--semantic-color-text-secondary);
 }
@@ -78,7 +95,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-.quiet {
+.quiet,
+.facts {
+  max-inline-size: 65ch;
   margin: 0;
   font: var(--semantic-typography-ui-secondary);
 }
@@ -98,16 +117,17 @@
 }
 
 .item[data-open] {
+  margin-block: var(--semantic-dimension-space-gap-x-small);
   background: var(--semantic-color-background-fill-ghost-neutral-hover);
 }
 
 .row {
   position: relative;
-  display: grid;
-  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
-  column-gap: var(--semantic-dimension-space-gap-small);
-  padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+  gap: var(--semantic-dimension-space-gap-large);
+  min-block-size: 2.5rem;
+  padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-medium);
   border-radius: inherit;
 }
 
@@ -117,24 +137,9 @@
   }
 }
 
-.priority {
-  align-self: start;
-  color: var(--semantic-color-text-secondary);
-  font: var(--semantic-typography-ui-secondary);
-  line-height: 1.5rem;
-}
-
-.priority[data-priority="0"] {
-  color: var(--semantic-color-text-negative);
-}
-
-.priority[data-priority="1"] {
-  color: var(--semantic-color-text-warning);
-}
-
 .open,
-.fold,
-.link {
+.link,
+.more {
   padding: 0;
   border: 0;
   background: none;
@@ -143,7 +148,12 @@
   cursor: pointer;
 }
 
+/* The title, and at the end of the line what is said of it. */
 .open {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: var(--semantic-dimension-space-gap-large);
   min-inline-size: 0;
 }
 
@@ -160,30 +170,75 @@
 }
 
 .title,
-.about {
-  display: block;
+.about > * {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .title {
+  flex: 1 1 auto;
   color: var(--semantic-color-text-primary);
   font: var(--semantic-typography-ui-primary);
 }
 
 .about {
+  display: flex;
+  flex: none;
+  gap: var(--semantic-dimension-space-gap-medium);
+  min-inline-size: 0;
+  max-inline-size: 45%;
   font: var(--semantic-typography-ui-secondary);
 }
 
-.item[data-open] :is(.title, .about) {
+.about [data-priority] {
+  flex: none;
+  color: var(--semantic-color-text-warning);
+}
+
+.about [data-priority="0"] {
+  color: var(--semantic-color-text-negative);
+}
+
+/* Beside a chat and on a phone it goes below the title. */
+@container beads (width < 36rem) {
+  .open {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .about {
+    max-inline-size: none;
+  }
+}
+
+/* Open, the title is all there, and the facts below it say the rest. */
+.item[data-open] .title {
   overflow-wrap: anywhere;
+  font-weight: var(--semantic-font-weight-ui-selected);
   white-space: normal;
+}
+
+.item[data-open] .about {
+  display: none;
 }
 
 .end {
   position: relative;
   z-index: 1;
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.end:empty {
+  display: none;
+}
+
+/* A quiet button has air around its word: the word lines up with the edge. */
+.end > button {
+  margin-inline-end: calc(-1 * var(--semantic-dimension-space-padding-x-small));
 }
 
 .chat {
@@ -229,11 +284,14 @@
   cursor: pointer;
 }
 
-.chip:hover {
+.chip:hover,
+.fold:hover,
+.more:hover {
   color: var(--semantic-color-text-primary);
 }
 
-.chip svg {
+.chip svg,
+.fold svg {
   flex: none;
   inline-size: 1rem;
   block-size: 1rem;
@@ -245,53 +303,94 @@
   white-space: nowrap;
 }
 
+/* The arrow is behind the words, so that all headings start at one edge. */
 .fold {
   display: inline-flex;
   align-items: center;
   gap: var(--semantic-dimension-space-gap-x-small);
   min-block-size: var(--semantic-dimension-size-medium);
+  padding: 0;
+  border: 0;
   border-radius: var(--semantic-dimension-radius-small);
+  background: none;
   color: var(--semantic-color-text-secondary);
   font: var(--semantic-typography-ui-primary);
+  cursor: pointer;
 }
 
-.fold svg {
-  inline-size: 1rem;
-  block-size: 1rem;
-}
-
-.fold[aria-expanded="true"] svg {
+.fold[data-panel-open] svg {
   rotate: 90deg;
 }
 
-.fold:hover {
-  color: var(--semantic-color-text-primary);
+.more {
+  min-block-size: var(--semantic-dimension-size-medium);
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
 }
 
-/* It starts below the title. */
 .detail,
-.form {
+.form,
+.say {
   display: flex;
   flex-direction: column;
   gap: var(--semantic-dimension-space-gap-large);
-  padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-large);
 }
 
+.detail,
+.item .form {
+  padding: 0 var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-large);
+}
+
+/* Its words can be selected, which a page does not allow by itself, and are in the typeface of the page around them. */
 .detail {
-  padding-inline-start: calc(var(--semantic-dimension-space-padding-medium) + 1.5rem + var(--semantic-dimension-space-gap-small));
+  --semantic-typography-prose-primary-font-family: var(--semantic-typography-ui-primary-font-family);
+  --semantic-typography-prose-primary-font-size: var(--semantic-typography-ui-primary-font-size);
+  --semantic-typography-prose-primary-line-height: var(--semantic-typography-ui-primary-line-height);
+  --semantic-typography-prose-primary-letter-spacing: normal;
   overflow-wrap: anywhere;
+  user-select: text;
 }
 
-.new {
-  display: flex;
-  flex-direction: column;
-  align-items: start;
+/* The headings in its text stay below its title. */
+.detail :is(h1, h2, h3, h4, h5, h6):not(.part) {
+  margin-block: var(--semantic-dimension-space-gap-large) var(--semantic-dimension-space-gap-x-small);
+  font: var(--semantic-typography-ui-primary);
+  font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+.detail > :not(.foot) {
+  max-inline-size: 70ch;
+}
+
+/* They belong to the title above them. */
+.facts {
+  margin-block-start: calc(-1 * var(--semantic-dimension-space-gap-x-small));
+}
+
+.say,
+.foot {
   gap: var(--semantic-dimension-space-gap-small);
 }
 
-.new .form {
-  align-self: stretch;
-  padding-inline: 0;
+/* What you can do stays in view, however long the text is. Its ground is that of the open bead, without what is below it. */
+.foot {
+  --ground: var(--semantic-color-background-fill-ghost-neutral-hover);
+  position: sticky;
+  z-index: 2;
+  inset-block-end: 0;
+  display: flex;
+  flex-direction: column;
+  margin-block-end: calc(-1 * var(--semantic-dimension-space-padding-large));
+  margin-inline: calc(-1 * var(--semantic-dimension-space-padding-medium));
+  padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-large);
+  border-end-start-radius: var(--semantic-dimension-radius-medium);
+  border-end-end-radius: var(--semantic-dimension-radius-medium);
+  background: linear-gradient(var(--ground), var(--ground)), var(--semantic-color-background-canvas);
+}
+
+/* Quiet buttons start where the text does. */
+.foot > .actions > button:first-child:not([data-hierarchy="primary"]) {
+  margin-inline-start: calc(-1 * var(--semantic-dimension-space-padding-x-small));
 }
 
 .part {
@@ -317,31 +416,8 @@
   text-decoration: line-through;
 }
 
-.say {
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-  gap: var(--semantic-dimension-space-gap-small);
-}
-
-.say > :first-child {
-  align-self: stretch;
-}
-
-/* These buttons have air of their own: their words line up with the text. */
-.detail > .actions {
-  margin-inline-start: calc(-1 * var(--semantic-dimension-space-padding-small));
-}
-
 .choice {
   max-inline-size: 14rem;
-  min-block-size: var(--semantic-dimension-size-large);
-  padding-inline: var(--semantic-dimension-space-padding-small);
-  border: 0;
-  border-radius: var(--semantic-dimension-radius-small);
-  background: var(--semantic-color-background-fill-ghost-neutral-hover);
-  color: var(--semantic-color-text-primary);
-  font: var(--semantic-typography-ui-secondary);
 }
 
 .bare {
@@ -352,7 +428,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  min-block-size: 2.75rem;
+  min-block-size: 2.5rem;
 }
 
 .name {
@@ -364,10 +440,10 @@
 
 .open:focus-visible::after,
 .fold:focus-visible,
+.more:focus-visible,
 .link:focus-visible,
 .chat:focus-visible,
-.chip:focus-visible,
-.choice:focus-visible {
+.chip:focus-visible {
   outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
 }
 
