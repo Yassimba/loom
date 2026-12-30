@@ -182,6 +182,7 @@ This copies the skill to `skills/<name>/` and records its source in
 ## Someone else's plugin
 
 Never copy it in. Reference it at an exact version; Renovate updates it.
+The one exception is `extensions/loom-theme`, a copy we customize ourselves.
 
 - **Pi, OpenCode:** add it to `dependencies` in `package.json`. For Pi, also
   copy the paths from the `pi` key of its own `package.json` into ours, with

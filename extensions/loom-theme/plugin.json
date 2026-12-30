@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "yassimba.loom-theme",
+  "title": "Loom theme",
+  "version": "3.17.0",
+  "description": "A calm look for Pi: soft greys in light and dark, one frame around the sidebar and title bar, pill tabs, and more room in the Threads sidebar. Also lets you drag chats into your own order and pin apps beside a chat.",
+  "icon": "ink_eraser",
+  "requires": ["pi.chrome", "pi.coding", "pi.layout", "pi.sessions", "pi.transcript"]
+}

@@ -41,7 +41,7 @@ use its switch. Everyone who uses this Pi Roam gets the same parts.
 | Notifications through Radius | Lets you turn on notifications if you use Radius       |
 | Subscriptions       | Shows how much of your AI plans you have used                   |
 | Automations         | Lets your agent start work by itself, on time or by webhook     |
-| Calm sidebar        | Gives the Threads sidebar more room                             |
+| Loom theme          | Gives Pi a calm look and the Threads sidebar more room          |
 | Pipelines           | Shows what runs, failed and needs you in GitLab and GitHub      |
 | Whiteboard          | Gives people and your agent one board to draw on together       |
 | Web search          | Lets your agents search the web and read web pages              |
@@ -481,9 +481,10 @@ installs it once: if you remove it, it stays away, and if you had it already,
 Loom leaves yours alone. It comes from GitHub, so without a connection Loom
 tries again the next time Pi Roam starts.
 
-**Calm sidebar** gives Threads more room: one line of icons at the top, small group
+**Loom theme** gives Threads more room: one line of icons at the top, small group
 names, and space around each session. Hover over an icon to see what it is. For
-Threads' own look, turn off **Calm sidebar** under **Plugins**.
+Threads' own look, turn off **Loom theme** under **Plugins**. The rest of Pi then gets
+its own look back too.
 
 If you remove Loom, Threads stays. Remove it under **Plugins** too.
 

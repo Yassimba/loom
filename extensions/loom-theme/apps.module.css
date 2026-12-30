@@ -1,0 +1,158 @@
+/* The apps beside the chat (launcher.tsx), their buttons in the title bar (bar.tsx) and the account at the sidebar's
+ * foot (account.tsx). Pi's tokens only. What changes Pi's own parts (the foot's Collapse, the hidden views) is in
+ * layout.css. */
+
+/* The launcher: a short list, centred in its pane as an empty pane's offer. */
+.launcher {
+  display: flex;
+  flex: 1;
+  padding: var(--semantic-dimension-space-padding-x-large);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-large);
+  inline-size: min(100%, 18rem);
+  margin: auto;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-xx-small, 2px);
+}
+
+.label,
+.hint {
+  margin: 0;
+  padding-inline: var(--semantic-dimension-space-padding-small);
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.label {
+  padding-block-end: var(--semantic-dimension-space-padding-x-small);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-x-small);
+  border-radius: var(--semantic-dimension-radius-medium);
+}
+
+.row .open {
+  flex: 1;
+  justify-content: flex-start;
+  gap: var(--semantic-dimension-space-gap-medium);
+  min-inline-size: 0;
+  block-size: auto;
+  padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-small);
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-primary);
+  text-align: start;
+}
+
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: var(--semantic-dimension-radius-small);
+  background: var(--semantic-color-background-fill-secondary);
+  color: var(--semantic-color-icon-secondary);
+}
+
+.tile > svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+/* The pin: faint until asked for (the row pointed at, the focus on it), whole while it holds. */
+.row .pin {
+  flex: none;
+  color: var(--semantic-color-icon-secondary);
+  opacity: 0.45;
+}
+
+.row .pin > svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.row:hover .pin,
+.row .pin:focus-visible,
+.row .pin[aria-pressed="true"] {
+  opacity: 1;
+}
+
+.row .pin[aria-pressed="true"] {
+  color: var(--semantic-color-text-primary);
+}
+
+/* A button of ours in the title bar: its box is the foot's buttons' own (layout.css, one rule for both); its icon,
+ * drawn by us, takes the size Pi's icons have there. */
+header [data-frame-bar-button] > svg {
+  inline-size: var(--semantic-dimension-size-icon);
+  block-size: var(--semantic-dimension-size-icon);
+}
+
+/* The sidebar toggle's place: from the bar's start to the content area's left edge, the toggle at its end, so the
+ * toggle stands over that edge and travels with it (`--frame-content-start`, bar.tsx). The room before the toggle is
+ * the place's own padding, never less than none: where the edge lies left of the bar's start (a narrow or collapsed
+ * sidebar beside a host's controls, which the bar's start keeps clear of), the toggle stops there, right after them.
+ * Padding, not a margin: the place's box is what a row shared with the app keeps its tabs out of, and it must grow and
+ * shrink for the row to follow. Presses pass through the room; the toggle takes its own. */
+.railPlace {
+  display: flex;
+  flex: none;
+  align-items: center;
+  /* The bar's start: its padding, or a host's controls' room where that is more (the chrome's own rule). */
+  --bar-start: max(var(--bar-padding, 0px), var(--titlebar-area-x, 0px));
+  padding-inline-start: max(0px, var(--frame-content-start, 0px) - var(--bar-start));
+  pointer-events: none;
+}
+
+.railPlace > * {
+  pointer-events: auto;
+}
+
+.railPlace:empty {
+  display: none;
+}
+
+/* Over a row the bar shares with the app the bar starts where the host's controls end, with no padding of its own, and
+ * everything keeps to the row's end: the place keeps to its start, a small step in at the least. */
+header[data-top-bar="row"] > .railPlace {
+  --bar-start: var(--titlebar-area-x, 0px);
+  margin-inline-end: auto;
+  padding-inline-start: max(var(--semantic-dimension-space-padding-small), var(--frame-content-start, 0px) - var(--bar-start));
+}
+
+/* The account at the sidebar's foot: the initial's circle alone, in a box of the foot's buttons' size. */
+.account.account {
+  flex: none;
+  justify-content: center;
+  inline-size: var(--frame-control);
+  block-size: var(--frame-control);
+  min-inline-size: 0;
+  padding: 0;
+  border-radius: 50%;
+  text-decoration: none;
+  --person-initial-size: 24px;
+}
+
+/* A circle, where layout.css eases every other corner into its sides. */
+.account.account,
+.account [data-person-initial] {
+  /* biome-ignore lint/correctness/noUnknownProperty: corner-shape is newer than the linter's list. */
+  corner-shape: round;
+}
+
+/* The initial's circle, a step off the frame it stands on. */
+.account [data-person-initial] {
+  background: color-mix(in oklab, var(--semantic-color-text-primary) 14%, transparent);
+  color: var(--semantic-color-text-primary);
+}
