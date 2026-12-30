@@ -1,0 +1,24 @@
+.changeset/shared-project-folder.md
+  h_f4f8b47c8af6c2 1-5
+tui/src/app.ts
+  h_f4f8b47c8af6c2 79
+tui/src/roam/sessions.ts
+  h_f4f8b47c8af6c2 60,76-85,97-98,105-108,110,129-130,132-133
+tui/src/runtime.ts
+  h_f4f8b47c8af6c2 96,98
+tui/test/app.test.ts
+  h_f4f8b47c8af6c2 482-489
+tui/test/sessions.test.ts
+  h_f4f8b47c8af6c2 42,49,152-159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "da6977a43ce430cd2acb4c6cae4ef51a43a7450f",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
