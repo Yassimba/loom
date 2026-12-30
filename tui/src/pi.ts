@@ -56,6 +56,7 @@ export interface PiScreen {
   showModelSelector(search?: string): void;
   addMessageToChat(message: object): void;
   showStatus(text: string): void;
+  lastStatusText?: { build: () => string };
   showError(text: string): void;
   showWarning(text: string): void;
   restoreQueuedMessagesToEditor(options?: { abort?: boolean }): number;

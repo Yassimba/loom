@@ -192,6 +192,12 @@ export class Screen extends PiScreen {
     this.ui.requestRender();
   }
 
+  /** Pi gives every older line the words of the newest when it draws them again. */
+  showStatus(text: string) {
+    super.showStatus(text);
+    if (this.lastStatusText) this.lastStatusText.build = () => theme.fg('dim', text);
+  }
+
   /** A newer Loom, told in the conversation as Pi tells of a newer Pi. */
   tellUpdate(version: string) {
     const border = () => new DynamicBorder((text) => theme.fg('warning', text));

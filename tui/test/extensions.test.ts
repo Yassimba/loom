@@ -396,3 +396,16 @@ test('an extension that never finishes loading is named, and Loom starts without
   await enter('/fine');
   await see(/all fine/);
 });
+
+test('an older line of an extension keeps its words when a newer one is drawn', async (t) => {
+  put(
+    join(own, 'lines.ts'),
+    `
+    pi.registerCommand('line', { async handler(words, ctx) { ctx.ui.notify(words); ctx.ui.setTheme(ctx.ui.theme); } });`,
+  );
+  const { enter, see } = await start(t, new FakeRoam());
+  await enter('/line the first');
+  await enter('/nonsense');
+  await enter('/line the second');
+  await see(/the first[^]*Unknown command[^]*the second/);
+});
