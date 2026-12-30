@@ -16,6 +16,7 @@ import {
   useAction,
   useCommand,
   useCommandKeys,
+  useKeyMatch,
   useLinks,
   useMakeIn,
   useMe,
@@ -32,7 +33,7 @@ import { TitleBarItem } from "@earendil-works/pi-roam/v1/web/chrome";
 import { CodingRailSections, type RailModel, type RailRow, RailRowView } from "@earendil-works/pi-roam/v1/web/coding";
 import { useRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { SessionParts, type SideCommandsProps, sidePart, useSessionSide } from "@earendil-works/pi-roam/v1/web/transcript";
-import { memo, useMemo } from "react";
+import { memo, useEffect, useMemo } from "react";
 import { type BoardId, BoardKind, RecentBoards } from "./contract.ts";
 import { LastBoard } from "./last-board.ts";
 import { messages } from "./messages.ts";
@@ -107,6 +108,7 @@ function BoardButton({ session }: SideCommandsProps<undefined>) {
       });
   };
   useCommand(OpenBoard, offered ? press : undefined);
+  useKeyInMessage();
   if (!offered) return null;
   const hint = action.error ?? t("openHint", keys ?? "").trim();
   return (
@@ -119,6 +121,22 @@ function BoardButton({ session }: SideCommandsProps<undefined>) {
       </span>
     </TitleBarItem>
   );
+}
+
+/** Pi's message box drops Cmd+B, also with Shift: the board's key goes to Pi before the box has it. */
+function useKeyInMessage() {
+  const matches = useKeyMatch(OpenBoard);
+  useEffect(() => {
+    const pressed = (event: KeyboardEvent) => {
+      if (!(event.target instanceof HTMLElement && event.target.isContentEditable) || !matches(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      // Pi listens on the window, and this listener leaves a press there alone.
+      window.dispatchEvent(new KeyboardEvent("keydown", event));
+    };
+    window.addEventListener("keydown", pressed, true);
+    return () => window.removeEventListener("keydown", pressed, true);
+  }, [matches]);
 }
 
 /** Closes the pane that shows `board`, as its × does; `false` when none shows it. Pi gives plugins no call for this. */

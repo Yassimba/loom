@@ -63,6 +63,9 @@ jobs:
       - run: npm test
       - run: npm run integration
       - run: npm run installed
+        env:
+          # It installs thousands of small files. On Windows the disk of the checkout is much faster at that than C:.
+          TEMP: ${{ runner.os == 'Windows' && runner.temp || '' }}
 
   docs:
     if: github.event_name == 'push'

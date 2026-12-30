@@ -1,5 +1,54 @@
 # loom
 
+## 3.15.0
+
+### Minor Changes
+
+- b35db41: In Pi Roam, get notified on your phone and on Mac, Windows and Linux when something new is in your Inbox, or an agent fails or is done. Loom now installs [Pager](https://github.com/IsroilovA/pi-roam-pager) for this. It also works if you open Pi Roam through Radius. It replaces Loom's own notifications for tags, so turn it on once in each browser under **Notifications** in your settings.
+
+## 3.14.0
+
+### Minor Changes
+
+- 61048cd: New Pi Roam plugin **Whiteboard**: put sticky notes, shapes, arrows and frames on one board together with other people and your agent, and see everyone's cursor. Open one with the **Whiteboard** button in a session, or from the sidebar. Ask your agent in the chat to draw on it. Drag a session from the sidebar onto a part of your plan to see there, live, what it is doing.
+
+## 3.13.0
+
+### Minor Changes
+
+- 0db5329: New Pi Roam plugin **Calm sidebar**: Threads gets one line of icons at the top, small group names and more room around each session.
+- 0138ea9: New Pi Roam plugin **Private sessions**: keep a session to yourself while you share the rest. Choose **New private session** in the sidebar, or right-click a session and choose **Make private**.
+
+## 3.12.0
+
+### Minor Changes
+
+- 72800b8: New Pi Roam plugin **Automations**: ask your agent to do something every day, at a set time, or when another service calls a webhook. The reports come into the same chat.
+- 5d58cfb: Shared sessions: a session on a repository you also work on shows under your own project, in a folder you can close, and your agent can search only the sessions of the project it works in.
+- 0eaa226: New Pi Roam plugin **Subscriptions**: see in your sidebar how much of each AI plan you have used and when it starts over. GitHub Copilot and OpenAI Codex also work if you are only signed in to `gh` or `codex`. If you turn it on, chats continue on another Claude account when one hits its limit, never on one that can cost extra.
+
+### Patch Changes
+
+- fa3cc6f: Shared sessions: a session of someone else opens about three times as fast, and its row works as one of your own, with a menu and dragging into a message.
+
+## 3.11.1
+
+### Patch Changes
+
+- 9e17fe8: **Search sessions** finds more: your agent now also searches with other words for the same thing, and in English when you ask in another language.
+
+## 3.11.0
+
+### Minor Changes
+
+- fdc9ae5: Shared sessions: each person is a folder you can close. A closed folder shows when a session in it is working.
+- 0ed17ea: New Pi Roam plugin **Search sessions**: ask your agent what you decided or did before, and it searches your earlier sessions in one step. Turn it on under **Plugins**.
+- 33d5f85: Terminal client: `loom` tells you when a newer version is out, and `loom update` installs it.
+
+### Patch Changes
+
+- 4fd146c: Shared sessions: errors and settings are shorter, and errors say what to do next.
+
 ## 3.10.0
 
 ### Minor Changes

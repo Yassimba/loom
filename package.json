@@ -1,6 +1,6 @@
 {
   "name": "@yassimba/loom",
-  "version": "3.10.0",
+  "version": "3.15.0",
   "description": "Skills, subagents, MCP servers and Mermaid diagrams for OpenCode",
   "license": "Apache-2.0",
   "type": "module",
@@ -58,6 +58,7 @@
       "extensions/person-tags",
       "extensions/pi-add-dir",
       "extensions/private-sessions",
+      "extensions/radius-notifications",
       "extensions/session-search",
       "extensions/shared-pis",
       "extensions/split-chat",

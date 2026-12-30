@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
-import { chmodSync, cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { setTimeout as delay } from "node:timers/promises";
 import {
   type Ctx,
   BACKGROUND_CONTEXT as context,
@@ -26,16 +25,14 @@ import { PartyMention } from "@earendil-works/pi-roam/v1/mentions";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { AgentConversation, AgentKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
-  DESKTOP,
   ids,
   owner as machineOwner,
-  type OpenedPage,
-  openPage,
   type PagePerson,
   person,
   TEST_MODEL_PROVIDER,
   type TestServer,
   testModelProvider,
+  testServer,
   within,
 } from "@earendil-works/pi-roam/v1/testing";
 
@@ -43,26 +40,6 @@ import {
 const plugin = mkdtempSync(join(tmpdir(), "loom-tags-"));
 cpSync(resolve(import.meta.dirname, ".."), plugin, { recursive: true });
 
-// A tag of the owner calls `osascript`: this one checks the script and writes the popup down instead of showing it.
-const bin = mkdtempSync(join(tmpdir(), "loom-tags-bin-"));
-const popups = join(bin, "popups");
-// It reads its options as the real one does: up to "--" or the first word that is no option.
-writeFileSync(
-  join(bin, "osascript"),
-  `#!/bin/sh
-set -- "$@" "" ""
-script=
-while [ "$1" = -e ]; do script="$script$2
-"; shift 2; done
-[ "$1" = -- ] && shift
-/usr/bin/osacompile -o '${bin}/popup.scpt' -e "$script" || exit 1
-printf '%s | %s\\n' "$1" "$2" >> '${popups}'
-`,
-);
-chmodSync(join(bin, "osascript"), 0o755);
-process.env.PATH = `${bin}:${process.env.PATH}`;
-
-let page: OpenedPage;
 let t: TestServer;
 let yassin: PagePerson;
 let anna: PagePerson;
@@ -73,9 +50,8 @@ let session: SessionId;
 const node = Number(process.versions.node.split(".")[0]);
 describe("tags", { skip: node < 26 && "Roam's session workers need Node 26" }, () => {
   before(async () => {
-    page = await openPage({ plugins: [plugin, TEST_MODEL_PROVIDER], as: machineOwner, viewport: DESKTOP }, context);
-    t = page.server;
-    yassin = page.as;
+    t = await testServer({ plugins: [plugin, TEST_MODEL_PROVIDER] }, context);
+    yassin = await machineOwner(t, context);
     session = await t.host.root(async (ctx) => {
       const things = await ctx.get(Things, {});
       const pi = await things.pi({}, ctx);
@@ -90,8 +66,8 @@ describe("tags", { skip: node < 26 && "Roam's session workers need Node 26" }, (
   });
 
   after(async () => {
-    await page?.close(context);
-    for (const dir of [plugin, bin]) rmSync(dir, { recursive: true, force: true });
+    await t?.close(context);
+    rmSync(plugin, { recursive: true, force: true });
   });
 
   it("puts a tag in the Inbox of the person it names, until they press Done", async () => {
@@ -99,6 +75,7 @@ describe("tags", { skip: node < 26 && "Roam's session workers need Node 26" }, (
     const [item] = await inbox(yassin, 1);
     assert.equal(item.description, "@Yassin can you check this?");
     assert.equal(item.asker, "Anna");
+    assert.equal(item.why, "Anna tagged you.");
     await done(yassin, item.request);
     assert.equal((await inbox(yassin, 0)).length, 0);
   });
@@ -127,73 +104,6 @@ describe("tags", { skip: node < 26 && "Roam's session workers need Node 26" }, (
     assert.equal(item.description, "@Yassin later");
     assert.deepEqual(more, []);
     await done(yassin, item.request);
-  });
-
-  it("shows the owner of this Mac a popup, and nobody else", { skip: process.platform !== "darwin" }, async () => {
-    await say(yassin, "people", [tag(anna.person, "Anna"), " hi"]);
-    await say(anna, "people", [tag(yassin.person, "Yassin"), ' "quoted" & $(done)']);
-    const [item] = await inbox(yassin, 1);
-    await done(yassin, item.request);
-    const shown = () => (existsSync(popups) ? readFileSync(popups, "utf8").split("\n") : []);
-    while (!shown().includes('Anna tagged you | @Yassin "quoted" & $(done)')) await delay(20);
-    assert.ok(!shown().some((line) => line.startsWith("Yassin tagged you")));
-  });
-
-  it("never runs a name as code, and delivers the other tags of a message no popup can show", { skip: process.platform !== "darwin" }, async () => {
-    const mallory = await person(t, { name: "-e beep", in: [session], role: "participant" }, context);
-    await say(mallory, "people", [tag(yassin.person, "Yassin"), tag(ben.person, "Ben"), " a\0b"]);
-    for (const who of [yassin, ben]) {
-      const [item] = await inbox(who, 1);
-      await done(who, item.request);
-    }
-    while (!readFileSync(popups, "utf8").includes("-e beep tagged you | @Yassin@Ben ab\n")) await delay(20);
-  });
-
-  it("notifies someone with Roam open on Windows, once they turned that on", async () => {
-    const { browser } = page;
-    const run = (expression: string) => browser.call("Runtime.evaluate", { expression, userGesture: true });
-    await browser.call("Emulation.setUserAgentOverride", { userAgent: "Windows", platform: "Win32" });
-    // Headless Chrome shows no notifications: stand in for the browser's own, which starts out undecided.
-    await browser.call("Page.addScriptToEvaluateOnNewDocument", {
-      source: `window.shown = []; window.Notification = class {
-        static permission = "default";
-        static async requestPermission() { return (this.permission = "granted"); }
-        constructor(title, { body }) { this.text = title + " | " + body; window.shown.push(this); }
-      };`,
-    });
-    const press = async (text: string) => {
-      const button = `[...document.querySelectorAll("main button")].find((each) => each.textContent.includes(${JSON.stringify(text)}))`;
-      await browser.wait(button);
-      await run(`${button}.click()`);
-    };
-
-    await say(anna, "people", [tag(yassin.person, "Yassin"), " first"]);
-    const [first] = await inbox(yassin, 1);
-    await page.open(`/-/~inbox/${first.request}?app=pi.coding.app`);
-    await press("Turn on notifications");
-    await browser.wait(`!document.body.textContent.includes("Turn on notifications")`);
-    await press("Done");
-    await inbox(yassin, 0);
-
-    await say(anna, "people", [tag(yassin.person, "Yassin"), " second"]);
-    await browser.wait(`window.shown.length > 0`);
-    await browser.wait(`window.shown.length === 1 && window.shown[0].text === "Anna tagged you | @Yassin second"`);
-    const [second] = await inbox(yassin, 1);
-    await run("window.shown[0].onclick()");
-    await browser.wait(`location.pathname.endsWith("/~inbox/${second.request}")`);
-    await done(yassin, second.request);
-
-    // The connection drops as the page reads what is new, and comes back.
-    await run(`(() => {
-      const send = WebSocket.prototype.send;
-      WebSocket.prototype.send = function () {
-        WebSocket.prototype.send = send;
-        window.dropped = true;
-        this.close();
-      };
-    })()`);
-    await say(anna, "people", [tag(yassin.person, "Yassin"), " third"]);
-    await browser.wait(`window.dropped && window.shown.length === 2 && window.shown[1].text === "Anna tagged you | @Yassin third"`);
   });
 });
 

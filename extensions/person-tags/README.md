@@ -1,3 +1,5 @@
-# Tag notifications
+# Tags in your Inbox
 
-Tells you when someone tags you with @ in a message. The message goes to your Inbox, and you get a notification.
+Puts a message in your Inbox when someone tags you in it with @.
+
+[Pager](https://github.com/IsroilovA/pi-roam-pager) by IsroilovA, which Loom installs too, notifies your phone and computers of what is in your Inbox.

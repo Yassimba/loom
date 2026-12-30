@@ -72,6 +72,18 @@ describe("opening a whiteboard", { skip: node < 26 && "Roam's session workers ne
     assert.equal(await shown(), first);
   });
 
+  it("does so with the key while someone types a message", async () => {
+    const { browser } = page;
+    await browser.click('[data-coding-session] [contenteditable="true"]');
+    const keys = (mac ? 4 : 2) | 8;
+    await press("b", 66, keys);
+    await browser.wait(`!${BOARD}`);
+    await browser.click('[data-coding-session] [contenteditable="true"]');
+    await press("b", 66, keys);
+    await browser.wait(BOARD);
+    assert.equal(await shown(), first);
+  });
+
   it("makes a new board with a chat of its own from the sidebar", async () => {
     const { browser } = page;
     await list();
