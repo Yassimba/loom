@@ -6,7 +6,8 @@ import { type KindServer, kindServer, refused, within } from "@earendil-works/pi
 import { BoardKind, PART_MAX } from "../contract.ts";
 import { whiteboard } from "../plugin.ts";
 import whiteboardServer from "../server.ts";
-import { drawn, type Element, edited } from "../src/elements.ts";
+import { drawn } from "../src/drawing.ts";
+import { type Element, edited } from "../src/elements.ts";
 import { BoardStore, ERASED_MAX } from "../store.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));

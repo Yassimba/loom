@@ -40,7 +40,8 @@ import {
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { thingMention } from "@earendil-works/pi-roam/v1/worker/mentions";
 import { BoardId, BoardKind, PART_MAX, PER_CALL, TASK_MAX } from "./contract.ts";
-import { type Box, type Change, COLOR_NAMES, changed, drawn, type Element, erased, extent, type Item, placed, shown } from "./src/elements.ts";
+import { type Change, changed, drawn, erased, type Item, placed } from "./src/drawing.ts";
+import { type Box, COLOR_NAMES, type Element, extent, inOrder, shown } from "./src/elements.ts";
 
 const SPACE = agentKind(BoardKind.name);
 const MESSAGES = "pi.agent-to-agent.messages";
@@ -360,10 +361,7 @@ const elementsOf = (rows: readonly { readonly data: string }[]) => rows.map(({ d
 
 async function opened<T extends "read" | "draw">(board: BoardId, tick: T, ctx: Ctx<PiRoamPrincipal>) {
   const ref = await getThingWith(BoardKind, board, tick, ctx);
-  const elements = elementsOf(await ref.readElements!({}, ctx));
-  // By Excalidraw's order, the lowest first.
-  elements.sort((a, b) => ((a.index ?? "") < (b.index ?? "") ? -1 : 1));
-  return { ref, elements };
+  return { ref, elements: inOrder(elementsOf(await ref.readElements!({}, ctx))) };
 }
 
 /** Writes `elements` in messages the server takes; answers the ids that won. */
@@ -397,7 +395,7 @@ async function areSessions(ref: Pick<Required<Board>, "notSessions">, ids: reado
   const wrong = ids.length === 0 ? [] : await ref.notSessions({ ids: [...new Set(ids)] }, ctx);
   if (wrong.length > 0)
     throw new Error(
-      `no_session: ${wrong.join(", ")} is no session of this Pi. Take an id from a mention or from ${A2A.list}. A session on someone else's Pi can't be on a board yet.`,
+      `no_session: ${wrong.join(", ")} is no session of this Pi. Take an id from a mention or from ${A2A.list}. Only a person can put a session of someone else's Pi on a board, by dragging it from the sidebar.`,
     );
 }
 

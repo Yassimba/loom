@@ -73,7 +73,7 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: oklch(0.52 0.14 var(--hue));
+  background: oklch(0.52 var(--chroma, 0.14) var(--hue));
   color: #fff;
   font: inherit;
   font-weight: 650;
@@ -196,7 +196,7 @@
   gap: 8px;
   align-items: center;
   inline-size: max-content;
-  max-inline-size: 280px;
+  max-inline-size: 360px;
   min-block-size: 32px;
   padding-inline: 12px;
   border-radius: 8px;
@@ -207,8 +207,29 @@
     0 0 0 1px var(--semantic-color-border-secondary),
     0 4px 16px rgb(0 0 0 / 16%);
 }
+.owner {
+  flex: none;
+  max-inline-size: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--semantic-color-text-secondary);
+}
+.owner::before {
+  display: inline-block;
+  inline-size: 8px;
+  block-size: 8px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: oklch(0.6 0.14 var(--hue));
+  content: "";
+}
 .words {
   flex: none;
+  max-inline-size: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--tone);
 }
 .detach {
@@ -231,400 +252,4 @@
 }
 .detach:focus-visible {
   outline: 2px solid var(--semantic-color-background-fill-primary);
-}
-
-/* Little workers instead of markers. They stand on the upper edge of the item: beside its round corner, or on top of a round shape. */
-.markers[data-workers] {
-  --size: calc(44px * max(1, 0.62 / var(--board-zoom, 1)));
-
-  inset-block-start: 0;
-  gap: calc(var(--size) * 0.16);
-  translate: 0 calc(-100% + 1px);
-}
-.markers[data-workers="edge"] {
-  inset-inline-end: 30px;
-}
-.markers[data-workers="top"] {
-  inset-inline-start: 50%;
-  translate: -50% calc(-100% + 1px);
-}
-.markers[data-workers] .marker {
-  block-size: calc(var(--size) * 48 / 44);
-  margin: 0;
-}
-.markers[data-workers] .marker::before,
-.markers[data-workers] .marker::after {
-  content: none;
-}
-.markers[data-workers] .open {
-  border-radius: 8px;
-  background: none;
-  color: oklch(0.64 0.15 var(--hue));
-  box-shadow: none;
-}
-.markers[data-workers] .marker[data-status="private"] .open {
-  background: none;
-  color: var(--semantic-color-text-secondary);
-}
-.markers[data-workers] .open svg {
-  inline-size: 100%;
-  block-size: 100%;
-  overflow: visible;
-}
-
-.worker g,
-.worker path {
-  transform-box: fill-box;
-}
-.body {
-  transform-origin: 50% 100%;
-}
-.antenna {
-  transform-origin: 50% 100%;
-}
-.leftArm,
-.rightArm {
-  transform-origin: 50% 0;
-}
-.blink {
-  transform-origin: 50% 50%;
-}
-.light {
-  fill: currentColor;
-}
-.marker:is([data-status="working"], [data-status="needs-you"], [data-status="failed"], [data-status="new-answer"]) .light {
-  fill: var(--tone);
-}
-
-/* How each one feels, also without motion. */
-.marker:is([data-status="quiet"], [data-status="private"]) .antenna {
-  transform: rotate(28deg);
-}
-.marker[data-status="failed"] .body {
-  transform: rotate(-7deg);
-}
-.marker[data-status="failed"] .antenna {
-  transform: rotate(-58deg);
-}
-.marker[data-status="needs-you"] .rightArm {
-  transform: rotate(-150deg);
-}
-.marker[data-status="working"] :is(.leftArm, .rightArm) {
-  transform: rotate(-38deg);
-}
-.marker[data-status="working"] .leftArm {
-  transform: rotate(38deg);
-}
-
-.says {
-  position: absolute;
-  inset-block-end: calc(100% + var(--size) * 0.1);
-  inset-inline-start: 50%;
-  padding: 0.12em 0.6em;
-  border-radius: 0.8em;
-  background: var(--tone);
-  color: var(--semantic-color-background-canvas);
-  font-size: calc(var(--size) * 0.28);
-  font-weight: 650;
-  white-space: nowrap;
-  transform-origin: 50% 130%;
-  translate: -50% 0;
-  pointer-events: none;
-}
-.says::after {
-  position: absolute;
-  inset-block-start: calc(100% - 0.3em);
-  inset-inline-start: calc(50% - 0.25em);
-  inline-size: 0.5em;
-  block-size: 0.5em;
-  border-radius: 0 0 0.12em;
-  background: inherit;
-  content: "";
-  rotate: 45deg;
-}
-/* Its name takes that place. */
-.marker:is(:hover, :focus-within) .says {
-  visibility: hidden;
-}
-
-/*
- * One rhythm: a leap, with the body crouching before and giving way after it, then the arms' turn. `--late` keeps the
- * workers on a board out of step.
- */
-@media (prefers-reduced-motion: no-preference) {
-  .markers[data-workers] .marker {
-    --late: calc(var(--hue) * -11ms);
-  }
-  /* Set down on the item. */
-  .markers[data-workers] .open {
-    animation: arrive 520ms cubic-bezier(0.3, 0, 0.2, 1) backwards;
-  }
-  .blink {
-    animation: blink 4.6s var(--late) infinite;
-  }
-
-  .marker[data-status="working"] {
-    --leap: calc(var(--size) * -0.16);
-    --beat: 3.4s;
-  }
-  .marker[data-status="needs-you"] {
-    --leap: calc(var(--size) * -0.34);
-    --beat: 3s;
-  }
-  .marker:is([data-status="working"], [data-status="needs-you"]) :is(.worker, .says) {
-    animation: leap var(--beat) var(--late) infinite;
-  }
-  .marker:is([data-status="working"], [data-status="needs-you"]) .body {
-    animation: give var(--beat) var(--late) infinite;
-  }
-  .marker:is([data-status="working"], [data-status="needs-you"]) .antenna {
-    animation: whip var(--beat) var(--late) infinite;
-  }
-  .marker[data-status="working"] .leftArm {
-    --out: 38deg;
-
-    animation: type var(--beat) var(--late) infinite;
-  }
-  .marker[data-status="working"] .rightArm {
-    --out: -38deg;
-
-    animation: type var(--beat) calc(var(--late) - 110ms) infinite;
-  }
-  .marker[data-status="working"] .gaze {
-    animation: read var(--beat) var(--late) infinite;
-  }
-  .marker[data-status="needs-you"] .rightArm {
-    animation: wave var(--beat) var(--late) infinite;
-  }
-
-  /* Once, when it happens. */
-  .marker[data-status="new-answer"] {
-    --leap: calc(var(--size) * -0.4);
-  }
-  .marker[data-status="new-answer"] :is(.worker, .says) {
-    animation: leap 1.8s 300ms;
-  }
-  .marker[data-status="new-answer"] .body {
-    animation: give 1.8s 300ms;
-  }
-  .marker[data-status="new-answer"] .leftArm {
-    --up: 150deg;
-
-    animation: cheer 1.8s 300ms;
-  }
-  .marker[data-status="new-answer"] .rightArm {
-    --up: -150deg;
-
-    animation: cheer 1.8s 300ms;
-  }
-  .marker[data-status="failed"] .body {
-    animation: slump 700ms 300ms cubic-bezier(0.3, 0, 0.2, 1) backwards;
-  }
-  .marker:is([data-status="quiet"], [data-status="private"]) .body {
-    animation: breathe 4.8s var(--late) ease-in-out infinite;
-  }
-
-  /* It looks up at who points at it. */
-  .marker:is(:hover, :focus-within) .gaze {
-    animation: none;
-    transform: translateY(-8%);
-  }
-  .marker:is(:hover, :focus-within):not([data-status="private"], [data-status="failed"]) .rightArm {
-    animation: wave 1.4s infinite;
-  }
-}
-
-@keyframes arrive {
-  0% {
-    opacity: 0;
-    transform: translateY(-70%);
-  }
-  55% {
-    opacity: 1;
-    transform: none;
-    animation-timing-function: ease-out;
-  }
-  72% {
-    transform: translateY(-7%);
-    animation-timing-function: ease-in;
-  }
-}
-@keyframes leap {
-  0%,
-  8% {
-    transform: none;
-    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
-  }
-  17% {
-    transform: translateY(var(--leap));
-    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3);
-  }
-  26%,
-  29% {
-    transform: none;
-    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
-  }
-  35% {
-    transform: translateY(calc(var(--leap) * 0.5));
-    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3);
-  }
-  41%,
-  100% {
-    transform: none;
-  }
-}
-@keyframes give {
-  0% {
-    transform: none;
-  }
-  7% {
-    transform: scale(1.09, 0.86);
-  }
-  13% {
-    transform: scale(0.94, 1.09);
-  }
-  24% {
-    transform: scale(0.98, 1.03);
-  }
-  28% {
-    transform: scale(1.12, 0.84);
-  }
-  34% {
-    transform: scale(0.97, 1.04);
-  }
-  43% {
-    transform: scale(1.06, 0.93);
-  }
-  50%,
-  100% {
-    transform: none;
-  }
-}
-/* Behind the body, and swinging out. */
-@keyframes whip {
-  0%,
-  8% {
-    transform: none;
-  }
-  15% {
-    transform: rotate(-16deg);
-  }
-  28% {
-    transform: rotate(20deg);
-  }
-  36% {
-    transform: rotate(-12deg);
-  }
-  45% {
-    transform: rotate(9deg);
-  }
-  54%,
-  100% {
-    transform: none;
-  }
-}
-@keyframes type {
-  0%,
-  44% {
-    transform: rotate(0);
-  }
-  50%,
-  58%,
-  66%,
-  74%,
-  82%,
-  90% {
-    transform: rotate(var(--out));
-  }
-  54%,
-  62%,
-  70%,
-  78%,
-  86% {
-    transform: rotate(calc(var(--out) * 0.35));
-  }
-  98%,
-  100% {
-    transform: rotate(0);
-  }
-}
-/* Along the line, and back to the next. */
-@keyframes read {
-  0%,
-  46% {
-    transform: none;
-  }
-  52% {
-    transform: translateX(-13%);
-  }
-  68% {
-    transform: translateX(13%);
-  }
-  72% {
-    transform: translate(-13%, 10%);
-  }
-  88% {
-    transform: translate(13%, 10%);
-  }
-  96%,
-  100% {
-    transform: none;
-  }
-}
-@keyframes wave {
-  0%,
-  8% {
-    transform: rotate(-20deg);
-  }
-  18%,
-  48%,
-  64%,
-  80% {
-    transform: rotate(-168deg);
-  }
-  40%,
-  56%,
-  72%,
-  88% {
-    transform: rotate(-128deg);
-  }
-  100% {
-    transform: rotate(-20deg);
-  }
-}
-@keyframes cheer {
-  0%,
-  8% {
-    transform: none;
-  }
-  17%,
-  60% {
-    transform: rotate(var(--up));
-  }
-  100% {
-    transform: none;
-  }
-}
-@keyframes slump {
-  0% {
-    transform: none;
-  }
-  35% {
-    transform: rotate(5deg) scaleY(1.03);
-  }
-}
-@keyframes breathe {
-  50% {
-    transform: scale(1.025, 0.95);
-  }
-}
-@keyframes blink {
-  0%,
-  93%,
-  100% {
-    transform: none;
-  }
-  96.500% {
-    transform: scaleY(0.12);
-  }
 }

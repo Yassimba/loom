@@ -11,6 +11,13 @@ const PAGE = 100;
 export type Why = "needs-you" | "failed" | "new-answer";
 export type Asking = { readonly why: Why; readonly since: EpochMs };
 
+export const WORDS = { "needs-you": "needsYou", failed: "failedRun", working: "working", "new-answer": "newAnswer" } as const;
+export type Status = keyof typeof WORDS | "quiet";
+
+/** What asks most of the person comes first. */
+export const statusOf = (attention: string | undefined, why: Why | undefined): Status =>
+  why === "needs-you" ? why : attention === "failed" || attention === "working" ? attention : why === "new-answer" ? why : "quiet";
+
 /** By session. A session that works again asks nothing, unless it needs an answer to go on. */
 export function useAsking(): ReadonlyMap<string, Asking> {
   const requests = useRequests();

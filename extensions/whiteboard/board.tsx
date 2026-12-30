@@ -1,7 +1,7 @@
-import { checkValue } from "@earendil-works/pi-roam/v1";
+import { checkValue, obj, SessionId, str } from "@earendil-works/pi-roam/v1";
+import type { MentionPart } from "@earendil-works/pi-roam/v1/mentions";
 import { SessionMention, SessionSubject } from "@earendil-works/pi-roam/v1/sessions";
 import {
-  CheckIcon,
   slotOf,
   type ThingViewProps,
   useAction,
@@ -19,16 +19,29 @@ import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState }
 import styles from "./board.module.css";
 import type { BoardKind, Row } from "./contract.ts";
 import type { Engine } from "./excalidraw.d.ts";
-import { FullScreen } from "./full-screen.tsx";
 import { LastBoard } from "./last-board.ts";
 import { LastView } from "./last-view.ts";
 import { useEngine } from "./load.ts";
-import { BOARDS, Workers } from "./look.ts";
 import { messages } from "./messages.ts";
+import { useOwners } from "./owners.tsx";
 import { picture } from "./picture.ts";
 import { usePresence } from "./presence.ts";
-import { SessionsLayer, Worker } from "./sessions-layer.tsx";
-import { type Box, boxOf, type Color, changed, drawn, type Element, hostAt, type Item, NOTE_SIZE, type Point, type Worked, worked } from "./src/elements.ts";
+import { SessionsLayer } from "./sessions-layer.tsx";
+import {
+  assigned,
+  type Box,
+  boxOf,
+  type Color,
+  type Element,
+  hostAt,
+  NOTE_SIZE,
+  newElement,
+  newNote,
+  type Point,
+  type Work,
+  type Worked,
+  worked,
+} from "./src/elements.ts";
 import { StartPanel } from "./start-panel.tsx";
 import { elementsOf, useSync } from "./sync.ts";
 import { type Tool, Toolbar } from "./toolbar.tsx";
@@ -46,9 +59,21 @@ export function BoardScreen(props: Props) {
 }
 
 const NOTE = "note";
-const SESSIONS = [SessionMention.name];
+/**
+ * What a session of another Pi is dragged as by the shared-pis plugin, which also sends what is asked of it to that Pi:
+ * its id alone is enough here. Not imported, since a plugin loaded on its own can't reach another's folder.
+ */
+const SHARED_SESSION = "yassimba.shared-pis.session";
+const SharedSubject = obj({ pi: str(), session: SessionId });
+const SESSIONS = [SessionMention.name, SHARED_SESSION];
+/** The session a dragged mention names. */
+function sessionIn({ type, subject }: MentionPart): string | undefined {
+  const schema = type === SessionMention.name ? SessionSubject : type === SHARED_SESSION ? SharedSubject : undefined;
+  return schema && checkValue(schema, subject) === undefined ? (subject as { session: string }).session : undefined;
+}
 /** What a session dropped on an empty spot gets. */
-const CARD = { w: 280, h: 60 };
+const CARD = { width: 280, height: 60 };
+const cardAt = ({ x, y }: Point): Box => ({ x: x - CARD.width / 2, y: y - CARD.height / 2, ...CARD });
 const UI = {
   canvasActions: { changeViewBackgroundColor: false, clearCanvas: false, loadScene: false, saveToActiveFile: false, toggleTheme: false },
 } as const;
@@ -64,7 +89,6 @@ function Board({ engine, workspace, thing, held }: Props & { readonly engine: En
   const rows = held.data.elements.rows;
   const [, setLast] = usePageSlot(LastBoard, workspace);
   useEffect(() => setLast(thing), [setLast, thing]);
-  const [workers, setWorkers] = usePageSlot(Workers, BOARDS);
   const dark = useDark();
   const piTakes = useCommandTakes();
 
@@ -106,6 +130,7 @@ function Board({ engine, workspace, thing, held }: Props & { readonly engine: En
   }, [engine]);
 
   const [items, setItems] = useState<readonly Worked[]>([]);
+  const { owners, follow: followOwners } = useOwners(items);
   const [target, setTarget] = useState<Box>();
 
   const openedAt = useRef<Pick<AppState, "scrollX" | "scrollY" | "zoom">>(undefined);
@@ -129,22 +154,20 @@ function Board({ engine, workspace, thing, held }: Props & { readonly engine: En
     return { x: (clientX - offsetLeft) / zoom.value - scrollX, y: (clientY - offsetTop) / zoom.value - scrollY };
   };
   const scene = () => api!.getSceneElementsIncludingDeleted() as unknown as readonly Element[];
-  /** Writes `next` over the elements they are, and adds the ones that are new, as one step to undo. */
-  const put = (next: readonly Element[]) => {
-    const byId = new Map(next.map((one) => [one.id, one]));
-    const old = scene();
-    const ids = new Set(old.map(({ id }) => id));
-    const elements = [...old.map((one) => byId.get(one.id) ?? one), ...next.filter(({ id }) => !ids.has(id))];
-    api!.updateScene({ elements: elements as unknown as OrderedExcalidrawElement[], captureUpdate: engine.CaptureUpdateAction.IMMEDIATELY });
-  };
+  /** Shows `elements` instead, as one step to undo. */
+  const put = (elements: readonly Element[], appState: Partial<Pick<AppState, "selectedElementIds">> = {}) =>
+    api!.updateScene({
+      elements: elements as unknown as OrderedExcalidrawElement[],
+      appState: appState as AppState,
+      captureUpdate: engine.CaptureUpdateAction.IMMEDIATELY,
+    });
+  const assign = (items: readonly string[], work: Work) => put(scene().map((one) => (items.includes(one.id) ? assigned(one, work) : one)));
   /** Puts `sessions` to work on what is at `point`; on an item of their own where nothing is. */
   const attach = (sessions: readonly string[], point: Point) => {
     const host = hostAt(scene(), point);
-    if (host) return put(changed([{ id: host.id, sessions: { add: sessions } }], scene()));
-    const card: Item = { kind: "rectangle", x: point.x - CARD.w / 2, y: point.y - CARD.h / 2, ...CARD, sessions };
-    put(drawn([card], scene()).elements);
+    if (host) return assign([host.id], { sessions: { add: sessions } });
+    put([...scene(), newElement("rectangle", cardAt(point), { roundness: { type: 3 }, customData: { sessions } })]);
   };
-  const detach = (item: string, session: string) => put(changed([{ id: item, sessions: { remove: [session] } }], scene()));
 
   const pick = useCallback(
     (next: Tool) => {
@@ -158,16 +181,10 @@ function Board({ engine, workspace, thing, held }: Props & { readonly engine: En
   );
 
   /** Puts a note where the person clicked, ready to type in. */
-  const addNote = (at: { readonly x: number; readonly y: number }) => {
+  const addNote = ({ x, y }: Point) => {
     if (!api) return;
-    const all = api.getSceneElementsIncludingDeleted();
-    const item = { kind: "note", x: at.x - NOTE_SIZE / 2, y: at.y - NOTE_SIZE / 2, text: "", color } as const;
-    const { elements, ids } = drawn([item], all as unknown as Element[]);
-    api.updateScene({
-      elements: [...all, ...(elements as unknown as typeof all)],
-      appState: { selectedElementIds: { [ids[0]!]: true } },
-      captureUpdate: engine.CaptureUpdateAction.IMMEDIATELY,
-    });
+    const note = newNote({ x: x - NOTE_SIZE / 2, y: y - NOTE_SIZE / 2, width: NOTE_SIZE, height: NOTE_SIZE }, color);
+    put([...scene(), note], { selectedElementIds: { [note.id]: true } });
     api.setActiveTool({ type: "selection" });
     // Excalidraw has no call for "edit this one's text": Enter on a selected shape is it.
     requestAnimationFrame(() =>
@@ -203,7 +220,7 @@ function Board({ engine, workspace, thing, held }: Props & { readonly engine: En
         event.dataTransfer.dropEffect = "copy";
         const point = pointOf(event);
         const host = hostAt(scene(), point);
-        setTarget(host ? boxOf(host) : { x: point.x - CARD.w / 2, y: point.y - CARD.h / 2, width: CARD.w, height: CARD.h });
+        setTarget(host ? boxOf(host) : cardAt(point));
       }}
       onDragLeave={() => setTarget(undefined)}
       onDropCapture={(event) => {
@@ -211,9 +228,7 @@ function Board({ engine, workspace, thing, held }: Props & { readonly engine: En
         if (!draw || !api || !carriesMentions(event.dataTransfer, SESSIONS)) return;
         event.preventDefault();
         event.stopPropagation();
-        const sessions = (droppedMentions(event.dataTransfer)?.mentions ?? []).flatMap(({ type, subject }) =>
-          type === SessionMention.name && checkValue(SessionSubject, subject) === undefined ? [(subject as SessionSubject).session] : [],
-        );
+        const sessions = (droppedMentions(event.dataTransfer)?.mentions ?? []).flatMap((mention) => sessionIn(mention) ?? []);
         if (sessions.length > 0) attach(sessions, pointOf(event));
       }}
       ref={frame}
@@ -249,32 +264,18 @@ function Board({ engine, workspace, thing, held }: Props & { readonly engine: En
           <MainMenu.DefaultItems.SearchMenu />
           <MainMenu.DefaultItems.SaveAsImage />
           <MainMenu.DefaultItems.Export />
-          <MainMenu.Item icon={<Worker mood="awake" />} aria-pressed={workers} onSelect={() => setWorkers(!workers)}>
-            <span className={styles.choice}>
-              {t("robots")}
-              {workers && <CheckIcon />}
-            </span>
-          </MainMenu.Item>
           <MainMenu.DefaultItems.Help />
         </MainMenu>
       </Excalidraw>
-      <SessionsLayer items={items} target={target} onDetach={draw && detach} />
-      {items.length > 0 && <WaitingList items={items} />}
-      {draw && (
-        <StartPanel
-          items={items}
-          draw={draw}
-          onDrop={(ids) =>
-            put(
-              changed(
-                ids.map((id) => ({ id, task: "" })),
-                scene(),
-              ),
-            )
-          }
-        />
-      )}
-      <FullScreen board={frame} />
+      {followOwners}
+      <SessionsLayer
+        items={items}
+        owners={owners}
+        target={target}
+        onDetach={draw && ((item, session) => assign([item], { sessions: { remove: [session] } }))}
+      />
+      {items.length > 0 && <WaitingList items={items} owners={owners} />}
+      {draw && <StartPanel items={items} draw={draw} onDrop={(ids) => assign(ids, { task: "" })} />}
       {draw && <Toolbar tool={tool} color={color} onPick={pick} onColor={setColor} />}
       {sync.error !== undefined && (
         <p className={styles.problem} role="status">

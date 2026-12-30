@@ -18,7 +18,8 @@ import { makeThing, makeWorkspace, Things } from "@earendil-works/pi-roam/v1/ser
 import { AgentConversation, AgentKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { type OpenedPage, openPage, owner, person } from "@earendil-works/pi-roam/v1/testing";
 import { type BoardId, BoardKind } from "../contract.ts";
-import { changed, drawn, type Element, shown } from "../src/elements.ts";
+import { changed, drawn } from "../src/drawing.ts";
+import { type Element, shown } from "../src/elements.ts";
 import { BoardStore } from "../store.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));

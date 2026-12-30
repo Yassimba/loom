@@ -414,19 +414,25 @@ their view.
 - An arrow stays attached to what it points at. A frame takes along what is in it.
 - Undo takes back your own changes, not those of others.
 - **☰** saves the board as an image or a file, and searches it.
+- To give the board the whole window, press `Cmd+K` and choose **Zoom the pane**. Do it again to go back.
 
 To see which sessions work on what, draw your plan or architecture and drag a
 session from the sidebar onto a part of it. It shows there as a round marker with
 its initials. A ring turns around it while it works, **!** means that it needs you
-or failed, and a green dot is a new answer. Hover over it for its name. **×** takes
+or failed, and a green dot is a new answer. Hover over it for its name and what it
+does now, such as "running bash · 2 subagents". **×** takes
 it off the board, and the session goes on. Click it to open the session. Someone without access to a session
 sees only a lock.
 
+The color says whose session it is: yours are blue, and each other person has a color
+of their own. Hover over a session of someone else to see their name too. A gray one
+was started by an agent, not by a person.
+
+You can also drag in a session from **Shared sessions**. Others on the board see a
+lock for it, because the session is shared only with you.
+
 **To check** at the top right lists the sessions on the board that need you,
 failed or have a new answer, the longest wait first. Click one to open it.
-
-To see little robots instead of markers, choose **☰ → Robots**. They type while they
-work and wave when they need you. Only you see them so.
 
 Your agent can put sessions on the board too: "put @Payments on Checkout". Or ask it
 "who works on what?".

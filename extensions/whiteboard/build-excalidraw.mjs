@@ -1,6 +1,8 @@
-// Writes vendor/: Excalidraw and its look as one script, compressed, that server.ts serves when a board opens. Pi Roam
-// loads a plugin's own page code on every page, and Excalidraw is too big for that.
-// To update it, change VERSION and run `npm run build -w whiteboard`.
+// Writes vendor/, in two parts:
+// - excalidraw.js.gz: Excalidraw and its look as one script, that server.ts serves when a board opens. Pi Roam loads a
+//   plugin's own page code on every page, and Excalidraw is too big for that.
+// - element.js: the part of Excalidraw that measures and attaches, which src/drawing.ts uses where there is no page.
+// To update them, change both versions together and run `npm run build -w whiteboard`.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -10,11 +12,14 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const VERSION = "0.18.1";
+// Only published as builds of a commit: this one stores elements as VERSION does.
+const ELEMENT_VERSION = "0.18.0-f0063e113";
 const vendor = join(import.meta.dirname, "vendor");
 // Never in this repo's node_modules: it would bring a second React there, and Pi Roam's pages break in the tests.
 const temporary = await mkdtemp(join(tmpdir(), "whiteboard-"));
 await writeFile(join(temporary, "package.json"), "{}");
-const packages = [`@excalidraw/excalidraw@${VERSION}`, "react@19", "react-dom@19", "esbuild@0.28.2"];
+const parts = ["element", "math"].map((name) => `@excalidraw/${name}@${ELEMENT_VERSION}`);
+const packages = [`@excalidraw/excalidraw@${VERSION}`, ...parts, "react@19", "react-dom@19", "esbuild@0.28.2"];
 execFileSync("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", ...packages], { cwd: temporary, stdio: "inherit" });
 const { build } = createRequire(join(temporary, "package.json"))("esbuild");
 const dist = join(temporary, "node_modules/@excalidraw/excalidraw/dist/prod");
@@ -83,4 +88,23 @@ await writeFile(
   join(vendor, "address.ts"),
   `// Written by build-excalidraw.mjs.\nexport const SCRIPT_PATH = "/x/yassimba.whiteboard/excalidraw-${digest}.js";\n`,
 );
+
+await build({
+  stdin: {
+    contents: `export { measureText, newTextElement, redrawTextBoundingBox, Scene, setCustomTextMetricsProvider, updateBoundElements, wrapText } from "@excalidraw/element";`,
+    resolveDir: temporary,
+  },
+  outfile: join(vendor, "element.js"),
+  bundle: true,
+  format: "esm",
+  minify: true,
+  target: "es2022",
+  conditions: ["production"],
+  define: { "process.env.NODE_ENV": '"production"', "import.meta.env": "{}", window: "globalThis" },
+  legalComments: "none",
+  banner: { js: `// @excalidraw/element ${ELEMENT_VERSION}, MIT: see LICENSE. Made by build-excalidraw.mjs.` },
+  // Its packages name files of each other that they do not export.
+  absWorkingDir: temporary,
+  alias: { "@excalidraw/math/ellipse": "@excalidraw/math" },
+});
 await rm(temporary, { recursive: true, force: true });

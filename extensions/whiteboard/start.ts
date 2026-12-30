@@ -18,7 +18,7 @@ import {
 import { AgentConversation, AgentKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import type { Planned } from "./contract.ts";
 import { messages } from "./messages.ts";
-import { type Change, changed, type Element, shown } from "./src/elements.ts";
+import { assigned, type Element, shown, type Work } from "./src/elements.ts";
 
 const SEND = "tools.pi__agent_to_agent__messages__send";
 const NAME_MAX = 80;
@@ -45,7 +45,7 @@ export async function startPlanned(items: readonly Planned[], board: Board, work
     const others = all.filter((other) => other !== one).map(({ name }) => name);
     await say(session, firstMessage(one, others, from), ctx);
     // One by one, so that what failed still waits on the board, and what runs never starts twice.
-    await write(board, { id: one.id, task: "", sessions: { add: [session] } }, ctx);
+    await write(board, one.id, { task: "", sessions: { add: [session] } }, ctx);
   }
 }
 
@@ -79,11 +79,10 @@ async function say(session: SessionId, text: string, ctx: Ctx<PiRoamPrincipal>):
 }
 
 /** Changes one item, again when someone else changed it at the same moment. */
-async function write(board: Board, change: Change, ctx: Ctx<PiRoamPrincipal>): Promise<void> {
+async function write(board: Board, id: string, work: Work, ctx: Ctx<PiRoamPrincipal>): Promise<void> {
   for (let tries = 0; tries < 5; tries++) {
-    const elements = await board.read(ctx);
+    const item = (await board.read(ctx)).find((one) => one.id === id && !one.isDeleted);
     // Erased meanwhile: the session runs, and is in the sidebar.
-    if (!elements.some(({ id, isDeleted }) => id === change.id && !isDeleted)) return;
-    if ((await board.write(changed([change], elements), ctx)).includes(change.id)) return;
+    if (!item || (await board.write([assigned(item, work)], ctx)).length > 0) return;
   }
 }

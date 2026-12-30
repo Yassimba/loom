@@ -90,8 +90,8 @@
 }
 .board :global(.excalidraw .App-menu__left) {
   inline-size: auto !important;
-  /* Room for the people here and the full screen button. */
-  max-inline-size: calc(100cqi - 350px);
+  /* Room for the people here. */
+  max-inline-size: calc(100cqi - 302px);
   max-block-size: none !important;
   padding: 5px 8px !important;
 }
@@ -117,11 +117,6 @@
 /* Its menu opens under what we draw over the board. */
 .board:has(:global(.excalidraw .dropdown-menu)) > :is(.tools, .colors, [data-sessions]) {
   visibility: hidden;
-}
-
-/* The full screen button is in this corner. */
-.board:has(> .fullScreen) :global(.excalidraw .layer-ui__wrapper__top-right) {
-  margin-inline-end: 48px;
 }
 
 /* Beside a chat. */
@@ -228,50 +223,4 @@
 }
 .board[data-dark] .colors button {
   filter: var(--dark);
-}
-
-.fullScreen {
-  position: absolute;
-  inset-block-start: 16px;
-  inset-inline-end: 16px;
-  z-index: 4;
-  display: grid;
-  block-size: 36px;
-  inline-size: 36px;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 10px;
-  background: var(--semantic-color-background-surface);
-  color: var(--semantic-color-text-primary);
-  box-shadow: 0 0 0 1px var(--semantic-color-border-secondary);
-  cursor: pointer;
-}
-.fullScreen:hover {
-  background: var(--semantic-color-background-fill-secondary);
-}
-.fullScreen:focus-visible {
-  outline: 2px solid var(--semantic-color-background-fill-primary);
-  outline-offset: 2px;
-}
-.fullScreen svg {
-  inline-size: 20px;
-  block-size: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* A choice in the menu: ticked at the end of its line while it is on. */
-.choice {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  inline-size: 100%;
-}
-.choice svg {
-  inline-size: 18px;
-  block-size: 18px;
 }

@@ -8,7 +8,7 @@ import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { type OpenedPage, openPage, owner } from "@earendil-works/pi-roam/v1/testing";
 import type { BoardId } from "../contract.ts";
-import { drawn } from "../src/elements.ts";
+import { drawn } from "../src/drawing.ts";
 import { BoardStore } from "../store.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));

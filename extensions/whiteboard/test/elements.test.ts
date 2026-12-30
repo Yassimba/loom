@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { changed, drawn, type Element, edge, erased, hostAt, type Item, indexAfter, placed, shown, worked, wrapped } from "../src/elements.ts";
+import { changed, drawn, erased, type Item, placed } from "../src/drawing.ts";
+import { assigned, type Element, hostAt, shown, worked } from "../src/elements.ts";
 
 const flow = () =>
   drawn(
@@ -220,6 +221,26 @@ describe("changing", () => {
     assert.equal(byId(next, "then").width, byId(framed, "then").width);
   });
 
+  it("takes the arrows of a shape along that grows with its words", () => {
+    const next = changed([{ id: "build", x: 0, y: 600, text: "word ".repeat(60).trim() }], flow());
+    const build = byId(next, "build");
+    const then = byId(next, "then");
+    assert.ok(build.height > 200);
+    assert.ok(Math.abs(then.y + then.points!.at(-1)![1] - (build.y - 6)) < 2, "it ends just above the shape");
+  });
+
+  it("draws nothing broken between two items in one place, or from an item to itself", () => {
+    const same = { kind: "rectangle", x: 0, y: 0, w: 100, h: 100 } as const;
+    const items: Item[] = [
+      { ...same, id: "a" },
+      { ...same, id: "b" },
+      { kind: "arrow", from: "a", to: "b" },
+      { kind: "arrow", from: "a", to: "a", text: "again" },
+    ];
+    const numbers = JSON.stringify(drawn(items, []).elements, (_key, value) => (typeof value === "number" && !Number.isFinite(value) ? "broken" : value));
+    assert.doesNotMatch(numbers, /broken/);
+  });
+
   it("gives words to a shape that had none", () => {
     const { elements } = drawn([{ kind: "ellipse", id: "bare", x: 0, y: 0, w: 200, h: 100 }], []);
     assert.equal(shown(after(elements, changed([{ id: "bare", text: "Now named" }], elements)))[0]!.text, "Now named");
@@ -261,19 +282,4 @@ it("tells the agent a shape and its words as one item", () => {
       { id: "then", kind: "arrow", text: "then", color: "black", from: "idea", to: "build" },
     ],
   );
-});
-
-it("counts Excalidraw's order keys up, over their ends", () => {
-  assert.deepEqual([null, "a0", "a0V", "a9", "az", "bzz", "Zz", "Yzz", "Y01"].map(indexAfter), ["a0", "a1", "a1", "aA", "b00", "c000", "a0", "Z0", "Y02"]);
-});
-
-it("leaves a shape at its own edge", () => {
-  const box = { x: 0, y: 0, width: 100, height: 100 };
-  const right = { x: 1000, y: 50 };
-  for (const type of ["rectangle", "ellipse", "diamond"]) assert.equal(Math.round(edge({ type, ...box }, right).x), 106);
-});
-
-it("breaks lines at words, and inside a word too long for one", () => {
-  assert.equal(wrapped("one two", 10, 25), "one\ntwo");
-  assert.ok(wrapped("x".repeat(40), 10, 50).includes("\n"));
 });

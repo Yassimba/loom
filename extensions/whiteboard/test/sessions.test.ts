@@ -8,6 +8,7 @@ import {
   BACKGROUND_CONTEXT as context,
   epochNow,
   MyMarks,
+  type PersonId,
   type PiRoamPrincipal,
   Question,
   type SessionId,
@@ -19,7 +20,8 @@ import { SignIns } from "@earendil-works/pi-roam/v1/server/sign-in";
 import { ReadAt, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { agentAsks, Browser, type OpenedPage, openPage, owner, person, ROOT_CONVERSATION } from "@earendil-works/pi-roam/v1/testing";
 import { type BoardId, BoardKind } from "../contract.ts";
-import { changed, drawn, type Element, type Shown, shown } from "../src/elements.ts";
+import { changed, drawn } from "../src/drawing.ts";
+import { type Element, type Shown, shown } from "../src/elements.ts";
 import { BoardStore } from "../store.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -29,6 +31,7 @@ const VIEWPORT = { width: 1400, height: 850, phone: false };
 describe("sessions on a board", { skip: node < 26 && "Roam's session workers need Node 26" }, () => {
   let page: OpenedPage;
   let other: Browser;
+  let bob: PersonId;
   let board: BoardId;
   let home: SessionId;
   let pay: SessionId;
@@ -68,8 +71,9 @@ describe("sessions on a board", { skip: node < 26 && "Roam's session workers nee
         [],
       ).elements;
       await (await ctx.get(BoardStore, {})).put({ board, elements: made.map((one) => JSON.stringify(one)) }, ctx);
-      const bob = await person(page.server, { name: "Bob", in: [home] }, ctx);
-      const signIn = { person: bob.person, name: bob.name, provider: "test", subject: bob.person, label: "browser test", kind: "browser" } as const;
+      const { person: his, name } = await person(page.server, { name: "Bob", in: [home] }, ctx);
+      bob = his;
+      const signIn = { person: his, name, provider: "test", subject: his, label: "browser test", kind: "browser" } as const;
       return (await ctx.get(SignIns, {})).issue(signIn, ctx);
     }, context);
     other = await Browser.start();
@@ -96,7 +100,7 @@ describe("sessions on a board", { skip: node < 26 && "Roam's session workers nee
         async (ctx) => setRowFacts(await ctx.get(Things, {}), SessionWorkspace, { row: pay, touchedAt: epochNow(), attention }, ctx),
         context,
       );
-      await page.browser.wait(`${chip(pay)}.dataset.status === "${attention}"`);
+      await page.browser.wait(`${chip(pay)}.dataset.status === "${attention}" && ${chip(pay)}.textContent.includes("${attention}")`);
       await shot(page.browser, `sessions-${attention}`);
     }
   });
@@ -148,6 +152,36 @@ describe("sessions on a board", { skip: node < 26 && "Roam's session workers nee
     await until("it to be off", async () => (await items()).some(({ id, sessions }) => id === "warehouse" && !sessions));
   });
 
+  it("shows whose each session is by one color for each person, and their name", async () => {
+    const [refund, invoice] = await page.server.host.root(async (ctx) => {
+      const things = await ctx.get(Things, {});
+      const parent = await things.pi({}, ctx);
+      const by = { kind: "person", person: bob } as const;
+      const session = async (name: string) =>
+        sessionOf((await makeWorkspace(things, SessionWorkspace, { workspace: parent, name, input: {}, by }, ctx)).workspace);
+      const made = [await session("Refund"), await session("Invoice")] as const;
+      const item = { kind: "rectangle", id: "billing", x: 0, y: 150, w: 240, h: 80, text: "Billing", color: "violet", sessions: made } as const;
+      const { elements: next } = drawn([item], await elements(ctx));
+      await (await ctx.get(BoardStore, {})).put({ board, elements: next.map((one) => JSON.stringify(one)) }, ctx);
+      return made;
+    }, context);
+    const look = (browser: Browser, session: string) =>
+      browser.evaluate<[string, string]>(
+        `(() => { const open = ${chip(session)}.querySelector("button"); return [getComputedStyle(open).backgroundColor, open.getAttribute("aria-label")]; })()`,
+      );
+    await page.browser.wait(`${chip(invoice)}?.querySelector("button").getAttribute("aria-label") === "Invoice, Bob"`);
+    const [mine, his, too] = [await look(page.browser, pay), await look(page.browser, refund), await look(page.browser, invoice)];
+    assert.equal(his[0], too[0]);
+    assert.notEqual(mine[0], his[0]);
+    assert.doesNotMatch(mine[1], /,/, "your own says no name");
+    // The same board as Bob sees it: his own are in the color that yours have here.
+    await other.wait(`${chip(refund)}?.querySelector("button").getAttribute("aria-label") === "Refund"`);
+    await until("his color", async () => (await look(other, refund))[0] === mine[0]);
+    await page.browser.evaluate(`${chip(refund)}.querySelector("button").focus()`);
+    await shot(page.browser, "owners-markers");
+    await page.browser.evaluate("document.activeElement.blur()");
+  });
+
   it("lists who waits for you, those who need you first", async () => {
     const { browser } = page;
     // Failed, from before.
@@ -179,40 +213,14 @@ describe("sessions on a board", { skip: node < 26 && "Roam's session workers nee
     await browser.wait(`!document.querySelector("[data-waiting-list]")`);
   });
 
-  it("shows them as little workers to who chose that, and to nobody else", async () => {
-    const { browser } = page;
-    const choose = async (item: string) => {
-      await browser.evaluate(`document.querySelector('[data-whiteboard] [data-testid="main-menu-trigger"]').click()`);
-      await browser.wait(`[...document.querySelectorAll("[data-whiteboard] .dropdown-menu button")].some((one) => one.textContent.includes("${item}"))`);
-      const covered = `getComputedStyle(document.querySelector("[data-whiteboard] > [role=toolbar]")).visibility`;
-      assert.equal(await browser.evaluate(covered), "hidden", "the tools leave the menu free");
-      await shot(browser, "sessions-menu");
-      await browser.evaluate(
-        `[...document.querySelectorAll("[data-whiteboard] .dropdown-menu button")].find((one) => one.textContent.includes("${item}")).click()`,
-      );
-    };
-    await choose("Robots");
-    await browser.wait(`${chip(stock)}.closest("[data-workers]") && ${chip(stock)}.textContent.includes("Hey!")`);
-    await new Promise((next) => setTimeout(next, 500));
-    await shot(browser, "sessions-workers");
-    const order = `[...document.querySelectorAll("[data-whiteboard] .dropdown-menu button")].map((one) => one.textContent.trim())`;
-    await browser.evaluate(`document.querySelector('[data-whiteboard] [data-testid="main-menu-trigger"]').click()`);
-    await browser.wait(`${order}.includes("Robots")`);
-    assert.deepEqual((await browser.evaluate<string[]>(order)).filter((name) => name !== "").slice(-2), ["Robots", "Help"]);
-    await browser.evaluate(`document.querySelector('[data-whiteboard] [data-testid="main-menu-trigger"]').click()`);
-    assert.equal(await other.evaluate(`document.querySelector("[data-workers]") === null`), true);
-    const robot = `${chip(pay)}.querySelector("svg")`;
-    await browser.evaluate(`void (window.before = ${robot})`);
-    await page.server.host.root(
-      async (ctx) => setRowFacts(await ctx.get(Things, {}), SessionWorkspace, { row: pay, touchedAt: epochNow(), attention: "working" }, ctx),
-      context,
-    );
-    await browser.wait(`${chip(pay)}.dataset.status === "working"`);
-    assert.equal(await browser.evaluate(`window.before === ${robot}`), false, "its next move starts from the beginning");
-    await page.open(`/at/w/${home}/-/~thing/${board}?app=pi.coding.app`);
-    await browser.wait(`${chip(stock)}?.closest("[data-workers]")`);
-    await choose("Robots");
-    await browser.wait(`!document.querySelector("[data-workers]")`);
+  it("leaves the menu free of its tools and markers", async () => {
+    const menu = `document.querySelector('[data-whiteboard] [data-testid="main-menu-trigger"]').click()`;
+    const covering = `["[role=toolbar]", "[data-sessions]"].map((one) => getComputedStyle(document.querySelector("[data-whiteboard] > " + one)).visibility)`;
+    await page.browser.evaluate(menu);
+    await page.browser.wait(`document.querySelector("[data-whiteboard] .dropdown-menu")`);
+    assert.deepEqual(await page.browser.evaluate(covering), ["hidden", "hidden"]);
+    await page.browser.evaluate(menu);
+    await page.browser.wait(`!document.querySelector("[data-whiteboard] .dropdown-menu")`);
   });
 
   it("stays with its item when the board moves, and stays large enough to see from afar", async () => {

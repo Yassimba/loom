@@ -72,25 +72,5 @@ describe("keys of two steps", { skip: node < 26 && "Roam's session workers need 
     );
   });
 
-  it("does the same with the button at the top right", async () => {
-    const named = (name: string) => `document.querySelector('[data-whiteboard] [aria-label="${name}"]')`;
-    // A real press, which also gives the pane the focus.
-    const click = async (element: string) => {
-      await page.browser.wait(element);
-      const box = await page.browser.evaluate<{ x: number; y: number; width: number; height: number }>(`${element}.getBoundingClientRect().toJSON()`);
-      for (const type of ["mousePressed", "mouseReleased"])
-        await page.browser.call("Input.dispatchMouseEvent", { type, x: box.x + box.width / 2, y: box.y + box.height / 2, button: "left", clickCount: 1 });
-    };
-    await click(named("Exit full screen"));
-    await page.browser.wait(`!(${ZOOMED})`);
-    if (process.env.SHOTS) await page.browser.screenshot(join(process.env.SHOTS, "full-screen-off.png"));
-    await click(`document.querySelector("[data-composer-field]")`);
-    await page.browser.wait(`document.querySelector("[data-pane-group][data-focused] [data-composer-field]")`);
-    await click(named("Full screen"));
-    await page.browser.wait(`${ZOOMED} && ${named("Exit full screen")}`);
-    await new Promise((next) => setTimeout(next, 500));
-    if (process.env.SHOTS) await page.browser.screenshot(join(process.env.SHOTS, "full-screen-on.png"));
-  });
-
   it("shows no errors", () => assert.deepEqual([page.browser.errors, page.server.errors], [[], []]));
 });
