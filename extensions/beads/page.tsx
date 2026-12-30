@@ -59,12 +59,13 @@ function Link() {
   const links = useLinks();
   const target = usePageTarget();
   const { hold } = useBeads(PROJECTS, RARELY_MS);
+  const hasBeads = hold.kind === "ready" && hold.held.data.projects.some((it) => it.hasBeads);
   if (!target) return null;
   const { thing } = target;
   const href = links.href(target, IN_CODING);
   const here = (route.kind === "target" || route.kind === "at") && route.target.kind === "thing" && route.target.thing === thing;
   // Who keeps no beads is not bothered with them.
-  if (!here && !(hold.kind === "ready" && hold.held.data.projects.some(({ hasBeads }) => hasBeads))) return null;
+  if (!here && !hasBeads) return null;
   return (
     <ButtonLink aria-current={here ? "page" : undefined} className={styles.railLink} hierarchy="tertiary" href={href} iconStart={<TaskAltIcon />}>
       {t("title")}

@@ -26,7 +26,7 @@ type BeadNode = Node<{ bead: Bead; faint: boolean; opened: boolean }, "bead">;
 type NameNode = Node<{ name: string }, "name">;
 /** From this zoom on the words of a card can be read. */
 const READABLE = 0.85;
-/** Around the drawing, for the ring of a card that has the focus. */
+/** Around a card in sight, for its ring. The stylesheet moves the map by as much, so that it lines up with the page. */
 const EDGE = 4;
 const Open = createContext<(bead: Bead) => void>(() => {});
 

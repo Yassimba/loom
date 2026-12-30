@@ -6,15 +6,28 @@
   gap: var(--semantic-dimension-space-gap-x-large);
   box-sizing: border-box;
   inline-size: 100%;
-  max-inline-size: 56rem;
   min-inline-size: 0;
-  margin-inline: auto;
   padding-block: var(--semantic-dimension-space-padding-xx-large) var(--semantic-dimension-space-padding-xxxx-large);
   padding-inline: var(--semantic-dimension-space-padding-x-large);
 }
 
+/* All views begin at one edge, so what is above them stays where it is. Only lines that are read end sooner. */
+.page > :is(section, form, [role="alert"]) {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 56rem;
+}
+
 .pane .page {
   padding-block-start: var(--semantic-dimension-space-padding-large);
+  padding-inline: var(--semantic-dimension-space-padding-medium);
+}
+
+@media (width < 40rem) {
+  .page {
+    padding-block-start: var(--semantic-dimension-space-padding-medium);
+    padding-inline: 0;
+  }
 }
 
 .hidden {
@@ -34,16 +47,37 @@
   gap: var(--semantic-dimension-space-gap-small);
 }
 
-.head > :first-child {
-  flex: 1 1 12rem;
+.head > :has([data-beads-search]) {
+  flex: 0 1 18rem;
   min-inline-size: 0;
   padding: 0;
+}
+
+.pane .head > :has([data-beads-search]) {
+  flex: 1;
+}
+
+.head > .choice {
+  inline-size: 11rem;
 }
 
 /* As high as what is beside it. */
 .head > button:last-child {
   inline-size: var(--semantic-dimension-size-medium);
   block-size: var(--semantic-dimension-size-medium);
+}
+
+/* Two rows: what is shown, and what to find in it. */
+@container beads (width < 36rem) {
+  .head > .choice {
+    flex: 1 1 8rem;
+    inline-size: auto;
+    max-inline-size: none;
+  }
+
+  .head > :has([data-beads-search]) {
+    flex: 1 1 60%;
+  }
 }
 
 .space {
@@ -55,7 +89,6 @@
   box-sizing: border-box;
   inline-size: 100%;
   max-inline-size: 56rem;
-  margin-inline: auto;
   padding: var(--semantic-dimension-space-padding-xxxx-large) var(--semantic-dimension-space-padding-x-large);
 }
 
@@ -197,6 +230,15 @@
   font: var(--semantic-typography-ui-secondary);
 }
 
+/* Columns: who, and in which project. */
+.about > .who {
+  inline-size: 5rem;
+}
+
+.about > .project {
+  inline-size: 7rem;
+}
+
 /* Beside a chat and on a phone it goes below the title. */
 @container beads (width < 36rem) {
   .open {
@@ -207,6 +249,10 @@
 
   .about {
     max-inline-size: none;
+  }
+
+  .about > :is(.who, .project) {
+    inline-size: auto;
   }
 }
 
@@ -459,12 +505,11 @@
   white-space: nowrap;
 }
 
-/* The board and the map take all the room there is, and scroll by themselves. */
+/* The board and the map take all the room there is, down to the edge of the window, and scroll by themselves. */
 .page[data-view="board"],
 .page[data-view="graph"] {
   block-size: 100%;
-  max-inline-size: none;
-  padding-block-end: var(--semantic-dimension-space-padding-large);
+  padding-block-end: 0;
 }
 
 .view {
@@ -484,14 +529,28 @@
 }
 
 .board {
+  --inset: calc(var(--semantic-dimension-space-padding-small) + var(--semantic-dimension-border-width-default));
   display: grid;
   flex: 1;
-  grid-auto-columns: minmax(13rem, 1fr);
+  grid-auto-columns: minmax(12rem, 1fr);
   grid-auto-flow: column;
-  gap: var(--semantic-dimension-space-gap-medium);
+  gap: var(--semantic-dimension-space-gap-small);
   min-block-size: 0;
-  margin-inline: calc(-1 * var(--semantic-dimension-space-padding-small));
+  /* Its first card lines up with the page; the room around it is for a card that is dragged there. */
+  margin-block-start: calc(-1 * var(--inset));
+  margin-inline: calc(-1 * var(--inset));
   overflow-x: auto;
+}
+
+@container beads (width < 36rem) {
+  .board {
+    grid-auto-columns: 85%;
+    scroll-snap-type: inline mandatory;
+  }
+
+  .column {
+    scroll-snap-align: start;
+  }
 }
 
 .column {
@@ -499,8 +558,13 @@
   flex-direction: column;
   min-block-size: 0;
   padding: var(--semantic-dimension-space-padding-small);
+  padding-block-end: 0;
   border: var(--semantic-dimension-border-width-default) dashed transparent;
   border-radius: var(--semantic-dimension-radius-medium);
+}
+
+.column > .heading {
+  margin-block-end: var(--semantic-dimension-space-gap-small);
 }
 
 /* Where the card in your hand can go. */
@@ -525,7 +589,7 @@
   gap: var(--semantic-dimension-space-gap-small);
   min-block-size: 0;
   margin: 0;
-  padding: 0;
+  padding: 0 0 var(--semantic-dimension-space-padding-xxx-large);
   overflow-y: auto;
   list-style: none;
 }
@@ -586,6 +650,10 @@
   max-inline-size: 100%;
 }
 
+.card .about > :is(.who, .project) {
+  inline-size: auto;
+}
+
 .card .chat {
   position: relative;
   z-index: 1;
@@ -596,8 +664,10 @@
   --xy-edge-stroke: var(--semantic-color-text-secondary);
   flex: 1;
   min-block-size: 0;
+  margin: -4px 0 0 -4px;
   overflow: hidden;
-  border-radius: var(--semantic-dimension-radius-medium);
+  /* What goes on past the edge fades, so that it is no card cut in half. */
+  mask-image: linear-gradient(to left, transparent, #000 2rem);
 }
 
 .node {
@@ -669,8 +739,6 @@
   inset: 0;
   box-sizing: border-box;
   overflow-y: auto;
-  border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-primary);
-  border-radius: var(--semantic-dimension-radius-medium);
   background: var(--semantic-color-background-canvas);
 }
 
@@ -678,7 +746,9 @@
   .panel {
     position: static;
     flex: none;
-    inline-size: 24rem;
+    inline-size: 26rem;
+    padding-inline-start: var(--semantic-dimension-space-padding-large);
+    border-inline-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
   }
 }
 
@@ -686,9 +756,9 @@
   display: flex;
   align-items: start;
   justify-content: space-between;
-  gap: var(--semantic-dimension-space-gap-small);
-  padding: var(--semantic-dimension-space-padding-medium);
-  padding-block-end: 0;
+  gap: var(--semantic-dimension-space-gap-medium);
+  padding-inline-start: var(--semantic-dimension-space-padding-medium);
+  padding-block-end: var(--semantic-dimension-space-padding-small);
 }
 
 .panelTitle {
@@ -702,6 +772,7 @@
 
 .panel .foot {
   --ground: transparent;
+  padding-block-start: var(--semantic-dimension-space-padding-large);
 }
 
 .open:focus-visible::after,

@@ -89,8 +89,6 @@ export function BeadList({ program, projects, beads, readAt, plain, project: wan
   return (
     <div className={styles.page} data-view={view} ref={page}>
       <header className={styles.head}>
-        <SearchField autoFocus={false} clearLabel={t("clear")} data={{ "data-beads-search": "" }} onChange={setTyped} placeholder={t("search")} value={typed} />
-        {choice}
         {onProject ? (
           <SegmentedControl.Root
             aria-label={t("view")}
@@ -107,6 +105,8 @@ export function BeadList({ program, projects, beads, readAt, plain, project: wan
             ))}
           </SegmentedControl.Root>
         ) : null}
+        {choice}
+        <SearchField autoFocus={false} clearLabel={t("clear")} data={{ "data-beads-search": "" }} onChange={setTyped} placeholder={t("search")} value={typed} />
         <IconButton aria-label={t("add")} disabled={adding} hierarchy="tertiary" onClick={() => setAdding(true)} title={t("add")} type="button">
           <AddIcon />
         </IconButton>

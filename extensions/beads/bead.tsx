@@ -40,8 +40,8 @@ export function About({ bead, projectName }: Pick<RowProps, "bead" | "projectNam
   if (by === "" && !projectName) return null;
   return (
     <span className={styles.about}>
-      {by === "" ? null : <span>{by}</span>}
-      {projectName ? <span>{projectName}</span> : null}
+      {by === "" ? null : <span className={styles.who}>{by}</span>}
+      {projectName ? <span className={styles.project}>{projectName}</span> : null}
     </span>
   );
 }

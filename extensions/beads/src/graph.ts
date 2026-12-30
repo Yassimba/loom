@@ -4,8 +4,9 @@ import type { Bead } from "../contract.ts";
 
 /** As in the stylesheet. Told, the map need not measure and draw all again at each change. */
 export const SIZE = { width: 192, height: 56 };
-/** Between two chains, and above the first of a project for its name. */
+/** Between two chains, more of it between two projects, and room for the name of one. */
 const GAP = 32;
+const PROJECT_GAP = 64;
 const NAME = 32;
 
 type Point = { readonly x: number; readonly y: number };
@@ -76,6 +77,7 @@ export function mapOf(pieces: readonly (readonly Bead[])[], lines: readonly Line
   let y = 0;
   for (const project of new Set(pieces.map(([bead]) => bead?.project ?? ""))) {
     if (named) {
+      if (y > 0) y += PROJECT_GAP - GAP;
       names.push({ project, y });
       y += NAME;
     }
