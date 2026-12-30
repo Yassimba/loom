@@ -1,0 +1,16 @@
+.changeset/proof-and-risk.md
+  h_f4f8b47c8af6c2 1-5
+skills/technical-writing/references/commits-and-requests.md
+  h_f4f8b47c8af6c2 32,36-37,46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6d8394a2e5b1082dbe08f8f9ce6747b3451b2876",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
