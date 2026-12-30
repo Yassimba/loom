@@ -19,7 +19,7 @@ import { AutoSwitch } from "../auto-switch.ts";
 import { addCliAccounts } from "../cli-accounts.ts";
 import { type UsageSource, UsageSources } from "../contract.server.ts";
 import { type SubscriptionAccount, Subscriptions, SubscriptionsWorkerReader, type SubscriptionUsage, type UsageWindow } from "../contract.ts";
-import facet, { accountsFrom, resolveOwnerAccounts, resolveSessionAccounts } from "../server.ts";
+import facet, { resolveOwnerAccounts, resolveSessionAccounts } from "../server.ts";
 import { createSubscriptionService } from "../service.ts";
 
 const direct = "direct" as ProviderId;
@@ -360,79 +360,52 @@ const USAGE: SubscriptionUsage = {
 const compatible = "pi.providers.compatible" as KindName;
 const gateway = "gateway" as ProviderId;
 
-it("shows what another plugin reads for a provider, by the first source that knows it", async () => {
+/** What the page shows of the gateway when plugins offer `sources`. */
+async function gatewayFrom(...sources: UsageSource[]) {
   const { owner, server } = providers();
-  const asked: string[] = [];
-  const source = (name: string, kind: KindName, answer: Awaited<ReturnType<UsageSource["read"]>>): UsageSource => ({
-    kind,
-    read: async (provider, ctx) => {
-      assert.equal(ctx, server);
-      asked.push(`${name}:${provider}`);
-      return answer;
-    },
-  });
-  const read = (...sources: UsageSource[]) =>
-    createSubscriptionService()(() =>
-      resolveOwnerAccounts(
-        owner,
-        server,
-        gateway,
-        accountsFrom(sources, (work) => work(server)),
-      ),
-    );
-  assert.deepEqual(await read(), [], "nobody reads it");
-  assert.deepEqual(await read(source("a", compatible, null)), [], "nobody knows it");
-  asked.length = 0;
-  assert.deepEqual(await read(source("other", "acme.x.y" as KindName, USAGE), source("a", compatible, null), source("b", compatible, USAGE)), [
+  const host = { root: <T>(work: (ctx: Ctx<PiRoamPrincipal>) => Promise<T>) => work(server) };
+  return createSubscriptionService()(() => resolveOwnerAccounts(owner, server, gateway, { sources, host }));
+}
+
+const source = (read: UsageSource["read"], kind = compatible): UsageSource => ({ kind, read });
+const knows = source(async () => USAGE);
+const knowsNot = source(async () => null);
+const breaks = source(() => Promise.reject(new Error("refused sk-secret")));
+const saysWhy = source(async () => ({ error: "Your key ran out." }));
+
+it("shows what another plugin reads, by the first source of that kind that knows the provider", async () => {
+  assert.deepEqual(await gatewayFrom(), []);
+  assert.deepEqual(await gatewayFrom(knowsNot), []);
+  const ofOtherKind = source(async () => assert.fail("asked for a provider of another kind"), "acme.x.y" as KindName);
+  const afterTheAnswer = source(async () => assert.fail("asked after there was an answer"));
+  assert.deepEqual(await gatewayFrom(ofOtherKind, knowsNot, knows, afterTheAnswer), [
     { providerId: gateway, thingKind: compatible, accountName: "gateway", provider: "other", usage: USAGE, stale: false, error: null },
   ]);
-  assert.deepEqual(asked, ["a:gateway", "b:gateway"]);
 });
 
 it("shows a source's own failure, but never the text of what it threw or data the page can't take", async () => {
-  const { owner, server } = providers();
-  const failing = async (read: UsageSource["read"]) =>
-    (
-      await createSubscriptionService()(() =>
-        resolveOwnerAccounts(
-          owner,
-          server,
-          gateway,
-          accountsFrom([{ kind: compatible, read }], (work) => work(server)),
-        ),
-      )
-    ).map(({ usage, error }) => [usage, error]);
-  assert.deepEqual(await failing(async () => ({ error: "Your key ran out." })), [[null, "Your key ran out."]]);
-  assert.deepEqual(await failing(() => Promise.reject(new Error("refused sk-secret"))), [[null, "Couldn't check your usage. Try again later."]]);
-  assert.deepEqual(await failing(async () => ({ ...USAGE, windows: [{ ...BUDGET, usedPercent: Number.NaN }] })), [
-    [null, "The plugin that reads this usage sent data that Loom can't read."],
-  ]);
+  const notANumber = source(async () => ({ ...USAGE, windows: [{ ...BUDGET, usedPercent: Number.NaN }] }));
+  const failures: [UsageSource[], string][] = [
+    [[saysWhy, knows], "Your key ran out."],
+    [[breaks], "Couldn't check your usage. Try again later."],
+    [[notANumber], "The plugin that reads this usage sent data that Loom can't read."],
+    [[source(async () => undefined as never)], "Couldn't check your usage. Try again later."],
+  ];
+  for (const [sources, words] of failures)
+    assert.deepEqual(
+      (await gatewayFrom(...sources)).map(({ usage, error }) => [usage, error]),
+      [[null, words]],
+    );
 });
 
-it("asks the next source when one fails, and shows the failure only when none knows the provider", async () => {
-  const { owner, server } = providers();
-  const read = async (...reads: UsageSource["read"][]) => {
-    const sources = reads.map((read) => ({ kind: compatible, read }));
-    const accounts = await createSubscriptionService()(() =>
-      resolveOwnerAccounts(
-        owner,
-        server,
-        gateway,
-        accountsFrom(sources, (work) => work(server)),
-      ),
-    );
-    return accounts.map(({ usage, error }) => [usage, error]);
-  };
-  const broken = () => Promise.reject(new Error("refused sk-secret"));
-  assert.deepEqual(await read(broken, async () => USAGE), [[USAGE, null]]);
-  assert.deepEqual(await read(broken, async () => null), [[null, "Couldn't check your usage. Try again later."]]);
-  // A source that answers with a failure knows the provider.
+it("asks the next source when one breaks, and says so only when none knows the provider", async () => {
   assert.deepEqual(
-    await read(
-      async () => ({ error: "Your key ran out." }),
-      async () => USAGE,
-    ),
-    [[null, "Your key ran out."]],
+    (await gatewayFrom(breaks, knows)).map(({ usage, error }) => [usage, error]),
+    [[USAGE, null]],
+  );
+  assert.deepEqual(
+    (await gatewayFrom(breaks, knowsNot)).map(({ usage, error }) => [usage, error]),
+    [[null, "Couldn't check your usage. Try again later."]],
   );
 });
 

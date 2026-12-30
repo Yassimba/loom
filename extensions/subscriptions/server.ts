@@ -2,7 +2,6 @@
 
 import {
   allow,
-  BACKGROUND_CONTEXT,
   type Context,
   type Ctx,
   constant,
@@ -31,7 +30,7 @@ import { Secrets, withSecret } from "@earendil-works/pi-roam/v1/server/secrets";
 import { createAccountEmails } from "./account-emails.ts";
 import { AutoSwitch, serveAutoSwitch } from "./auto-switch.ts";
 import { addCliAccounts, withoutEmptyAccounts } from "./cli-accounts.ts";
-import { type UsageSource, UsageSources } from "./contract.server.ts";
+import { UsageSources } from "./contract.server.ts";
 import {
   isSubscriptionProvider,
   RailPanelPreference,
@@ -40,6 +39,7 @@ import {
   Subscriptions,
   SubscriptionsWorkerReader,
 } from "./contract.ts";
+import { type PluginUsage, pluginAccount } from "./plugin-usage.ts";
 import { createSubscriptionService, type ResolvedSubscriptionAccount } from "./service.ts";
 
 interface StoredSecretPayload {
@@ -66,7 +66,6 @@ const BUILTIN_KIND_PREFIX = "pi.providers.";
 /** Providers whose billing/usage APIs only accept subscription OAuth tokens (not standard pay-per-token API keys). */
 const OAUTH_ONLY = new Set<SubscriptionProvider>(["anthropic", "xai"]);
 const EXPIRY_BUFFER_MS = 30_000;
-const SOURCE_TIMEOUT_MS = 15_000;
 
 /** Reads a remote `Watchable`'s current value by opening a single watch and stopping it immediately. */
 async function valueOnce<T>(member: Watchable<T>, ctx: Context): Promise<T> {
@@ -134,45 +133,6 @@ async function discoverProviderThings(callCtx: Ctx<PiRoamPrincipal>): Promise<re
 }
 
 type ServerContext = Ctx<PiRoamPrincipal>;
-type AsServer = <T>(work: (server: ServerContext) => Promise<T>, ctx: Context) => Promise<T>;
-
-/** The account of a provider that Loom has no reader for; `null` where no other plugin reads its kind either. */
-type SourcedAccounts = (entry: DiscoveredProviderThing) => ResolvedSubscriptionAccount | null;
-
-/** Accounts read by `sources`, the first that knows a provider. */
-export const accountsFrom =
-  (sources: readonly UsageSource[], asServer: AsServer): SourcedAccounts =>
-  (entry) => {
-    const ofKind = sources.filter(({ kind }) => kind === entry.kind);
-    if (ofKind.length === 0) return null;
-    return {
-      providerId: entry.provider,
-      thingKind: entry.kind,
-      accountName: entry.name.trim(),
-      provider: "other",
-      token: "",
-      // Not in the caller's context: others wait for the same answer, also once the page that asked is closed.
-      readSource: async () => {
-        let failure: { readonly error: unknown } | undefined;
-        for (const source of ofKind) {
-          try {
-            const answer = await asServer(
-              (server) => source.read(entry.provider, server),
-              withAbortSignal(AbortSignal.timeout(SOURCE_TIMEOUT_MS), BACKGROUND_CONTEXT),
-            );
-            if (answer !== null) return answer;
-          } catch (error) {
-            // Another source may still know the provider.
-            failure ??= { error };
-          }
-        }
-        if (failure) throw failure.error;
-        return null;
-      },
-    };
-  };
-
-const NO_SOURCES: SourcedAccounts = () => null;
 
 async function readSecretPayload(
   ctx: ServerContext,
@@ -222,12 +182,12 @@ async function resolveAccount(
   ctx: ServerContext,
   entry: DiscoveredProviderThing,
   allowed: () => boolean,
-  sourced: SourcedAccounts,
+  pluginUsage: PluginUsage | undefined,
 ): Promise<ResolvedSubscriptionAccount | null> {
   const provider = inferProviderTypeFromKind(entry.kind);
   if (!allowed()) return null;
-  if (!isSubscriptionProvider(provider)) return sourced(entry);
   const identity = { providerId: entry.provider, thingKind: entry.kind, accountName: entry.name.trim() };
+  if (!isSubscriptionProvider(provider)) return pluginUsage ? pluginAccount(identity, pluginUsage) : null;
   const kind = builtInKindOf(provider);
   const globalRadius = entry.kind === ("pi.radius.models" as KindName);
   const ref = kind && !globalRadius ? await ctx.get(kind.contract, { workspace: entry.workspace, thing: entry.provider }) : undefined;
@@ -307,12 +267,12 @@ export async function resolveOwnerAccounts(
   caller: Ctx<PiRoamPrincipal>,
   server: ServerContext,
   filter?: ProviderId,
-  sourced: SourcedAccounts = NO_SOURCES,
+  pluginUsage?: PluginUsage,
 ): Promise<ResolvedSubscriptionAccount[]> {
   const accounts: ResolvedSubscriptionAccount[] = [];
   for (const entry of await discoverProviderThings(caller)) {
     if (filter !== undefined && entry.provider !== filter) continue;
-    const account = await resolveAccount(server, entry, () => true, sourced).catch(() => null);
+    const account = await resolveAccount(server, entry, () => true, pluginUsage).catch(() => null);
     if (account) accounts.push(account);
   }
   return accounts;
@@ -328,7 +288,7 @@ export async function resolveSessionAccounts(
   server: ServerContext,
   session: SessionId,
   filter?: ProviderId,
-  sourced: SourcedAccounts = NO_SOURCES,
+  pluginUsage?: PluginUsage,
 ): Promise<ResolvedSubscriptionAccount[]> {
   try {
     const models = await sessionModels(server, session);
@@ -340,7 +300,7 @@ export async function resolveSessionAccounts(
       if (!allowed()) continue;
       const kind = await (await server.get(Things, {})).kindOf({ thing: provider }, server);
       if (!kind) continue;
-      const account = await resolveAccount(server, { provider, name, kind, workspace: session }, allowed, sourced).catch(() => null);
+      const account = await resolveAccount(server, { provider, name, kind, workspace: session }, allowed, pluginUsage).catch(() => null);
       if (account && allowed()) accounts.push(account);
     }
     return accounts.filter(({ providerId }) => models.providers.value.includes(providerId));
@@ -370,10 +330,9 @@ export default defineFacet((host, self) => {
         autoSwitch: objSelf.derive([switches], ([now]) => now),
         async refresh({ manual }, callCtx) {
           const { host } = runtime.value;
-          const sourced = accountsFrom(sources.value, (work, ctx) => host.root(work, ctx));
           let signIns: readonly ResolvedSubscriptionAccount[] = [];
           const read = await service(async () => {
-            signIns = addCliAccounts(await host.root((server) => resolveOwnerAccounts(callCtx, server, undefined, sourced), callCtx));
+            signIns = addCliAccounts(await host.root((server) => resolveOwnerAccounts(callCtx, server, undefined, { sources: sources.value, host }), callCtx));
             return signIns;
           }, manual);
           accounts.set(await withEmails(withoutEmptyAccounts(read), signIns));
@@ -398,8 +357,10 @@ export default defineFacet((host, self) => {
       return {
         list: async ({ refresh, providerId }, callCtx) => {
           const { host } = runtime.value;
-          const sourced = accountsFrom(sources.value, (work, ctx) => host.root(work, ctx));
-          const accounts = await service(() => host.root((server) => resolveSessionAccounts(server, session, providerId, sourced), callCtx), refresh === true);
+          const accounts = await service(
+            () => host.root((server) => resolveSessionAccounts(server, session, providerId, { sources: sources.value, host }), callCtx),
+            refresh === true,
+          );
           if (accounts.length === 0) return { accounts, autoSwitch: false };
           // Use can be revoked while a slower provider is polling. Check all rows, including cached
           // and status-only ones, against a fresh permission snapshot without resolving secrets again.

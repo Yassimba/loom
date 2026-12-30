@@ -1,7 +1,7 @@
 // Per-account subscription caching, in-flight deduplication, Retry-After backoff, and secret redaction.
 
 import { createHash } from "node:crypto";
-import { checkValue, type KindName } from "@earendil-works/pi-roam/v1";
+import type { KindName } from "@earendil-works/pi-roam/v1";
 import type { ModelProviderInfo, ProviderId } from "@earendil-works/pi-roam/v1/providers";
 import { redactedAnswer } from "@earendil-works/pi-roam/v1/server/providers";
 import {
@@ -17,11 +17,10 @@ import {
   fetchRadiusUsage,
   fetchXaiSubscriptionUsage,
 } from "./adapters.ts";
-import type { UsageFailure } from "./contract.server.ts";
-import { type SubscriptionAccount, type SubscriptionProvider, type SubscriptionUsage, SubscriptionUsageSchema } from "./contract.ts";
+import type { SubscriptionAccount, SubscriptionProvider, SubscriptionUsage } from "./contract.ts";
 import { SubscriptionUsageError } from "./window-math.ts";
 
-interface AccountIdentity {
+export interface AccountIdentity {
   readonly providerId: ProviderId;
   readonly thingKind?: KindName | undefined;
   readonly accountName: string;
@@ -38,14 +37,14 @@ interface ResolvedSubscriptionCredential extends AccountIdentity {
 }
 
 /** An account that another plugin reads, with a key of its own. */
-interface SourcedAccount extends AccountIdentity {
+export interface PluginAccount extends AccountIdentity {
   readonly provider: "other";
   readonly token: "";
-  /** `null`: no source knows the provider. */
-  readonly readSource: () => Promise<SubscriptionUsage | UsageFailure | null>;
+  /** `null`: no plugin knows the provider. */
+  readonly readUsage: () => Promise<SubscriptionUsage | null>;
 }
 
-type ReadableAccount = ResolvedSubscriptionCredential | SourcedAccount;
+type ReadableAccount = ResolvedSubscriptionCredential | PluginAccount;
 
 export type ResolvedSubscriptionAccount = ReadableAccount | (AccountIdentity & { readonly provider: "openai"; readonly status: ModelProviderInfo["status"] });
 
@@ -71,19 +70,8 @@ function credentialDigest(cred: ReadableAccount): string {
     .digest("hex");
 }
 
-/** Checks what another plugin answers: one bad value would keep every account from the page. */
-async function querySource({ readSource }: SourcedAccount): Promise<SubscriptionUsage | null> {
-  const answer = await readSource();
-  if (answer === null) return null;
-  if ("error" in answer) throw new SubscriptionUsageError(answer.error, answer.retryAfterSeconds);
-  if (checkValue(SubscriptionUsageSchema, answer) !== undefined) {
-    throw new SubscriptionUsageError("The plugin that reads this usage sent data that Loom can't read.");
-  }
-  return answer;
-}
-
 async function queryProvider(cred: ReadableAccount, fetchUsage: Fetcher): Promise<SubscriptionUsage | null> {
-  if (cred.provider === "other") return querySource(cred);
+  if (cred.provider === "other") return cred.readUsage();
   if (cred.readUsage) return cred.readUsage();
   switch (cred.provider) {
     case "anthropic":
