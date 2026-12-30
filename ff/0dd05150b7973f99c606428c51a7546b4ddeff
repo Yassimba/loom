@@ -1,0 +1,156 @@
+.changeset/pick-tagged-sessions.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/pipelines-gitlab-token.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/tagged-on-top.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/undisputed-sessions.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/whiteboard-start.md
+  h_f4f8b47c8af6c2 1-5
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 357-360,373,375-384,429-438
+extensions/person-tags/README.md
+  h_f4f8b47c8af6c2 5-13
+extensions/person-tags/contract.ts
+  h_f4f8b47c8af6c2 1,8,10-11,17-35
+extensions/person-tags/follow.ts
+  h_f4f8b47c8af6c2 1-44
+extensions/person-tags/form.tsx
+  h_f4f8b47c8af6c2 1-30
+extensions/person-tags/inbox.ts
+  h_f4f8b47c8af6c2 1-80
+extensions/person-tags/marks.tsx
+  h_f4f8b47c8af6c2 1-65
+extensions/person-tags/mention.ts
+  h_f4f8b47c8af6c2 1-53
+extensions/person-tags/messages.ts
+  h_f4f8b47c8af6c2 1-8
+extensions/person-tags/pick.module.css
+  h_f4f8b47c8af6c2 1-17
+extensions/person-tags/pick.tsx
+  h_f4f8b47c8af6c2 1-36
+extensions/person-tags/plugin.json
+  h_f4f8b47c8af6c2 6
+extensions/person-tags/server.ts
+  h_f4f8b47c8af6c2 3-4,8-24
+extensions/person-tags/test/people.ts
+  h_f4f8b47c8af6c2 1-62
+extensions/person-tags/test/pick.test.ts
+  h_f4f8b47c8af6c2 1-137
+extensions/person-tags/test/sidebar.test.ts
+  h_f4f8b47c8af6c2 1-70
+extensions/person-tags/test/tags.test.ts
+  h_f4f8b47c8af6c2 6,8,19,56-57,61-62,66-67,69,73-84,89-91,94
+extensions/person-tags/web.tsx
+  h_f4f8b47c8af6c2 1-8,10,12-17
+extensions/person-tags/worker.ts
+  h_f4f8b47c8af6c2 4,7,9,12-13,15-27
+extensions/pipelines/README.md
+  h_f4f8b47c8af6c2 10,15-16,22
+extensions/pipelines/connect.tsx
+  h_f4f8b47c8af6c2 1-166
+extensions/pipelines/contract.ts
+  h_f4f8b47c8af6c2 82,96,106-107
+extensions/pipelines/heat.tsx
+  h_f4f8b47c8af6c2 267
+extensions/pipelines/messages.ts
+  h_f4f8b47c8af6c2 9,14,23,25-28,30,35,38,42-43,58,69,71,83-102
+extensions/pipelines/page.tsx
+  h_f4f8b47c8af6c2 19,140-142,144-147,195-212,237-239,244,249,319,387,417
+extensions/pipelines/parts.tsx
+  h_f4f8b47c8af6c2 28-29,32-39
+extensions/pipelines/pipeline.tsx
+  h_f4f8b47c8af6c2 1-2,4,12,28-32,34-47,49-53,56-71,76-85,87,91,93-98,100-108,111-127,133-155,188-190
+extensions/pipelines/pipelines.module.css
+  h_f4f8b47c8af6c2 85,174-176,182,323,363-374,378-402,404-419,422-439,441-446,450-457,460-464,495,507-509,511-517,520-524,527-551,555,559-561,563-565,571-590,592,595,597-626,630-633,710-714,1017-1022
+extensions/pipelines/plugin.json
+  h_f4f8b47c8af6c2 8
+extensions/pipelines/rows.tsx
+  h_f4f8b47c8af6c2 72-73,98,115,122-125,195-200,203,225,229,275,278-287,291-299,305-306,374
+extensions/pipelines/server.ts
+  h_f4f8b47c8af6c2 12,17,38-39,41-42,46-47,74,76-79,82-86,92-112,117-120,157-166,183-192,212-221,224
+extensions/pipelines/src/github.ts
+  h_f4f8b47c8af6c2 1-2,87-88,90,158,232,236-237,240,245
+extensions/pipelines/src/gitlab.ts
+  h_f4f8b47c8af6c2 1-2,76-77,79,212,215,218,221
+extensions/pipelines/src/reader.ts
+  h_f4f8b47c8af6c2 7,222,236,274,668-675
+extensions/pipelines/src/request.ts
+  h_f4f8b47c8af6c2 1-3,7,9-11,13,19-33,35-37,43-83,85-114,117-127
+extensions/pipelines/test/forges.test.ts
+  h_f4f8b47c8af6c2 12,17-18,129,153,181,238-245,247-258,260
+extensions/pipelines/test/page.test.ts
+  h_f4f8b47c8af6c2 1,3-7,11,34-97,99-172,178,180,183-216,218-220,234,252-295,313-330,337,371-374,381,384,395-435
+extensions/pipelines/test/reader.test.ts
+  h_f4f8b47c8af6c2 10,107,115,158
+extensions/pipelines/tokens.ts
+  h_f4f8b47c8af6c2 1-48
+extensions/shared-pis/radius.ts
+  h_f4f8b47c8af6c2 3,55-63,65,76-77,80-81,96,110,118-119,129-130
+extensions/shared-pis/rail.tsx
+  h_f4f8b47c8af6c2 10-11,47,128,131,151,158-163,171-172,178,182,186,192,225-227,232
+extensions/shared-pis/remote-pi.ts
+  h_f4f8b47c8af6c2 1-189
+extensions/shared-pis/server.ts
+  h_f4f8b47c8af6c2 24,46-49,99-104,106,109-117,120-128,132-137,150-152,156,167,174-175,179,184,187,189,191,218-220,224,228
+extensions/shared-pis/shared-session.ts
+  h_f4f8b47c8af6c2 3,58-59,61-68
+extensions/shared-pis/tags.ts
+  h_f4f8b47c8af6c2 1-47
+extensions/shared-pis/test/access.test.ts
+  h_f4f8b47c8af6c2 22-24
+extensions/shared-pis/test/native.test.ts
+  h_f4f8b47c8af6c2 11,32,40-42,103-117,121,199-238
+extensions/shared-pis/test/remote-pi.test.ts
+  h_f4f8b47c8af6c2 1-139
+extensions/shared-pis/test/shared-pis.test.ts
+  h_f4f8b47c8af6c2 9,132,134-143
+extensions/shared-pis/test/tags.test.ts
+  h_f4f8b47c8af6c2 1-53
+extensions/whiteboard/README.md
+  h_f4f8b47c8af6c2 16
+extensions/whiteboard/board.tsx
+  h_f4f8b47c8af6c2 20,122,126,242-255
+extensions/whiteboard/contract.ts
+  h_f4f8b47c8af6c2 20,94-98,121-124,129
+extensions/whiteboard/messages.ts
+  h_f4f8b47c8af6c2 35-42
+extensions/whiteboard/server.ts
+  h_f4f8b47c8af6c2 3-5,9-10,20-21,38,43,60-82,93-101
+extensions/whiteboard/sessions-layer.module.css
+  h_f4f8b47c8af6c2 83-94
+extensions/whiteboard/sessions-layer.tsx
+  h_f4f8b47c8af6c2 46,69,75-93
+extensions/whiteboard/src/elements.ts
+  h_f4f8b47c8af6c2 26-27,145-148,394,403,408-409,414,605-613,644,663,756,790
+extensions/whiteboard/start-panel.module.css
+  h_f4f8b47c8af6c2 1-53
+extensions/whiteboard/start-panel.tsx
+  h_f4f8b47c8af6c2 1-73
+extensions/whiteboard/start.ts
+  h_f4f8b47c8af6c2 1-89
+extensions/whiteboard/test/elements.test.ts
+  h_f4f8b47c8af6c2 160,177-185,187,196
+extensions/whiteboard/test/session-board.test.ts
+  h_f4f8b47c8af6c2 7-9,14,38,92-132
+extensions/whiteboard/test/sessions.test.ts
+  h_f4f8b47c8af6c2 162
+extensions/whiteboard/test/start.test.ts
+  h_f4f8b47c8af6c2 1-149
+extensions/whiteboard/worker.ts
+  h_f4f8b47c8af6c2 21,42,46-47,52,60,80-81,85-86,102-104,123-127,140-141,236,238-245,277-281,307,315-319,395-407,410,414,416,420-448
+turbo.json
+  h_f4f8b47c8af6c2 20-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ff0dd05150b7973f99c606428c51a7546b4ddeff",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
