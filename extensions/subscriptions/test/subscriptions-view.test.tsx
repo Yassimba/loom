@@ -169,6 +169,35 @@ it("gives a provider one mark, and tells its accounts apart by email", async () 
   );
 });
 
+it("gives each provider that another plugin reads a mark and a name of its own", async () => {
+  const account = (id: string, usedPercent: number): SubscriptionAccount => ({
+    ...COPILOT_ACCOUNT,
+    providerId: ids.thing(id, ModelProvider),
+    thingKind: "pi.providers.compatible" as KindName,
+    accountName: id,
+    provider: "other",
+    usage: {
+      plan: null,
+      checkedAt: "2026-12-23T16:00:00Z",
+      allowed: null,
+      limitReached: null,
+      windows: [{ limitName: "Budget", meteredFeature: null, kind: "primary", usedPercent, durationSeconds: null, resetsAt: null }],
+      details: [{ label: "Spent", value: "$12.34 of $100.00" }],
+    },
+  });
+  const first = account("First gateway", 12.34);
+  const activePage = await startPage([first, account("Second gateway", 100)]);
+  await waitFor(() =>
+    assert.deepEqual(
+      marks().map((mark) => mark.getAttribute("aria-label")),
+      ["First gateway, 12% used", "Second gateway, 100% used"],
+    ),
+  );
+  await activePage.user.click(row(first) ?? assert.fail("no mark"));
+  await waitFor(() => assert.equal(popover()?.querySelector("h3")?.textContent, "First gateway"));
+  assert.match(popover()?.textContent ?? "", /First gatewayBudget12% used.*Spent\$12\.34 of \$100\.00$/);
+});
+
 it("switches Claude accounts at a limit only once an owner says so, and offers it where it would have helped", async () => {
   const claude = (id: string, usedPercent: number): SubscriptionAccount => ({
     ...COPILOT_ACCOUNT,

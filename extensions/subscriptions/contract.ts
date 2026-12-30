@@ -29,10 +29,11 @@ const SUBSCRIPTION_PROVIDERS = [
   "moonshotai-cn",
 ] as const;
 
-export const SubscriptionProvider = oneOf(...SUBSCRIPTION_PROVIDERS);
+/** `other`: another plugin reads its usage (`UsageSources`), and `thingKind` says what it is. */
+export const SubscriptionProvider = oneOf(...SUBSCRIPTION_PROVIDERS, "other");
 export type SubscriptionProvider = Static<typeof SubscriptionProvider>;
 
-export function isSubscriptionProvider(value: string): value is SubscriptionProvider {
+export function isSubscriptionProvider(value: string): value is (typeof SUBSCRIPTION_PROVIDERS)[number] {
   return (SUBSCRIPTION_PROVIDERS as readonly string[]).includes(value);
 }
 
@@ -110,7 +111,7 @@ export const RailPanelPreference = subscriptionsPlugin.preference<boolean>("rail
 
 /** The accounts as last read, for owners' pages. */
 export const Subscriptions = subscriptionsPlugin.remote("subscriptions", {
-  version: 5,
+  version: 6,
   params: {},
   hostAddress: () => Server(),
   admission: obj({}),
@@ -128,7 +129,7 @@ export const Subscriptions = subscriptionsPlugin.remote("subscriptions", {
 
 /** Worker-scoped read-only contract returning redacted subscription windows & credit balances (zero OAuth tokens). */
 export const SubscriptionsWorkerReader = subscriptionsPlugin.remote("worker-reader", {
-  version: 4,
+  version: 5,
   params: {},
   hostAddress: () => Server(),
   admission: obj({ session: SessionId }),

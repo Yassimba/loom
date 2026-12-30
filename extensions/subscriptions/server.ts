@@ -30,6 +30,7 @@ import { Secrets, withSecret } from "@earendil-works/pi-roam/v1/server/secrets";
 import { createAccountEmails } from "./account-emails.ts";
 import { AutoSwitch, serveAutoSwitch } from "./auto-switch.ts";
 import { addCliAccounts, withoutEmptyAccounts } from "./cli-accounts.ts";
+import { UsageSources } from "./contract.server.ts";
 import {
   isSubscriptionProvider,
   RailPanelPreference,
@@ -38,6 +39,7 @@ import {
   Subscriptions,
   SubscriptionsWorkerReader,
 } from "./contract.ts";
+import { type PluginUsage, pluginAccount } from "./plugin-usage.ts";
 import { createSubscriptionService, type ResolvedSubscriptionAccount } from "./service.ts";
 
 interface StoredSecretPayload {
@@ -176,10 +178,16 @@ function freshAccess(payload: StoredSecretPayload | null): payload is StoredSecr
   );
 }
 
-async function resolveAccount(ctx: ServerContext, entry: DiscoveredProviderThing, allowed: () => boolean): Promise<ResolvedSubscriptionAccount | null> {
+async function resolveAccount(
+  ctx: ServerContext,
+  entry: DiscoveredProviderThing,
+  allowed: () => boolean,
+  pluginUsage: PluginUsage | undefined,
+): Promise<ResolvedSubscriptionAccount | null> {
   const provider = inferProviderTypeFromKind(entry.kind);
-  if (!isSubscriptionProvider(provider) || !allowed()) return null;
+  if (!allowed()) return null;
   const identity = { providerId: entry.provider, thingKind: entry.kind, accountName: entry.name.trim() };
+  if (!isSubscriptionProvider(provider)) return pluginUsage ? pluginAccount(identity, pluginUsage) : null;
   const kind = builtInKindOf(provider);
   const globalRadius = entry.kind === ("pi.radius.models" as KindName);
   const ref = kind && !globalRadius ? await ctx.get(kind.contract, { workspace: entry.workspace, thing: entry.provider }) : undefined;
@@ -255,11 +263,16 @@ async function resolveAccount(ctx: ServerContext, entry: DiscoveredProviderThing
   };
 }
 
-export async function resolveOwnerAccounts(caller: Ctx<PiRoamPrincipal>, server: ServerContext, filter?: ProviderId): Promise<ResolvedSubscriptionAccount[]> {
+export async function resolveOwnerAccounts(
+  caller: Ctx<PiRoamPrincipal>,
+  server: ServerContext,
+  filter?: ProviderId,
+  pluginUsage?: PluginUsage,
+): Promise<ResolvedSubscriptionAccount[]> {
   const accounts: ResolvedSubscriptionAccount[] = [];
   for (const entry of await discoverProviderThings(caller)) {
     if (filter !== undefined && entry.provider !== filter) continue;
-    const account = await resolveAccount(server, entry, () => true).catch(() => null);
+    const account = await resolveAccount(server, entry, () => true, pluginUsage).catch(() => null);
     if (account) accounts.push(account);
   }
   return accounts;
@@ -271,7 +284,12 @@ async function sessionModels(server: ServerContext, session: SessionId) {
   return models;
 }
 
-export async function resolveSessionAccounts(server: ServerContext, session: SessionId, filter?: ProviderId): Promise<ResolvedSubscriptionAccount[]> {
+export async function resolveSessionAccounts(
+  server: ServerContext,
+  session: SessionId,
+  filter?: ProviderId,
+  pluginUsage?: PluginUsage,
+): Promise<ResolvedSubscriptionAccount[]> {
   try {
     const models = await sessionModels(server, session);
     const listed = await valueOnce(models.listed, server);
@@ -282,7 +300,7 @@ export async function resolveSessionAccounts(server: ServerContext, session: Ses
       if (!allowed()) continue;
       const kind = await (await server.get(Things, {})).kindOf({ thing: provider }, server);
       if (!kind) continue;
-      const account = await resolveAccount(server, { provider, name, kind, workspace: session }, allowed).catch(() => null);
+      const account = await resolveAccount(server, { provider, name, kind, workspace: session }, allowed, pluginUsage).catch(() => null);
       if (account && allowed()) accounts.push(account);
     }
     return accounts.filter(({ providerId }) => models.providers.value.includes(providerId));
@@ -293,6 +311,7 @@ export async function resolveSessionAccounts(server: ServerContext, session: Ses
 
 export default defineFacet((host, self) => {
   self.contribute(Preferences, [RailPanelPreference]);
+  host.serve(UsageSources, { compose: (table) => table.flatMap(({ value }) => value) });
   serveAutoSwitch(host);
   const autoSwitch = async (server: ServerContext) => (await server.get(AutoSwitch, {})).on({}, server);
   // One for every page and chat: a provider also limits how often its usage is read.
@@ -303,6 +322,7 @@ export default defineFacet((host, self) => {
     Subscriptions,
     (_params, _principal, _admitted, objSelf) => {
       const runtime = objSelf.registry(ServerRuntime);
+      const sources = objSelf.registry(UsageSources);
       const accounts = objSelf.writable<SubscriptionAccount[]>([]);
       const switches = objSelf.writable(false);
       return {
@@ -312,7 +332,7 @@ export default defineFacet((host, self) => {
           const { host } = runtime.value;
           let signIns: readonly ResolvedSubscriptionAccount[] = [];
           const read = await service(async () => {
-            signIns = addCliAccounts(await host.root((server) => resolveOwnerAccounts(callCtx, server), callCtx));
+            signIns = addCliAccounts(await host.root((server) => resolveOwnerAccounts(callCtx, server, undefined, { sources: sources.value, host }), callCtx));
             return signIns;
           }, manual);
           accounts.set(await withEmails(withoutEmptyAccounts(read), signIns));
@@ -333,10 +353,14 @@ export default defineFacet((host, self) => {
     SubscriptionsWorkerReader,
     (_params, _principal, { session }, objSelf) => {
       const runtime = objSelf.registry(ServerRuntime);
+      const sources = objSelf.registry(UsageSources);
       return {
         list: async ({ refresh, providerId }, callCtx) => {
           const { host } = runtime.value;
-          const accounts = await service(() => host.root((server) => resolveSessionAccounts(server, session, providerId), callCtx), refresh === true);
+          const accounts = await service(
+            () => host.root((server) => resolveSessionAccounts(server, session, providerId, { sources: sources.value, host }), callCtx),
+            refresh === true,
+          );
           if (accounts.length === 0) return { accounts, autoSwitch: false };
           // Use can be revoked while a slower provider is polling. Check all rows, including cached
           // and status-only ones, against a fresh permission snapshot without resolving secrets again.

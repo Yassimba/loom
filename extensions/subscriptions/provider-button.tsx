@@ -6,7 +6,7 @@ import { MeModalRoute } from "@earendil-works/pi-roam/v1/web/chrome";
 import { openModalRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { ProviderMark } from "@earendil-works/pi-roam/v1/web/providers";
 import { useCallback, useRef } from "react";
-import { leadOf } from "./account-groups.ts";
+import { groupKey, leadOf } from "./account-groups.ts";
 import type { SubscriptionAccount, Subscriptions } from "./contract.ts";
 import { fullest, limitsOf, limitView, percent } from "./limits.ts";
 import { messages } from "./messages.ts";
@@ -101,7 +101,7 @@ export function ProviderButton({
               <ProviderDetails
                 active={active}
                 group={group}
-                key={group[0]?.provider}
+                key={group[0] && groupKey(group[0])}
                 now={now}
                 tools={
                   at === 0 ? (
