@@ -6,10 +6,11 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, before, describe, test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
-import { BACKGROUND_CONTEXT as ctx, uuidv7 } from "@earendil-works/pi-roam/v1";
+import { BACKGROUND_CONTEXT as ctx, until, uuidv7 } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey, InputAuthor } from "@earendil-works/pi-roam/v1/harness";
-import { person, TEST_MODEL_PROVIDER, type TestHarness, type TestServer, testHarness, testServer } from "@earendil-works/pi-roam/v1/testing";
+import { owner, person, TEST_MODEL_PROVIDER, type TestHarness, type TestServer, testHarness, testServer } from "@earendil-works/pi-roam/v1/testing";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-roam/v1/worker";
+import { SharedPis } from "../contract.ts";
 
 // Roam builds no plugin whose folder holds the running Roam, as node_modules here does: test a copy.
 const home = mkdtempSync(join(tmpdir(), "shared-pis-"));
@@ -42,18 +43,36 @@ writeFileSync(
   join(radius, "server.ts"),
   `import { contribute, defineFacet } from "@earendil-works/pi-roam/v1";
 import { ServerCommands } from "@earendil-works/pi-roam/v1/server";
+import { RadiusAccess } from "@earendil-works/pi-roam/v1/server/radius";
 const organization = { id: "org", name: "Personal" };
-const pis = [
+const pis = (globalThis.radiusPis = [
   { server: "pi-1", name: "Orson", status: "offline", shared: true, organization },
   { server: "pi-2", name: "Broken", status: "online", shared: true, organization },
-];
-const commands = { "radius-pis": { kind: "pis", pis }, "radius-open": { kind: "grant", url: "${grant}" } };
+]);
+let signedIn = false;
+const commands = {
+  "radius-pis": async () => (await globalThis.radiusStalls, signedIn ? { kind: "pis", pis } : { kind: "signedOut" }),
+  "radius-open": () => ({ kind: "grant", url: "${grant}" }),
+};
 export default defineFacet((host) => {
   for (const [name, answer] of Object.entries(commands))
-    contribute(host, "acme.radius." + name, (self) => self.contribute(ServerCommands, { name, run: async () => answer }));
+    contribute(host, "acme.radius." + name, (self) => self.contribute(ServerCommands, { name, run: async () => answer() }));
+  contribute(host, "acme.radius.access", (self) => {
+    const access = self.writable(undefined);
+    self.contribute(RadiusAccess, access);
+    self.onLive(async () => {
+      setTimeout(() => {
+        signedIn = true;
+        access.set({ gateway: "http://127.0.0.1:1", principal: "me", organization: "org", token: async () => "token" });
+      }, 500);
+    });
+  });
 });
 `,
 );
+
+/** Roam's test server loads its plugins in this process, so the fake Radius shares these. */
+const fake = globalThis as unknown as { radiusPis: object[]; radiusStalls?: Promise<void> };
 
 const node = Number(process.versions.node.split(".")[0]);
 describe("who may read the shared Pis", { skip: node < 26 && "Roam's session workers need Node 26" }, () => {
@@ -85,6 +104,11 @@ describe("who may read the shared Pis", { skip: node < 26 && "Roam's session wor
     return answer();
   }
 
+  test("the shared Pis are found as soon as Radius has signed in", async () => {
+    for (let i = 0; !asked.length && i < 50; i++) await delay(100);
+    assert.equal(asked[0], "GET /grant");
+  });
+
   test("the owner's agent lists the shared Pis", async () => {
     harness.respond(script());
     await harness.ask("List them.", ctx);
@@ -111,5 +135,35 @@ describe("who may read the shared Pis", { skip: node < 26 && "Roam's session wor
     const count = (part: string) => asked.filter((line) => line.includes(part)).length;
     for (let i = 0; count("sign-out") < 2 && i < 150; i++) await delay(100);
     assert.deepEqual([count("sign-in"), count("sign-out")], [1, 2]);
+  });
+
+  test("a Pi that failed is tried again at once when its owner comes back to the page", async () => {
+    const tries = () => asked.filter((line) => line === "GET /grant").length;
+    const page = await (await server.client(await owner(server, ctx), ctx)).get(SharedPis, {}, ctx);
+    await until(page.pis, (pis) => pis.some(({ owner, status }) => owner === "Broken" && status === "failed"), ctx);
+    await delay(300);
+    const before = tries();
+    await page.look(ctx);
+    await delay(300);
+    assert.equal(tries(), before + 1);
+    page.release();
+  });
+
+  test("an agent's list has a Pi that was shared just now", async () => {
+    fake.radiusPis.push({ ...fake.radiusPis[0], server: "pi-3", name: "Rob" });
+    harness.respond(script());
+    await harness.ask("List them.", ctx);
+    assert.match(answer(), /Rob/);
+  });
+
+  test("an agent gets the list that is known when Radius doesn't answer", async () => {
+    const stall = Promise.withResolvers<void>();
+    fake.radiusStalls = stall.promise;
+    const from = Date.now();
+    harness.respond(script());
+    await harness.ask("List them.", ctx);
+    assert.match(answer(), /Rob/);
+    assert.ok(Date.now() - from < 10_000);
+    stall.resolve();
   });
 });

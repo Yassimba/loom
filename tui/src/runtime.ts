@@ -16,6 +16,7 @@ import {
 import { type LoomModel, piModels, piScope, thinkingOf } from './roam/models.ts';
 import { prefer, preferences } from './roam/preferences.ts';
 import { detail, draftBeside, draftHere, draftScratch } from './roam/sessions.ts';
+import { isDraft } from './roam/things.ts';
 import { RoamSession, type Voice } from './session.ts';
 import type { Detail, Draft, Session } from './types.ts';
 
@@ -138,14 +139,12 @@ export class Sessions {
   async #load(target: Draft | Session, subagent?: ConversationKey): Promise<RoamSession> {
     const { client } = this.#link;
     const session = 'place' in target ? undefined : target;
-    const details: Detail | Draft = 'place' in target ? target : await detail(client, target.id, subagent);
+    let details: Detail | Draft = 'place' in target ? target : await detail(client, target.id, subagent);
     const models = await piModels(client, details).catch(() => []);
     const favourite = preferences().model ?? this.current?.model()?.key;
-    if ('place' in details && !details.model && models.some(({ key }) => key === favourite)) {
-      const [provider, ...model] = favourite!.split('/');
-      const thinking = preferences().thinking[favourite!] ?? details.thinking;
-      Object.assign(details, { model: favourite, thinking });
-      details.picked = { provider, model: model.join('/'), thinking } as Draft['picked'];
+    if (isDraft(details) && !details.model && favourite && models.some(({ key }) => key === favourite)) {
+      const thinking = preferences().thinking[favourite] ?? details.thinking;
+      details = { ...details, chosen: { ...details.chosen, model: { key: favourite, thinking } } };
     }
     const file = SessionManager.inMemory(folderOf(details) || this.#cwd);
     const opened = new RoamSession(this.#link, this.#voice, { session, subagent, details, models, file });
@@ -154,7 +153,7 @@ export class Sessions {
     file.getCwd = () => folderOf(opened.details) || this.#cwd;
     // Pi would show only what the model still sees. Show the whole conversation.
     file.buildContextEntries = () => file.getBranch();
-    if (session?.name) file.appendSessionInfo(session.name);
+    if (opened.name) file.appendSessionInfo(opened.name);
     await opened.locate();
     await opened.open((now, chat) => fill(file, now.said, chat.pictured));
     return opened;
@@ -274,7 +273,7 @@ export class Sessions {
   }
 }
 
-const folderOf = (d: Detail | Draft) => ('place' in d && d.scratch) || d.location?.folder;
+const folderOf = (d: Detail | Draft) => (isDraft(d) && d.scratch) || d.location?.folder;
 
 function scopeOf(models: LoomModel[]) {
   const { scope } = preferences();

@@ -17,11 +17,11 @@ export class BrError extends Error {
 export type Br = (folder: string, args: readonly string[], actor?: string) => Promise<unknown>;
 
 export const brAt =
-  (program: string, variables: () => NodeJS.ProcessEnv): Br =>
+  (program: string, environment: () => NodeJS.ProcessEnv): Br =>
   (cwd, args, actor) =>
     new Promise((resolve, reject) => {
       const all = [...args, "--json", ...(actor ? [`--actor=${actor}`] : [])];
-      const env = { ...process.env, ...variables(), NO_COLOR: "1" };
+      const env = { ...environment(), NO_COLOR: "1" };
       execFile(program, all, { cwd, env, timeout: 20_000, maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
         if (error) return reject(errorIn(stderr) ?? errorIn(stdout) ?? new BrError("", (stderr.trim() || error.message).split("\n")[0] ?? ""));
         try {
@@ -64,8 +64,10 @@ export type Shown = Row & {
 };
 
 export function groupOf({ id, status, labels = [] }: Pick<Row, "id" | "status" | "labels">, ready: ReadonlySet<string>, blocked: ReadonlySet<string>): Group {
+  const asks = labels.includes(HUMAN);
+  if (asks && status === "in_progress") return "you";
   if (blocked.has(id)) return "blocked";
-  if (labels.includes(HUMAN) && (status === "open" || status === "in_progress")) return "you";
+  if (asks && status === "open") return "you";
   if (status === "in_progress") return "working";
   if (ready.has(id)) return "ready";
   return status === "blocked" ? "blocked" : "later";
@@ -87,7 +89,7 @@ export async function readBeads(br: Br, project: string, now = Date.now()): Prom
     br(project, ["list", "--limit=0"]),
     br(project, ["ready", "--limit=0"]),
     br(project, ["blocked", "--limit=0"]),
-    br(project, ["list", "--status=closed", "--sort=updated_at", "--limit=20"]),
+    br(project, ["list", "--status=closed", "--sort=updated_at", "--limit=200"]),
   ])) as [{ issues: Row[] }, Row[], { issues: { id: string; blocked_by: string[] }[] }, { issues: Row[] }];
   const readyIds = new Set(ready.map(({ id }) => id));
   const blockedIds = new Set(blocked.issues.map(({ id }) => id));
@@ -132,6 +134,7 @@ export async function showBead(br: Br, project: string, id: string): Promise<Det
     updatedAt: bead.updated_at,
     parents: linked(bead.dependencies, "parent-child"),
     blockers: linked(bead.dependencies, "blocks").filter(({ status }) => status !== "closed"),
+    unblocks: linked(bead.dependents, "blocks").filter(({ status }) => status !== "closed"),
     children: linked(bead.dependents, "parent-child"),
     comments: (bead.comments ?? []).map(({ author, text, created_at }) => ({ author, text, at: created_at })),
   };

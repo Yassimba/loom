@@ -10,8 +10,16 @@ import { draftOf, emptyDraft, nameOf, whenOf } from "../src/draft.ts";
 import { type Engine, type Fire, type Outcome, openEngine, type Work } from "../src/engine.ts";
 import { curlOf, pretty } from "../src/payload.ts";
 import { checkCron, cronOf, momentOf, newsIn, planOf } from "../src/when.ts";
+import { otherText } from "../words.ts";
 
 const NOW = Date.parse("2027-01-05T08:00:00Z");
+
+it("says a custom schedule in words, but not where they would be wrong", () => {
+  assert.match(otherText("0 9 1 * *"), /^At 0?9:00( AM)?, on day 1 of the month$/);
+  assert.match(otherText("*/15 9-17 * * *"), /^Every 15 minutes, between /);
+  assert.match(otherText("0 9 * * 1#2"), /on the second Monday of the month$/);
+  for (const cron of ["*/7 * * * *", "0 */5 * * *", "0 9 */2 * *", "nonsense"]) assert.equal(otherText(cron), cron);
+});
 
 describe("payload", () => {
   it("writes a command that a shell reads back as the same data", () => {

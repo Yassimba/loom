@@ -6,7 +6,7 @@ import type { EntryRecord } from "@earendil-works/pi-roam/v1/worker";
 import { askerIn } from "../../../hosts/asker.ts";
 import { type SharedPi, SharedSession } from "../contract.ts";
 import { quoted, READ_BUDGET, readSession, sessionsOf } from "../remote.ts";
-import { folderEnd, matching, piIn, placesNow, undisputed } from "../shared-session.ts";
+import { folderEnd, hitsIn, matching, piIn, placesNow, undisputed } from "../shared-session.ts";
 import { renamed } from "../tunnel.ts";
 import { sharedSessionMention } from "../worker.ts";
 
@@ -172,12 +172,18 @@ test("a question goes to the Pi whose place it names, and stays here for anythin
     assert.equal(piIn(own, places), undefined);
 });
 
-test("a session that is no place, or that two Pis claim, is on none of them: not in the list, nor for a page or a tag", () => {
+test("a session that is no place, or that two Pis claim, is on none of them: not in the list or a search, nor for a page or a tag", () => {
   const place = (last: string) => `01a2bdae-7da6-7156-bb37-07d6e4b26d3${last}`;
   const state = (pi: string, claims: string[]) => ({ pi, owner: pi, status: "online", claims, sessions: claims.map((session) => ({ session })) }) as never;
   const seen = (...states: never[]) => {
     const { pis, places } = undisputed(states);
-    return [places, pis.map(({ sessions }) => sessions.map(({ session }) => session))];
+    const listed = pis.map(({ sessions }) => sessions.map(({ session }) => session));
+    const everything = states.flatMap(({ claims }: { claims: string[] }) => claims.map((session) => ({ session })));
+    assert.deepEqual(
+      pis.map(({ sessions }) => hitsIn(sessions, everything).map(({ session }) => session)),
+      listed,
+    );
+    return [places, listed];
   };
   assert.deepEqual(seen(state("o", [place("1"), "", "1", "constructor"]), state("r", [place("2")])), [
     { [place("1")]: "o", [place("2")]: "r" },

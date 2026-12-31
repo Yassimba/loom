@@ -77,6 +77,54 @@
   -webkit-line-clamp: 2;
 }
 
+.path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  row-gap: 2px;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.path button {
+  max-inline-size: 16em;
+  margin: 0;
+  padding: 2px 4px;
+  overflow: hidden;
+  background: none;
+  border: 0;
+  border-radius: var(--semantic-dimension-radius-small);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.path button:first-child {
+  margin-inline-start: -4px;
+}
+
+.path button:not(:first-child)::before {
+  content: "›" / "";
+  margin-inline: -2px 6px;
+  color: var(--semantic-color-text-secondary);
+}
+
+.path button:hover,
+.path button[aria-pressed="true"] {
+  color: var(--semantic-color-text-primary);
+}
+
+.path button[aria-pressed="true"] {
+  font-weight: 600;
+}
+
+/* What a bigger part leaves out. */
+.path button[aria-pressed="true"] ~ button:not(:hover) {
+  opacity: 0.6;
+}
+
 .panel .field.field {
   min-block-size: 2lh;
   max-block-size: 8lh;
@@ -118,6 +166,10 @@
   padding-inline: 10px;
 }
 
+.panel .discard.discard {
+  color: var(--semantic-color-text-negative);
+}
+
 .panel .remove {
   margin-inline: -10px auto;
 }
@@ -138,8 +190,38 @@
   color: var(--semantic-color-text-primary);
 }
 
+/* Elanor stops the first label at half the chip, which leaves a gap after a short comment. */
+.cited.cited {
+  max-inline-size: 11em;
+}
+
+@media (max-width: 600px) {
+  .cited.cited {
+    max-inline-size: 7em;
+  }
+}
+
 .editable {
   cursor: pointer;
+}
+
+.keys {
+  margin-inline-start: var(--semantic-dimension-space-gap-small);
+  color: var(--semantic-color-text-secondary);
+  font: inherit;
+  font-size: 0.8125em;
+  line-height: 1;
+}
+
+:global([data-cite-marked]) {
+  border-radius: var(--semantic-dimension-radius-small);
+  outline: 2px solid color-mix(in srgb, var(--semantic-color-text-link) 45%, transparent);
+  outline-offset: 4px;
+}
+
+/* A table cuts off what sticks out of its cells. */
+:global(:is(td, th, tr)[data-cite-marked]) {
+  outline-offset: -2px;
 }
 
 /* Needed because the browser drops the selection when the comment gets focus. */

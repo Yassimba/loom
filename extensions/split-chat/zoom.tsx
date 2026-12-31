@@ -6,6 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 
 // Pi doesn't export this command, but the id is enough to find its handler.
 const Zoom = { id: "pi.layout.zoom" } as Command;
+const ZOOMED_PANE = '[data-coding-app="desktop"] [data-coding-area] [data-pane-group][data-zoomed]';
 
 /** Mounted as long as the page, so that Pi's own handler comes first. */
 export function ZoomAnywhere() {
@@ -15,8 +16,17 @@ export function ZoomAnywhere() {
   const [zoomed, setZoomed] = useState(false);
   useEffect(() => () => setZoomed(false), [place]);
   useLayoutEffect(() => {
-    document.documentElement.toggleAttribute("data-page-zoomed", zoomed && !narrow);
-    return () => document.documentElement.removeAttribute("data-page-zoomed");
+    if (narrow) return;
+    const page = document.documentElement;
+    const mark = () => page.toggleAttribute("data-page-zoomed", zoomed || document.querySelector(ZOOMED_PANE) !== null);
+    mark();
+    // In CSS, `:has()` on the frame would find the pane too, but restyles the whole page for each word of an answer.
+    const observer = new MutationObserver(mark);
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-zoomed"] });
+    return () => {
+      observer.disconnect();
+      page.removeAttribute("data-page-zoomed");
+    };
   }, [zoomed, narrow]);
   const zoom = useCallback(() => {
     const panes = document.querySelector("[data-coding-area] [data-pane-layout]");

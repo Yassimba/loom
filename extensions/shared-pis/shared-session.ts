@@ -59,6 +59,12 @@ export function undisputed(states: readonly PiState[]): { pis: SharedPi[]; place
   };
 }
 
+/** A Pi's answer to a search can name any session, also one that another Pi claims. */
+export function hitsIn<Hit extends { session: string }>(sessions: readonly Pick<RemoteSession, "session">[], hits: readonly Hit[]): Hit[] {
+  const listed = new Set<string>(sessions.map(({ session }) => session));
+  return hits.filter(({ session }) => listed.has(session));
+}
+
 export function placesNow(before: Places, now: Places, pis: readonly Pick<SharedPi, "pi" | "status">[]): Places {
   const gone = (pi: string) => (pis.length ? (pis.find((row) => row.pi === pi)?.status ?? "online") === "online" : false);
   return { ...Object.fromEntries(Object.entries(before).filter(([, pi]) => !gone(pi))), ...now };

@@ -91,9 +91,21 @@ describe("a card", () => {
       Array.from({ length: 600 }, (_, at) => `${at ? `a${at}` : "it"} = Col([a${at + 1}])`).concat('a600 = Text("x")'),
       /Too big or too deep/,
     ],
+    [
+      "an input on a field of a row, which it can't write",
+      ['$rows = [{id: "1", on: false}]', 'it = Col(@Each($rows, "x", Checkbox(x.on, "Tick")))'],
+      /Checkbox: checked can't write to an expression/,
+    ],
+    ["an input on a field of one item", ['$rows = [{city: ""}]', "it = Input($rows[0].city)"], /Input: value can't write/],
+    ["a plugin's input on a field of a row", ['$rows = [{cable: ""}]', 'it = Col(@Each($rows, "x", CablePicker(x.cable)))'], /CablePicker: cable can't write/],
     ["an open bracket", ['it = Level("Load", 80'], /Cut off/],
   ] as const)
     it(`is refused with ${what}`, () => assert.match(checkCard(card(...lines), withGrid).join("\n"), problem));
+
+  it("may have inputs that write to a $variable, also in a list, and inputs with only a start value", () => {
+    const lines = ["$on = false", 'it = Col(@Each([1, 2], "x", Checkbox($on, "Row " + x)))', 'plain = Form([Checkbox(false, "Sure"), Input(null, "Name")])'];
+    assert.deepEqual(checkCard(["root = Col([it, plain])", ...lines].join("\n"), withGrid), []);
+  });
 
   it("may be as big as people read", () => {
     const rows = Array.from({ length: 300 }, (_, at) => `["Row ${at}", ${at}, Badge("ok")]`);

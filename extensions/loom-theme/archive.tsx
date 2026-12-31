@@ -7,9 +7,7 @@ import { useAction, useLinks, useNarrowViewport } from "@earendil-works/pi-roam/
 import type { RailModel } from "@earendil-works/pi-roam/v1/web/coding";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-
-/** The same shape as Archive in `icons.ts`. */
-const ARCHIVE = "M3 3h18a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-18a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1zM4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4";
+import { ArchiveIcon } from "./apps-icons.tsx";
 
 type Row = {
   readonly chat: WorkspaceId;
@@ -76,20 +74,7 @@ function Archive({ model, row }: { readonly model: RailModel; readonly row: Row 
       }
       title={label}
     >
-      <svg
-        aria-hidden="true"
-        data-frame-icon=""
-        fill="none"
-        height={20}
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={1.75}
-        viewBox="0 0 24 24"
-        width={20}
-      >
-        <path d={ARCHIVE} />
-      </svg>
+      <ArchiveIcon />
     </IconButton>
   );
 }

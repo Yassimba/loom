@@ -1,15 +1,10 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import mcp from "../.mcp.json" with { type: "json" };
 import mermaid, { type ServerContext as MermaidContext } from "../extensions/loom-mermaid/opencode.ts";
+import { readFrontmatter } from "./frontmatter.mjs";
 import { root, runHooks } from "./hooks";
 import { rolesRpc, skillDirs } from "./roles";
-
-function readFrontmatter(path: string) {
-  const [, front = "", body = ""] = readFileSync(path, "utf8").match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/) ?? [];
-  const field = (key: string) => front.match(new RegExp(`^${key}:\\s*(.*)$`, "m"))?.[1]?.trim() ?? "";
-  return { name: field("name"), description: field("description"), path, body: body.trim() };
-}
 
 type McpServer = { url?: string; headers?: Record<string, string>; command?: string; args?: string[]; env?: Record<string, string> };
 type Config1 = { skills?: { paths?: string[] }; agent?: Record<string, unknown>; mcp?: Record<string, unknown> };
@@ -65,7 +60,8 @@ async function openCode2(ctx: Context2) {
   });
   await ctx.skill.transform((editor) => {
     for (const dir of skillDirs(roles)) {
-      const { name, description, path, body } = readFrontmatter(join(dir, "SKILL.md"));
+      const path = join(dir, "SKILL.md");
+      const { name, description, body } = readFrontmatter(path);
       editor.add({ id: name, name, description, path, content: body });
     }
   });

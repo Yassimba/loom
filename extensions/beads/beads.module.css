@@ -16,6 +16,12 @@
   max-inline-size: 56rem;
 }
 
+.pane {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
 .pane .page {
   padding-block-start: var(--semantic-dimension-space-padding-large);
   padding-inline: var(--semantic-dimension-space-padding-medium);
@@ -43,6 +49,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--semantic-dimension-space-gap-small);
+}
+
+.page > .head {
+  margin-block-end: var(--semantic-dimension-space-gap-small);
 }
 
 .head > :has([data-beads-search]) {
@@ -85,24 +95,49 @@
   margin-inline-start: auto;
 }
 
+/* In the middle of the free room, as Pi's own empty panes are. The room below is larger, so that it looks centered. */
 .empty {
   box-sizing: border-box;
+  flex: 1 0 auto;
+  gap: var(--semantic-dimension-space-gap-large);
+  justify-content: center;
   inline-size: 100%;
-  max-inline-size: 56rem;
-  padding: var(--semantic-dimension-space-padding-xxxx-large) var(--semantic-dimension-space-padding-x-large);
+  min-block-size: 100%;
+  padding: var(--semantic-dimension-space-padding-large) var(--semantic-dimension-space-padding-medium) 12vh;
+  text-align: center;
+}
+
+.page:has(> .empty) {
+  flex: 1 0 auto;
+  min-block-size: 100%;
 }
 
 .page > .empty {
-  padding: var(--semantic-dimension-space-padding-large) 0;
+  min-block-size: 0;
+}
+
+.emptyIcon {
+  color: var(--semantic-color-icon-secondary);
+}
+
+.emptyIcon svg {
+  inline-size: var(--semantic-dimension-size-large);
+  block-size: var(--semantic-dimension-size-large);
 }
 
 .emptyBody {
-  max-inline-size: 32rem;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
 }
 
-.emptyBody > :is(a, button) {
-  align-self: start;
-  justify-self: start;
+.emptyBody > :is(h2, [role="alert"]) {
+  max-inline-size: 32rem;
+  text-wrap: balance;
+}
+
+.emptyBody > .bare {
+  inline-size: 24rem;
+  max-inline-size: 100%;
 }
 
 .heading {
@@ -201,8 +236,10 @@
   grid-column: 1 / -1;
 }
 
-.item[data-open]:not(:last-child) {
-  margin-block-end: var(--semantic-dimension-space-gap-small);
+.item[data-open] {
+  margin-block: var(--semantic-dimension-space-gap-small);
+  background: var(--semantic-color-background-surface);
+  box-shadow: 0 0 0 var(--semantic-dimension-border-width-default) var(--semantic-color-border-secondary);
 }
 
 /* The form has the title in a field. */
@@ -283,25 +320,34 @@
   inline-size: 7rem;
 }
 
+/* Room for two chats, so that the columns line up. */
 .row > .workers {
   position: relative;
   z-index: 1;
   flex: none;
-  max-inline-size: 13rem;
+  min-inline-size: 4rem;
 }
 
-.row > .workers[data-named] {
-  inline-size: 13rem;
+/* Under the circles of the rows above. */
+.row > .freed {
+  margin-inline: 0.5rem 3rem;
+}
+
+/* The title needs the room more than the columns beside it. */
+@container beads (width < 48rem) {
+  .row {
+    gap: var(--semantic-dimension-space-gap-medium);
+  }
+
+  .row > .about {
+    inline-size: 5rem;
+  }
 }
 
 @container beads (width < 36rem) {
   .row {
     flex-wrap: wrap;
     gap: var(--semantic-dimension-space-gap-xx-small) var(--semantic-dimension-space-gap-medium);
-  }
-
-  .open {
-    flex-basis: 100%;
   }
 
   .item:not([data-open]) .title {
@@ -311,8 +357,19 @@
     -webkit-line-clamp: 2;
   }
 
-  .row > :is(.about, .workers, .workers[data-named]) {
-    inline-size: auto;
+  .row > .workers {
+    min-inline-size: 0;
+  }
+
+  .row > .freed {
+    margin-inline-end: 0.5rem;
+  }
+
+  /* The project gets its own line. */
+  .row > .about {
+    order: 1;
+    inline-size: 100%;
+    max-inline-size: 100%;
   }
 }
 
@@ -365,11 +422,12 @@
     inset-inline-end: var(--semantic-dimension-space-padding-medium);
   }
 
-  .item:not(:hover, :focus-within) .end > button:not([aria-busy="true"]) {
+  .item:not(:hover) .end:not(:focus-within) > button:not([aria-busy="true"]) {
     opacity: 0;
   }
 
-  .item:not([data-open]):is(:hover, :focus-within):has(.end > button) .about {
+  /* The button takes the place of what is at the end of the row. */
+  .item:not([data-open]):is(:hover, :has(.end > button:focus)):has(.end > button) :is(.about, :is(.workers, .freed):not(:has(~ .about))) {
     visibility: hidden;
   }
 }
@@ -377,6 +435,14 @@
 @media (hover: none) {
   .item:not([data-open]) .end:has(> button) {
     display: none;
+  }
+}
+
+@media (hover: hover) {
+  @container beads (width < 36rem) {
+    .item:not([data-open]):is(:hover, :has(.end > button:focus)):has(.end > button) :is(.workers, .freed) {
+      visibility: hidden;
+    }
   }
 }
 
@@ -390,6 +456,7 @@
 .workers {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-small);
   min-inline-size: 0;
 }
@@ -453,9 +520,10 @@
   block-size: 0.875rem;
 }
 
-/* The name says it already. A chat at work or one that failed still shows. */
-.workers[data-named] .marker:not([data-state="chatWorking"], [data-state="chatFailed"]) {
-  display: none;
+.workerWords {
+  display: flex;
+  gap: 0 var(--semantic-dimension-space-gap-small);
+  min-inline-size: 0;
 }
 
 .workerName {
@@ -481,13 +549,13 @@
   line-height: 1;
 }
 
-.marker[data-state="chatWorking"] {
+.marker[data-state="working"] {
   border-color: transparent;
   background: var(--semantic-color-text-information);
   color: var(--semantic-color-background-canvas);
 }
 
-.marker[data-state="chatWorking"]::before {
+.marker[data-state="working"]::before {
   position: absolute;
   inset: -4px;
   border: 2px solid var(--semantic-color-text-information);
@@ -505,18 +573,27 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marker[data-state="chatWorking"]::before {
+  .marker[data-state="working"]::before {
     border-color: var(--semantic-color-text-information);
     animation: none;
   }
 }
 
-.marker[data-state="chatFailed"] {
-  border-color: var(--semantic-color-text-negative);
-  color: var(--semantic-color-text-negative);
+.marker:is([data-state="failed"], [data-state="needs-you"], [data-state="new-answer"]) {
+  --tone: var(--semantic-color-text-negative);
+  border-color: var(--tone);
+  color: var(--tone);
 }
 
-.marker[data-state="chatFailed"]::after {
+.marker[data-state="needs-you"] {
+  --tone: var(--semantic-color-text-warning);
+}
+
+.marker[data-state="new-answer"] {
+  --tone: var(--semantic-color-text-positive);
+}
+
+.marker:is([data-state="failed"], [data-state="needs-you"])::after {
   position: absolute;
   inset-block-start: -5px;
   inset-inline-end: -5px;
@@ -525,9 +602,147 @@
   block-size: 0.75rem;
   place-items: center;
   border-radius: 50%;
-  background: var(--semantic-color-text-negative);
+  background: var(--tone);
   color: var(--semantic-color-background-canvas);
   content: "!";
+}
+
+.marker[data-state="needs-you"]::after {
+  content: "?";
+}
+
+.status {
+  --tone: var(--semantic-color-text-warning);
+  display: block;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--tone);
+  font: var(--semantic-typography-ui-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status::first-letter {
+  text-transform: uppercase;
+}
+
+.status[data-status="failed"] {
+  --tone: var(--semantic-color-text-negative);
+}
+
+.status[data-status="new-answer"] {
+  --tone: var(--semantic-color-text-positive);
+}
+
+.since {
+  flex: none;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.freed {
+  flex: none;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: var(--semantic-color-text-positive);
+}
+
+.item[data-freed] > .row {
+  animation: freed 2.4s ease-out;
+}
+
+@keyframes freed {
+  from {
+    background: color-mix(in oklab, var(--semantic-color-text-positive) 28%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item[data-freed] > .row {
+    animation: none;
+  }
+}
+
+.subagents {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-medium);
+  padding-inline-start: calc(1.5rem + var(--semantic-dimension-space-gap-small));
+}
+
+.subagents > span {
+  display: flex;
+  gap: var(--semantic-dimension-space-gap-small);
+}
+
+.detail .worker {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto;
+  align-items: start;
+}
+
+.detail .worker > a {
+  align-items: start;
+}
+
+/* Centers one line on the marker. A longer name continues below it. */
+.detail .workerWords {
+  flex-wrap: wrap;
+  padding-block: var(--semantic-dimension-space-gap-xx-small);
+}
+
+/* The open bead has room for the whole name. */
+.detail .workerName {
+  white-space: normal;
+}
+
+.addTo {
+  position: relative;
+  z-index: 1;
+  flex: none;
+}
+
+.picker {
+  box-sizing: border-box;
+  inline-size: 22rem;
+  max-inline-size: calc(100vw - 2rem);
+  padding: var(--semantic-dimension-space-padding-small);
+}
+
+.bare .pick {
+  overflow: hidden;
+  grid-column: 1 / -1;
+  align-self: stretch;
+  padding: 0 var(--semantic-dimension-space-padding-small);
+  border: 0;
+  border-radius: var(--semantic-dimension-radius-small);
+  background: none;
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-secondary);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pick[data-new-bead] {
+  display: flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-small);
+}
+
+.pick:hover {
+  background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.badge {
+  margin-inline-start: auto;
+  color: var(--semantic-color-text-warning);
+  font-weight: var(--semantic-font-weight-ui-selected);
+  font-variant-numeric: tabular-nums;
 }
 
 [data-taking] {
@@ -689,6 +904,17 @@
   margin: 0;
 }
 
+@container beads (width < 36rem) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--semantic-dimension-space-gap-x-small);
+  }
+
+  .facts > dd:not(:last-child) {
+    margin-block-end: var(--semantic-dimension-space-gap-small);
+  }
+}
+
 .links {
   display: flex;
   flex-direction: column;
@@ -756,10 +982,8 @@
 }
 
 .name {
-  overflow: hidden;
+  overflow-wrap: anywhere;
   text-align: start;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .page[data-view="board"],
@@ -874,7 +1098,12 @@
   border-color: var(--semantic-color-border-primary);
 }
 
+.open {
+  text-decoration: none;
+}
+
 .cardOpen {
+  text-decoration: none;
   overflow-wrap: anywhere;
   display: -webkit-box;
   padding: 0;
@@ -900,17 +1129,39 @@
   outline: none;
 }
 
-.card .workers {
+.cardFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--semantic-dimension-space-gap-medium);
+  max-inline-size: 100%;
+}
+
+.cardFoot:empty {
+  display: none;
+}
+
+.cardFoot:has(> .addTo) {
+  inline-size: 100%;
+}
+
+.cardFoot > .addTo {
+  margin-inline-start: auto;
+}
+
+.cardFoot > .workers {
   position: relative;
   z-index: 1;
-  flex-direction: column;
-  gap: var(--semantic-dimension-space-gap-small);
+  flex-wrap: nowrap;
+}
+
+.cardFoot > .about {
   max-inline-size: 100%;
-  margin-block-start: var(--semantic-dimension-space-gap-x-small);
 }
 
 .detail .workers {
   flex-direction: column;
+  align-items: start;
   gap: var(--semantic-dimension-space-gap-small);
 }
 
@@ -929,12 +1180,17 @@
   pointer-events: auto;
 }
 
+/* On the edge of the card, where they take no room from the title. */
 .nodeBox > .workers {
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: var(--semantic-dimension-space-padding-small);
+  inset-block-start: -0.75rem;
+  inset-inline-end: var(--semantic-dimension-space-padding-medium);
   flex-wrap: nowrap;
-  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.nodeBox > .workers > .since {
+  display: none;
 }
 
 .node {
@@ -943,7 +1199,7 @@
   gap: var(--semantic-dimension-space-gap-small);
   box-sizing: border-box;
   inline-size: 192px;
-  block-size: 56px;
+  block-size: 72px;
   padding: 0 var(--semantic-dimension-space-padding-medium);
   border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-primary);
   border-radius: var(--semantic-dimension-radius-medium);
@@ -958,6 +1214,10 @@
 .node:is([data-group="blocked"], [data-group="later"]) {
   border-color: var(--semantic-color-border-secondary);
   color: var(--semantic-color-text-secondary);
+}
+
+.nodeBox > .workers a {
+  pointer-events: auto;
 }
 
 .node .dot {
@@ -1018,8 +1278,12 @@
   padding: 0 var(--semantic-dimension-space-padding-medium);
 }
 
-.panel .form {
+:is(.item, .panel) .form {
   padding-block-start: var(--semantic-dimension-space-padding-medium);
+}
+
+.page > .form {
+  margin-block-end: var(--semantic-dimension-space-gap-small);
 }
 
 .page > section > .heading > .fold:focus-visible {
@@ -1033,20 +1297,44 @@
 .fold:focus-visible,
 .more:focus-visible,
 .link:focus-visible,
+.pick:focus-visible,
 .chip:focus-visible {
   outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
 }
 
 @media (pointer: coarse) {
   :is(.controls, .say) button,
+  .addTo,
+  .empty :is(a, button),
+  .head > button,
+  .head > * :has([data-beads-search]),
+  .form :is(button, input),
   .link,
   .fold,
   .more {
     min-block-size: var(--semantic-dimension-size-large);
   }
 
-  .controls button {
+  /* The frame around the views adds the rest. */
+  .head > * button {
+    min-block-size: calc(var(--semantic-dimension-size-large) - 0.25rem);
+  }
+
+  .controls button,
+  .head > button:last-child,
+  .addTo {
     min-inline-size: var(--semantic-dimension-size-large);
+  }
+
+  /* More room for a finger, only downwards: the title is right above. */
+  .worker > a {
+    position: relative;
+  }
+
+  .worker > a::after {
+    position: absolute;
+    inset: 0 0 calc(-1 * var(--semantic-dimension-space-padding-medium));
+    content: "";
   }
 }
 

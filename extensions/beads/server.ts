@@ -27,20 +27,21 @@ import { admitOwner, OneThing, ServerRuntime, serveSelections, thingServer } fro
 import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
 import { ShellVariableFollowers } from "@earendil-works/pi-roam/v1/server/shell-env";
 import { AgentConversation, AgentKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { type Bead, type BeadProject, Beads, PageKind, Projects, type Snapshot } from "./contract.ts";
+import { PROXY } from "../../hosts/proxy.ts";
+import { type Bead, type BeadProject, Beads, LiveSessions, PageKind, Projects, type Snapshot } from "./contract.ts";
 import { BeadMention, type BeadSubject, labelOf } from "./mention.ts";
 import { messages } from "./messages.ts";
 import { beads as plugin } from "./plugin.ts";
-import { actorOf } from "./src/actor.ts";
+import { actorOf, sessionIn } from "./src/actor.ts";
 import { type Br, BrError, brAt, HUMAN, readBeads, showBead } from "./src/br.ts";
 import { isOfBd, nearestBeadsFolder, readUnchanged, stampOf } from "./src/folders.ts";
-import { canInstall, findProgram, install } from "./src/program.ts";
+import { canInstall, environmentFrom, findProgram, install } from "./src/program.ts";
 
 type Root = Ctx<PiRoamPrincipal>;
 type PiProject = { readonly workspace: WorkspaceId; readonly name: string; readonly folder: string };
 
 /** Variables that br and curl need from the login shell. A server started from the Dock does not have them. */
-const VARIABLES = ["PATH", "HTTPS_PROXY", "https_proxy", "NO_PROXY", "no_proxy"];
+const VARIABLES = ["PATH", ...PROXY];
 const NAME_MAX = 80;
 /** Read again after this time, because a bead can become ready without a write, for example when a date passes. */
 const AGAIN_MS = 5 * 60_000;
@@ -86,7 +87,7 @@ function byHolder(projects: readonly PiProject[]): BeadProject[] {
 }
 
 export default defineFacet((host) => {
-  serveSelections(host, [Projects]);
+  serveSelections(host, [Projects, LiveSessions]);
   thingServer(host, PageKind, { implement: () => ({}) });
 
   const shell = new Map<string, string | undefined>();
@@ -107,7 +108,7 @@ export default defineFacet((host) => {
       },
     ]),
   );
-  const variables = (): NodeJS.ProcessEnv => Object.fromEntries(VARIABLES.flatMap((name) => (shell.get(name) ? [[name, shell.get(name)]] : [])));
+  const environment = () => environmentFrom(shell, process.env);
 
   const kept = new Map<string, { readonly stamp: string; readonly at: number; readonly beads: Bead[]; readonly problem: string }>();
   let snapshot: Snapshot = { machine: "", program: "unknown", projects: [], beads: [], readAt: 0 };
@@ -132,7 +133,7 @@ export default defineFacet((host) => {
     await shellRead.promise;
     const [projects, machine] = await Promise.all([projectsHere(root), thisDevice(root)]);
     const program = findProgram(shell.get("PATH") ?? process.env.PATH ?? "");
-    const run = program === undefined ? undefined : brAt(program, variables);
+    const run = program === undefined ? undefined : brAt(program, environment);
     br = run;
     const all = byHolder(projects);
     const read = await Promise.all(
@@ -193,6 +194,49 @@ export default defineFacet((host) => {
         return bead ?? noBead(id);
       };
       const nobodyOn = (project: string, id: string) => ["--assignee=", ...beadAt(project, id).sessions.map((it) => `--remove-label=${actorOf(it)}`)];
+      const subjectOf = (project: string, id: string): BeadSubject => ({
+        machine: snapshot.machine as MachineId,
+        folder: project as BeadSubject["folder"],
+        id,
+      });
+      const tell = async (session: SessionId, bead: Bead, [before, after]: readonly [string, string?], ctx: Root) => {
+        const feed = await feedOf(session, ctx);
+        const mention = mentionPart(BeadMention, subjectOf(bead.project, bead.id), labelOf(bead.id, bead.title));
+        await feed.submit({ parts: [before, mention, ...(after ? [after] : [])], whenBusy: "followUp", requestId: uuidv7() }, ctx);
+      };
+      /** Tells the first of these chats that still takes messages. */
+      const tellOne = async (sessions: Iterable<string>, bead: Bead, words: readonly [string, string?], ctx: Root) => {
+        for (const session of sessions as Iterable<SessionId>) {
+          try {
+            await tell(session, bead, words, ctx);
+            return session;
+          } catch (error) {
+            // The chat is archived or gone.
+            if (!isChordError(error, "forbidden")) throw error;
+          }
+        }
+        return undefined;
+      };
+      const startIn = async (folder: string, id: string, session: SessionId | null, ctx: Root) => {
+        const { run, project } = await requireKnownProject(folder, ctx);
+        const bead = beadAt(folder, id);
+        const chat = session ? { session, undo: async () => {} } : await makeChat(project, bead, snapshot.machine as MachineId, ctx);
+        try {
+          await run(folder, ["update", id, "--claim"], actorOf(chat.session)).catch(refused);
+          try {
+            await tell(chat.session, bead, ["Work on "], ctx);
+          } catch (error) {
+            await run(folder, ["update", id, "--status=open", "--assignee="], me);
+            throw error;
+          }
+        } catch (error) {
+          await chat.undo();
+          throw error;
+        } finally {
+          await afterWrite(ctx);
+        }
+        return { session: chat.session };
+      };
       const me = principal.kind === "person" ? principal.name : "pi";
 
       return {
@@ -203,8 +247,8 @@ export default defineFacet((host) => {
         readAt: self.derive([parts.readAt], ([it]) => it),
         refresh: (_args, ctx) => refresh(ctx),
         install: async (_args, ctx) => {
-          await install(variables()).catch((error: Error) => {
-            throw invalid("args", "beads: br was not installed", { message: messages.message("installFailed", error.message.split("\n")[0] ?? "") });
+          await install(environment()).catch((error: Error) => {
+            throw invalid("args", "beads: br was not installed", { message: messages.message("installFailed", error.message.trim().split("\n").at(-1) ?? "") });
           });
           return refresh(ctx);
         },
@@ -233,8 +277,14 @@ export default defineFacet((host) => {
           return null;
         },
         answer: async ({ project, id, text }, ctx) => {
+          const { comments } = await showBead((await requireKnownProject(project, ctx)).run, project, id).catch(refused);
+          // An agent asks its question in the last comment.
+          const asker = sessionIn(comments.toSorted((a, b) => a.at.localeCompare(b.at)).at(-1)?.author ?? "");
           await change(project, ["comments", "add", id, `--message=${text}`], ctx);
           await change(project, ["update", id, `--remove-label=${HUMAN}`], ctx);
+          const bead = beadAt(project, id);
+          const chats = new Set([asker, ...bead.sessions].filter(Boolean));
+          await tellOne(chats, bead, ["I answered your question on ", `:\n\n${text}`], ctx);
           return null;
         },
         close: async ({ project, id }, ctx) => {
@@ -265,29 +315,14 @@ export default defineFacet((host) => {
           await change(project, ["update", id, `--remove-label=${actor}`, ...rest], ctx);
           return null;
         },
-        start: async ({ project: folder, id, session }, ctx) => {
-          const { run, project } = await requireKnownProject(folder, ctx);
-          const bead = beadAt(folder, id);
-          const chat = session ? { session, undo: async () => {} } : await makeChat(project, bead, snapshot.machine as MachineId, ctx);
-          try {
-            const feed = await feedOf(chat.session, ctx);
-            const actor = actorOf(chat.session);
-            await run(folder, ["update", id, "--claim"], actor).catch(refused);
-            const subject: BeadSubject = { machine: snapshot.machine as MachineId, folder: folder as BeadSubject["folder"], id };
-            const text = "Work on ";
-            try {
-              await feed.submit({ parts: [text, mentionPart(BeadMention, subject, labelOf(id, bead.title))], whenBusy: "followUp", requestId: uuidv7() }, ctx);
-            } catch (error) {
-              await run(folder, ["update", id, "--status=open", "--assignee="], me);
-              throw error;
-            }
-          } catch (error) {
-            await chat.undo();
-            throw error;
-          } finally {
-            await afterWrite(ctx);
-          }
-          return { session: chat.session };
+        start: ({ project, id, session }, ctx) => startIn(project, id, session, ctx),
+        resume: async ({ project, id }, ctx) => {
+          await requireKnownProject(project, ctx);
+          const bead = beadAt(project, id);
+          const session = await tellOne(bead.sessions, bead, ["Go on with "], ctx);
+          if (session) return { session };
+          await change(project, ["update", id, "--status=open", ...nobodyOn(project, id)], ctx);
+          return startIn(project, id, null, ctx);
         },
       };
     },

@@ -8,7 +8,8 @@ import { clonesOf, remoteOf } from "../src/folders.ts";
 import type { ForgeChange } from "../src/forge.ts";
 import { github } from "../src/github.ts";
 import { gitlab } from "../src/gitlab.ts";
-import { endOfLog, linesOf } from "../src/log.ts";
+import { endOfLog } from "../src/log.ts";
+import { linesOf } from "../src/log-lines.ts";
 import { addressOf, errorOfAnswer, SiteError, siteRequest } from "../src/request.ts";
 
 function standIn(...answers: [string, unknown][]) {
@@ -246,6 +247,7 @@ it("keeps the end of a log that says why", () => {
     "ERROR: Job failed: exit code 1",
   ].join("\n");
   assert.equal(endOfLog(log), "\nbuild\ncompiling\n100%\nTypeError: no".trim());
+  assert.equal(endOfLog("\x1b]0;title\x07see \x1b]8;;https://a.test\x07the report\x1b]8;;\x07\x1b[?25h"), "see the report");
 });
 
 it("tells a refusal of a site from a page that something before it sends", async () => {

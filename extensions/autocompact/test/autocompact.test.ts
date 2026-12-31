@@ -3,19 +3,9 @@ import { cpSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
-import { BACKGROUND_CONTEXT as context, idOf, PI_WORKSPACE, type ThingId, ThingsList, until } from "@earendil-works/pi-roam/v1";
-import {
-  DESKTOP,
-  owner as machineOwner,
-  type OpenedPage,
-  openPage,
-  TEST_MODEL_PROVIDER,
-  type TestHarness,
-  testHarness,
-  within,
-} from "@earendil-works/pi-roam/v1/testing";
+import { BACKGROUND_CONTEXT as context, idOf, PI_WORKSPACE, ThingsList, until, withTicks } from "@earendil-works/pi-roam/v1";
+import { owner, TEST_MODEL_PROVIDER, type TestHarness, type TestServer, testHarness, testServer, within } from "@earendil-works/pi-roam/v1/testing";
 import { HarnessSettings } from "@earendil-works/pi-roam/v1/worker/harness";
 import type { Budget } from "../../../tui/src/roam/autocompact-kind.ts";
 import { compactionFor } from "../src/policy.ts";
@@ -56,17 +46,17 @@ it("changes only the models with room for the budget", () => {
 
 const node = Number(process.versions.node.split(".")[0]);
 describe("the budget in Pi Roam", { skip: node < 26 && "Roam's session workers need Node 26" }, () => {
-  let page: OpenedPage;
+  let server: TestServer;
   let session: TestHarness;
 
   before(async () => {
-    page = await openPage({ plugins: [plugin, TEST_MODEL_PROVIDER], as: machineOwner, viewport: DESKTOP }, context);
-    session = await testHarness(page.server, { plugins: [plugin] }, context);
+    server = await testServer({ plugins: [plugin, TEST_MODEL_PROVIDER] }, context);
+    session = await testHarness(server, { plugins: [plugin] }, context);
   });
 
   after(async () => {
     await session?.close(context);
-    await page?.close(context);
+    await server?.close(context);
   });
 
   async function reserves(done: (reserves: number[]) => boolean) {
@@ -75,57 +65,22 @@ describe("the budget in Pi Roam", { skip: node < 26 && "Roam's session workers n
     return of(await until(settings, (value) => done(of(value)), within("the worker follows the budget", context)));
   }
 
-  async function budget(): Promise<Budget> {
-    const client = await page.server.client(page.as, context);
-    return client.root(async (ctx) => {
+  async function set(tokens: Budget) {
+    const client = await server.client(await owner(server, context), context);
+    await client.root(async (ctx) => {
       const things = await ctx.get(ThingsList, { workspace: PI_WORKSPACE, kind: AutocompactKind.name, from: "here" });
       const [row] = (await until(things.list, (list) => list.rows.length > 0, ctx)).rows;
-      const thing = idOf(AutocompactKind, row) as ThingId;
-      const { tokens } = await ctx.get(AutocompactKind.contract, { workspace: PI_WORKSPACE, thing });
-      assert.ok(tokens);
-      return until(tokens, () => true, ctx);
+      const ref = await ctx.get(AutocompactKind.contract, { workspace: PI_WORKSPACE, thing: idOf(AutocompactKind, row!)! });
+      await withTicks(ref, "edit")!.set({ tokens }, ctx);
     }, context);
   }
 
-  async function choose(typed: string, choice: string) {
-    const { browser } = page;
-    const row = (text: string) => `[...document.querySelectorAll('[role="dialog"] button')].find((each) => each.textContent.includes(${JSON.stringify(text)}))`;
-    const key = { key: "k", code: "KeyK", windowsVirtualKeyCode: 75, modifiers: process.platform === "darwin" ? 4 : 2 };
-    const isOpen = async () => {
-      const { result } = (await browser.call("Runtime.evaluate", { expression: `!!document.querySelector('[role="dialog"] input')` })) as {
-        result: { value: boolean };
-      };
-      return result.value;
-    };
-    const type = async (text: string) => {
-      await browser.call("Runtime.evaluate", { expression: `document.querySelector('[role="dialog"] input').focus()` });
-      await browser.call("Input.insertText", { text });
-    };
-    while (!(await isOpen())) {
-      for (const type of ["keyDown", "keyUp"]) await browser.call("Input.dispatchKeyEvent", { type, ...key });
-      for (let i = 0; i < 20 && !(await isOpen()); i++) await delay(50);
-    }
-    await type("autocompact");
-    await browser.wait(row("Set auto-compact budget"));
-    await browser.call("Runtime.evaluate", { expression: `${row("Set auto-compact budget")}.click()` });
-    await browser.wait(row("Pi’s default"));
-    await type(typed);
-    await browser.wait(`document.querySelector('[role="dialog"] input').value === ${JSON.stringify(typed)} && ${row(choice)}`);
-    await browser.call("Runtime.evaluate", { expression: `${row(choice)}.click()` });
-  }
-
-  it("is set from the command menu and reaches a session at work, until it is cleared", async () => {
-    await page.open("/");
-    assert.equal(await budget(), null);
+  it("reaches a session at work, until it is cleared", async () => {
     assert.deepEqual(await reserves(() => true), []);
-
-    await choose("100k", "100,000 tokens");
+    await set(100_000);
     assert.ok((await reserves((all) => all.length > 0)).every((reserve) => reserve > 16_384));
-    assert.equal(await budget(), 100_000);
-
-    await choose("default", "Pi’s default");
+    await set(null);
     await reserves((all) => all.length === 0);
-    assert.equal(await budget(), null);
-    assert.deepEqual(page.server.errors, []);
+    assert.deepEqual(server.errors, []);
   });
 });

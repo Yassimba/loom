@@ -1,0 +1,17 @@
+const STAMP = /^(\[?\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:[.,]\d+)?(?:Z|[+-]\d\d:?\d\d)?\]?|\d\d:\d\d:\d\d(?:[.,]\d+)?)\s+/;
+const BAD = /\b(error|fatal|exception|failed|failure|denied|not found|no such)\b|\w(Error|Exception)\b|✖|✕|❌/i;
+const FINE = /\b(0|no) (errors?|failed|failures?)\b|\bINFO\b/;
+const SHOWN = 8;
+
+export function linesOf(end: string): { text: string; bad: boolean }[] {
+  if (end === "") return [];
+  const lines = end.split("\n").map((line) => {
+    const text = line.replace(STAMP, "");
+    return { text, bad: BAD.test(text) && !FINE.test(text) };
+  });
+  const last = lines.findLastIndex(({ bad }) => bad);
+  const from = Math.max(0, last < 0 ? lines.length - SHOWN : Math.min(lines.length - SHOWN, last - 3));
+  const command = last < 0 ? -1 : lines.findLastIndex(({ text }, at) => at < last && text.startsWith("$ "));
+  const start = Math.max(from, command);
+  return lines.slice(start, start + SHOWN);
+}

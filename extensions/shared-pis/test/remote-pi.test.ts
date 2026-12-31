@@ -33,6 +33,8 @@ describe("a shared Pi", { skip: node < 26 && "Roam needs Node 26" }, () => {
   let asked: string[];
   let here: string[];
   let signsOut: boolean;
+  let refused: number;
+  let signingOut: Promise<void> | undefined;
   let cut: () => void;
   let beside: Context | undefined;
   let changed: () => void;
@@ -40,6 +42,8 @@ describe("a shared Pi", { skip: node < 26 && "Roam needs Node 26" }, () => {
     asked = [];
     here = [];
     signsOut = true;
+    refused = 0;
+    signingOut = undefined;
     changed = () => {};
     remote = new RemotePi(ONLINE, {
       enter: async () => ({
@@ -51,10 +55,12 @@ describe("a shared Pi", { skip: node < 26 && "Roam needs Node 26" }, () => {
         },
         async signOut(token) {
           asked.push(`out ${token}`);
+          await signingOut;
           return signsOut;
         },
         async connect(token) {
           asked.push(`connect ${token}`);
+          if (refused-- > 0) throw Error("asleep");
           const host = await theirs.client(me, ctx);
           return { host, closed: new Promise((lost) => (cut = lost)), close: () => {} };
         },
@@ -108,6 +114,54 @@ describe("a shared Pi", { skip: node < 26 && "Roam needs Node 26" }, () => {
     await assert.rejects(remote.search("x", 1, ctx), /failed/);
     await online();
     assert.deepEqual(asked, ["in", "connect token-1", "connect token-1"]);
+  });
+
+  it("tries again at once when asked, not at the end of its wait", async (t) => {
+    t.mock.method(console, "warn", () => {});
+    refused = 1;
+    remote.listed(ONLINE, ctx);
+    await becomes(() => remote.state.status === "failed");
+    await signedOut();
+    await new Promise((next) => setTimeout(next, 50));
+    const from = Date.now();
+    remote.retry();
+    await online();
+    assert.ok(Date.now() - from < 4_000, "its first wait is 5 seconds");
+  });
+
+  it("tries again at once when asked while it still signs out", async (t) => {
+    t.mock.method(console, "warn", () => {});
+    let left = () => {};
+    signingOut = new Promise((done) => (left = done));
+    refused = 1;
+    remote.listed(ONLINE, ctx);
+    await signedOut();
+    remote.retry();
+    const from = Date.now();
+    left();
+    await online();
+    assert.ok(Date.now() - from < 4_000, "its first wait is 5 seconds");
+  });
+
+  it("keeps its wait after a lost connection when it was asked before that", async () => {
+    remote.listed(ONLINE, ctx);
+    await online();
+    remote.retry();
+    cut();
+    await becomes(() => remote.state.status === "failed");
+    await new Promise((next) => setTimeout(next, 500));
+    assert.equal(remote.state.status, "failed");
+  });
+
+  it("is not online while it signs out of a connection that failed", async (t) => {
+    t.mock.method(console, "warn", () => {});
+    let left = () => {};
+    signingOut = new Promise((done) => (left = done));
+    refused = 1;
+    remote.listed(ONLINE, ctx);
+    await signedOut();
+    assert.equal(remote.state.status, "failed");
+    left();
   });
 
   it("forgets all of it once it is not shared any more, and starts anew when it is again", async () => {

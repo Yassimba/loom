@@ -3,12 +3,11 @@ import { BACKGROUND_CONTEXT, checkValue, type SessionId } from "@earendil-works/
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { ErrorLine, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { type ComponentType, createContext, Component as ReactComponent, type ReactNode, useContext, useEffect, useState } from "react";
-import type { Component } from "./contract.ts";
 import { type Renderer, type RendererProps, rendererKey } from "./contract.web.ts";
 import { messages } from "./messages.ts";
 import type { Library, OpenUi, OpenUiComponent } from "./openui.d.ts";
 import { type Owner, ViewData } from "./own.ts";
-import { isBinding, propertiesOf, requiredOf } from "./schema.ts";
+import { bindingsOf, loadKey, propertiesOf, requiredOf } from "./schema.ts";
 
 const NO_FIELDS = [] as const;
 const SETTLED_MS = 200;
@@ -28,15 +27,13 @@ export function libraryWith(openui: OpenUi, renderers: ReadonlyMap<string, Rende
     components[name] = renderer
       ? {
           component: ({ props }) => <Extended given={props} openui={openui} plugin={plugin} renderer={renderer} />,
-          props: { shape: Object.fromEntries(bindingsOf(renderer.component).map((field) => [field, openui.reactive({})])) },
+          props: { shape: Object.fromEntries(bindingsOf(renderer.component.parameters).map((field) => [field, openui.reactive({})])) },
         }
       : { component: () => <Missing name={name} title={title} />, props: { shape: {} } };
   }
   const merged = { ...schema, properties, $defs };
   return { ...own, components, toJSONSchema: () => merged };
 }
-
-const bindingsOf = ({ parameters }: Component) => Object.entries(propertiesOf(parameters) ?? {}).flatMap(([name, schema]) => (isBinding(schema) ? [name] : []));
 
 function Missing({ name, title }: { readonly name: string; readonly title: string }) {
   const { t } = useMessages(messages);
@@ -49,7 +46,7 @@ function Extended({ plugin, renderer: { component, render }, openui, given }: Ex
   const { t } = useMessages(messages);
   const place = useContext(CardPlace);
   const { name, parameters, viewData } = component;
-  const fields = new Map(bindingsOf(component).map((field) => [field, openui.useStateField(field, given[field])]));
+  const fields = new Map(bindingsOf(parameters).map((field) => [field, openui.useStateField(field, given[field])]));
   const filled: Record<string, unknown> = {};
   for (const [field, value] of Object.entries(given)) {
     const now = fields.has(field) ? fields.get(field)!.value : value;
@@ -66,7 +63,7 @@ function Extended({ plugin, renderer: { component, render }, openui, given }: Ex
   };
   return (
     <Guarded broken={t("broken", name)} of={JSON.stringify(filled)}>
-      {viewData ? <Loaded name={name} plugin={plugin} parameters={filled} show={show} /> : show(undefined)}
+      {viewData ? <Loaded asked={loadKey(component, filled)} name={name} plugin={plugin} parameters={filled} show={show} /> : show(undefined)}
     </Guarded>
   );
 }
@@ -74,12 +71,14 @@ function Extended({ plugin, renderer: { component, render }, openui, given }: Ex
 type LoadedProps = {
   readonly plugin: string;
   readonly name: string;
+  /** Loads again when this changes. */
+  readonly asked: string;
   readonly parameters: Record<string, unknown>;
   readonly show: (data: unknown) => ReactNode;
 };
 type Outcome = { readonly asked: string } & ({ readonly data: unknown } | { readonly error: string });
 
-function Loaded({ plugin, name, parameters, show }: LoadedProps) {
+function Loaded({ plugin, name, parameters, show, ...rest }: LoadedProps) {
   const { t } = useMessages(messages);
   const session = useContext(CardPlace)?.session;
   const held = useHeld(ViewData, session && { session }, NO_FIELDS);
@@ -87,7 +86,7 @@ function Loaded({ plugin, name, parameters, show }: LoadedProps) {
   const [outcome, setOutcome] = useState<Outcome>();
   const writer = held.kind === "ready" ? held.held.can.send : undefined;
   const isWriter = writer !== undefined;
-  const asked = JSON.stringify([name, parameters, tries]);
+  const asked = `${tries} ${rest.asked}`;
   useEffect(() => {
     if (!writer) return;
     let gone = false;

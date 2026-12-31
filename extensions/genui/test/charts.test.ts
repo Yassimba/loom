@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { branchesOf, calendarHeatmap, chart, heatmap, type Look, spreadOf } from "../chart-options.ts";
+import { branchesOf, calendarHeatmap, chart, heatmap, type Look, nameOf, spreadOf } from "../chart-options.ts";
 
 const look: Look = { text: "#000", muted: "#111", line: "#222", surface: "#333", font: "x" };
 type Series = { readonly data: readonly { readonly value: unknown; readonly itemStyle?: { readonly opacity?: number } }[] };
@@ -73,4 +73,19 @@ describe("the spread of values", () => {
     assert.deepEqual(spreadOf([1, 2, 3, 4, 5, 100]), { box: [1, 2.25, 3.5, 4.75, 5], outside: [100] });
     assert.deepEqual(spreadOf([7]), { box: [7, 7, 7, 7, 7], outside: [] });
   });
+});
+
+it("names what the pointer is on in a chart", () => {
+  const names = [
+    { componentType: "series", name: "Tue", seriesName: "trips", value: 8 },
+    { componentType: "series", name: "Cats", seriesName: "\0series\0", value: 3 },
+    { componentType: "series", name: "a > b", value: 5, dataType: "edge", data: { source: "a", target: "b" } },
+    { componentType: "series", name: "A", seriesName: "\0series\0", value: [1, 2, 3, 4, 5] },
+    { componentType: "series", seriesType: "radar", name: "b", value: [4, 2, 9] },
+    { componentType: "series", dataType: "edge", data: { source: "n1", target: "n2", named: "Web → Database (HTTP)" } },
+    { componentType: "legend", value: "trips" },
+    { componentType: "xAxis", value: "Mon" },
+    { componentType: "yAxis", name: "seats" },
+  ].map(nameOf);
+  assert.deepEqual(names, ["Tue, trips: 8", "Cats: 3", "a → b: 5", "A", "b", "Web → Database (HTTP)", "Legend “trips”", "Axis “Mon”", "Axis “seats”"]);
 });

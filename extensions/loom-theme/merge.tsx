@@ -3,6 +3,7 @@
 
 import { type SessionTabs, useSessionTabs } from "@earendil-works/pi-roam/v1/web/coding";
 import { applyPaneEdit, type PaneEdit, type PaneLayoutProps, type PaneNode } from "@earendil-works/pi-roam/v1/web/layout";
+import { DragGesture } from "@use-gesture/vanilla";
 import { type ComponentType, useCallback, useEffect, useRef, useState } from "react";
 import { areas } from "./area.tsx";
 import { ALONE, CHAT, mergeOf, openedOf, type Side, squeezed, standsOf } from "./merge.ts";
@@ -71,66 +72,59 @@ const DRAG_START = 6;
 /** For `layout.css`, while letting go would merge: `goes` or `stays`. */
 const MARK = "data-frame-merge";
 
-/**
- * Sets `line` to the side that would merge, and marks both sides. Its listeners capture on the window, so they run before Pi's.
- * Call the result to stop.
- */
+/** Sets `line` to the side that would merge, and marks both sides. Call the result to stop. */
 function followLine(area: SessionTabs["area"], line: { current: Side | undefined }): () => void {
-  let stop = () => {};
-  const press = (event: PointerEvent) => {
-    const at = event.target instanceof Element ? event.target : null;
-    const divider = at?.closest('[data-pane-divider][data-direction="row"]');
-    const [first, second] = [divider?.previousElementSibling, divider?.nextElementSibling];
-    if (event.button !== 0 || !first || !second) return;
-    // Ignore layouts inside a view.
-    if (divider?.closest("[data-pane-layout]") !== area.current?.querySelector("[data-pane-layout]")) return;
-    stop();
-    const { pointerId, clientX } = event;
-    const widths = [first.getBoundingClientRect().width, second.getBoundingClientRect().width] as const;
-    const set = (side: Side | undefined) => {
-      if (side === line.current) return;
-      line.current = side;
-      for (const [cell, its] of [[first, "first"] as const, [second, "second"] as const]) {
-        if (side === undefined) cell.removeAttribute(MARK);
-        else cell.setAttribute(MARK, side === its ? "goes" : "stays");
+  let drop = () => {};
+  const drag = new DragGesture(
+    // On the window, to run before Pi's listeners.
+    window,
+    ({ first, last, cancel, canceled, event, initial, xy, memo }): Sides | undefined => {
+      const sides: Sides | undefined = first ? sidesAt(event.target, area.current) : memo;
+      if (sides === undefined) {
+        cancel();
+        return undefined;
       }
-    };
-    const move = (next: PointerEvent) => {
-      if (next.pointerId !== pointerId) return;
-      const moved = next.clientX - clientX;
-      set(Math.abs(moved) < DRAG_START ? undefined : squeezed(...widths, moved));
-    };
-    const up = (next: PointerEvent) => {
-      if (next.pointerId !== pointerId) return;
-      detach();
-      stop = () => {};
-      // Wait until Pi has handled this release.
-      setTimeout(() => set(undefined));
-    };
-    const cancel = (next: PointerEvent) => {
-      if (next.pointerId === pointerId) stop();
-    };
-    const key = (next: KeyboardEvent) => {
-      if (next.key === "Escape") stop();
-    };
-    const detach = () => {
-      window.removeEventListener("pointermove", move, true);
-      window.removeEventListener("pointerup", up, true);
-      window.removeEventListener("pointercancel", cancel, true);
-      window.removeEventListener("keydown", key, true);
-    };
-    stop = () => {
-      detach();
-      set(undefined);
-    };
-    window.addEventListener("pointermove", move, true);
-    window.addEventListener("pointerup", up, true);
-    window.addEventListener("pointercancel", cancel, true);
-    window.addEventListener("keydown", key, true);
+      const { cells, widths } = sides;
+      const set = (side: Side | undefined) => {
+        line.current = side;
+        for (const [at, cell] of cells.entries()) {
+          if (side === undefined) cell.removeAttribute(MARK);
+          else cell.setAttribute(MARK, side === (at === 0 ? "first" : "second") ? "goes" : "stays");
+        }
+      };
+      drop = () => {
+        set(undefined);
+        cancel();
+      };
+      // After a release, wait until Pi has handled it.
+      if (last && !canceled && event.type === "pointerup") setTimeout(() => set(undefined));
+      else if (last) set(undefined);
+      else {
+        const moved = xy[0] - initial[0];
+        set(Math.abs(moved) < DRAG_START ? undefined : squeezed(...widths, moved));
+      }
+      return sides;
+    },
+    { eventOptions: { capture: true }, pointer: { capture: false, keys: false } },
+  );
+  const key = ({ key }: KeyboardEvent) => {
+    if (key === "Escape") drop();
   };
-  window.addEventListener("pointerdown", press, true);
+  window.addEventListener("keydown", key, true);
   return () => {
-    window.removeEventListener("pointerdown", press, true);
-    stop();
+    window.removeEventListener("keydown", key, true);
+    drag.destroy();
+    drop();
   };
+}
+
+/** The two sides of a line, with their widths when the drag began. */
+type Sides = { readonly cells: readonly Element[]; readonly widths: readonly [number, number] };
+
+function sidesAt(target: EventTarget | null, area: Element | null): Sides | undefined {
+  const divider = target instanceof Element ? target.closest('[data-pane-divider][data-direction="row"]') : null;
+  const [first, second] = [divider?.previousElementSibling, divider?.nextElementSibling];
+  // Ignore layouts inside a view.
+  if (!first || !second || divider?.closest("[data-pane-layout]") !== area?.querySelector("[data-pane-layout]")) return undefined;
+  return { cells: [first, second], widths: [first.getBoundingClientRect().width, second.getBoundingClientRect().width] };
 }

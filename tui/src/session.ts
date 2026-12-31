@@ -7,15 +7,14 @@ import { Replay, type Told } from './events.ts';
 import type { Link } from './link.ts';
 import { type Chat, openChat } from './roam/conversation.ts';
 import { fileAt } from './roam/files.ts';
-import { saveFolders } from './roam/folders.ts';
-import { type LoomModel, setModel as chooseModel, thinkingOf } from './roam/models.ts';
-import { renameSession } from './roam/session-actions.ts';
-import { createSession, detail, listSessions, localFolder, setAutoCompact } from './roam/sessions.ts';
+import { type LoomModel, thinkingOf } from './roam/models.ts';
+import { localFolder } from './roam/sessions.ts';
 import { listSkills, listTemplates, parts, type Skill, type Template } from './roam/skills.ts';
 import { followSpend, type Spend } from './roam/spend.ts';
 import { isDraft } from './roam/things.ts';
+import { SessionSettings } from './session-settings.ts';
 import { reason } from './text.ts';
-import type { Conversation, Detail, Draft, Session } from './types.ts';
+import type { Conversation, Detail, Draft, Session, Settings } from './types.ts';
 import type { ConversationKey } from '@earendil-works/pi-roam/v1/harness';
 
 export type Voice = {
@@ -45,9 +44,8 @@ type Inside = Omit<AgentSession, 'agent'> & {
 const START = 3000;
 
 export class RoamSession {
-  session?: Session;
+  readonly settings: SessionSettings;
   readonly subagent?: ConversationKey;
-  details: Detail | Draft;
   readonly models: LoomModel[];
   readonly file: SessionManager;
   spend?: Spend;
@@ -68,10 +66,8 @@ export class RoamSession {
   #starting = false;
   #asked: Promise<unknown> = Promise.resolve();
   #shellOutput: string[] = [];
-  #made?: Session;
   #making?: Promise<void>;
   #unconfirmed?: { text: string; id: string; copiesSaidBefore: number };
-  #name = '';
 
   constructor(
     link: Link,
@@ -86,12 +82,23 @@ export class RoamSession {
   ) {
     this.#link = link;
     this.#voice = voice;
-    this.session = opened.session;
+    this.settings = new SessionSettings(
+      link,
+      { error: (text) => voice.error(text), changed: () => this.#show() },
+      opened,
+    );
     this.subagent = opened.subagent;
-    this.details = opened.details;
     this.models = opened.models;
     this.file = opened.file;
     this.#events = new Promise((resolve) => (this.#releaseEvents = resolve));
+  }
+
+  get session() {
+    return this.settings.session;
+  }
+
+  get details() {
+    return this.settings.details;
   }
 
   get id() {
@@ -103,7 +110,7 @@ export class RoamSession {
   }
 
   get name() {
-    return this.session ? this.session.name : this.#name;
+    return this.settings.name;
   }
 
   get project() {
@@ -231,7 +238,10 @@ export class RoamSession {
           throw error;
         });
       },
-      setSessionName: (name: string) => this.#rename(name),
+      setSessionName: (name: string) => {
+        this.#choose({ name });
+        this.#show();
+      },
       setModel: async (...[{ provider, id }, options]: Parameters<AgentSession['setModel']>) => {
         const offered = this.models.find((each) => each.provider === provider && each.id === id);
         if (!offered) throw Error(`This session cannot use ${provider}/${id}. /model lists the models it can use.`);
@@ -240,11 +250,12 @@ export class RoamSession {
       // Every model or level change in Pi ends here.
       setThinkingLevel: (...level: Parameters<AgentSession['setThinkingLevel']>) => {
         setThinkingLevel.apply(session, level);
-        void this.#choose();
+        const model = this.model();
+        if (model?.key) this.#choose({ model: { key: model.key, thinking: this.#pi.thinkingLevel } });
       },
       getAvailableThinkingLevels: () => [...((session.model as LoomModel | undefined)?.levels ?? ['off'])],
       setAutoCompactionEnabled: (enabled: boolean) => {
-        this.#change(() => setAutoCompact(this.#link.client, this.details, enabled));
+        this.#choose({ autoCompact: enabled });
       },
       executeBash: async (...command: Parameters<AgentSession['executeBash']>) => {
         if (isDraft(this.details) && this.details.scratch !== undefined)
@@ -319,11 +330,9 @@ export class RoamSession {
     await pi.agent.processEvents(event);
   }
 
-  #change(change: () => Promise<void>) {
-    (async () => change())().then(
-      () => this.#voice.changed(),
-      (error) => this.#voice.error(reason(error)),
-    );
+  #choose(change: Partial<Settings>) {
+    void this.settings.choose(change);
+    this.#voice.changed();
   }
 
   #ask<T>(work: () => Promise<T>): Promise<T> {
@@ -363,10 +372,11 @@ export class RoamSession {
 
   async #submit(text: string, mode?: 'steer' | 'followUp') {
     const { client } = this.#link;
-    if (isDraft(this.details)) {
+    if (!this.#replay) {
       if (text.startsWith('/skill:')) await parts(text, { skills: this.skills });
-      await this.#make(this.details);
+      await this.#make();
     }
+    await this.settings.settle();
     const chat = this.#chat;
     if (!chat) throw Error(this.#over ?? 'Cannot reach Pi Roam. Your message is still in the editor.');
     // Use the same id for each retry, so Roam takes the message once. If the text has appeared since, it
@@ -383,20 +393,13 @@ export class RoamSession {
     this.#unconfirmed = undefined;
   }
 
-  #make(draft: Draft) {
-    this.#making ??= this.#makeSession(draft).finally(() => (this.#making = undefined));
+  #make() {
+    this.#making ??= this.#makeSession().finally(() => (this.#making = undefined));
     return this.#making;
   }
 
-  async #makeSession(draft: Draft) {
-    const { client } = this.#link;
-    this.#made ??= await createSession(client, draft);
-    const details = await detail(client, this.#made.id);
-    if (!draft.autoCompact) await setAutoCompact(client, details, false);
-    if (draft.folders.length) await saveFolders(client, details, draft.folders);
-    if (this.#name) await renameSession(client, this.#made.id, this.#name);
-    this.session = { ...this.#made, name: this.#name };
-    this.details = details;
+  async #makeSession() {
+    await this.settings.make();
     await this.locate();
     await this.#watch();
     this.#voice.changed();
@@ -422,61 +425,28 @@ export class RoamSession {
     return !!queued;
   }
 
-  #rename(name: string) {
-    if (this.session) {
-      const { id } = this.session;
-      this.#change(() => renameSession(this.#link.client, id, name));
-    }
-    this.named(name);
-  }
-
-  named(name: string) {
-    this.#name = name;
-    if (this.session) this.session = { ...this.session, name };
-    this.file.appendSessionInfo(name);
-    this.#pi._emit({ type: 'session_info_changed', name });
-  }
-
-  async #choose() {
-    const model = this.#pi.model as LoomModel | undefined;
-    const thinking = this.#pi.thinkingLevel;
-    if (!model?.key || (model.key === this.details.model && thinking === this.details.thinking)) return;
-    const { details } = this;
-    try {
-      await this.#ask(() => chooseModel(this.#link.client, details, model, thinking));
-      details.model = model.key;
-      details.thinking = thinking;
-      this.#voice.changed();
-    } catch (error) {
-      this.#voice.error(reason(error));
-      this.#show();
-    }
-  }
-
+  /** Brings Pi in line with the settings. */
   #show() {
+    if (!this.#pi || this.#closed) return;
     const { state } = this.#pi.agent;
-    const model = this.models.find(({ key }) => key === this.details.model);
-    if (model) state.model = model;
-    state.thinkingLevel = thinkingOf(this.details, model);
-    this.#pi._emit({ type: 'thinking_level_changed', level: state.thinkingLevel });
+    const { details, name } = this;
+    const model = this.models.find(({ key }) => key === details.model);
+    const thinkingLevel = thinkingOf(details, model);
+    if ((model && model.key !== this.model()?.key) || thinkingLevel !== state.thinkingLevel) {
+      if (model) state.model = model;
+      state.thinkingLevel = thinkingLevel;
+      this.#pi._emit({ type: 'thinking_level_changed', level: thinkingLevel });
+    }
+    if (name !== (this.file.getSessionName() ?? '')) {
+      this.file.appendSessionInfo(name);
+      this.#pi._emit({ type: 'session_info_changed', name });
+    }
+    this.#voice.changed();
   }
 
   async refresh() {
     if (!this.session || !this.#link.online) return;
-    const { client } = this.#link;
-    const { id } = this.session;
-    try {
-      const [details, rows] = await Promise.all([detail(client, id, this.subagent), listSessions(client)]);
-      if (this.#closed) return;
-      const moved = details.model !== this.details.model || details.thinking !== this.details.thinking;
-      this.details = details;
-      if (moved) this.#show();
-      const now = rows.find((row) => row.id === id);
-      if (now) this.session = { ...now };
-      if (now?.name && now.name !== this.file.getSessionName()) this.named(now.name);
-      this.#voice.changed();
-    } catch {
-    }
+    await this.settings.refresh().catch(() => {});
   }
 
   async locate() {
@@ -485,8 +455,9 @@ export class RoamSession {
   }
 
   async reconnected() {
-    if (this.#made && isDraft(this.details)) await this.#make(this.details);
-    else if (this.session) await this.#watch();
+    if (this.#replay) await this.#watch();
+    else if (this.settings.begun) await this.#make();
+    await this.settings.settle().catch(() => {});
     if (!this.skills.length) void this.#introduce();
   }
 

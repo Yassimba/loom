@@ -12,7 +12,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-.folders:has(> span) {
+.folders > svg {
+  flex: none;
+}
+
+/* Repeated to win over the Loom theme, which makes the row's buttons square: that leaves no room for the count. */
+.folders.folders.folders:has(> span) {
+  gap: var(--semantic-dimension-space-gap-x-small);
+  inline-size: auto;
   padding-inline-end: calc(2 * var(--side));
 }
 

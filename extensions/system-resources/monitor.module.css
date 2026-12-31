@@ -1,0 +1,190 @@
+:is(.mark, .popup) {
+  --tone: var(--semantic-color-text-secondary);
+  --track: color-mix(in oklab, var(--semantic-color-text-primary) 12%, transparent);
+}
+
+/* Not on the button: a disk can stay this full for months. */
+.popup [data-tone="warning"] {
+  --tone: #f59e0b;
+}
+
+:is(.mark, .popup) [data-tone="reached"] {
+  --tone: #ef4444;
+}
+
+.mark {
+  position: relative;
+  display: block;
+  flex: none;
+  inline-size: 28px;
+  block-size: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--semantic-dimension-radius-medium);
+  background: none;
+  cursor: pointer;
+}
+
+.mark:is(:hover, [data-popup-open]) {
+  background: var(--track);
+}
+
+.mark:focus-visible {
+  outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+  outline-offset: 1px;
+}
+
+@media (pointer: coarse) {
+  .mark::after {
+    position: absolute;
+    inset: -8px -4px;
+    content: "";
+  }
+}
+
+.mark svg {
+  display: block;
+}
+
+.mark rect {
+  fill: var(--track);
+}
+
+.mark rect + rect {
+  fill: var(--tone);
+  transition:
+    y 300ms,
+    height 300ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark rect + rect {
+    transition: none;
+  }
+}
+
+.popup {
+  gap: 20px;
+  inline-size: 256px;
+  max-inline-size: calc(100vw - 16px);
+  padding: 16px;
+  overflow-y: auto;
+  border-radius: var(--semantic-dimension-radius-large);
+  font: var(--semantic-typography-ui-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.row {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  margin: 0;
+  font: inherit;
+  font-variant-numeric: inherit;
+}
+
+.row > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row > :last-child {
+  flex: none;
+}
+
+h3.row {
+  color: var(--semantic-color-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.row small {
+  margin-inline-end: 8px;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.trend {
+  display: block;
+  inline-size: 100%;
+  block-size: 36px;
+  margin-block-start: 8px;
+  overflow: visible;
+  border-block-end: 1px solid var(--track);
+}
+
+.trend polygon {
+  fill: color-mix(in oklab, var(--tone) 15%, transparent);
+}
+
+.trend polyline {
+  fill: none;
+  stroke: var(--tone);
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.bar {
+  block-size: 4px;
+  margin-block-start: 8px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--track);
+}
+
+.bar > div {
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--tone);
+}
+
+.programs {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  /* The room of three programs, so that the card keeps its size when they arrive. */
+  min-block-size: calc(3lh + 8px);
+  margin: 10px 0 0;
+  padding: 0;
+  color: var(--semantic-color-text-secondary);
+  list-style: none;
+}
+
+/* Pi puts this button before the model. */
+[data-composer-footer] > :has(> .mark) {
+  display: flex;
+  order: 3;
+  align-self: center;
+  margin-inline-start: auto;
+}
+
+/* Pi draws the chat's computer and the figures as one block. Take it apart, so that the button stands behind the computer. */
+[data-composer-footer]:has(.mark):has([data-composer-figures]) {
+  justify-content: flex-end;
+
+  & > div:first-of-type {
+    margin-inline-end: auto;
+  }
+
+  & > :has(> [data-composer-figures]) {
+    display: contents;
+  }
+
+  & > * > :has(~ [data-composer-figures]) {
+    order: 2;
+  }
+
+  & > :has(> .mark) {
+    margin-inline-start: 0;
+  }
+
+  & [data-composer-figures] {
+    order: 4;
+  }
+
+  & > * > [data-error-line] {
+    order: 5;
+  }
+}

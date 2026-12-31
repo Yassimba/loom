@@ -7,7 +7,7 @@ import { actorOf, nameOf, sessionIn } from "../src/actor.ts";
 import { blockersOf, groupOf, readBeads } from "../src/br.ts";
 import { briefOf } from "../src/brief.ts";
 import { isOfBd, nearestBeadsFolder, readUnchanged } from "../src/folders.ts";
-import { checkSum } from "../src/program.ts";
+import { checkSum, environmentFrom } from "../src/program.ts";
 
 describe("which part of the page a bead is in", () => {
   const group = (status: string, labels: string[] = [], { ready = false, blocked = false } = {}) =>
@@ -16,6 +16,7 @@ describe("which part of the page a bead is in", () => {
     assert.equal(group("open", ["human"], { ready: true }), "you");
     assert.equal(group("in_progress", ["human"]), "you");
     assert.equal(group("open", ["human"], { blocked: true }), "blocked");
+    assert.equal(group("in_progress", ["human"], { blocked: true }), "you");
   });
   it("offers only what br calls ready", () => {
     assert.equal(group("open", [], { ready: true }), "ready");
@@ -106,4 +107,12 @@ it("does not call beads that keep changing up to date", async () => {
     async () => stamp++,
   );
   assert.deepEqual([known, stamp], ["", 3]);
+});
+
+it("takes the proxy from the login shell or from the server, never from both", () => {
+  const server = { HOME: "/me", PATH: "/bin", https_proxy: "http://old", NO_PROXY: "old.example" };
+  const shell = new Map([["PATH", "/shell/bin"]]);
+  assert.deepEqual(environmentFrom(shell, server), { ...server, PATH: "/shell/bin" });
+  shell.set("HTTPS_PROXY", "http://new");
+  assert.deepEqual(environmentFrom(shell, server), { HOME: "/me", PATH: "/shell/bin", HTTPS_PROXY: "http://new" });
 });

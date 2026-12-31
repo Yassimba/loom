@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { JSDOM } from "jsdom";
-import { passageIn, rangeOf } from "../passage.ts";
-import { placeButton, placePanel } from "../place.ts";
+import { ownsSteps, passageIn, rangeOf } from "../passage.ts";
+import { besideChat, placeButton, placeInCorner, placePanel } from "../place.ts";
+import { elementOf, lastAnswer, passageOf, thingAround } from "../things.ts";
 
 const { window } = new JSDOM(`<section data-transcript="1">
 	<div data-row-key="a" data-scroll-anchor="entry:8"><p>Why is it 🙂 stale?</p><time>09:16</time></div>
@@ -20,6 +21,7 @@ Object.assign(globalThis, {
   NodeFilter: window.NodeFilter,
   Text: window.Text,
   Element: window.Element,
+  CSS: { escape: (text: string) => text.replace(/[^\w-]/g, "\\$&") },
   HTMLBRElement: window.HTMLBRElement,
 });
 const transcript = window.document.querySelector("section")!;
@@ -65,4 +67,88 @@ it("keeps the button and the panel in view", () => {
   assert.ok(placeButton(at(820), button, view, true).top < 820);
   const keyboard = { ...view, top: 40, height: 400 };
   assert.deepEqual(placePanel(at(600), { width: 374, height: 160 }, keyboard, true), { left: 8, top: 272 });
+});
+
+it("names a whole answer, a diagram and a picture under Steps, and finds them again", () => {
+  const page = window.document.createElement("section");
+  page.innerHTML = `
+    <div data-row-key="a" data-scroll-anchor="entry:4"><article data-transcript-answer="final"><p>Two ways out.</p>
+      <figure role="img" data-state="drawn"><svg><text>Cache</text></svg></figure><figure role="img" data-state="drawn"><svg><text>Row</text></svg></figure>
+      <time>09:17</time></article></div>
+    <div data-transcript-steps="1"><div data-step="call-7"><button>Read shot.png</button><div data-transcript-images=""><div><img data-transcript-image="failed"></div><button><img data-transcript-image="loaded"></button></div></div></div>`;
+  const [cache, row] = page.querySelectorAll("figure");
+  const answer = page.querySelector("article")!;
+  const image = page.querySelector('[data-transcript-image="loaded"]')!;
+  const { thing, nth, entry, text } = passageOf(row!)!;
+  assert.deepEqual({ thing, nth, entry, text }, { thing: "diagram", nth: 2, entry: 4, text: "Row" });
+  assert.equal(elementOf(page, passageOf(row!)!), row);
+  assert.equal(thingAround(cache!.querySelector("text")!), cache);
+  assert.equal(thingAround(answer.querySelector("p")!), undefined);
+  assert.equal(thingAround(image.parentElement!), image);
+  assert.match(passageOf(answer)!.text, /^Two ways out\./);
+  assert.equal(elementOf(page, passageOf(answer)!), answer);
+  assert.equal(lastAnswer(page), answer);
+  assert.deepEqual(passageOf(image), {
+    from: "other",
+    thing: "picture",
+    nth: 2,
+    call: "call-7",
+    start: 0,
+    end: 13,
+    before: "",
+    text: "Read shot.png",
+    after: "",
+  });
+});
+
+it("keeps the button of a tall card in view", () => {
+  const scroller = { left: 0, top: 50, width: 800, height: 600 };
+  const size = { width: 60, height: 30 };
+  assert.deepEqual(placeInCorner({ left: 100, top: 200, width: 400, height: 100 }, size, scroller), { left: 432, top: 185 });
+  assert.equal(placeInCorner({ left: 100, top: -900, width: 400, height: 2_000 }, size, scroller).top, 58);
+});
+
+it("keeps the panel off the sidebar, unless the chat is too narrow", () => {
+  const view = { left: 0, top: 0, width: 1_200, height: 800 };
+  const size = { width: 352, height: 150 };
+  assert.deepEqual(besideChat(view, { left: 300, top: 40, width: 900, height: 700 }, size), { ...view, left: 300, width: 900 });
+  assert.equal(besideChat(view, { left: 900, top: 40, width: 300, height: 700 }, size), view);
+});
+
+it("gives the steps to the chat that they belong to, with two chats open", () => {
+  const other = window.document.createElement("section");
+  other.setAttribute("data-transcript", "2");
+  window.document.body.append(other);
+  const steps = window.document.createElement("div");
+  steps.innerHTML = '<div data-step="3"></div>';
+  assert.equal(ownsSteps(transcript, steps), true);
+  assert.equal(ownsSteps(other, steps), false);
+  other.remove();
+});
+
+it("names one box, one arrow and one bar, and finds a box again", () => {
+  const page = window.document.createElement("section");
+  page.innerHTML = `
+    <div data-row-key="a" data-scroll-anchor="entry:4"><article data-transcript-answer="final"><figure role="img" data-state="drawn"><svg>
+      <g class="pele-edge" data-id="L_A_B_0"><path></path></g><g class="pele-edge" data-id="edge0"><path></path></g>
+      <g class="pele-edge-label" data-id="L_A_B_0"><text>then</text></g>
+      <g class="pele-node" data-id="A"><rect></rect><text>Write</text></g><g class="pele-node" data-id="B"><text>Fill</text></g>
+      <path class="pele-slice" data-id="Dogs"></path></svg></figure></article></div>
+    <div data-row-key="b" data-scroll-anchor="entry:5"><div data-genui-card=""><h3>Trips</h3><div data-genui-chart="Chart" data-genui-part="Chart"><svg><path data-genui-part="Tue, trips: 8"></path><rect></rect></svg></div></div></div>`;
+  const cited = (selector: string) => {
+    const { thing, path, entry } = passageOf(thingAround(page.querySelector(selector)!)!)!;
+    return { thing, path, entry };
+  };
+  assert.deepEqual(cited("rect"), { thing: "diagram", path: [{ id: "A", name: "Write" }], entry: 4 });
+  assert.deepEqual(cited(".pele-edge path"), { thing: "diagram", path: [{ id: "L_A_B_0", name: "Write → Fill (then)" }], entry: 4 });
+  assert.deepEqual(cited('[data-id="edge0"] path'), { thing: "diagram", path: [{ id: "edge0", name: "Arrow 2" }], entry: 4 });
+  assert.deepEqual(cited(".pele-slice").path, [{ id: "Dogs", name: "Dogs" }]);
+  assert.deepEqual(cited("[data-genui-chart] path"), { thing: "card", path: [{ name: "Chart" }, { name: "Tue, trips: 8" }], entry: 5 });
+  assert.deepEqual(cited("[data-genui-chart] rect"), { thing: "card", path: [{ name: "Chart" }], entry: 5 });
+  assert.equal(cited("h3").thing, "card");
+  const box = page.querySelector('[data-id="A"]')!;
+  assert.equal(elementOf(page, passageOf(box)!), box);
+  const bar = passageOf(page.querySelector("[data-genui-part^=Tue]")!)!;
+  const wrong = { ...bar, path: [{ name: "Chart 2" }, { name: "Tue, trips: 8" }] };
+  assert.equal(elementOf(page, wrong), page.querySelector("[data-genui-card]"), "not a part of the same name in another chart");
 });

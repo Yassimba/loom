@@ -19,10 +19,11 @@ import styles from "./beads.module.css";
 import type { Bead } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { chainOf, linesOf, mapOf, neededLines, type Place, piecesOf, SIZE } from "./src/graph.ts";
+import type { Placed } from "./use-beads.ts";
 import { takesChats, Workers } from "./workers.tsx";
 
 type BeadEdge = Edge<{ path: string }, "route">;
-type BeadNode = Node<{ bead: Bead; faint: boolean; opened: boolean }, "bead">;
+type BeadNode = Node<{ bead: Placed; faint: boolean; opened: boolean }, "bead">;
 type NameNode = Node<{ name: string }, "name">;
 const READABLE = 0.85;
 const EDGE = 16;
@@ -160,7 +161,7 @@ function NodeView({ data: { bead, faint, opened }, positionAbsoluteX: x, positio
   const view = useView();
   // Tab can reach a card outside the view, and the graph does not scroll to it by itself.
   const onFocus = (event: FocusEvent<HTMLElement>) => event.currentTarget.matches(":focus-visible") && show({ x, y }, view);
-  const words = `${bead.title} (${t(bead.group)})`;
+  const words = `${bead.title} (${t(bead.section)})`;
   // "nopan": otherwise a tiny movement during a click drags the graph and the bead does not open.
   return (
     <div {...takesChats(bead)} className={styles.nodeBox} data-faint={faint ? "" : undefined}>
@@ -170,16 +171,16 @@ function NodeView({ data: { bead, faint, opened }, positionAbsoluteX: x, positio
         aria-pressed={opened}
         className={`nopan ${styles.node}`}
         data-bead={bead.id}
-        data-group={bead.group}
+        data-group={bead.section}
         onClick={() => open(bead)}
         onFocus={onFocus}
         title={words}
         type="button"
       >
         <span className={styles.nodeTitle}>{bead.title}</span>
-        {bead.group === "ready" || bead.group === "you" ? <span aria-hidden="true" className={styles.dot} /> : null}
+        {bead.section === "ready" || bead.section === "you" ? <span aria-hidden="true" className={styles.dot} /> : null}
       </button>
-      <Workers bead={bead} names="none" />
+      <Workers bead={bead} />
       <Handle position={Position.Right} type="source" />
     </div>
   );

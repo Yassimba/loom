@@ -1,0 +1,81 @@
+{
+  "yassimba.autocompact.tokens": {
+    "1": "6d3e54bc75d65cb7"
+  },
+  "yassimba.automations.automation summary": {
+    "3": "e26b22248aa9bb75"
+  },
+  "yassimba.automations.automations": {
+    "1": "7afe7ed37e0c1a88",
+    "2": "5ed79d32d6c5a5d1"
+  },
+  "yassimba.automations.days": {
+    "1": "c3203055a855337e"
+  },
+  "yassimba.automations.door": {
+    "1": "f6e08e07a2d4f2d6"
+  },
+  "yassimba.automations.runs": {
+    "1": "5d8216eb31e7fcd0"
+  },
+  "yassimba.genui.switches": {
+    "1": "b9f51483a97e5b4a"
+  },
+  "yassimba.loom-theme.models": {
+    "1": "4d22a45532537184"
+  },
+  "yassimba.loom.adhd-always": {
+    "1": "8b23be2e1460fb0f"
+  },
+  "yassimba.loom.adhd-modes": {
+    "1": "846b9594ae6bf62f"
+  },
+  "yassimba.loom.threads-setup": {
+    "1": "1cbb4a7ce53aa123"
+  },
+  "yassimba.person-tags.bells": {
+    "1": "910962784f576afd"
+  },
+  "yassimba.person-tags.devices": {
+    "2": "ca51b0adec3fe382"
+  },
+  "yassimba.person-tags.muted": {
+    "1": "dc9387f6e17da70d"
+  },
+  "yassimba.person-tags.notify-about": {
+    "1": "858f2b23e334d874"
+  },
+  "yassimba.person-tags.paused-until": {
+    "1": "ff9c8a88ee768a11"
+  },
+  "yassimba.person-tags.tagged": {
+    "1": "62bdf937946eb00e:baa283d15d59bf94"
+  },
+  "yassimba.person-tags.tagged-elsewhere": {
+    "2": "38314f83c226e2e2:baa283d15d59bf94"
+  },
+  "yassimba.pipelines.site-tokens": {
+    "1": "c5be13188054a949"
+  },
+  "yassimba.shared-pis.names": {
+    "1": "b91176a56dc58e1c"
+  },
+  "yassimba.shared-pis.switches": {
+    "1": "fce77da952e1e852"
+  },
+  "yassimba.subscriptions.auto-switch": {
+    "1": "d2d7d1c1fff52a1c"
+  },
+  "yassimba.subscriptions.rail-panel": {
+    "1": "8b23be2e1460fb0f"
+  },
+  "yassimba.whiteboard.boards": {
+    "1": "115b813a8ead219f"
+  },
+  "yassimba.whiteboard.elements": {
+    "1": "ba4aab69c1cd7332"
+  },
+  "yassimba.whiteboard.files": {
+    "1": "9625ceaa44cdaf55"
+  }
+}

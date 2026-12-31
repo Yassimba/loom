@@ -1,0 +1,98 @@
+.tabs {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.now {
+  margin: 0;
+}
+.now strong,
+.text {
+  display: block;
+}
+.text {
+  color: var(--semantic-color-text-secondary);
+}
+.player {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+/* The buttons stay in their place while the texts have one or two lines. */
+.player .now {
+  flex: 1;
+  min-height: 4.2em;
+  align-content: center;
+}
+.list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  width: 100%;
+  padding: 8px 10px;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  background: none;
+  border: 0;
+  border-radius: var(--semantic-dimension-radius-medium);
+  cursor: pointer;
+}
+.step:hover,
+.step[aria-current] {
+  background: var(--semantic-color-background-surface);
+}
+.step:focus-visible {
+  outline: 2px solid var(--semantic-color-focus-ring);
+}
+.legend {
+  display: grid;
+  gap: 10px;
+}
+.marks,
+.notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.marks {
+  color: var(--semantic-color-text-secondary);
+  font-size: 13px;
+}
+.marks li {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.marks i {
+  width: 10px;
+  height: 10px;
+  background: light-dark(var(--light), var(--dark));
+  border-radius: 50%;
+}
+.notes li {
+  display: flex;
+  gap: 8px;
+}
+/* The same number as on the drawing. */
+.notes b {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--semantic-color-background-canvas);
+  font-size: 12px;
+  line-height: 1;
+  background: var(--semantic-color-text-primary);
+  border-radius: 50%;
+}

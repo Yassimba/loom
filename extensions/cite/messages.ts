@@ -1,3 +1,4 @@
+import type { Thing } from "./contract.ts";
 import { citePlugin } from "./plugin.ts";
 
 export const messages = citePlugin.messages({
@@ -5,9 +6,16 @@ export const messages = citePlugin.messages({
     citations: "Citations",
     citation: "citation",
     cite: "Cite",
+    citeAnswer: "Cite this answer",
+    citeCommand: "Cite the selection or the last answer",
+    answer: "Answer",
+    card: "Card",
+    picture: "Picture",
+    diagram: "Diagram",
+    whichPart: "What the comment is about",
     tooLong: "Too long to cite",
     tooMany: (max: number) => `No more than ${max} mentions`,
-    newCitation: "Cite this text",
+    newCitation: "New citation",
     editCitation: "Edit citation",
     comment: "Comment",
     commentHint: "Add a comment (optional)",
@@ -15,16 +23,24 @@ export const messages = citePlugin.messages({
     save: "Save",
     cancel: "Cancel",
     remove: "Remove",
-    discard: "Press Escape again to discard your comment.",
+    discard: "Discard",
+    discardAsk: "Discard your comment?",
     goTo: "Go to message",
   },
   de: {
     citations: "Zitate",
     citation: "Zitat",
     cite: "Zitieren",
+    citeAnswer: "Diese Antwort zitieren",
+    citeCommand: "Auswahl oder letzte Antwort zitieren",
+    answer: "Antwort",
+    card: "Karte",
+    picture: "Bild",
+    diagram: "Diagramm",
+    whichPart: "Worum es geht",
     tooLong: "Zu lang zum Zitieren",
     tooMany: (max: number) => `Höchstens ${max} Erwähnungen`,
-    newCitation: "Diesen Text zitieren",
+    newCitation: "Neues Zitat",
     editCitation: "Zitat bearbeiten",
     comment: "Kommentar",
     commentHint: "Kommentar hinzufügen (optional)",
@@ -32,7 +48,16 @@ export const messages = citePlugin.messages({
     save: "Speichern",
     cancel: "Abbrechen",
     remove: "Entfernen",
-    discard: "Drücke noch einmal Escape, um deinen Kommentar zu verwerfen.",
+    discard: "Verwerfen",
+    discardAsk: "Deinen Kommentar verwerfen?",
     goTo: "Zur Nachricht",
   },
+});
+
+/** The words for a whole thing, for `citationLabel`. */
+export const namesIn = (t: (name: Thing) => string): Record<Thing, string> => ({
+  answer: t("answer"),
+  card: t("card"),
+  picture: t("picture"),
+  diagram: t("diagram"),
 });

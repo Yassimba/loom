@@ -1,4 +1,4 @@
-import { type EpochMs, PI_WORKSPACE, type RequestId, RequestInbox } from "@earendil-works/pi-roam/v1";
+import { type EpochMs, PI_WORKSPACE, type RequestId, RequestInbox, type SelectionRow } from "@earendil-works/pi-roam/v1";
 import { useAction, useHeld, useSelection } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useMemo, useState } from "react";
 import { StoppedSessions } from "./contract.ts";
@@ -20,20 +20,24 @@ export function useAsking(): ReadonlyMap<string, Asking> {
   const requests = useRequests();
   const stopped = useSelection(StoppedSessions, { workspace: PI_WORKSPACE, screen: whiteboard.id("board") });
   const rows = stopped.kind === "ready" ? stopped.rows : undefined;
-  return useMemo(() => {
-    const asking = new Map<string, Asking>();
-    for (const { row, attention, summary, touchedAt } of rows ?? []) {
-      if (attention === "working") continue;
-      const answeredAt = summary?.answeredAt;
-      if (attention === "failed") asking.set(row, { why: "failed", since: touchedAt });
-      else asking.set(row, { why: "new-answer", since: typeof answeredAt === "number" ? (answeredAt as EpochMs) : touchedAt });
-    }
-    for (const [session, since] of requests) asking.set(session, { why: "needs-you", since });
-    return asking;
-  }, [rows, requests]);
+  return useMemo(() => askingOf(rows ?? [], requests), [rows, requests]);
 }
 
-function useRequests(): ReadonlyMap<string, EpochMs> {
+type Row = Pick<SelectionRow, "row" | "attention" | "summary" | "touchedAt">;
+
+export function askingOf(rows: readonly Row[], requests: ReadonlyMap<string, EpochMs>): ReadonlyMap<string, Asking> {
+  const asking = new Map<string, Asking>();
+  for (const { row, attention, summary, touchedAt } of rows) {
+    if (attention === "working") continue;
+    const answeredAt = summary?.answeredAt;
+    if (attention === "failed") asking.set(row, { why: "failed", since: touchedAt });
+    else asking.set(row, { why: "new-answer", since: typeof answeredAt === "number" ? (answeredAt as EpochMs) : touchedAt });
+  }
+  for (const [session, since] of requests) asking.set(session, { why: "needs-you", since });
+  return asking;
+}
+
+export function useRequests(): ReadonlyMap<string, EpochMs> {
   const hold = useHeld(RequestInbox, {}, REVISION);
   const held = hold.kind === "ready" ? hold.held : undefined;
   const revision = held?.data.revision;

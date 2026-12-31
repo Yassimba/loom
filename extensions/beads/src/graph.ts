@@ -1,7 +1,7 @@
 import { graphlib, layout } from "@dagrejs/dagre";
 import type { Bead } from "../contract.ts";
 
-export const SIZE = { width: 192, height: 56 };
+export const SIZE = { width: 192, height: 72 };
 const GAP = 32;
 const PROJECT_GAP = 64;
 const NAME = 32;
@@ -10,7 +10,7 @@ type Point = { readonly x: number; readonly y: number };
 
 export type Line = { readonly from: string; readonly to: string };
 export type Route = Line & { readonly path: string };
-export type Place = { readonly bead: Bead; readonly key: string; readonly x: number; readonly y: number };
+export type Place<B extends Bead = Bead> = { readonly bead: B; readonly key: string; readonly x: number; readonly y: number };
 
 const keyIn = (project: string, id: string) => `${project}\n${id}`;
 
@@ -35,7 +35,7 @@ export function neededLines(lines: readonly Line[]): Line[] {
   return lines.filter(({ from, to }) => !isToldBy(from, to));
 }
 
-export function piecesOf(beads: readonly Bead[], lines: readonly Line[]): Bead[][] {
+export function piecesOf<B extends Bead>(beads: readonly B[], lines: readonly Line[]): B[][] {
   const near = new Map<string, string[]>();
   for (const { from, to } of lines) {
     near.set(from, [...(near.get(from) ?? []), to]);
@@ -52,16 +52,16 @@ export function piecesOf(beads: readonly Bead[], lines: readonly Line[]): Bead[]
   });
 }
 
-export type Drawing = {
-  readonly places: readonly Place[];
+export type Drawing<B extends Bead> = {
+  readonly places: readonly Place<B>[];
   readonly routes: readonly Route[];
   readonly names: readonly { readonly project: string; readonly y: number }[];
   readonly width: number;
   readonly height: number;
 };
 
-export function mapOf(pieces: readonly (readonly Bead[])[], lines: readonly Line[], named = false): Drawing {
-  const places: Place[] = [];
+export function mapOf<B extends Bead>(pieces: readonly (readonly B[])[], lines: readonly Line[], named = false): Drawing<B> {
+  const places: Place<B>[] = [];
   const routes: Route[] = [];
   const names: { project: string; y: number }[] = [];
   let width = 0;
@@ -83,7 +83,7 @@ export function mapOf(pieces: readonly (readonly Bead[])[], lines: readonly Line
   return { places, routes, names, width, height: Math.max(0, y - GAP) };
 }
 
-function drawingOf(piece: readonly Bead[], all: readonly Line[], top: number) {
+function drawingOf<B extends Bead>(piece: readonly B[], all: readonly Line[], top: number) {
   const graph = new graphlib.Graph();
   // The edges are reversed, from right to left. This puts every bead that waits for nothing in the first column.
   graph.setGraph({ rankdir: "RL", ranker: "longest-path", nodesep: 12, ranksep: 48 });

@@ -17,8 +17,7 @@ async function instructions(c: Client, workspace: WorkspaceId, name = FOLDERS_NA
   );
 }
 
-export async function sessionFolders(c: Client, d: Detail | Draft): Promise<string[]> {
-  if (isDraft(d)) return d.folders;
+export async function sessionFolders(c: Client, d: Detail): Promise<string[]> {
   const workspace = d.session;
   const row = await instructions(c, workspace);
   if (!row) return [];
@@ -30,11 +29,7 @@ export async function sessionFolders(c: Client, d: Detail | Draft): Promise<stri
   });
 }
 
-export async function saveFolders(c: Client, d: Detail | Draft, paths: string[]) {
-  if (isDraft(d)) {
-    d.folders = paths;
-    return;
-  }
+export async function saveFolders(c: Client, d: Detail, paths: string[]) {
   await keep(c, d.session, FOLDERS_NAME, paths);
 }
 
@@ -55,15 +50,11 @@ async function keep(c: Client, workspace: WorkspaceId, name: string, paths: stri
 export type FolderScope = {
   label: string;
   paths: string[];
-  save?: (paths: string[]) => Promise<void>;
+  /** Gives false when Roam refuses and the person has been told why. */
+  save?: (paths: string[]) => Promise<boolean | void>;
 };
 
-export async function folderScopes(c: Client, d: Detail | Draft): Promise<[FolderScope, FolderScope?]> {
-  const own: FolderScope = {
-    label: 'This session',
-    paths: await sessionFolders(c, d),
-    save: (paths) => saveFolders(c, d, paths),
-  };
+export async function projectFolders(c: Client, d: Detail | Draft): Promise<FolderScope | undefined> {
   const place = isDraft(d)
     ? d.place
     : await read(
@@ -73,7 +64,7 @@ export async function folderScopes(c: Client, d: Detail | Draft): Promise<[Folde
         async (ref) => (await valueOnce(c, ref.info)).parent,
       );
   const project = (await places(c, Project.name)).find(({ workspace }) => workspace === place);
-  if (!project) return [own];
+  if (!project) return;
   const { workspace } = project;
   const row = await instructions(c, workspace, PROJECT_FOLDERS_NAME);
   const { paths, editable } = row
@@ -85,9 +76,9 @@ export async function folderScopes(c: Client, d: Detail | Draft): Promise<[Folde
         paths: [],
         editable: ref.makeThing !== undefined,
       }));
-  if (!paths) return [own];
+  if (!paths) return;
   const save = (next: string[]) => keep(c, workspace, PROJECT_FOLDERS_NAME, next);
-  return [own, { label: `Every session in ${project.name}`, paths, ...(editable && { save }) }];
+  return { label: `Every session in ${project.name}`, paths, ...(editable && { save }) };
 }
 
 export async function findFolders(c: Client, d: Detail | Draft, input: string) {

@@ -8,8 +8,8 @@ import {
   type WebSocketLike,
   webSocketLink,
 } from "@earendil-works/pi-roam/v1";
-import { useHeld, useHost } from "@earendil-works/pi-roam/v1/web";
-import { useEffect } from "react";
+import { useAction, useHeld, useHost } from "@earendil-works/pi-roam/v1/web";
+import { useEffect, useEffectEvent } from "react";
 import { SharedPis, Tunnel } from "./contract.ts";
 import { sharedPis as plugin } from "./plugin.ts";
 import { type Places, piIn, placesNow } from "./shared-session.ts";
@@ -138,6 +138,17 @@ export function OtherPis() {
   route(host);
   const held = useHeld(SharedPis, {}, READ);
   const data = held.kind === "ready" ? held.held.data : undefined;
+  const { overlap } = useAction();
+  const look = useEffectEvent(() => {
+    if (held.kind === "ready" && document.visibilityState === "visible") void overlap((ctx) => held.held.plain.look(ctx));
+  });
+  const ready = held.kind === "ready";
+  useEffect(() => {
+    if (!ready) return;
+    look();
+    document.addEventListener("visibilitychange", look);
+    return () => document.removeEventListener("visibilitychange", look);
+  }, [ready]);
   const now = data?.places;
   const pis = data?.pis;
   if (now && pis) state.places = placesNow(state.places, now, pis);

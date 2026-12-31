@@ -3,7 +3,7 @@
   "name": "yassimba.cite",
   "title": "Cite",
   "version": "3.20.0",
-  "description": "Select text in a chat and comment on it. One message can hold several comments.",
+  "description": "Comment on text, a whole answer, a card, a picture or a diagram in a chat. One message can hold several comments.",
   "icon": "chat_bubble",
   "requires": ["pi.harness", "pi.mentions", "pi.sessions", "pi.transcript"]
 }

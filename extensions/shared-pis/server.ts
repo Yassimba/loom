@@ -16,12 +16,14 @@ import {
   sleep,
   str,
   union,
+  until,
   type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { switchesValue } from "@earendil-works/pi-roam/v1/harness";
 import { admitOwner, callerKey, OwnerAccess, ServerCommands, ServerRuntime, serveSelections, Things } from "@earendil-works/pi-roam/v1/server";
 import { MachineConnections } from "@earendil-works/pi-roam/v1/server/environments";
 import { serveToolSwitches } from "@earendil-works/pi-roam/v1/server/harness";
+import { RadiusAccess } from "@earendil-works/pi-roam/v1/server/radius";
 import {
   AgentSharedPis,
   Id,
@@ -38,18 +40,20 @@ import {
   SharedPisTools,
   Tunnel,
 } from "./contract.ts";
+import { Looks, within } from "./looks.ts";
 import { followOwnRepos, OwnProjects, repoOfSession } from "./own-repos.ts";
 import { agentsOnly, serveOwnSearch } from "./own-search.ts";
 import { sharedPis as plugin } from "./plugin.ts";
 import { dial, enter, type ListedPi, listShared } from "./radius.ts";
 import { notOnline, type PiState, RemotePi } from "./remote-pi.ts";
-import { undisputed } from "./shared-session.ts";
+import { hitsIn, undisputed } from "./shared-session.ts";
 import { bringTags } from "./tags.ts";
 import { tunnel } from "./tunnel.ts";
 
 const Switches = plugin.thingValue(SharedPisTools, "switches", switchesValue(SHARED_PIS_SWITCHES));
-const LOOK_AGAIN = 60_000;
+const REPOS_AGAIN = 60_000;
 const CONNECT_WAIT = 25_000;
+const LOOK_WAIT = 3_000;
 const SEARCH_MAX = 100;
 
 const Names = plugin.document("names", {
@@ -68,6 +72,7 @@ const Connections = plugin.local("connections", {
     places: map(Id),
     repos: map(str()),
     way: method(obj({ pi: Id }), union([obj({ origin: str(), cookie: str(), token: str(), root: str(), person: str() }), nul()])),
+    look: method(),
     list: method(obj({ from: SessionId, ...ListArgs }), arr(SharedPi)),
     search: method(obj({ from: SessionId, ...SearchArgs }), SearchAnswer),
     read: method(obj(ReadArgs), ReadAnswer),
@@ -95,7 +100,7 @@ export default defineFacet((host) => {
     const places = self.derive([believed], ([{ places }]) => places);
     const named = (rows: readonly SharedPi[], given: Readonly<Record<string, string>>) => rows.map((row) => ({ ...row, owner: given[row.pi] ?? row.owner }));
     const pis = self.derive([believed, names], ([now, given]) => named(now.pis, given));
-    let looked = false;
+    const looks = new Looks();
 
     const changed = () => states.set(shared.map(({ state }) => state));
     const remoteOf = (listed: ListedPi) =>
@@ -107,6 +112,8 @@ export default defineFacet((host) => {
       });
 
     async function look(ctx: Context) {
+      // Without the Radius plugin nobody can say what is shared: keep what is known.
+      if (!commands.value.has("radius-pis")) return;
       const listing = await listShared(commands.value, ctx);
       for (const [server, remote] of remotes) if (!listing.some((pi) => pi.server === server)) remote.unlisted();
       shared = listing.map((listed) => {
@@ -118,31 +125,37 @@ export default defineFacet((host) => {
       changed();
     }
 
-    self.onLive(async (ctx) => {
-      for (;;) {
-        await look(ctx).catch((error) => {
-          if (!ctx.abortSignal?.aborted) console.warn(`shared-pis: can't get the shared Pis from Radius: ${reason(error)}`);
-        });
-        looked = true;
-        await sleep(LOOK_AGAIN, ctx);
-      }
-    });
+    self.onLive((ctx) => looks.run(look, ctx));
+    // Radius signs in after this starts, and only then says which Pis are shared.
+    self.on(self.registry(RadiusAccess), () => void looks.now());
+    self.on(commands, () => void looks.now());
 
     self.onLive(async (ctx) => {
       for (;;) {
         await followOwnRepos(own, (now) => JSON.stringify(now) !== JSON.stringify(repos.value) && repos.set(now), ctx).catch((error) => {
           if (!ctx.abortSignal?.aborted) reportError("shared-pis: can't read your projects' repositories", error, ctx);
         });
-        await sleep(LOOK_AGAIN, ctx);
+        await sleep(REPOS_AGAIN, ctx);
       }
     });
 
     const rows = () => named(undisputed(states.value).pis, names.value);
     const sharedPi = (pi: string) => shared.find(({ state }) => state.pi === pi);
 
-    const settled = async (ctx: Context) => {
-      const from = Date.now();
-      while ((!looked || shared.some(({ state }) => state.status === "connecting")) && Date.now() - from < CONNECT_WAIT) await sleep(100, ctx);
+    /** Waits for the first look, and then for the Pis it found to connect or fail. */
+    const settled = (ctx: Context) =>
+      within(
+        CONNECT_WAIT,
+        async (ctx) => {
+          await looks.first;
+          await until(states, (now) => now.every(({ status }) => status !== "connecting"), ctx);
+        },
+        ctx,
+      );
+    /** Looks again first. If Radius is slow, what is known will do. */
+    const refreshed = async (ctx: Context) => {
+      await within(LOOK_WAIT, () => looks.now(), ctx);
+      await settled(ctx);
     };
 
     const onProject = async (from: SessionId, project: "this" | undefined, ctx: Context) => {
@@ -151,8 +164,8 @@ export default defineFacet((host) => {
         throw forbidden("Can't read this folder's git remote. Try again, or leave out `project`.");
       });
       if (!repo) throw forbidden("This folder has no git remote named `origin`. Leave out `project`.");
-      await Promise.race([Promise.all(shared.map(({ reposAsked }) => reposAsked)), sleep(CONNECT_WAIT, ctx)]);
-      return (row: RemoteSession | undefined) => row?.repo === repo;
+      await within(CONNECT_WAIT, () => Promise.all(shared.map(({ reposAsked }) => reposAsked)), ctx);
+      return (row: RemoteSession) => row.repo === repo;
     };
 
     return {
@@ -160,13 +173,18 @@ export default defineFacet((host) => {
       repos: self.derive([repos], ([found]) => ({ ...found })),
       places,
       way: async ({ pi }, ctx) => (await sharedPi(pi)?.way(ctx)) ?? null,
+      async look() {
+        for (const remote of shared) remote.retry();
+        await looks.now();
+        return null;
+      },
       async list({ from, project }, ctx) {
-        await settled(ctx);
+        await refreshed(ctx);
         const wanted = await onProject(from, project, ctx);
         return rows().map((row) => ({ ...row, sessions: row.sessions.filter(wanted) }));
       },
       async search({ from, query, pi, limit = 20, project }, ctx) {
-        await settled(ctx);
+        await refreshed(ctx);
         const wanted = await onProject(from, project, ctx);
         if (pi !== undefined && !sharedPi(pi)) throw unknownPi(pi);
         const { hits, failed }: Static<typeof SearchAnswer> = { hits: [], failed: [] };
@@ -178,8 +196,7 @@ export default defineFacet((host) => {
                 const matches = (await sharedPi(pi)?.search(query, project ? SEARCH_MAX : limit, ctx)) ?? [];
                 if (project && matches.length === SEARCH_MAX)
                   failed.push({ owner, why: `Only the first ${SEARCH_MAX} matches were checked. Use more specific words.` });
-                for (const hit of matches) {
-                  if (!wanted(sessions.find(({ session }) => session === hit.session))) continue;
+                for (const hit of hitsIn(sessions.filter(wanted), matches)) {
                   hits.push({
                     pi,
                     owner,
@@ -220,7 +237,7 @@ export default defineFacet((host) => {
     SharedPis,
     (_params, _principal, _admitted, self) => {
       const connections = self.get(Connections, {});
-      return { pis: connections.pis, places: connections.places, repos: connections.repos };
+      return { pis: connections.pis, places: connections.places, repos: connections.repos, look: (ctx) => connections.look(ctx) };
     },
     { admit: admitOwner },
   );
@@ -231,6 +248,7 @@ export default defineFacet((host) => {
       const connections = self.get(Connections, {});
       const things = self.get(Things, {});
       return tunnel(self, async (ctx) => {
+        await until(connections.pis, (pis) => pis.some((row) => row.pi === pi && row.status === "online"), ctx);
         const way = await connections.way({ pi }, ctx);
         if (!way) return null;
         const names: [string, string][] = [[way.root, await things.pi({}, ctx)]];

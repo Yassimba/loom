@@ -36,6 +36,7 @@ changes it for everyone who uses this Pi Roam.
 | Inbox tags and notifications | Tells you when someone tags you or an agent needs you             |
 | Search and shared sessions   | Searches sessions, shows shared ones and keeps some private       |
 | Subscriptions                | Shows how much of your AI plans you have used                     |
+| System resources             | Shows how busy the computer is that Pi runs on                    |
 | Automations                  | Starts work on a schedule or when another service calls           |
 | Loom theme                   | Gives Pi a calm look and the Threads sidebar more room            |
 | Pipelines                    | Shows what runs, failed and needs you in GitLab and GitHub        |
@@ -43,7 +44,8 @@ changes it for everyone who uses this Pi Roam.
 | Web search                   | Lets your agent search the web and read web pages                 |
 | GenUI                        | Lets your agent answer with cards, such as forms and charts       |
 | Code view                    | Shows code in a chat, and helps you read and edit what changed    |
-| Cite                         | Lets you comment on any text in a chat                            |
+| Cite                         | Lets you comment on text, answers, cards, pictures and diagrams   |
+| Image strip                  | Shows the images your agents looked at, in the chat               |
 | Line count                   | Lets your agent count lines of code                               |
 | RTK                          | Shortens command output, to use fewer tokens                      |
 | Auto-compact budget          | Lets you choose when Pi summarises a long chat                    |
@@ -54,7 +56,8 @@ of **Global**.
 
 ## Start a skill
 
-Type `@` and pick a skill.
+Type `/` at the start of a message and pick a skill. Elsewhere in a message, type
+`@`.
 
 Type `/loom-` to pick the instructions of a Loom subagent. Pi Roam adds them to
 your chat. It does not start a subagent.
@@ -256,6 +259,20 @@ accounts must stay apart, such as work and private.
 It only moves to accounts where Anthropic reports that extra usage is off, so a move
 can't cost extra. The setting lists the accounts it skips.
 
+## See how busy the computer is
+
+**System resources** shows three small bars under the message field: CPU, memory and disk. A
+bar turns red at 95%.
+
+Hover over the bars to see how full each one is, the three programs that take the most CPU
+and the most memory, and how fast the network is. Orange starts at 85%. The graphs show the
+CPU and the downloads of the last three minutes. The disk is the one that holds your home
+folder.
+
+It shows the computer that Pi Roam runs on, also when a session works on another machine. It
+works on macOS, Windows and Linux. Only an owner of this Pi Roam sees it, and not on a phone.
+It measures more often while you look at the details, and stops when the page is not visible.
+
 ## Let work start by itself
 
 Ask your agent, for example:
@@ -349,6 +366,18 @@ If a project is missing:
 
 Behind a proxy, set `HTTPS_PROXY` to its `http://` address in your shell's startup file.
 
+## See the images your agents look at
+
+**Image strip** shows the screenshots and other images that your agent looked at, under the
+line of the work they belong to. The newest come first, and **+9** shows the rest. An image
+from a subagent carries its name.
+
+Select an image to see it full size. The arrow keys or the row of small images at the bottom
+go through all images of that work.
+
+Images that a script of the agent looked at show once the script has ended. Scripts that ran
+before you had Image strip show only the images that they gave to the agent.
+
 ## Read what changed
 
 Select **+** beside the tabs, then **Changed files**, or press `Cmd+O` or `Ctrl+O`. While
@@ -367,10 +396,18 @@ Beads are issues that [beads_rust](https://github.com/Dicklesworthstone/beads_ru
 (`br`) keeps in your repository. Select **Beads** in the sidebar, or press `Cmd+K` and
 select **Open Beads**, to see those of all your projects:
 
-1. **Needs you:** an agent asks you something. Write your answer and select **Answer**.
+1. **Needs you:** an agent asks you something, waits for your permission or failed. The
+   sidebar shows how many there are. Write your answer and select **Answer**: the agent
+   gets it and goes on. If no chat in Pi has the bead, your answer waits in its comments.
+   For permission or a failure, open the chat.
 2. **In progress:** beads that someone works on.
-3. **Ready:** beads that can start, the most urgent first.
-4. **Blocked**, **Later** and **Closed**: select one to open it. **Closed** shows the
+3. **Stalled:** beads in progress that nobody changed for a day, and no chat works on.
+   **Resume** tells the bead's chat to go on, or starts a new chat if it has none.
+4. **Chats without a bead:** chats that work or have a new answer. Select **+** to put one
+   on a bead, or on a new one.
+5. **Ready:** beads that can start, the most urgent first. A green dot marks those that
+   became ready while you looked.
+6. **Blocked**, **Later** and **Closed**: select one to open it. **Closed** shows the
    last week.
 
 Only an owner of this Pi Roam sees them.
@@ -379,7 +416,7 @@ To set up:
 
 - If `br` is missing, select **Install** on the page. This does not work on Windows for
   ARM.
-- If a project has no beads yet, choose it at the top and select **Set up beads**.
+- If a project has no beads yet, choose it at the top and select **Add a .beads folder**.
 - To share your beads, commit `.beads`. The page never commits.
 
 Beads of `bd`, the Go version, are not shown.
@@ -406,8 +443,12 @@ At the top you can change the view:
 
 ### Who works on what
 
-Each bead names the chats on it. A turning marker means that a chat works, and a red one
-that it failed. Select a chat to open it.
+Each bead shows its chats as circles with initials. A blue one with a ring works, **!**
+failed and **?** waits for your permission. Select a circle to open the chat. Open the
+bead to see the names of its chats and their subagents.
+
+Pi can't see what a Claude Code or Codex in a terminal does. Such a bead shows only who
+has it.
 
 - Agents put their own chat on a bead before they start.
 - To add a chat yourself, drag it from the sidebar onto a bead. This does not tell the
@@ -424,14 +465,6 @@ While **GenUI** is on, your agent can show live beads in its answer. Ask, for ex
 - "What should I do next?"
 
 Select a bead to open it. Hover over it for its priority, its id and what it waits for.
-
-## See what your agents are doing
-
-Select **Agent Graph** in the sidebar for a live map of up to 20 sessions that worked in
-the last 12 hours. Each card says what the agent does now, or that it needs you, failed
-or has a new answer. Select a session or subagent to open its chat.
-
-It is part of **Whiteboard**.
 
 ## Draw together on a whiteboard
 
@@ -518,6 +551,10 @@ out tangents.
 | This chat      | Press the brain beside **Send**                                                  | `/adhd on` or `/adhd off`              |
 | Every new chat | Click your name, open **Preferences** and switch **ADHD mode in new chats**      | `/adhd always` or `/adhd always off`   |
 
+You can also press `Cmd+K` and choose **Always use ADHD mode**. That turns it on in the
+open chat and in every new one. **Stop always using ADHD mode** leaves the open chat as
+it is.
+
 Everyone in a chat gets the same answers.
 
 ## Compact sooner
@@ -572,15 +609,23 @@ Your stars and levels are the same on every device.
 
 ## Comment on a passage
 
-**Cite** sends your agent comments on exact words. It is based on
+**Cite** sends your agent comments on exact words, a whole answer or picture, or one part of a
+card, chart or diagram. It is based on
 [Cite](https://github.com/dbachelder/pi-roam-cite) by Dan Bachelder.
 
-1. Select text in an answer, a message or a tool's output. On a phone, press and hold.
-2. Press **Cite**. Write a comment if you want one, and press Enter.
+1. Select text and press **Cite**. On a phone, press and hold to select.
+2. Write a comment if you want one, and press Enter.
 3. Repeat for other passages, then send your message.
 
-Each comment appears in the message box. Click it to change or remove it. You can't cite
-pictures, diagrams, cards or widgets.
+For a whole answer, press the quote marks under it. For anything else, such as a bar, a table
+cell or a box, point at it and press **Cite**. On a phone, tap it. The path above the comment
+shows what you picked: press a step to pick a bigger part.
+
+`Cmd+Option+M` (`Ctrl+Alt+M`) cites the selected text. If nothing is selected, it cites what you
+point at, or else the last answer.
+
+Each comment appears in the message box. Click it to change or remove it. You can't
+cite HTML widgets. On a phone, you also can't cite pictures, or the buttons and fields of a card.
 
 ## Use Pi Roam in the terminal
 

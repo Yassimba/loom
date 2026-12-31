@@ -1,6 +1,7 @@
 import { type PlainAccess, useAction, useHeld, useMe } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useEffectEvent } from "react";
 import { type Bead, Beads, type Group } from "./contract.ts";
+import type { Section } from "./src/place.ts";
 
 export const LIST = ["machine", "program", "projects", "beads", "readAt"] as const;
 export const POLL_MS = 4_000;
@@ -39,6 +40,9 @@ export function useBeads<const R extends readonly (typeof LIST)[number][]>(read:
   }, [ready, every]);
   return { hold, error: poll.error };
 }
+
+/** A bead with the group that the page shows it in. */
+export type Placed = Bead & { readonly section: Section };
 
 export const keyOf = ({ project, id }: Pick<Bead, "project" | "id">) => `${project}\n${id}`;
 

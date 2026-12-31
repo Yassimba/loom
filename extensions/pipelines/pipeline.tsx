@@ -6,7 +6,7 @@ import { messages } from "./messages.ts";
 import { Mark, More, Out, stateText } from "./parts.tsx";
 import styles from "./pipelines.module.css";
 import type { Doing } from "./rows.tsx";
-import { linesOf } from "./src/log.ts";
+import { linesOf } from "./src/log-lines.ts";
 import { byState, doneOf, stateOf } from "./src/progress.ts";
 import { durationText } from "./words.ts";
 

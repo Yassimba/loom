@@ -1,35 +1,23 @@
 import { Button, IconButton } from "@earendil-works/elanor-react";
 import type { EpochMs } from "@earendil-works/pi-roam/v1";
 import type { ProviderId } from "@earendil-works/pi-roam/v1/providers";
-import { type Held, Popover, type Popup, RefreshIcon, useAction, useMessages, usePopup } from "@earendil-works/pi-roam/v1/web";
+import { type Held, Popover, RefreshIcon, useAction, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { MeModalRoute } from "@earendil-works/pi-roam/v1/web/chrome";
 import { openModalRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
-import { useCallback, useRef } from "react";
+import { useRef } from "react";
 import { groupKey, leadOf } from "./account-groups.ts";
 import type { SubscriptionAccount, Subscriptions } from "./contract.ts";
 import { fullest, limitsOf, limitView, percent } from "./limits.ts";
 import { Mark } from "./mark.tsx";
 import { messages } from "./messages.ts";
 import { ProviderDetails } from "./provider-details.tsx";
+import { useStayingPopup } from "./staying-popup.ts";
 import styles from "./styles.module.css";
 
 export type Refresh = Held<typeof Subscriptions>["plain"]["refresh"];
 
 export const openPreferences = () => openModalRoute(MeModalRoute, ["preferences"]);
-
-function useStayingPopup(): Popup {
-  const popup = usePopup();
-  const { onOpenChange } = popup;
-  const change = useCallback<Popup["onOpenChange"]>(
-    (open, details) => {
-      if (!open && details && "reason" in details && details.reason === "trigger-press") return;
-      onOpenChange(open, details);
-    },
-    [onOpenChange],
-  );
-  return { ...popup, onOpenChange: change };
-}
 
 export function ProviderButton({
   groups,

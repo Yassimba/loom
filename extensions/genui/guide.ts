@@ -36,7 +36,7 @@ const PARTS = {
   Math: `Math(tex, inline?) double backslashes`,
   List: `List([items], marker?:bullet|number|none, timeline?) ListItem(title, description?, iconOrShortText?, [children]?)`,
   IconButton: `IconButton(icon, action, label?, variant?:outline|ghost|solid)`,
-  Pressable: `Pressable([children], action, selected?, padding?, background?, radius?) → any content clickable. Checklist → @Set($got, @Toggle($got, x.name)), selected @Includes($got, x.name)`,
+  Pressable: `Pressable([children], action, selected?, padding?, background?, radius?) → any content clickable`,
   Form: `Form([children]) → submit Button's @ToAssistant sends all field values`,
   Input: `Input($v, label?, type?:text|number, placeholder?, rules?) number → @Default($v, 0) in maths`,
   TextArea: `TextArea($v, label?, placeholder?, rows?, rules?)`,
@@ -54,6 +54,7 @@ const PARTS = {
 Circle(cx, cy, r, fill?, stroke?, strokeWidth?, opacity?) Ellipse(cx, cy, rx, ry, fill?, stroke?, strokeWidth?, opacity?) Rect(x, y, width, height, fill?, stroke?, strokeWidth?, opacity?, rx?) Path(d, fill?, stroke?, strokeWidth?, opacity?) Polyline(points, fill?, stroke?, strokeWidth?, opacity?) Polygon(points, fill?, stroke?, strokeWidth?, opacity?) points "0,0 10,5". Line(x1, y1, x2, y2, stroke?, strokeWidth?, opacity?) SvgText(text, x, y, size?:px, fill?, anchor?:start|middle|end, weight?:normal|medium|semibold) G([shapes], transform?, opacity?)`,
   lists: `Lists: @Each(list, "x", expr) x only inside expr. @Count @First @Last @Reverse @Unique @Flatten @Shuffle @Pick (list) @Append @Prepend @Toggle @Includes @IndexOf (list, item) @Concat(a, b) @RemoveAt(list, i) @Take(list, n) @Slice(list, from, to?) @Chunk(list, size) @Range(from, to, step?) to excluded. @Join(list, sep?, field?)
 Edit list → @Set($items, @Append($items, {...})).
+Checkbox and other inputs can't write a row's field. Tick rows → $got = [] and Pressable([Row([Icon(@Includes($got, x.name) ? "square-check" : "square"), Text(x.name)], 2, "center")], @Set($got, @Toggle($got, x.name)), @Includes($got, x.name), 3). Count @Count($got), text @Join($got, ", ").
 Rows: @Filter(rows, field, "=="|"!="|">"|"<"|">="|"<="|"contains", value) @Sort(rows, field, asc|desc?) @Top(rows, field, n, desc|asc?) @Find @Remove (rows, field, value) @Update(rows, field, value, setField, setValue) @Between(rows, field, min?, max?) @Cumulative(rows, field) @MovingAvg(rows, field, window)`,
   stats: `→ {key, value} rows: @GroupBy(rows, key, field?, agg?) @Bucket(rows, dateField, day|week|month, field?, agg?) @Histogram(numbers, bins, min?, max?). @Pivot(rows, rowKey, colKey, field?, agg?) → key + one column per colKey. agg sum|avg|count|min|max.
 Numbers: @Sum @Avg @Min @Max @Stats (list) stats → {count, min, max, mean, median, stdev}. @Round(n, decimals?) @Abs @Floor @Ceil @Sqrt (n) @Pow(a, b) @Clamp(n, min, max) @Percent(part, total) @Change(now, before) @Lerp(a, b, t) @Random(min, max, integer?) @Allocate(total, weights, decimals?) @Payment(principal, ratePercentPerPeriod, periods) @Convert(n, fromUnit, toUnit) @Default(value, fallback)
@@ -67,6 +68,8 @@ type Own = keyof typeof PARTS;
 const INSIDE: Readonly<Record<string, Own>> = { ListItem: "List", Svg: "Drawing" };
 const ALWAYS = ["Col", "Row", "Card", "Title", "Text", "Button"];
 const isOwn = (name: string): name is Own => Object.hasOwn(PARTS, name);
+/** Whether the first argument is a `$variable` that the part writes. */
+export const isInput = (name: string): boolean => isOwn(name) && PARTS[name].startsWith(`${name}($`);
 export const isPart = (name: string): boolean => isOwn(name) || ALWAYS.includes(name);
 
 const NOTES: readonly { of: readonly Own[]; text: string }[] = [

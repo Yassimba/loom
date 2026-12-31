@@ -59,6 +59,11 @@
   }
 }
 
+/* Pi lines this row up on its text, but a provider's logo has none, and so its model stood higher than the rest. */
+[data-composer-footer][data-composer-footer] {
+  align-items: center;
+}
+
 /* A phone keeps Pi's larger icons, which are easier to tap. */
 @media (width >= 48rem) {
   :root:root:root {
@@ -88,7 +93,7 @@
 }
 
 /* The same line width at every icon size. */
-svg[data-frame-icon] > path {
+svg[data-frame-icon] > * {
   stroke-width: 1.5px;
   vector-effect: non-scaling-stroke;
 }
@@ -142,9 +147,9 @@ svg[data-frame-icon] > path {
   }
 
   /* The card: the content beside the sidebar, or the whole of any other page. In a browser, the tabs share the title bar's row,
-   * so the card starts below them. */
+   * so the card starts below them. Keep `:has()` off the frame: it would restyle the whole page for each word of an answer. */
   [data-frame][data-area="main"] [data-coding-app="desktop"] > main,
-  [data-frame][data-area="main"]:not(:has([data-coding-app])) > main {
+  [data-frame][data-area="main"] > main:not(:has([data-coding-app])) {
     position: relative;
     isolation: isolate;
     overflow: clip;
@@ -153,7 +158,7 @@ svg[data-frame-icon] > path {
     border-radius: var(--frame-radius);
   }
 
-  [data-frame][data-area="main"]:not(:has([data-coding-app])) > main {
+  [data-frame][data-area="main"] > main:not(:has([data-coding-app])) {
     overflow: auto;
     margin-inline-start: var(--frame-gap);
     background: var(--frame-content);
@@ -332,7 +337,7 @@ svg[data-frame-icon] > path {
     pointer-events: none;
   }
 
-  [data-frame][data-area="main"]:not(:has([data-coding-app])) > main,
+  [data-frame][data-area="main"] > main:not(:has([data-coding-app])),
   [data-title-row="up"] [data-pane-tabs] [data-pane-tab][data-active],
   [data-coding-sidebar] :is([data-coding-item], [data-coding-pinned-item]) > :first-child:has([aria-current="page"]) {
     box-shadow: inset 0 0 0 1px var(--frame-edge);
@@ -352,7 +357,7 @@ svg[data-frame-icon] > path {
 @supports (clip-path: shape(from 0 0, close)) and (not (corner-shape: squircle)) {
   @media (width >= 48rem) {
     [data-coding-app="desktop"] > main,
-    [data-frame][data-area="main"]:not(:has([data-coding-app])) > main,
+    [data-frame][data-area="main"] > main:not(:has([data-coding-app])),
     [data-pane-tab]:not(:has(:focus-visible)),
     [data-coding-sidebar] [data-coding-item] > :first-child:not(:has(:focus-visible)) {
       --r: var(--semantic-dimension-radius-medium);
@@ -378,12 +383,12 @@ svg[data-frame-icon] > path {
     }
 
     [data-coding-app="desktop"] > main,
-    [data-frame][data-area="main"]:not(:has([data-coding-app])) > main {
+    [data-frame][data-area="main"] > main:not(:has([data-coding-app])) {
       --r: var(--frame-radius);
     }
 
     [data-coding-app="desktop"] > main,
-    [data-frame][data-area="main"]:not(:has([data-coding-app])) > main,
+    [data-frame][data-area="main"] > main:not(:has([data-coding-app])),
     [data-title-row="up"] [data-pane-tab][data-active]:not(:has(:focus-visible)),
     [data-coding-sidebar] [data-coding-item] > :first-child:has([aria-current="page"]):not(:has(:focus-visible)) {
       border-radius: var(--frame-corner, var(--r));

@@ -49,14 +49,16 @@ type Made = {
   said: string[];
   summary?: string;
   tool?: string;
-  compaction?: unknown;
+  compaction?: { enabled: boolean };
+  model?: Model;
   archived?: boolean;
   parent?: string;
   runs?: ReturnType<typeof cell>;
   subagents: { conversation: string; name: string; busy: boolean; said: string[] }[];
 };
 
-type MakeInput = { kind: string; name: string; input: { folder?: string } };
+type Model = { provider: string; model: string; thinking: string };
+type MakeInput = { kind: string; name: string; input: { folder?: string; model?: Model } };
 
 function cell<T>(read: () => T) {
   const listeners = new Set<(call: unknown) => void>();
@@ -128,7 +130,8 @@ export class FakeRoam implements Roam {
   budget: { tokens: number | null } | undefined;
   machine = 'mac';
   projects: Record<string, { name: string; folder: string }> = { project: { name: 'loom', folder: here } };
-  model: { provider: string; model: string; thinking: string } | null = {
+  thinkingLevels = ['off', 'low', 'high'];
+  model: Model | null = {
     provider: 'a',
     model: 'opus',
     thinking: 'off',
@@ -290,6 +293,7 @@ export class FakeRoam implements Roam {
             }
             const made = this.add(`made${this.sessions.length + 1}`, 'New session');
             made.parent = p.workspace;
+            made.model = input.model;
             return { workspace: made.id };
           },
           moveWorkspace: async ({ workspace, to }: { workspace: string; to: string }) => {
@@ -304,6 +308,7 @@ export class FakeRoam implements Roam {
             },
           }),
           setName: async ({ name }: { name: string }) => {
+            await call('name', p.workspace);
             this.sessions.find(({ id }) => id === p.workspace)!.name = name;
           },
           archiveWorkspace: async (change: { workspace: string; archived: boolean }) => {
@@ -318,12 +323,17 @@ export class FakeRoam implements Roam {
           main: cell(() => '1'),
           model: cell(() => model),
           location: cell(() => location),
-          settings: cell(() => ({ rows: [{ conversation: '1', compaction: session.compaction }] })),
+          settings: cell(() => ({ rows: [{ conversation: '1', compaction: session.compaction, model: session.model }] })),
           subagents: this.#subagentsOf(session),
           conversations: (session.runs ??= cell(() => ({
             rows: [{ conversation: '1', run: { kind: session.busy ? 'busy' : 'idle' } }],
           }))),
-          setCompaction: async ({ compaction }: { compaction: unknown }) => {
+          setModel: async ({ model }: { model: Model }) => {
+            await call('model', p.workspace);
+            session.model = model;
+          },
+          setCompaction: async ({ compaction }: { compaction: { enabled: boolean } }) => {
+            await call('compaction', p.workspace);
             session.compaction = compaction;
           },
         });
@@ -340,7 +350,7 @@ export class FakeRoam implements Roam {
           providerName: cell(() => 'Anthropic'),
           models: cell(() => ({
             rows: [
-              { model: 'opus', name: 'Opus', thinkingLevels: ['off', 'low', 'high'], contextWindow: 1000 },
+              { model: 'opus', name: 'Opus', thinkingLevels: this.thinkingLevels, contextWindow: 1000 },
             ],
           })),
         });

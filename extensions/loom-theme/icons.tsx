@@ -1,13 +1,11 @@
-// Redraws Pi's icons as thin outlines. Pi offers no way to replace its icons, so this finds each one by its shape and changes it on
-// the page, before it is painted. React leaves the change alone, and turning the plugin off undoes it.
+// Redraws Pi's icons as thin outlines. Pi offers no way to replace its icons, so this finds each one by its shape and draws ours in its
+// place, before it is painted. React leaves the change alone, and turning the plugin off undoes it.
 
+import { createElement, MessageCircle } from "lucide";
 import { useLayoutEffect } from "react";
 import { ICONS, keyOf } from "./icons.ts";
 
-/** Lucide's message-circle. */
-const CHAT = "M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719";
-
-const PATH = {
+const LINE = {
   fill: "none",
   stroke: "currentColor",
   "stroke-width": "1.5",
@@ -17,9 +15,8 @@ const PATH = {
 
 /** The chat icon as a CSS image. Its lines are 1.5px wide at `size` px. */
 function chat(size: number): string {
-  const path = `<path d="${CHAT}" stroke-width="${(1.5 * 24) / size}"/>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  const { outerHTML } = createElement(MessageCircle, { stroke: "#000", "stroke-width": (1.5 * 24) / size });
+  return `url("data:image/svg+xml,${encodeURIComponent(outerHTML)}")`;
 }
 
 export function Icons() {
@@ -28,40 +25,43 @@ export function Icons() {
     style.setProperty("--frame-chat", chat(16));
     style.setProperty("--frame-chat-phone", chat(20));
     const undo = new WeakMap<Element, () => void>();
-    const redraw = (path: SVGPathElement) => {
-      const svg = path.parentElement;
-      const old = path.getAttribute("d");
-      const next = old === null ? undefined : ICONS[keyOf(old)];
-      if (old === null || next === undefined || svg === null) return;
+    const redraw = (svg: SVGSVGElement) => {
+      const shape = svg.querySelector(":scope > path")?.getAttribute("d");
+      const icon = shape ? ICONS[keyOf(shape)] : undefined;
+      // A row that moves is seen again.
+      if (icon === undefined || svg.hasAttribute("data-frame-icon")) return;
       const viewBox = svg.getAttribute("viewBox") ?? "";
-      // Share has several shapes. The first path now draws them all.
-      const others = [...svg.children].filter((child) => child !== path && !child.hasAttribute("display"));
-      for (const other of others) other.setAttribute("display", "none");
-      undo.set(path, () => {
-        svg.setAttribute("viewBox", viewBox);
-        svg.removeAttribute("data-frame-icon");
-        for (const other of others) other.removeAttribute("display");
-        path.setAttribute("d", old);
-        for (const name of Object.keys(PATH)) path.removeAttribute(name);
-      });
+      const old = [...svg.children].filter((child) => !child.hasAttribute("display"));
+      const drawn = [...createElement(icon).children];
+      for (const child of old) child.setAttribute("display", "none");
+      for (const child of drawn) for (const [name, value] of Object.entries(LINE)) child.setAttribute(name, value);
+      svg.append(...drawn);
       svg.setAttribute("viewBox", "0 0 24 24");
       svg.setAttribute("data-frame-icon", "");
-      path.setAttribute("d", next);
-      for (const [name, value] of Object.entries(PATH)) path.setAttribute(name, value);
+      undo.set(svg, () => {
+        for (const child of drawn) child.remove();
+        for (const child of old) child.removeAttribute("display");
+        svg.setAttribute("viewBox", viewBox);
+        svg.removeAttribute("data-frame-icon");
+      });
     };
     const within = (node: ParentNode) => {
-      for (const path of node.querySelectorAll<SVGPathElement>("svg > path")) redraw(path);
+      for (const svg of node.querySelectorAll("svg")) redraw(svg);
     };
     within(document);
     const observer = new MutationObserver((changes) => {
-      for (const { addedNodes } of changes) for (const node of addedNodes) if (node instanceof Element) within(node);
+      for (const { addedNodes } of changes)
+        for (const node of addedNodes) {
+          if (node instanceof SVGSVGElement) redraw(node);
+          if (node instanceof Element) within(node);
+        }
     });
     observer.observe(document.body, { childList: true, subtree: true });
     return () => {
       observer.disconnect();
       style.removeProperty("--frame-chat");
       style.removeProperty("--frame-chat-phone");
-      for (const path of document.querySelectorAll("svg > path")) undo.get(path)?.();
+      for (const svg of document.querySelectorAll("svg[data-frame-icon]")) undo.get(svg)?.();
     };
   }, []);
   return null;

@@ -32,6 +32,7 @@
     "extensions/genui/contract.worker.ts",
     "extensions/genui/plugin.ts",
     "extensions/genui/schema.ts",
+    "extensions/genui/step.ts",
     "extensions/loom-mermaid/opencode.ts",
     "extensions/loom-mermaid/opencode-tui.ts",
     "extensions/loom-mermaid/src",
@@ -69,6 +70,7 @@
       "extensions/cite",
       "extensions/code-view",
       "extensions/genui",
+      "extensions/image-strip",
       "extensions/line-count",
       "extensions/loom-claude",
       "extensions/loom-theme",
@@ -79,6 +81,7 @@
       "extensions/shared-pis",
       "extensions/split-chat",
       "extensions/subscriptions",
+      "extensions/system-resources",
       "extensions/web-search",
       "extensions/whiteboard"
     ]
@@ -110,7 +113,8 @@
     "@tintinweb/pi-subagents": "0.27.0",
     "pi-autoresearch": "2.4.0",
     "pi-rewind-hook": "1.8.9",
-    "pi-web-access": "0.49.0"
+    "pi-web-access": "0.49.0",
+    "yaml": "2.9.0"
   },
   "importedAgents": {
     "impeccable": [

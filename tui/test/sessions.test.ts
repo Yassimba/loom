@@ -194,7 +194,7 @@ test('model picker disambiguates providers and configures the actual main conver
     ],
     'Pi tells the two apart by the names of their providers',
   );
-  await setModel(c, d, offered[1], 'high');
+  await setModel(c, d, { key: offered[1].key, thinking: 'high' });
   assert.deepEqual(writes, [
     { conversation: '7', model: { provider: 'b', model: 'org/id', thinking: 'high' } },
   ]);
@@ -245,9 +245,7 @@ test('a model and thinking level chosen before the first message go into the ses
   const { c, writes } = fixture();
   const draft = await draftHere(c, '/work/app');
   assert.equal(draft.model, 'a/org/id', 'it starts with the project’s model');
-  await setModel(c, draft, (await piModels(c, draft))[1], 'low');
-  assert.deepEqual([draft.model, draft.thinking, writes], ['b/org/id', 'low', []]);
-  await createSession(c, draft);
+  await createSession(c, { ...draft, chosen: { model: { key: 'b/org/id', thinking: 'low' } } });
   const [, made] = writes[0] as [string, { input: { model: unknown } }];
   assert.deepEqual(made.input.model, { provider: 'b', model: 'org/id', thinking: 'low' });
 });

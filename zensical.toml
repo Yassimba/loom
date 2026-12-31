@@ -20,6 +20,12 @@ nav = [
     { "Subagents, MCP servers and hooks" = "reference/parts.md" },
     { "Extras and updates" = "extras.md" },
   ] },
+  { "Contributing" = [
+    { "Try a change in each host" = "contributing/hosts.md" },
+    { "Add a role" = "contributing/roles.md" },
+    { "Add someone else's skill or plugin" = "contributing/imports.md" },
+    { "Release Loom" = "contributing/release.md" },
+  ] },
   { "About one repo for five agents" = "about-one-repo.md" },
 ]
 

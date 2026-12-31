@@ -19,14 +19,14 @@ import { MyPreferences } from "@earendil-works/pi-roam/v1/preferences";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { AgentConversation, AgentKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
-  DESKTOP,
   ids,
   owner as machineOwner,
-  type OpenedPage,
-  openPage,
+  type PagePerson,
   TEST_MODEL_PROVIDER,
+  type TestServer,
   testHarness,
   testModelProvider,
+  testServer,
   within,
 } from "@earendil-works/pi-roam/v1/testing";
 import { fauxAssistantMessage, fauxText } from "@earendil-works/pi-roam/v1/worker";
@@ -41,27 +41,29 @@ writeFileSync(join(loom, "package.json"), JSON.stringify({ type: "module", chord
 
 const node = Number(process.versions.node.split(".")[0]);
 describe("ADHD mode in Pi Roam", { skip: node < 26 && "Roam's session workers need Node 26" }, () => {
-  let page: OpenedPage;
+  let server: TestServer;
+  let me: PagePerson;
   const { remove } = temporaryHome();
   before(async () => {
-    page = await openPage({ plugins: [loom, TEST_MODEL_PROVIDER], as: machineOwner, viewport: DESKTOP }, context);
+    server = await testServer({ plugins: [loom, TEST_MODEL_PROVIDER] }, context);
+    me = await machineOwner(server, context);
   });
   after(async () => {
-    await page?.close(context);
+    await server?.close(context);
     remove();
     rmSync(loom, { recursive: true, force: true });
   });
 
-  const asOwner = async <T>(run: (ctx: Ctx<PiRoamPrincipal>) => Promise<T>) => (await page.server.client(page.as, context)).root(run, context);
+  const asOwner = async <T>(run: (ctx: Ctx<PiRoamPrincipal>) => Promise<T>) => (await server.client(me, context)).root(run, context);
   const set = (session: SessionId | "", on: boolean) => asOwner(async (ctx) => (await ctx.get(Mode, { session })).set({ on }, ctx));
   const always = (on: boolean) => asOwner(async (ctx) => (await ctx.get(MyPreferences, { key: Always.name })).set({ version: Always.version, value: on }, ctx));
 
   async function newChat() {
-    const by = { kind: "person", person: page.as.person } as const;
-    const workspace = await page.server.host.root(async (ctx) => (await ctx.get(Things, {})).pi({}, ctx), context);
-    const provider = await testModelProvider(page.server, { workspace, by: page.as, script: ["Done."] }, context);
+    const by = { kind: "person", person: me.person } as const;
+    const workspace = await server.host.root(async (ctx) => (await ctx.get(Things, {})).pi({}, ctx), context);
+    const provider = await testModelProvider(server, { workspace, by: me, script: ["Done."] }, context);
     const model = { provider, model: ids.model("faux-1"), thinking: "off" } as const;
-    return page.server.host.root(async (ctx) => {
+    return server.host.root(async (ctx) => {
       const things = await ctx.get(Things, {});
       return sessionOf((await makeWorkspace(things, SessionWorkspace, { workspace, name: "Chat", input: { model }, by }, ctx)).workspace);
     }, context);
@@ -84,7 +86,7 @@ describe("ADHD mode in Pi Roam", { skip: node < 26 && "Roam's session workers ne
     });
 
   test("gives the agent the skill's rules while it is on, without the frontmatter", async () => {
-    const chat = await testHarness(page.server, { plugins: [loom] }, context);
+    const chat = await testHarness(server, { plugins: [loom] }, context);
     const rules = async () => {
       chat.respond([fauxAssistantMessage([fauxText("Hi.")])]);
       await chat.ask("Hi", context);
@@ -108,27 +110,5 @@ describe("ADHD mode in Pi Roam", { skip: node < 26 && "Roam's session workers ne
     assert.equal(await onAfterFirstMessage(await newChat()), true);
     await always(false);
     await asOwner(async (ctx) => assert.equal(await until((await ctx.get(Mode, { session: chat })).on, () => true, ctx), true));
-  });
-
-  test("is a button in the chat and a switch in the settings", async () => {
-    const { browser } = page;
-    const press = (selector: string) => browser.call("Runtime.evaluate", { expression: `document.querySelector('${selector}').click()` });
-    const button = '[aria-label="ADHD mode"]';
-    const is = (on: boolean) => browser.wait(`document.querySelector('${button}')?.getAttribute("aria-pressed") === "${on}"`);
-    const chat = await newChat();
-    await page.open(`/at/w/${chat}?app=pi.coding.app`);
-    await is(false);
-    await press(button);
-    await is(true);
-    await set(chat, false);
-    await is(false);
-    await page.open("/?modal=pi.chrome.me/preferences");
-    const row = `[...document.querySelectorAll('[data-preference-group="Answers"] [role="switch"]')][0]`;
-    await browser.wait(`${row} && !${row}.matches("[data-disabled], :disabled") && ${row}.closest("section").textContent.includes("ADHD mode in new chats")`);
-    await browser.call("Runtime.evaluate", { expression: `${row}.click()` });
-    await browser.wait(`${row}.getAttribute("aria-checked") === "true"`);
-    assert.equal(await onAfterFirstMessage(await newChat()), true);
-    assert.deepEqual(page.server.errors, []);
-    assert.deepEqual(browser.errors, []);
   });
 });

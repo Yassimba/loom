@@ -1,0 +1,96 @@
+.images {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 96px));
+  gap: var(--semantic-dimension-space-gap-x-small);
+  margin: var(--semantic-dimension-space-gap-small) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.images:focus {
+  outline: none;
+}
+.image {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  padding: 0;
+  overflow: hidden;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+  background: var(--semantic-color-background-surface);
+  border: 1px solid var(--semantic-color-border-secondary);
+  border-radius: var(--semantic-dimension-radius-small);
+}
+button.image {
+  cursor: pointer;
+}
+button.image:hover {
+  color: var(--semantic-color-text-primary);
+  border-color: var(--semantic-color-text-secondary);
+}
+button.image:focus-visible {
+  outline: 2px solid var(--semantic-color-focus-ring);
+  outline-offset: 1px;
+}
+.image > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.agent {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+  padding: 1px 4px;
+  overflow: hidden;
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-tertiary);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--semantic-color-background-surface);
+}
+/* The viewer's backdrop is Elanor's, and takes no class of ours. */
+[class*="backdrop"]:has(~ .viewer) {
+  background: light-dark(rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.25));
+  backdrop-filter: blur(28px) saturate(1.5);
+}
+@media (prefers-reduced-transparency: reduce) {
+  [class*="backdrop"]:has(~ .viewer) {
+    background: var(--semantic-color-background-media);
+    backdrop-filter: none;
+  }
+}
+.viewer [data-image-viewer-picture] {
+  border-radius: 12px;
+}
+.waiting {
+  display: grid;
+  place-items: center;
+}
+.caption {
+  position: absolute;
+  inset-block-start: 16px;
+  inset-inline-start: 16px;
+  z-index: 1;
+  box-sizing: border-box;
+  /* Leaves room for the buttons at the other side. */
+  max-width: calc(100% - 136px);
+  margin: 0;
+  padding: 6px 12px;
+  overflow: hidden;
+  font: var(--semantic-typography-ui-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--semantic-color-background-scrim);
+  border-radius: var(--semantic-dimension-radius-small);
+  pointer-events: none;
+  transition: opacity var(--semantic-transition-fade);
+}
+.viewer[data-dragging] .caption {
+  opacity: 0;
+}

@@ -9,10 +9,14 @@ import { messages } from "./messages.ts";
 import { CardShown, CardsKind, DRAW_TOOL, GuideRead, SWITCHES } from "./own.ts";
 import { Screenshot } from "./screenshot.ts";
 import { ScreenshotView } from "./screenshot-view.tsx";
+import { Legend, Steps } from "./steps.ts";
+import { LegendView, StepsView } from "./steps-view.tsx";
 
 const ownRenderers = genuiExtension((genui) => {
   registerCharts(genui);
   genui.registerRenderer(Screenshot, ScreenshotView);
+  genui.registerRenderer(Steps, StepsView);
+  genui.registerRenderer(Legend, LegendView);
 });
 
 export default defineFacet((host, self) => {

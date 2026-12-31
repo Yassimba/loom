@@ -67,7 +67,7 @@ Start a new session. Type the name of a skill, then your request:
 ```
 
 In Pi, type `/skill:explain-simply`. In Codex, type `$explain-simply`. In Pi
-Roam, type `@explain-simply`.
+Roam, type `/` and pick `explain-simply`.
 
 | You want to                    | Skill                |
 | ------------------------------ | -------------------- |

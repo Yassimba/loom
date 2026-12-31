@@ -20,7 +20,7 @@ import {
 import { archiveSession, listArchived, renameSession, restoreSession } from '../src/roam/session-actions.ts';
 import { mention } from '../src/mentions.ts';
 import { fileAt, searchFiles, uploadFile } from '../src/roam/files.ts';
-import { findFolders, folderScopes, saveFolders, sessionFolders } from '../src/roam/folders.ts';
+import { findFolders, projectFolders, saveFolders, sessionFolders } from '../src/roam/folders.ts';
 import { followSubagents } from '../src/roam/subagents.ts';
 import type { Conversation, Subagent } from '../src/types.ts';
 import { rows } from './rows.ts';
@@ -212,12 +212,9 @@ test(
       assert.ok((await listSkills(a, draft)).some((s) => s.name === 'example'));
       const dummy = (await models(a, draft)).find((m) => m.model === 'dummy')?.key;
       assert.ok(dummy, 'models are offered before there is a session');
-      const offered = (await piModels(a, draft)).find(({ key }) => key === dummy)!;
-      await setModel(a, draft, offered, 'medium');
-      await saveFolders(a, draft, (await findFolders(a, draft, home)).path ? [home] : []);
-      assert.deepEqual(await sessionFolders(a, draft), [home]);
+      assert.equal((await findFolders(a, draft, home)).path, home);
       assert.equal((await listSessions(a)).length, before, 'a draft makes no session');
-      const sub = await createSession(a, draft);
+      const sub = await createSession(a, { ...draft, chosen: { model: { key: dummy, thinking: 'medium' } } });
       assert.ok(sub);
       assert.equal((await detail(a, sub.id)).model, dummy);
       const row = await createSession(b, await draftBeside(b, sub.id));
@@ -242,16 +239,16 @@ test(
       assert.deepEqual(await sessionFolders(b, target), [extra], 'every client sees the folder');
       await saveFolders(b, target, []);
       assert.deepEqual(await sessionFolders(a, target), []);
-      const [, project] = await folderScopes(a, await detail(a, first.id));
+      const project = await projectFolders(a, await detail(a, first.id));
       assert.equal(project?.label, `Every session in ${first.project}`);
       assert.deepEqual(project?.paths, []);
       await project?.save?.([extra]);
-      assert.deepEqual((await folderScopes(b, target))[1]?.paths, [extra], 'its other sessions list it');
-      assert.deepEqual((await folderScopes(b, await draftHere(b, nested)))[1]?.paths, [extra]);
+      assert.deepEqual((await projectFolders(b, target))?.paths, [extra], 'its other sessions list it');
+      assert.deepEqual((await projectFolders(b, await draftHere(b, nested)))?.paths, [extra]);
       assert.deepEqual(await sessionFolders(b, target), [], 'and keep their own apart');
       const name = (await models(a, target)).find((m) => m.model === 'dummy')?.key;
       assert.ok(name);
-      await setModel(a, target, offered, 'medium');
+      await setModel(a, target, { key: dummy, thinking: 'medium' });
       const skills = await listSkills(a, target);
       assert.ok(skills.some((s) => s.name === 'example'));
       const seen = Promise.withResolvers<void>();
@@ -467,7 +464,7 @@ test(
       auto.close();
       queue.close();
 
-      await setModel(b, await detail(b, row.id), offered, 'low');
+      await setModel(b, await detail(b, row.id), { key: dummy, thinking: 'low' });
       assert.equal((await detail(b, row.id)).thinking, 'low');
 
       let hits: string[] = [];

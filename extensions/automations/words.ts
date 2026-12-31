@@ -1,4 +1,5 @@
 import type { MessagesOf, Static, Translator } from "@earendil-works/pi-roam/v1";
+import cronstrue from "cronstrue";
 import { useEffect, useState } from "react";
 import type { When } from "./contract.ts";
 import type { messages } from "./messages.ts";
@@ -17,7 +18,7 @@ const capital = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slic
 
 function cronText(cron: string, t: T): string {
   const plan = planOf(cron);
-  if (plan.kind === "other") return cron;
+  if (plan.kind === "other") return otherText(cron);
   if (plan.kind === "minutes") return t("everyMinutes", plan.every);
   if (plan.kind === "hourly") return t("everyHours", plan.every, plan.minute);
   const time = new Date(Date.UTC(2023, 0, 1, plan.hour, plan.minute)).toLocaleTimeString(undefined, { timeStyle: "short", timeZone: "UTC" });
@@ -25,6 +26,24 @@ function cronText(cron: string, t: T): string {
   if (plan.days.join() === "1,2,3,4,5") return t("weekdays", time);
   const names = plan.days.map((day) => new Date(Date.UTC(2023, 0, 1 + day)).toLocaleDateString(undefined, { weekday: "long", timeZone: "UTC" }));
   return t("onDays", new Intl.ListFormat(undefined, { type: "conjunction" }).format(names), time);
+}
+
+/** Shows the cron line itself where words would be wrong or are missing. */
+export function otherText(cron: string): string {
+  if (hasUnevenStep(cron)) return cron;
+  const hour12 = new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions().hour12 === true;
+  try {
+    return cronstrue.toString(cron, { use24HourTimeFormat: !hour12, trimHoursLeadingZero: hour12 });
+  } catch {
+    return cron;
+  }
+}
+
+// Steps start again each hour, day or month, so "*/7" is not really every 7 minutes.
+function hasUnevenStep(cron: string): boolean {
+  const [minute = "", hour = "", date = ""] = cron.trim().split(/\s+/);
+  const isUneven = (field: string, size: number) => [...field.matchAll(/\/(\d+)/g)].some(([, step]) => size % Number(step) !== 0);
+  return isUneven(minute, 60) || isUneven(hour, 24) || date.includes("/");
 }
 
 const HOUR = 3_600_000;
