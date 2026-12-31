@@ -1,0 +1,24 @@
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 450-451
+extensions/beads/bead.tsx
+  h_f4f8b47c8af6c2 350,353
+extensions/beads/beads.module.css
+  h_f4f8b47c8af6c2 48-51,208-211,296-297,300,304-318,336,338-342,563-564,1052-1063,1066-1069,1093,1095-1096,1130
+extensions/beads/board.tsx
+  h_f4f8b47c8af6c2 79-82,110-114
+extensions/beads/loose-chat.tsx
+  h_f4f8b47c8af6c2 60-63,68-71
+extensions/beads/workers.tsx
+  h_f4f8b47c8af6c2 21,36-40,51,54,59-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0d05ee3d0e2196472d08eba2a4dc9404b5968d88",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
