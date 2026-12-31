@@ -1,4 +1,4 @@
-import { genuiExtension } from "../../contract.web.ts";
+import { genuiExtension } from "@yassimba/loom/genui/web";
 import { CablePicker, Level, Outage } from "./components.ts";
 
 export default genuiExtension((genui) => {

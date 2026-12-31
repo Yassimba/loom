@@ -1,14 +1,12 @@
 import type { ComposeContext, RegistryTable } from "@earendil-works/pi-roam/v1";
-import type { Extension, Registered } from "./contract.worker.ts";
+import type { Entry, Extension } from "./contract.worker.ts";
 import { isPart } from "./guide.ts";
-import type { Owner } from "./own.ts";
 import type { JsonSchema } from "./schema.ts";
 import { createParser } from "./vendor/parser.js";
 import openui from "./vendor/schema.json" with { type: "json" };
 
 const OWN = openui.schema.$defs as unknown as Readonly<Record<string, JsonSchema>>;
 
-export type Entry = Registered & { readonly from: Owner };
 export type Catalog = {
   readonly entries: ReadonlyMap<string, Entry>;
   readonly instructions: string;

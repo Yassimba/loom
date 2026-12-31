@@ -27,6 +27,11 @@
     ".claude-plugin/marketplace.json",
     ".mcp.json",
     "agents",
+    "extensions/genui/contract.ts",
+    "extensions/genui/contract.web.ts",
+    "extensions/genui/contract.worker.ts",
+    "extensions/genui/plugin.ts",
+    "extensions/genui/schema.ts",
     "extensions/loom-mermaid/opencode.ts",
     "extensions/loom-mermaid/opencode-tui.ts",
     "extensions/loom-mermaid/src",
@@ -46,6 +51,9 @@
   "main": "./hosts/opencode.ts",
   "exports": {
     ".": "./hosts/opencode.ts",
+    "./genui": "./extensions/genui/contract.ts",
+    "./genui/web": "./extensions/genui/contract.web.ts",
+    "./genui/worker": "./extensions/genui/contract.worker.ts",
     "./tui": "./hosts/opencode-tui.ts"
   },
   "chord": {

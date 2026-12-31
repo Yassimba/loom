@@ -1,5 +1,4 @@
 import { type Ctx, defineFacet, type Facet, type PiRoamPrincipal } from "@earendil-works/pi-roam/v1";
-import type { Catalog } from "./catalog.ts";
 import type { Component } from "./contract.ts";
 import { genui } from "./plugin.ts";
 
@@ -7,6 +6,7 @@ import { genui } from "./plugin.ts";
 export type LoadViewData<P, V> = (parameters: P, ctx: Ctx<PiRoamPrincipal>) => V | Promise<V>;
 
 export type Registered = { readonly component: Component; readonly loadViewData?: LoadViewData<unknown, unknown> };
+export type Entry = Registered & { readonly from: { readonly plugin: string; readonly title: string } };
 export type Extension = {
   /** The plugin's name, such as "Power grid". The agent sees it, and so does a person when the plugin is off. */
   readonly title: string;
@@ -15,7 +15,9 @@ export type Extension = {
   readonly components: readonly Registered[];
 };
 
-export const Extensions = genui.registry<Extension, Catalog>("extensions", { version: 1 });
+export const Extensions = genui.registry<Extension, { readonly instructions: string; readonly entries: ReadonlyMap<string, Entry> }>("extensions", {
+  version: 1,
+});
 
 export type GenuiWorker = {
   registerComponent<P>(component: Component<P, undefined>): void;

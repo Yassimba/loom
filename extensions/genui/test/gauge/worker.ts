@@ -1,4 +1,4 @@
-import { genuiExtension } from "../../contract.worker.ts";
+import { genuiExtension } from "@yassimba/loom/genui/worker";
 import { CablePicker, Level, Outage } from "./components.ts";
 
 let tries = 0;

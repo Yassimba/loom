@@ -1,5 +1,5 @@
 import { num, obj, oneOf, opt, str } from "@earendil-works/pi-roam/v1";
-import { binding, defineComponent } from "../../contract.ts";
+import { binding, defineComponent } from "@yassimba/loom/genui";
 
 export const Level = defineComponent({
   name: "Level",

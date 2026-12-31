@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -17,7 +17,13 @@ for (const path of ["extensions/genui", "extensions/whiteboard/use-dark.ts"])
   cpSync(resolve(import.meta.dirname, "../../..", path), join(loom, path), { recursive: true });
 const gauge = join(loom, "extensions/gauge");
 cpSync(join(import.meta.dirname, "gauge"), gauge, { recursive: true });
-for (const file of readdirSync(gauge)) writeFileSync(join(gauge, file), readFileSync(join(gauge, file), "utf8").replaceAll('"../../', '"../genui/'));
+// The example gets Loom the way another repository does: from npm, so only with the files that Loom publishes.
+const { version, exports, files } = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../../package.json"), "utf8"));
+const published = join(gauge, "node_modules/@yassimba/loom");
+for (const path of files.filter((file: string) => file.startsWith("extensions/genui/")))
+  cpSync(resolve(import.meta.dirname, "../../..", path), join(published, path));
+writeFileSync(join(published, "package.json"), JSON.stringify({ name: "@yassimba/loom", version, type: "module", exports }));
+writeFileSync(join(gauge, "package.json"), JSON.stringify({ name: "gauge", private: true, type: "module", dependencies: { "@yassimba/loom": version } }));
 writeFileSync(join(loom, "package.json"), JSON.stringify({ name: "loom", version: "0.0.0", type: "module", chord: { plugins } }));
 
 const GRID = `root = Col([Title("Grid"), CablePicker($cable), Outage($cable), Level("Load", 80), Button("Tell me more", @ToAssistant("Tell me more"))])

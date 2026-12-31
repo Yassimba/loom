@@ -10,7 +10,7 @@ import { keepPictures, type PictureStore, pathsIn } from "./pictures.ts";
 
 const PAGE = 32;
 
-export const instructions = ({ instructions }: Catalog) =>
+export const instructions = ({ instructions }: Pick<Catalog, "instructions">) =>
   `${DRAW_TOOL}: answer with an interactive card in the chat, drawn in seconds. User compares, chooses, plans, ticks off, fills in, calculates, reads numbers or follows steps→card, no Markdown table, checklist or question list instead. You need a decision or details from the user→card with the options. Amount or choice still open→Slider, Input or Select that recalculates, not a table of cases. Numbers over time→Chart. One fact, or a sentence or two does it→just write. Page they keep beside the chat, or a game→HTML widget, not a card.
 First call {parts: ["Table", "Badge"]}, everything the card needs → how to write it. Second call {card} → drawn. Always included: Col Row Card Title Text Button. Others: ${PART_NAMES.join(" ")}. Not parts but ask the same way: lists → card adds, removes, ticks, filters or sorts items. stats → groups, averages, percentages, finance, units. dates → date maths. text → plurals, durations, splitting.${instructions && `\n${instructions}`}`;
 

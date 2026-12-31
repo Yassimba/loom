@@ -32,16 +32,18 @@ gives each note its place in percent of the picture.
 
 ## Add your own components
 
-A Pi Roam plugin can add components. The agent can use them as soon as the plugin is on, also in open chats. The plugin
-must be in this repository, because GenUI's files are not on npm yet.
+A Pi Roam plugin can add components. The agent can use them as soon as the plugin is on, also in open chats.
 
-Write three files, and add `yassimba.genui` to `requires` in your `plugin.json`.
+1. Add `@yassimba/loom` at an exact version to `dependencies` in your plugin's `package.json`. Pi Roam builds only the
+   files that you import into your plugin, not the rest of Loom. A plugin in this repository imports them by path.
+2. Add `yassimba.genui` to `requires` in your `plugin.json`.
+3. Write the three files below.
 
 `components.ts` defines the component:
 
 ```ts
 import { obj, str } from "@earendil-works/pi-roam/v1";
-import { defineComponent } from "../genui/contract.ts";
+import { defineComponent } from "@yassimba/loom/genui";
 
 export const Outage = defineComponent({
   name: "Outage",
@@ -54,7 +56,7 @@ export const Outage = defineComponent({
 `worker.ts` offers it to the agent:
 
 ```ts
-import { genuiExtension } from "../genui/contract.worker.ts";
+import { genuiExtension } from "@yassimba/loom/genui/worker";
 import { Outage } from "./components.ts";
 import { readOutage } from "./grid.ts";
 
@@ -66,7 +68,7 @@ export default genuiExtension({ title: "Power grid", guidance: "For questions ab
 `web.tsx` draws it with React:
 
 ```tsx
-import { genuiExtension } from "../genui/contract.web.ts";
+import { genuiExtension } from "@yassimba/loom/genui/web";
 import { Outage } from "./components.ts";
 
 export default genuiExtension((genui) => {
