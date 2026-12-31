@@ -1,0 +1,28 @@
+.changeset/budget-meter.md
+  h_f4f8b47c8af6c2 1-5
+extensions/autocompact/README.md
+  h_f4f8b47c8af6c2 5-6
+extensions/autocompact/contract.web.ts
+  h_f4f8b47c8af6c2 1-5
+extensions/autocompact/src/policy.ts
+  h_f4f8b47c8af6c2 5-14,20-21
+extensions/autocompact/test/autocompact.test.ts
+  h_f4f8b47c8af6c2 11,47-53
+extensions/autocompact/web.tsx
+  h_f4f8b47c8af6c2 5,8,23,25-26,45,57,61-73
+extensions/loom/test/loom.test.ts
+  h_f4f8b47c8af6c2 11-20,91-92,96-97,102,122-127
+extensions/pi-add-dir/web.tsx
+  h_f4f8b47c8af6c2 47,56-57,65-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "54ff5d31f7297ec7e8d0e61f0c9eb657224da006",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
