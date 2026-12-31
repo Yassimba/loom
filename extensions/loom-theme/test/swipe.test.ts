@@ -121,7 +121,8 @@ describe("a swipe on a chat's row", { skip: node < 26 && "Roam needs Node 26" },
     const word = parts[1] as DOMRect;
     for (const part of parts) assert.ok(Math.abs(part.y + part.height / 2 - middle) <= 0.5 && part.y - button.y >= 8, JSON.stringify({ button, part }));
     const left = button.x + button.width - word.x - word.width;
-    assert.ok(left >= 8 && left <= 14, `${left}px after the word`);
+    // Its width depends on the font of the system: 6px are left on Linux, 8px or more on macOS.
+    assert.ok(left >= 4 && left <= 14, `${left}px after the word`);
     if (!process.env.THREADS_FOLDER) assert.equal(word.x, await run(`${row("Bravo")}.querySelector("span").getBoundingClientRect().x`));
     await tap(button.x + 44, middle);
     await page.browser.wait(`!${row("Alpha")} && ${undo}`);
