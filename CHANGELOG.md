@@ -1,5 +1,30 @@
 # loom
 
+## 3.21.0
+
+### Minor Changes
+
+- 37cc9ae: Press `Cmd+K` in Pi Roam and choose **Always use ADHD mode** to turn it on in the open chat and in every new one you start. **Stop always using ADHD mode** undoes it for new chats.
+- 1106c3c: Beads in Pi Roam now shows what your agents do. Each bead shows its chats and whether they work, failed or wait for you, and the sidebar counts what needs you. Resume a bead that stalled, and link a chat to a bead or make a bead for it. When you answer a question, its agent now goes on by itself. This replaces Agent Graph, which is gone from Whiteboard.
+- 37cc9ae: Cite in Pi Roam also comments on a whole answer or picture, and on one part of a card, chart or diagram, such as a bar, a table cell or a box. Press a step of the path above the comment to pick a bigger part. `Cmd+Option+M` (`Ctrl+Alt+M`) cites the selected text or the last answer, and Cancel asks before it throws your comment away. You can now select text in GenUI cards.
+- cca0360: GenUI cards in Pi Roam can now tell a story in steps, such as a normal day, a failure and the fix: as tabs, a player or a list. A legend says what the colors and numbers of each step mean. Drawings of your own plugins can follow the same steps with `stepFields`, and `loadsFrom` says which parameters make a component load its data again.
+- 37cc9ae: Image strip: see the images that your agent and its subagents look at, right in the Pi Roam chat, under the work they belong to. Select one to see it full size.
+- 37cc9ae: In Pi Roam, type `/` at the start of a message to pick a skill. `@` still works anywhere in a message.
+- 37cc9ae: New Pi Roam plugin **System resources**: three small bars under the message field show how busy your computer is. Hover over them to see your CPU, memory, disk and network speed, and which programs take the most.
+
+### Patch Changes
+
+- cca0360: Beads: `br` and its installer now take the proxy from your shell or from the server, and never mix the two
+- 37cc9ae: The row under the message field in Pi Roam is straight again: the model, the bead, the buttons and the figures stand on one line. The folder button also keeps its normal icon when it shows a count.
+- cca0360: Shared sessions: search no longer returns a session that two Pis claim, just as the list already hides it
+- 37cc9ae: GenUI no longer shows a card whose checkboxes or other inputs look filled in while the rest of the card ignores them. Your agent is told what to change first. What you select in a card now always gets a clear outline.
+- cca0360: Pi Roam does less work while an agent writes: Loom's theme and Split chat no longer make the browser restyle the whole page for each word. Each chat also takes about 2 MB less memory with GenUI on.
+- 139635f: Agents in Pi Roam are told to search your other sessions before they recommend a setting or fix, so they are less likely to suggest what you already did.
+- 37cc9ae: Pi Roam: shared sessions show right after a restart instead of up to a minute later, and Pi looks for new ones when you come back to its tab
+- 37cc9ae: Automations say custom schedules in words, such as "At 9:00 AM, on day 1 of the month". Pipeline logs no longer show leftover codes of links and window titles. OpenCode 2 gets the full description of every skill.
+- 37cc9ae: In the terminal client, your first message now uses the model, thinking level and folders you see, also when you change them while the session is being made. What you change without a connection is kept until it is back. If Pi Roam refuses a change, your message waits in the editor.
+- 37cc9ae: Loom theme: swipes, the drag that merges two areas, model search and most icons now run on maintained open source libraries. In model search, the best match comes first.
+
 ## 3.20.0
 
 ### Minor Changes
