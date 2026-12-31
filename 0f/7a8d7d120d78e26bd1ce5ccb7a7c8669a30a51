@@ -1,0 +1,30 @@
+.github/workflows/ci.yml
+  h_f4f8b47c8af6c2 68-85,88
+extensions/beads/bead.tsx
+  h_f4f8b47c8af6c2 3,8,42-48,87,91,97,103,112,116,122-129,143-180,183-189,193-207,209-217,219-224,226-307,326-331,333,337-346,348-380,384,386-395,397
+extensions/beads/beads.module.css
+  h_f4f8b47c8af6c2 5,27,109-111,114-115,118-125,128-158,163,169,174,182,188,192-210,218,220,307-313,320-330,332,336-342,445-450,456-460,573,599-600,604,619,638-643,646,650-653,656-657,660-665,668-671,679-696,700,702-705,710-719,721-735,1001,1018,1025-1026,1030,1041-1042,1048
+extensions/beads/board.tsx
+  h_f4f8b47c8af6c2 6,69-72
+extensions/beads/fold.tsx
+  h_f4f8b47c8af6c2 1-76
+extensions/beads/list.tsx
+  h_f4f8b47c8af6c2 1,3,10,12,195-200,204-208,210-211
+extensions/beads/messages.ts
+  h_f4f8b47c8af6c2 55-57,72-73
+extensions/beads/test/page.test.ts
+  h_f4f8b47c8af6c2 210-231,365
+extensions/beads/workers.tsx
+  h_f4f8b47c8af6c2 49-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0f7a8d7d120d78e26bd1ce5ccb7a7c8669a30a51",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
