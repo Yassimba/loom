@@ -84,6 +84,7 @@ export const messages = beads.messages({
     comments: "Comments",
     comment: "Comment",
     answer: "Answer",
+    noChatToTell: "No chat in Pi has this bead. Your answer goes in its comments, where the next agent reads it.",
     p0: "Urgent",
     p1: "High",
     p2: "Normal",

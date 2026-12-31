@@ -10,7 +10,7 @@ import { ViewShown } from "./contract.web.ts";
 import { Fold } from "./fold.tsx";
 import { Graph } from "./graph.tsx";
 import { Live, useLiveChats } from "./live.ts";
-import { LooseChat } from "./loose-chat.tsx";
+import { type Loose, LooseChat } from "./loose-chat.tsx";
 import { Mark } from "./mark.tsx";
 import { messages } from "./messages.ts";
 import { looseChats, looseSection, type Section as SectionName, sectionOf } from "./src/place.ts";
@@ -34,7 +34,7 @@ type Props = Snapshot & {
 export function BeadList({ program, projects, beads, readAt, plain, project: wanted, onProject, here, opened, onOpened }: Props) {
   const { t } = useMessages(messages);
   const [typed, setTyped] = useState("");
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<Loose | "new">();
   const [chosen, setView] = usePageSlot(ViewShown);
   const view = onProject ? chosen : "list";
   const [releasing, setReleasing] = useState<string>();
@@ -46,6 +46,11 @@ export function BeadList({ program, projects, beads, readAt, plain, project: wan
   const live = useLiveChats();
   const freed = useFreed(beads, readAt);
   const placed = useMemo(() => beads.map((bead): Placed => ({ ...bead, section: sectionOf(bead, live, readAt) })), [beads, live, readAt]);
+
+  // The row keeps its place while it is open: in another section it would lose the text that the person types in it.
+  const openedBead = placed.find((bead) => keyOf(bead) === opened);
+  const heldSection = useMemo(() => openedBead?.section, [opened, openedBead?.group]);
+  const sectionIn = (bead: Placed) => (bead === openedBead && heldSection ? heldSection : bead.section);
 
   if (readAt === 0)
     return (
@@ -113,12 +118,20 @@ export function BeadList({ program, projects, beads, readAt, plain, project: wan
         ) : null}
         {choice}
         <SearchField autoFocus={false} clearLabel={t("clear")} data={{ "data-beads-search": "" }} onChange={setTyped} placeholder={t("search")} value={typed} />
-        <IconButton aria-label={t("add")} disabled={adding} hierarchy="tertiary" onClick={() => setAdding(true)} title={t("add")} type="button">
+        <IconButton aria-label={t("add")} disabled={adding !== undefined} hierarchy="tertiary" onClick={() => setAdding("new")} title={t("add")} type="button">
           <AddIcon />
         </IconButton>
       </header>
       <ErrorLine text={putting.error} />
-      {adding ? <NewBead onDone={() => setAdding(false)} plain={plain} projects={project ? [project] : kept} /> : null}
+      {adding ? (
+        <NewBead
+          chat={adding === "new" ? undefined : adding}
+          key={adding === "new" ? "" : adding.session}
+          onDone={() => setAdding(undefined)}
+          plain={plain}
+          projects={adding !== "new" ? [adding.project] : project ? [project] : kept}
+        />
+      ) : null}
       {projects
         .filter((it) => it.problem !== "" && (!project || it === project))
         .map(({ folder, name, problem }) => (
@@ -127,7 +140,7 @@ export function BeadList({ program, projects, beads, readAt, plain, project: wan
       {view === "list" ? (
         <>
           {GROUPS.map((group) => {
-            const some = shown.filter((bead) => bead.section === group).sort((a, b) => Number(freed.has(keyOf(b))) - Number(freed.has(keyOf(a))));
+            const some = shown.filter((bead) => sectionIn(bead) === group).sort((a, b) => Number(freed.has(keyOf(b))) - Number(freed.has(keyOf(a))));
             const loose = chats.filter((chat) => looseSection(chat) === group);
             return some.length + loose.length === 0 ? null : (
               <Section
@@ -143,7 +156,7 @@ export function BeadList({ program, projects, beads, readAt, plain, project: wan
                       <BeadRow
                         bead={bead}
                         here={here}
-                        isFreed={freed.has(keyOf(bead)) && bead.group === "ready"}
+                        isFreed={freed.has(keyOf(bead))}
                         key={keyOf(bead)}
                         onOpen={onOpen}
                         open={keyOf(bead) === opened}
@@ -159,6 +172,7 @@ export function BeadList({ program, projects, beads, readAt, plain, project: wan
                         beads={beads}
                         chat={chat}
                         key={chat.session}
+                        onMakeBead={setAdding}
                         plain={plain}
                         projectName={projectNameOf({ project: chat.project.folder })}
                       />
@@ -184,13 +198,23 @@ export function BeadList({ program, projects, beads, readAt, plain, project: wan
                 allBeads={beads}
                 chats={chats}
                 freed={freed}
+                onMakeBead={setAdding}
                 onRelease={(bead) => {
                   setReleasing(keyOf(bead));
                   onOpened(bead);
                 }}
               />
             ) : (
-              <Graph beads={inProject} found={found} key={project?.folder} onOpen={onOpen} opened={opened} projectNameOf={projectNameOf} query={query} />
+              <Graph
+                beads={inProject}
+                found={found}
+                freed={freed}
+                key={project?.folder}
+                onOpen={onOpen}
+                opened={opened}
+                projectNameOf={projectNameOf}
+                query={query}
+              />
             )}
           </div>
           {inPanel ? (
@@ -221,7 +245,7 @@ function useFreed(beads: readonly Bead[], readAt: number): ReadonlySet<string> {
     const now = beads.filter((bead) => bead.group === "ready" && was?.get(keyOf(bead)) === "blocked").map(keyOf);
     if (now.length > 0) setFreed((known) => new Set([...known, ...now]));
   }, [beads, readAt]);
-  return freed;
+  return useMemo(() => new Set(beads.filter((bead) => bead.group === "ready" && freed.has(keyOf(bead))).map(keyOf)), [beads, freed]);
 }
 
 type SectionProps = { readonly group: SectionName; readonly count: number; readonly folded: boolean; readonly children: (limit: number) => ReactNode };
@@ -260,16 +284,28 @@ function Section({ group, count, folded, children }: SectionProps) {
   );
 }
 
-function NewBead({ projects, plain, onDone }: { readonly projects: readonly BeadProject[]; readonly plain: Doing; readonly onDone: () => void }) {
+type NewBeadProps = {
+  readonly projects: readonly BeadProject[];
+  /** The chat that gets the bead. */
+  readonly chat: Loose | undefined;
+  readonly plain: Doing;
+  readonly onDone: () => void;
+};
+
+function NewBead({ projects, chat, plain, onDone }: NewBeadProps) {
   const { t } = useMessages(messages);
+  // Kept when only the second step fails, so that trying again does not make a second bead.
+  const made = useRef<string>(undefined);
   const [project, setProject] = useState(projects[0]?.folder ?? "");
   return (
     <BeadForm
       onCancel={onDone}
       onSave={async ({ title, description, type, priority }, ctx) => {
-        await plain.create({ project, title, description, type, priority }, ctx);
+        made.current ??= (await plain.create({ project, title, description, type, priority }, ctx)).id;
+        if (chat) await plain.assign({ project, id: made.current, session: chat.session as SessionId, on: true }, ctx);
         onDone();
       }}
+      title={chat ? (chat.name || t("chat")).slice(0, 500) : ""}
     >
       {projects.length > 1 ? (
         <Choice label={t("project")} onChange={setProject} options={projects.map(({ folder, name }) => ({ value: folder, label: name }))} value={project} />

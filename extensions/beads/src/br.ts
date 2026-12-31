@@ -64,8 +64,10 @@ export type Shown = Row & {
 };
 
 export function groupOf({ id, status, labels = [] }: Pick<Row, "id" | "status" | "labels">, ready: ReadonlySet<string>, blocked: ReadonlySet<string>): Group {
+  const asks = labels.includes(HUMAN);
+  if (asks && status === "in_progress") return "you";
   if (blocked.has(id)) return "blocked";
-  if (labels.includes(HUMAN) && (status === "open" || status === "in_progress")) return "you";
+  if (asks && status === "open") return "you";
   if (status === "in_progress") return "working";
   if (ready.has(id)) return "ready";
   return status === "blocked" ? "blocked" : "later";
@@ -87,7 +89,7 @@ export async function readBeads(br: Br, project: string, now = Date.now()): Prom
     br(project, ["list", "--limit=0"]),
     br(project, ["ready", "--limit=0"]),
     br(project, ["blocked", "--limit=0"]),
-    br(project, ["list", "--status=closed", "--sort=updated_at", "--limit=20"]),
+    br(project, ["list", "--status=closed", "--sort=updated_at", "--limit=200"]),
   ])) as [{ issues: Row[] }, Row[], { issues: { id: string; blocked_by: string[] }[] }, { issues: Row[] }];
   const readyIds = new Set(ready.map(({ id }) => id));
   const blockedIds = new Set(blocked.issues.map(({ id }) => id));

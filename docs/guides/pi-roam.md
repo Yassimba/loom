@@ -399,10 +399,18 @@ Beads are issues that [beads_rust](https://github.com/Dicklesworthstone/beads_ru
 (`br`) keeps in your repository. Select **Beads** in the sidebar, or press `Cmd+K` and
 select **Open Beads**, to see those of all your projects:
 
-1. **Needs you:** an agent asks you something. Write your answer and select **Answer**.
+1. **Needs you:** an agent asks you something, waits for your permission or failed. The
+   sidebar shows how many there are. Write your answer and select **Answer**: the agent
+   gets it and goes on. If no chat in Pi has the bead, your answer waits in its comments.
+   For permission or a failure, open the chat.
 2. **In progress:** beads that someone works on.
-3. **Ready:** beads that can start, the most urgent first.
-4. **Blocked**, **Later** and **Closed**: select one to open it. **Closed** shows the
+3. **Stalled:** beads in progress that nobody changed for a day, and no chat works on.
+   **Resume** tells the bead's chat to go on, or starts a new chat if it has none.
+4. **Chats without a bead:** chats that work or have a new answer. **Link** puts one on a
+   bead. **Make a bead** makes a new bead for it.
+5. **Ready:** beads that can start, the most urgent first. **Now ready** marks those that
+   became ready while you looked.
+6. **Blocked**, **Later** and **Closed**: select one to open it. **Closed** shows the
    last week.
 
 Only an owner of this Pi Roam sees them.
@@ -438,8 +446,11 @@ At the top you can change the view:
 
 ### Who works on what
 
-Each bead names the chats on it. A turning marker means that a chat works, and a red one
-that it failed. Select a chat to open it.
+Each bead says what its chat does now, such as "Running bash · 2 subagents" or "Failed".
+Select that to open the chat. Open the bead to see all its chats and their subagents.
+
+Pi can't see what a Claude Code or Codex in a terminal does. Such a bead names only who
+has it.
 
 - Agents put their own chat on a bead before they start.
 - To add a chat yourself, drag it from the sidebar onto a bead. This does not tell the
@@ -456,14 +467,6 @@ While **GenUI** is on, your agent can show live beads in its answer. Ask, for ex
 - "What should I do next?"
 
 Select a bead to open it. Hover over it for its priority, its id and what it waits for.
-
-## See what your agents are doing
-
-Select **Agent Graph** in the sidebar for a live map of up to 20 sessions that worked in
-the last 12 hours. Each card says what the agent does now, or that it needs you, failed
-or has a new answer. Select a session or subagent to open its chat.
-
-It is part of **Whiteboard**.
 
 ## Draw together on a whiteboard
 

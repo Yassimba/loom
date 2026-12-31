@@ -140,6 +140,6 @@ export const Projects = plugin.selection("projects", { kinds: [Project], depth: 
 export const LiveSessions = plugin.selection("live-sessions", {
   kinds: [SessionWorkspace],
   depth: "everything",
-  where: anyOf(attention("working", "failed"), unread(ReadAt, SessionSummary.field("answeredAt"))),
+  where: anyOf(attention("working", "needs-you", "failed"), unread(ReadAt, SessionSummary.field("answeredAt"))),
   sort: [{ by: "touchedAt", dir: "desc" }],
 });

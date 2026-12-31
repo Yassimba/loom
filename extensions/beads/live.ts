@@ -22,7 +22,7 @@ export function useLiveChats(): LiveChats {
     if (more && last && isNews(last.touchedAt)) void overlap((ctx) => more(ctx));
   }, [rows, more, overlap]);
   return useMemo(() => {
-    const shown = (rows ?? []).filter(({ attention, touchedAt }) => attention === "working" || isNews(touchedAt));
+    const shown = (rows ?? []).filter(({ row, attention, touchedAt }) => attention === "working" || requests.has(row) || isNews(touchedAt));
     const asking = askingOf(shown, requests);
     const chats = new Map<string, LiveChat>(
       shown.map(({ row, name, parent, attention }) => [row, { session: row, status: statusOf(attention, asking.get(row)?.why), name, parent }]),

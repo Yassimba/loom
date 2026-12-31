@@ -44,7 +44,7 @@ export function BeadRow(props: RowProps) {
         {open ? null : (
           <>
             {isFreed ? <Freed /> : null}
-            <Workers bead={bead} isStalled={bead.section === "stalled"} names="one" />
+            <Workers bead={bead} names="one" />
             {projectName ? <span className={styles.about}>{projectName}</span> : null}
             <span className={styles.end}>
               <Start bead={bead} here={here} plain={plain} starting={starting} />
@@ -347,7 +347,10 @@ function Opened({ bead, plain, here, onOpen, onClose, starting, releasing = fals
             </div>
           </div>
         ) : group === "you" ? (
-          <Say label={t("answer")} onSend={(text, ctx) => say("answer", text, ctx)} />
+          <>
+            {bead.sessions.length === 0 ? <p className={styles.quiet}>{t("noChatToTell")}</p> : null}
+            <Say label={t("answer")} onSend={(text, ctx) => say("answer", text, ctx)} />
+          </>
         ) : doing === "comment" ? (
           <Say label={t("comment")} onCancel={() => setDoing(undefined)} onSend={(text, ctx) => say("comment", text, ctx)} />
         ) : null}

@@ -16,6 +16,7 @@ describe("which part of the page a bead is in", () => {
     assert.equal(group("open", ["human"], { ready: true }), "you");
     assert.equal(group("in_progress", ["human"]), "you");
     assert.equal(group("open", ["human"], { blocked: true }), "blocked");
+    assert.equal(group("in_progress", ["human"], { blocked: true }), "you");
   });
   it("offers only what br calls ready", () => {
     assert.equal(group("open", [], { ready: true }), "ready");

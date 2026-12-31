@@ -1092,10 +1092,6 @@
   padding-block-end: 1.5rem;
 }
 
-.nodeBox:has(> .workers) .nodeTitle {
-  -webkit-line-clamp: 1;
-}
-
 .node .dot {
   flex: none;
 }

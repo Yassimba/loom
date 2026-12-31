@@ -2,7 +2,6 @@ import { Button } from "@earendil-works/elanor-react";
 import type { SessionId, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { ErrorLine, Popover, SearchField, useAction, useLinks, useMessages, usePopup } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
-import { BeadForm } from "./bead.tsx";
 import styles from "./beads.module.css";
 import type { Bead, BeadProject } from "./contract.ts";
 import { messages } from "./messages.ts";
@@ -20,13 +19,13 @@ type Props = {
   readonly plain: Doing;
   readonly projectName: string | undefined;
   readonly as: "row" | "card";
+  readonly onMakeBead: (chat: Loose) => void;
 };
 
 /** A chat that works without a bead, or needs the person. */
-export function LooseChat({ chat, beads, plain, projectName, as }: Props) {
+export function LooseChat({ chat, beads, plain, projectName, as, onMakeBead }: Props) {
   const { t } = useMessages(messages);
   const links = useLinks();
-  const [making, setMaking] = useState(false);
   const linking = useAction();
   const session = chat.session as SessionId;
   const { folder } = chat.project;
@@ -47,23 +46,14 @@ export function LooseChat({ chat, beads, plain, projectName, as }: Props) {
   const actions = (
     <span className={styles.chatActions}>
       <LinkTo beads={beads.filter((bead) => bead.project === folder && bead.group !== "done")} name={name} onPick={link} pending={linking.pending} />
-      <Button density="compact" hierarchy="tertiary" onClick={() => setMaking(true)}>
+      <Button density="compact" hierarchy="tertiary" onClick={() => onMakeBead(chat)} semantic="neutral">
         {t("makeBead")}
       </Button>
     </span>
   );
   return (
     <li className={isRow ? styles.item : styles.card} data-loose-chat={chat.session}>
-      {making ? (
-        <BeadForm
-          onCancel={() => setMaking(false)}
-          onSave={async ({ title, description, type, priority }, ctx) => {
-            const { id } = await plain.create({ project: folder, title, description, type, priority }, ctx);
-            await plain.assign({ project: folder, id, session, on: true }, ctx);
-          }}
-          title={name.slice(0, 500)}
-        />
-      ) : isRow ? (
+      {isRow ? (
         <div className={styles.row}>
           {open}
           <ChatStatus session={session} status={chat.status} />
@@ -103,7 +93,7 @@ function LinkTo({ beads, name, onPick, pending }: LinkToProps) {
     <Popover.Root popup={popup}>
       <Popover.Trigger
         render={
-          <Button density="compact" hierarchy="tertiary" pending={pending} title={t("linkAbout")}>
+          <Button density="compact" hierarchy="tertiary" pending={pending} semantic="neutral" title={t("linkAbout")}>
             {t("link")}
           </Button>
         }

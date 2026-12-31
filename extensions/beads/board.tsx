@@ -18,11 +18,12 @@ type Props = ViewProps & {
   readonly chats: readonly Loose[];
   /** All beads, for the picker of a chat. */
   readonly allBeads: readonly Bead[];
+  readonly onMakeBead: (chat: Loose) => void;
   readonly freed: ReadonlySet<string>;
   readonly onRelease: (bead: Bead) => void;
 };
 
-export function Board({ beads, allBeads, chats, freed, plain, opened, onOpen, onRelease, projectNameOf }: Props) {
+export function Board({ beads, allBeads, chats, freed, plain, opened, onOpen, onRelease, onMakeBead, projectNameOf }: Props) {
   const { t } = useMessages(messages);
   const [dragged, setDragged] = useState<Bead>();
   const [over, setOver] = useState<Section>();
@@ -105,7 +106,7 @@ export function Board({ beads, allBeads, chats, freed, plain, opened, onOpen, on
                       </button>
                       {projectNameOf(bead) ? <span className={styles.about}>{projectNameOf(bead)}</span> : null}
                       {freed.has(key) ? <Freed /> : null}
-                      <Workers bead={bead} isStalled={bead.section === "stalled"} names="all" />
+                      <Workers bead={bead} names="all" />
                     </li>
                   );
                 })}
@@ -115,6 +116,7 @@ export function Board({ beads, allBeads, chats, freed, plain, opened, onOpen, on
                     beads={allBeads}
                     chat={chat}
                     key={chat.session}
+                    onMakeBead={onMakeBead}
                     plain={plain}
                     projectName={projectNameOf({ project: chat.project.folder })}
                   />

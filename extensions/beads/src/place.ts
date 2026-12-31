@@ -14,6 +14,7 @@ type Live = ReadonlyMap<string, LiveChat>;
 
 /** Pi can't see a Claude or Codex in a terminal, so a bead is stalled only after a day of silence. */
 const SILENT_MS = 24 * 60 * 60_000;
+const isBusy = (status: Status) => status === "working" || status === "needs-you";
 const asksYou = (status: Status | undefined) => status === "needs-you" || status === "failed";
 
 export function sectionOf({ group, sessions, updatedAt }: Bead, live: Live, now: number): Section {
@@ -26,13 +27,16 @@ export function sectionOf({ group, sessions, updatedAt }: Bead, live: Live, now:
 
 export function looseChats(live: Live, beads: readonly Bead[], projects: readonly BeadProject[]): (LiveChat & { readonly project: BeadProject })[] {
   const open = new Set(beads.flatMap(({ group, sessions }) => (group === "done" ? [] : sessions)));
-  const finished = new Set(beads.flatMap(({ sessions }) => sessions));
+  const onAny = new Set(beads.flatMap(({ sessions }) => sessions));
   return [...live.values()].flatMap((chat) => {
     const project = projects.find(({ hasBeads, workspaces }) => hasBeads && workspaces.some((it) => it === chat.parent));
-    const isTaken = open.has(chat.session) || (chat.status === "new-answer" && finished.has(chat.session));
+    const isTaken = open.has(chat.session) || (onAny.has(chat.session) && !isBusy(chat.status));
     return project && !isTaken ? [{ ...chat, project }] : [];
   });
 }
+
+const URGENT: readonly Status[] = ["needs-you", "failed", "working", "new-answer"];
+export const mostUrgent = (chats: readonly LiveChat[]): LiveChat | undefined => URGENT.flatMap((status) => chats.filter((chat) => chat.status === status))[0];
 
 export const looseSection = ({ status }: LiveChat): Section => (asksYou(status) ? "you" : "chats");
 

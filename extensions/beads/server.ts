@@ -31,7 +31,7 @@ import { type Bead, type BeadProject, Beads, LiveSessions, PageKind, Projects, t
 import { BeadMention, type BeadSubject, labelOf } from "./mention.ts";
 import { messages } from "./messages.ts";
 import { beads as plugin } from "./plugin.ts";
-import { actorOf } from "./src/actor.ts";
+import { actorOf, sessionIn } from "./src/actor.ts";
 import { type Br, BrError, brAt, HUMAN, readBeads, showBead } from "./src/br.ts";
 import { isOfBd, nearestBeadsFolder, readUnchanged, stampOf } from "./src/folders.ts";
 import { canInstall, findProgram, install } from "./src/program.ts";
@@ -203,9 +203,9 @@ export default defineFacet((host) => {
         const mention = mentionPart(BeadMention, subjectOf(bead.project, bead.id), labelOf(bead.id, bead.title));
         await feed.submit({ parts: [before, mention, ...(after ? [after] : [])], whenBusy: "followUp", requestId: uuidv7() }, ctx);
       };
-      /** Tells the first chat of the bead that still takes messages. */
-      const tellItsChat = async (bead: Bead, words: readonly [string, string?], ctx: Root) => {
-        for (const session of bead.sessions as SessionId[]) {
+      /** Tells the first of these chats that still takes messages. */
+      const tellOne = async (sessions: Iterable<string>, bead: Bead, words: readonly [string, string?], ctx: Root) => {
+        for (const session of sessions as Iterable<SessionId>) {
           try {
             await tell(session, bead, words, ctx);
             return session;
@@ -276,9 +276,14 @@ export default defineFacet((host) => {
           return null;
         },
         answer: async ({ project, id, text }, ctx) => {
+          const { comments } = await showBead((await requireKnownProject(project, ctx)).run, project, id).catch(refused);
+          // An agent asks its question in the last comment.
+          const asker = sessionIn(comments.toSorted((a, b) => a.at.localeCompare(b.at)).at(-1)?.author ?? "");
           await change(project, ["comments", "add", id, `--message=${text}`], ctx);
           await change(project, ["update", id, `--remove-label=${HUMAN}`], ctx);
-          await tellItsChat(beadAt(project, id), ["I answered your question on ", `:\n\n${text}`], ctx);
+          const bead = beadAt(project, id);
+          const chats = new Set([asker, ...bead.sessions].filter(Boolean));
+          await tellOne(chats, bead, ["I answered your question on ", `:\n\n${text}`], ctx);
           return null;
         },
         close: async ({ project, id }, ctx) => {
@@ -312,7 +317,8 @@ export default defineFacet((host) => {
         start: ({ project, id, session }, ctx) => startIn(project, id, session, ctx),
         resume: async ({ project, id }, ctx) => {
           await requireKnownProject(project, ctx);
-          const session = await tellItsChat(beadAt(project, id), ["Go on with "], ctx);
+          const bead = beadAt(project, id);
+          const session = await tellOne(bead.sessions, bead, ["Go on with "], ctx);
           if (session) return { session };
           await change(project, ["update", id, "--status=open", ...nobodyOn(project, id)], ctx);
           return startIn(project, id, null, ctx);

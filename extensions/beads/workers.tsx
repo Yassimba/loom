@@ -12,25 +12,28 @@ import type { Bead } from "./contract.ts";
 import { Live } from "./live.ts";
 import { messages } from "./messages.ts";
 import { nameOf, sessionIn } from "./src/actor.ts";
+import { mostUrgent, type Section } from "./src/place.ts";
 
 const FACTS = ["info", "activity"] as const;
 
 type Props = {
-  readonly bead: Bead;
+  readonly bead: Bead & { readonly section?: Section };
   readonly names: "all" | "one" | "none";
-  readonly isStalled?: boolean;
   /** Set on an open bead, which also shows the names and subagents of its chats. */
   readonly onRemove?: ((session: string) => void) | undefined;
 };
 
-export function Workers({ bead, names, isStalled = false, onRemove }: Props) {
+export function Workers({ bead, names, onRemove }: Props) {
   const { t } = useMessages(messages);
+  const live = useContext(Live);
+  const isStalled = bead.section === "stalled";
   const other = bead.group === "working" && sessionIn(bead.assignee) === "" ? nameOf(bead.assignee) : "";
   const count = bead.sessions.length + (other === "" ? 0 : 1);
   if (bead.group === "done") return null;
   const isAsking = bead.group === "you" && names !== "none" && !onRemove;
   if (count === 0 && !isStalled && !isAsking) return null;
   const named = names === "all" || (names === "one" && count === 1);
+  const urgent = names === "one" && !named ? mostUrgent(bead.sessions.flatMap((session) => live.get(session) ?? [])) : undefined;
   if (isAsking)
     return (
       <span className={styles.workers} data-named="">
@@ -50,6 +53,7 @@ export function Workers({ bead, names, isStalled = false, onRemove }: Props) {
           <span className={named ? styles.workerName : styles.hidden}>{other}</span>
         </span>
       )}
+      {urgent ? <ChatStatus session={urgent.session as SessionId} status={urgent.status} /> : null}
       {isStalled ? <TimeAgo at={Date.parse(bead.updatedAt) as EpochMs} className={styles.since} /> : null}
     </span>
   );
