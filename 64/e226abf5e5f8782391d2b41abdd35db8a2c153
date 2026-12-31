@@ -1,0 +1,14 @@
+extensions/beads/test/server.test.ts
+  h_f4f8b47c8af6c2 55-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "64e226abf5e5f8782391d2b41abdd35db8a2c153",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
