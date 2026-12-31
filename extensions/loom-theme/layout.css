@@ -667,14 +667,21 @@ svg[data-frame-icon] > path {
   block-size: 20px;
 }
 
-/* A finger swipes to a button with room for its word. */
+/* A finger uncovers a button with its word, 4px from the row. It has its full width from the start, so nothing in it moves. */
 @media (width < 48rem) {
+  [data-frame-swipe-under][data-frame-swipe-under] {
+    margin-inline-end: 4px;
+    inline-size: max(0px, var(--frame-swipe) - 4px);
+  }
+
   [data-frame-swipe-under][data-frame-swipe-under] > button {
-    flex-direction: column;
-    justify-content: center;
-    gap: 2px;
-    padding: 0;
-    font: var(--semantic-typography-ui-secondary);
+    gap: 6px;
+    inline-size: 100px;
+    /* The icon and the word stand where those of a chat do. */
+    padding-inline: 8px 0;
+    font: var(--semantic-typography-ui-primary);
+    font-size: 16px;
+    white-space: nowrap;
   }
 }
 

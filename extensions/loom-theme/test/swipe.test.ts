@@ -23,8 +23,8 @@ it("archives a row pushed far, or flicked", () => {
 });
 
 it("leaves a row open that a finger pushed halfway, or flicked", () => {
-  assert.equal(staysOpen(44, 0), true);
-  assert.equal(staysOpen(43, 0), false);
+  assert.equal(staysOpen(52, 0), true);
+  assert.equal(staysOpen(51, 0), false);
   assert.equal(staysOpen(20, 1), true);
   assert.equal(staysOpen(80, -1), false);
 });
@@ -113,7 +113,16 @@ describe("a swipe on a chat's row", { skip: node < 26 && "Roam needs Node 26" },
         true,
       );
     const button = JSON.parse((await run(`JSON.stringify(${archiveButton}.getBoundingClientRect())`)) as string) as DOMRect;
-    assert.equal(button.width, 88);
+    assert.equal(button.width, 100);
+    // The icon and the word are on one line, clear of the edges, and in Pi's list the word starts where the chats' names do.
+    const parts = JSON.parse(
+      (await run(`JSON.stringify([...${archiveButton}.firstElementChild.children].map((part) => part.getBoundingClientRect()))`)) as string,
+    ) as DOMRect[];
+    const word = parts[1] as DOMRect;
+    for (const part of parts) assert.ok(Math.abs(part.y + part.height / 2 - middle) <= 0.5 && part.y - button.y >= 8, JSON.stringify({ button, part }));
+    const left = button.x + button.width - word.x - word.width;
+    assert.ok(left >= 8 && left <= 14, `${left}px after the word`);
+    if (!process.env.THREADS_FOLDER) assert.equal(word.x, await run(`${row("Bravo")}.querySelector("span").getBoundingClientRect().x`));
     await tap(button.x + 44, middle);
     await page.browser.wait(`!${row("Alpha")} && ${undo}`);
     assert.equal(await run(`document.querySelector("[data-coding-drawer]") !== null`), true);

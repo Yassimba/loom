@@ -15,8 +15,8 @@ const FLICK_MIN = 48;
 const RECENT = 100;
 /** A trackpad doesn't report lifted fingers, so a pause (ms) ends the swipe. */
 const PAUSE = 120;
-/** How far (px) a finger pushes a row: the width of the Archive button. */
-const BUTTON = 88;
+/** How far (px) a finger pushes a row: the Archive button and the gap beside it. Keep the same as in `layout.css`. */
+const BUTTON = 104;
 /** How long (ms) a row slides. Keep the same as in `layout.css`. */
 const SLIDE = 200;
 
