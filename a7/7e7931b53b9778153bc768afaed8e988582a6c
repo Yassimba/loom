@@ -1,0 +1,20 @@
+extensions/genui/card.module.css
+  h_f4f8b47c8af6c2 7-12
+extensions/genui/card.tsx
+  h_f4f8b47c8af6c2 3,5,28-29,31-34,47-48,50,52-62,66,70,76-80,86-92,113
+extensions/genui/messages.ts
+  h_f4f8b47c8af6c2 17-18
+extensions/genui/test/page.test.ts
+  h_f4f8b47c8af6c2 54,118,210-213,239-249
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a77e7931b53b9778153bc768afaed8e988582a6c",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
