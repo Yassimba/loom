@@ -23,14 +23,17 @@ If you have **Facelift** or **Framelift** from I need to Pi, turn those off firs
 | Repairing the page when its sidebar no longer opens   | `sidebar-repair.ts`                                |
 | The model picker under the message box                | `model-picker.tsx`, `model-sheet.tsx`, `models.ts` |
 | Switches, checkboxes, choices, text and search fields | `controls.css`, `rows.tsx`                         |
+| The orb that turns while an agent works               | `orb.ts`, `orb.css`                                |
 
 `layout.css` loads after `colors.css`, so it wins where both set the same thing.
 
 ## Origin
 
 A customized copy of `facelift` 0.2.1 and `framelift` 0.18.1 from [I need to Pi]. Changes there do not arrive here. Their
-licenses are in `LICENSE`. The Threads sidebar follows the look of [T3 Code].
+licenses are in `LICENSE`. The orb is `solving` from [thinking-orbs], in the blue that InNeR gives it while it solves a load
+flow. The Threads sidebar follows the look of [T3 Code].
 
+[thinking-orbs]: https://libraries.dev/orbs
 [Threads]: https://github.com/dbachelder/pi-roam-threads
 [I need to Pi]: https://github.com/forktheseguys/i-need-to-pi/tree/4db655aa64333b3905b1df0ac403eceb15b3382c
 [T3 Code]: https://github.com/pingdotgg/t3code

@@ -1,14 +1,15 @@
 // The model picker on a real page: a test plugin draws it with models that look like a person's own, and a session has it
 // under its message field.
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { DESKTOP, ids, type OpenedPage, openPage, owner, PHONE, TEST_MODEL_PROVIDER, testModelProvider } from "@earendil-works/pi-roam/v1/testing";
+import { copyTheme } from "./copy.ts";
 
 const DEMO = `
 import { defineFacet, plugin, Translations } from "@earendil-works/pi-roam/v1";
@@ -74,8 +75,7 @@ describe("the model picker", { skip: node < 26 && "Roam needs Node 26" }, () => 
   };
 
   before(async () => {
-    const theme = join(folder, "theme");
-    cpSync(resolve(import.meta.dirname, ".."), theme, { recursive: true });
+    const theme = copyTheme(folder);
     const demo = join(folder, "demo");
     mkdirSync(demo);
     const manifest = { name: "test.demo", version: "1.0.0", title: "Demo", description: "A picker.", requires: ["pi.preferences", "pi.providers"] };

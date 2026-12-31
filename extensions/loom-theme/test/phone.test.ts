@@ -1,14 +1,15 @@
 // The look on a phone, on a real page: Pi draws other parts there than on a desktop, which the theme must find too.
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { it } from "node:test";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { openPage, owner, PHONE, TEST_MODEL_PROVIDER } from "@earendil-works/pi-roam/v1/testing";
 import { needsHelp } from "../edge-swipe.ts";
+import { copyTheme } from "./copy.ts";
 
 it("leaves the browser its Back gesture, and Pi the swipes it follows itself", () => {
   assert.deepEqual(
@@ -23,8 +24,7 @@ const node = Number(process.versions.node.split(".")[0]);
 it("has its look on a phone", { skip: node < 26 && "Roam needs Node 26" }, async (t) => {
   // Roam builds no plugin whose folder holds the running Roam, as this repo's node_modules does: test a copy.
   const folder = mkdtempSync(join(tmpdir(), "loom-phone-"));
-  const theme = join(folder, "theme");
-  cpSync(resolve(import.meta.dirname, ".."), theme, { recursive: true });
+  const theme = copyTheme(folder);
   const page = await openPage({ plugins: [theme, TEST_MODEL_PROVIDER], as: owner, viewport: PHONE, colorScheme: "dark" }, context);
   t.after(async () => {
     await page.close(context);

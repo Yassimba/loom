@@ -1,8 +1,8 @@
 // Swiping a chat's row to archive it, on a real page: on a phone and with a trackpad, in Pi's sidebar and in Threads'.
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { BACKGROUND_CONTEXT as context, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
@@ -10,8 +10,8 @@ import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { DESKTOP, owner as machineOwner, type OpenedPage, openPage, PHONE, TEST_MODEL_PROVIDER } from "@earendil-works/pi-roam/v1/testing";
 import { archives, staysOpen } from "../swipe.ts";
+import { copyTheme } from "./copy.ts";
 
-const root = resolve(import.meta.dirname, "../../..");
 const node = Number(process.versions.node.split(".")[0]);
 const NAMES = ["Alpha", "Bravo", "Charlie", "Delta"] as const;
 
@@ -64,8 +64,7 @@ describe("a swipe on a chat's row", { skip: node < 26 && "Roam needs Node 26" },
   const undo = `document.querySelector("[data-frame-swipe-foot] button")`;
 
   before(async () => {
-    const theme = join(folder, "theme");
-    cpSync(join(root, "extensions/loom-theme"), theme, { recursive: true });
+    const theme = copyTheme(folder);
     // A copy of Threads, to try the swipe in its sidebar too.
     const threads = process.env.THREADS_FOLDER ? [process.env.THREADS_FOLDER] : [];
     page = await openPage({ plugins: [theme, ...threads, TEST_MODEL_PROVIDER], as: machineOwner, viewport: PHONE }, context);

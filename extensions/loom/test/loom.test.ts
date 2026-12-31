@@ -25,6 +25,7 @@ const PACKAGES = [
   "luxon",
   "openworkflow",
   "pi-web-access",
+  "thinking-orbs",
   "vscode-jsonrpc",
   ...CODEMIRROR,
   ...REACT_FLOW,

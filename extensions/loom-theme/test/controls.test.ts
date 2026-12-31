@@ -1,11 +1,12 @@
 // The theme's controls in Pi's shared rows, on a real page: a plugin of the test draws each row as any plugin would.
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { DESKTOP, owner as machineOwner, type OpenedPage, openPage } from "@earendil-works/pi-roam/v1/testing";
+import { copyTheme } from "./copy.ts";
 
 const GALLERY = `
 import { defineFacet, plugin, Translations } from "@earendil-works/pi-roam/v1";
@@ -42,7 +43,6 @@ export default defineFacet((_host, self) => {
 });
 `;
 
-const root = resolve(import.meta.dirname, "../../..");
 const node = Number(process.versions.node.split(".")[0]);
 
 describe("the theme's controls", { skip: node < 26 && "Roam needs Node 26" }, () => {
@@ -65,8 +65,7 @@ describe("the theme's controls", { skip: node < 26 && "Roam needs Node 26" }, ()
   };
 
   before(async () => {
-    const theme = join(folder, "theme");
-    cpSync(join(root, "extensions/loom-theme"), theme, { recursive: true });
+    const theme = copyTheme(folder);
     const gallery = join(folder, "gallery");
     mkdirSync(gallery);
     writeFileSync(

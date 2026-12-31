@@ -8,6 +8,7 @@ import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { ids, openPage, owner, PHONE, TEST_MODEL_PROVIDER, testModelProvider } from "@earendil-works/pi-roam/v1/testing";
+import { copyTheme } from "./copy.ts";
 
 const node = Number(process.versions.node.split(".")[0]);
 
@@ -17,9 +18,8 @@ for (const through of [false, true])
   }, async (t) => {
     // Roam builds no plugin whose folder holds the running Roam, as this repo's node_modules does: test a copy.
     const folder = mkdtempSync(join(tmpdir(), "loom-foot-"));
-    const theme = join(folder, "theme");
+    const theme = copyTheme(folder);
     const radius = join(folder, "radius-host");
-    cpSync(resolve(import.meta.dirname, ".."), theme, { recursive: true, filter: (path) => !path.includes("radius-host") });
     cpSync(resolve(import.meta.dirname, "radius-host"), radius, { recursive: true });
     const page = await openPage(
       { plugins: [theme, ...(through ? [radius] : []), TEST_MODEL_PROVIDER], as: owner, viewport: PHONE, colorScheme: "dark" },
