@@ -2,7 +2,7 @@
   "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
   "name": "yassimba.cite",
   "title": "Cite",
-  "version": "3.21.0",
+  "version": "3.21.1",
   "description": "Comment on text, a whole answer, a card, a picture or a diagram in a chat. One message can hold several comments.",
   "icon": "chat_bubble",
   "requires": ["pi.harness", "pi.mentions", "pi.sessions", "pi.transcript"]

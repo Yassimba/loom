@@ -2,7 +2,7 @@
   "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
   "name": "yassimba.beads",
   "title": "Beads",
-  "version": "3.21.0",
+  "version": "3.21.1",
   "description": "See your beads_rust (br) issues in Pi, start a chat on one, and see which chat works on what.",
   "icon": "task_alt",
   "requires": ["pi.coding", "pi.environments", "pi.harness", "pi.mentions", "pi.sessions", "pi.shell-env", "pi.transcript"]

@@ -1,5 +1,11 @@
 # loom
 
+## 3.21.1
+
+### Patch Changes
+
+- a3b6a2b: A session that someone shares with you no longer warns that its model isn't offered any more, and shows the model's name and context size.
+
 ## 3.21.0
 
 ### Minor Changes
