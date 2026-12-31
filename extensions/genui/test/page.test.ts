@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { BACKGROUND_CONTEXT as context, idOf, type SessionId, sessionOf, ThingsList, until, uuidv7 } from "@earendil-works/pi-roam/v1";
+import { BACKGROUND_CONTEXT as context, idOf, type SessionId, sessionOf, ThingsList, type TypedPath, until, uuidv7 } from "@earendil-works/pi-roam/v1";
+import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { AgentConversation, AgentKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { callAnswer, DESKTOP, ids, type OpenedPage, openPage, owner, TEST_MODEL_PROVIDER, testModelProvider, within } from "@earendil-works/pi-roam/v1/testing";
@@ -64,11 +65,14 @@ const say = (page: OpenedPage, session: SessionId, text: string) =>
   asPerson(page, async (ctx) => {
     await (await chatOf(session, ctx)).submit!({ parts: [text], whenBusy: "followUp", requestId: uuidv7() }, ctx);
   });
-const sessionWith = (page: OpenedPage, script: Parameters<typeof testModelProvider>[1]["script"]) =>
+const sessionWith = (page: OpenedPage, script: Parameters<typeof testModelProvider>[1]["script"], folder?: string) =>
   page.server.host.root(async (ctx) => {
     const things = await ctx.get(Things, {});
     const by = { kind: "person", person: page.as.person } as const;
-    const workspace = await things.pi({}, ctx);
+    const pi = await things.pi({}, ctx);
+    const workspace = folder
+      ? (await makeWorkspace(things, Project, { workspace: pi, name: "App", input: { folder: folder as TypedPath }, by }, ctx)).workspace
+      : pi;
     const provider = await testModelProvider(page.server, { workspace, by: page.as, script }, context);
     const input = { model: { provider, model: ids.model("faux-1"), thinking: "off" } } as const;
     return sessionOf((await makeWorkspace(things, SessionWorkspace, { workspace, name: "Grid", input, by }, ctx)).workspace);
@@ -254,3 +258,74 @@ describe("a page that was open before GenUI", { skip: node < 26 && "Roam's sessi
 });
 
 after(() => rmSync(loom, { recursive: true, force: true }));
+
+describe("a picture with notes", { skip: node < 26 && "Roam's session workers need Node 26" }, () => {
+  it("stays in the chat after its file is gone, with notes that light up", async () => {
+    const app = realpathSync(mkdtempSync(join(tmpdir(), "genui-app-")));
+    const file = join(app, "flow.png");
+    cpSync(resolve(import.meta.dirname, "../../../docs/assets/engineering-flow.png"), file);
+    writeFileSync(join(app, "text.png"), "Not a picture");
+    const page = await openPage({ plugins: [loom, TEST_MODEL_PROVIDER], as: owner, viewport: DESKTOP }, context);
+    const see = (expression: string) => page.browser.wait(expression);
+    const press = (element: string) => page.browser.evaluate(`document.querySelector(${JSON.stringify(element)}).click()`);
+    const shot = (name: string) => (process.env.SHOTS ? page.browser.screenshot(join(process.env.SHOTS, `${name}.png`)) : undefined);
+    const notes = `[{x: 5, y: 5, width: 40, height: 20, title: "The start", text: "Everything begins here"}, {x: 70, y: 60, title: "A point", color: "danger"}]`;
+    let kept: string | undefined;
+    try {
+      const session = await sessionWith(
+        page,
+        [
+          callAnswer(DRAW_TOOL, { parts: ["Screenshot"] }),
+          callAnswer(DRAW_TOOL, { card: `root = Col([Screenshot("gone.png"), Screenshot("text.png")])` }),
+          callAnswer(DRAW_TOOL, { card: `root = Col([Title("Flow"), Screenshot(${JSON.stringify(file)}, ${notes}, $n), Text("Note " + $n)])\n$n = ""` }),
+          "Drawn.",
+        ],
+        app,
+      );
+      await page.open(`/at/w/${session}?app=pi.coding.app`);
+      await say(page, session, "Show the flow");
+      const isShown = `document.querySelector("[data-genui-screenshot] img")?.naturalWidth === 1680 && document.body.innerText.includes("Drawn.")`;
+      await see(isShown);
+      const said = await asPerson<string>(page, async (ctx) => JSON.stringify(await (await chatOf(session, ctx)).entries!({ limit: 50 }, ctx)));
+      kept = /"([^"]+)\/[0-9a-f]{16}-flow\.png"/.exec(said)?.[1];
+      assert.ok(kept);
+      assert.match(said, /can't use gone.png: there is no such file/);
+      assert.match(said, /can't use text.png: it is not a picture/);
+
+      rmSync(file);
+      await page.open(`/at/w/${session}?app=pi.coding.app`);
+      await see(isShown);
+      await shot("screenshot");
+      await press("[data-genui-screenshot] ol button");
+      await see(
+        `document.querySelector("[data-genui-screenshot] [aria-label='1. The start']").ariaPressed === "true" && document.body.innerText.includes("Note 1")`,
+      );
+      await shot("screenshot-picked");
+      if (process.env.SHOTS) {
+        await page.browser.call("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+        await page.browser.call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
+        await page.browser.evaluate(`document.querySelector("[data-genui-screenshot]").scrollIntoView({ block: "center" })`);
+        await new Promise((done) => setTimeout(done, 500));
+        await shot("screenshot-phone");
+        await page.browser.call("Emulation.clearDeviceMetricsOverride", {});
+      }
+      await press("[data-genui-screenshot] [aria-label='2. A point']");
+      await see(
+        `document.querySelector("[data-genui-screenshot] li:nth-child(2) button").ariaPressed === "true" && document.body.innerText.includes("Note 2")`,
+      );
+
+      const larger = `[...document.querySelectorAll("[data-genui-screenshot] button")].find((each) => each.innerText === "Larger")`;
+      await see(`${larger} !== undefined`);
+      await page.browser.evaluate(`${larger}.click()`);
+      await see(`[...document.querySelectorAll("[role=dialog] img")].some((each) => each.naturalWidth === 1680)`);
+      await new Promise((done) => setTimeout(done, 500));
+      await shot("screenshot-large");
+      assert.deepEqual([page.browser.errors, page.server.errors], [[], []]);
+    } finally {
+      await page.close(context);
+      rmSync(app, { recursive: true });
+      // Pi Roam's test server keeps a session's files in the real folder.
+      if (kept) rmSync(kept, { recursive: true });
+    }
+  });
+});

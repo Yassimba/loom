@@ -3,7 +3,7 @@ import { useDark } from "../whiteboard/use-dark.ts";
 import * as options from "./chart-options.ts";
 import * as charts from "./charts.ts";
 import type { Component } from "./contract.ts";
-import { genuiExtension, type RendererProps } from "./contract.web.ts";
+import type { GenuiWeb, RendererProps } from "./contract.web.ts";
 import type { EChart } from "./echarts.d.ts";
 import { useECharts } from "./load.ts";
 import { TooOld } from "./too-old.tsx";
@@ -90,7 +90,7 @@ function viewOf<P extends object>(draw: (parameters: P, look: options.Look) => o
   };
 }
 
-export const chartRenderers = genuiExtension((genui) => {
+export function registerCharts(genui: GenuiWeb) {
   const register = <P extends object>(component: Component<P, undefined>, draw: (parameters: P, look: options.Look) => options.Drawing) =>
     genui.registerRenderer(component, viewOf(draw));
   register(charts.Chart, options.chart);
@@ -105,4 +105,4 @@ export const chartRenderers = genuiExtension((genui) => {
   register(charts.Radar, options.radar);
   register(charts.Boxplot, options.boxplot);
   register(charts.Funnel, options.funnel);
-});
+}

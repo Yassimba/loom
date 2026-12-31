@@ -33,6 +33,14 @@ export function checkCard(card: string, catalog: Catalog): string[] {
   return [...new Set(problems)].slice(0, MAX);
 }
 
+/** The written-out `path` of each Screenshot. One that comes from a list or a `$variable` is not here. */
+export function screenshotsIn(card: string, catalog: Catalog): string[] {
+  const { root, rootExpression } = catalog.parse(card);
+  return (elementsIn(root ?? rootExpression) ?? []).flatMap(({ typeName, props }) =>
+    typeName === "Screenshot" && typeof props.path === "string" ? [props.path] : [],
+  );
+}
+
 function elementsIn(root: unknown): Element[] | undefined {
   const elements: Element[] = [];
   const open: [value: unknown, depth: number][] = [[root, 0]];

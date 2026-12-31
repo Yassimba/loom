@@ -13,6 +13,7 @@ import { messages } from "./messages.ts";
 import type { OpenUi } from "./openui.d.ts";
 import type { CardData } from "./own.ts";
 import { genui } from "./plugin.ts";
+import { CardPictures } from "./screenshot-view.tsx";
 import { theme } from "./theme.ts";
 import { TooOld } from "./too-old.tsx";
 
@@ -49,7 +50,9 @@ export function CardEntry({ committed, conversation, entry, session }: EntryRend
       {openui && openui !== "failed" && committed && (
         <CardPlace.Provider value={inChat}>
           <Guarded broken={t("failed")}>
-            <Drawn data={entry.data} id={`${session}:${committed.id}`} openui={openui} say={say} />
+            <CardPictures.Provider value={entry.data.pictures}>
+              <Drawn data={entry.data} id={`${session}:${committed.id}`} openui={openui} say={say} />
+            </CardPictures.Provider>
           </Guarded>
         </CardPlace.Provider>
       )}

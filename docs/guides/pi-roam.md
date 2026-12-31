@@ -475,6 +475,7 @@ does so when a card is clearer than text. You can also ask:
 - "Show my commits per weekday and hour as a heat map."
 
 Changing a card costs nothing. Only a button that answers sends a message. Your changes
+- "Take a screenshot of the page and show me what is wrong."
 stay in the same browser.
 
 There are 12 kinds of charts, such as heat maps, treemaps, flows and gauges. In most of them
@@ -482,6 +483,9 @@ you can click a part, and the rest of the card can follow your choice.
 
 To turn cards off for a project, open its settings and turn off **Draw cards** under
 **GenUI**. If you have the plugin **Cards** by Howaboua, turn that one off, because GenUI
+A screenshot has numbered notes. Click a note and its place in the picture lights up, or the
+other way around. **Larger** opens the picture with its numbers.
+
 replaces it.
 
 A plugin can [add its own components](https://github.com/Yassimba/loom/blob/main/extensions/genui/README.md#add-your-own-components).

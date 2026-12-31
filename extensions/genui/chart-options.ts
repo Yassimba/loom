@@ -14,7 +14,7 @@ export type Look = {
 };
 /** The same as `chart1` to `chart6` in OpenUI's parts. */
 export const COLORS = ["#0285ff", "#00a67d", "#8b5cf6", "#f4a340", "#e46d91", "#4b9ca6"];
-const DANGER = "#e5484d";
+export const DANGER = "#e5484d";
 const ZONES = { success: COLORS[1], warning: COLORS[3], danger: DANGER };
 
 const FADED = 0.3;

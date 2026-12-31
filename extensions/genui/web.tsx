@@ -3,10 +3,17 @@ import { CheckRow, ViewAgendaIcon } from "@earendil-works/pi-roam/v1/web";
 import { switchesPage } from "@earendil-works/pi-roam/v1/web/harness";
 import { type CardCall, entryRenderer, toolCard } from "@earendil-works/pi-roam/v1/web/transcript";
 import { CardEntry } from "./card.tsx";
-import { chartRenderers } from "./chart-view.tsx";
-import { Renderers, rendererKey } from "./contract.web.ts";
+import { registerCharts } from "./chart-view.tsx";
+import { genuiExtension, Renderers, rendererKey } from "./contract.web.ts";
 import { messages } from "./messages.ts";
 import { CardShown, CardsKind, DRAW_TOOL, GuideRead, SWITCHES } from "./own.ts";
+import { Screenshot } from "./screenshot.ts";
+import { ScreenshotView } from "./screenshot-view.tsx";
+
+const ownRenderers = genuiExtension((genui) => {
+  registerCharts(genui);
+  genui.registerRenderer(Screenshot, ScreenshotView);
+});
 
 export default defineFacet((host, self) => {
   self.contribute(Translations, messages.translations);
@@ -14,7 +21,7 @@ export default defineFacet((host, self) => {
     compose: (table) =>
       new Map(table.flatMap(({ plugin, value }) => value.map((renderer) => [rendererKey(plugin, renderer.component.name), renderer] as const))),
   });
-  chartRenderers.setup(host, self);
+  ownRenderers.setup(host, self);
   entryRenderer(self, CardShown, CardEntry);
   entryRenderer(self, GuideRead, () => null);
   toolCard(self, DRAW_TOOL, {

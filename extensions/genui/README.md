@@ -19,6 +19,17 @@ donuts and scatter plots, and `Heatmap`, `CalendarHeatmap`, `Sankey`, `Treemap`,
 - The page loads ECharts when a card first needs it. For another kind of chart, add its ECharts part to
   `build-echarts.mjs` and run `npm run build -w genui`.
 
+## Pictures with notes
+
+`Screenshot` shows a picture file of the computer that the agent works on: png, jpg, webp or gif, up to 20 MB. The agent
+gives each note its place in percent of the picture.
+
+- When the card is drawn, `pictures.ts` copies the picture to the session's uploads folder. The card stays the same if
+  the agent's file changes or goes away.
+- If a file is missing or is not a picture, the agent hears why and no card shows.
+- Each person's page reads the copy with that person's own rights on the computer.
+- Pi's viewer shows only a picture, so for **Larger** the page draws the boxes and numbers on a copy.
+
 ## Add your own components
 
 A Pi Roam plugin can add components. The agent can use them as soon as the plugin is on, also in open chats. The plugin

@@ -5,5 +5,5 @@
   "version": "3.17.0",
   "description": "Your agent answers with something you can use: options to pick, a form, a table, a chart or a small calculator. Other plugins can add more.",
   "icon": "view_agenda",
-  "requires": ["pi.harness", "pi.sessions", "pi.transcript"]
+  "requires": ["pi.environments", "pi.files", "pi.harness", "pi.sessions", "pi.transcript"]
 }

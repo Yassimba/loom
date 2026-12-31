@@ -1,10 +1,12 @@
 import { arr, described, obj, opt, str } from "@earendil-works/pi-roam/v1";
+import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
 import type { ConversationId, Tx } from "@earendil-works/pi-roam/v1/worker";
 import { answered, defineTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import type { Catalog } from "./catalog.ts";
-import { checkCard } from "./check-card.ts";
+import { checkCard, screenshotsIn } from "./check-card.ts";
 import { askedParts, guideFor, PART_NAMES } from "./guide.ts";
 import { CardShown, DRAW_TOOL, GuideRead, type Owner } from "./own.ts";
+import { keepPictures, type PictureStore, pathsIn } from "./pictures.ts";
 
 const PAGE = 32;
 
@@ -14,7 +16,7 @@ First call {parts: ["Table", "Badge"]}, everything the card needs → how to wri
 
 const DRAWN = "Shown to the user. Don't repeat its content in text. Clicks and form answers arrive as the user's message, so end your turn";
 
-export const drawTool = (catalog: () => Catalog) =>
+export const drawTool = (catalog: () => Catalog, store: () => PictureStore | undefined) =>
   defineTool({
     name: DRAW_TOOL,
     // Called directly, not from a script, where a card's quotes and dollar signs would need escaping.
@@ -27,11 +29,21 @@ export const drawTool = (catalog: () => Catalog) =>
     structuredOutputSchema: str(),
     async execute({ card, parts }, api, context) {
       const current = catalog();
+      const pictures = async (card: string) => {
+        const open = store();
+        if (!api.env || !open) throw new Error("Screenshot needs a chat that works on a computer");
+        const kept = await keepPictures(pathsIn(card), conversationKey(api.conversationId), api.env, open, context);
+        const missing = screenshotsIn(card, current).filter((path) => !kept.pictures.files[path]);
+        return { ...kept, problems: missing.map((path) => `Screenshot: can't use ${path}: ${kept.why[path] ?? "not a png, jpg, webp or gif"}`) };
+      };
       if (card !== undefined) {
         const problems = checkCard(card, current);
+        const from = usedFrom(card, current);
+        const kept = problems.length === 0 && "Screenshot" in from ? await pictures(card) : undefined;
+        problems.push(...(kept?.problems ?? []));
         const read = await api.commit(async (tx) => {
           if (problems.length > 0) return (await guideRead(tx, api.conversationId)).any;
-          await tx.appendEntry(CardShown, api.conversationId, { data: { card, from: usedFrom(card, current) } });
+          await tx.appendEntry(CardShown, api.conversationId, { data: { card, from, ...(kept && { pictures: kept.pictures }) } });
           return true;
         }, context);
         if (problems.length > 0) {
