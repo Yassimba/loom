@@ -1,0 +1,14 @@
+.beads/issues.jsonl
+  h_f4f8b47c8af6c2 2,11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a2409d71f153baaef557366813ba9baf346f704b",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
