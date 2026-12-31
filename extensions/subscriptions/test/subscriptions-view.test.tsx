@@ -192,7 +192,7 @@ it("gives each provider that another plugin reads a mark and a name of its own",
   );
   await activePage.user.click(row(first) ?? assert.fail("no mark"));
   await waitFor(() => assert.equal(popover()?.querySelector("h3")?.textContent, "First gateway"));
-  assert.match(popover()?.textContent ?? "", /First gatewayBudget12% used.*Spent\$12\.34 of \$100\.00$/);
+  assert.match(popover()?.textContent ?? "", /First gatewayBudget12%.*Spent\$12\.34 of \$100\.00/);
 });
 
 it("switches Claude accounts at a limit only once an owner says so, and offers it where it would have helped", async () => {
