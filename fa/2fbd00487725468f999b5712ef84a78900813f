@@ -1,0 +1,20 @@
+extensions/shared-pis/remote-pi.ts
+  h_f4f8b47c8af6c2 71
+extensions/shared-pis/server.ts
+  h_f4f8b47c8af6c2 56,145-146,150,155-159,182,187,221,227
+extensions/shared-pis/test/access.test.ts
+  h_f4f8b47c8af6c2 9,11,13,48,51,54,74-76,139-168
+extensions/shared-pis/test/remote-pi.test.ts
+  h_f4f8b47c8af6c2 146-155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "fa2fbd00487725468f999b5712ef84a78900813f",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
