@@ -37,10 +37,10 @@ it("turns the orb while the agent works", { skip: node < 26 && "Roam needs Node 
   const line = "[data-transcript-working] [data-loom-orb]";
   const row = `[data-session-mark="working"] [data-loom-orb]`;
   const pixels = (orb: string) => browser.evaluate(`document.querySelector(${JSON.stringify(orb)}).toDataURL()`);
-  for (const orb of [line, row]) {
-    await browser.wait(`document.querySelector(${JSON.stringify(orb)})`);
-    const before = await pixels(orb);
-    await browser.wait(`document.querySelector(${JSON.stringify(orb)}).toDataURL() !== ${JSON.stringify(before)}`);
+  // Pi can draw its mark anew at any moment, so find the orb and read it in one step.
+  for (const orb of [line, row].map((selector) => `document.querySelector(${JSON.stringify(selector)})?.toDataURL()`)) {
+    await browser.wait(`window.orbBefore = ${orb}`);
+    await browser.wait(`(${orb} ?? window.orbBefore) !== window.orbBefore`);
   }
   assert.equal(await browser.evaluate(`getComputedStyle(document.querySelector("[data-transcript-working] > span")).backgroundImage`), "none");
 
