@@ -1,0 +1,18 @@
+.changeset/shared-folder-mark.md
+  h_f4f8b47c8af6c2 1-5
+extensions/shared-pis/rail.tsx
+  h_f4f8b47c8af6c2 205
+extensions/shared-pis/shared-pis.module.css
+  h_f4f8b47c8af6c2 80-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d8e61fd22f4436113f619196bb1814f161bfa10d",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
