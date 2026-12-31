@@ -1,13 +1,15 @@
-import { Button, ButtonLink, Collapsible, EmptyState, IconButton, SegmentedControl, Skeleton } from "@earendil-works/elanor-react";
+import { Button, ButtonLink, EmptyState, IconButton, SegmentedControl, Skeleton } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
-import { AddIcon, ChevronRightIcon, ErrorLine, SearchField, useAction, useMessages, usePageSlot } from "@earendil-works/pi-roam/v1/web";
+import { AddIcon, ErrorLine, SearchField, useAction, useMessages, usePageSlot } from "@earendil-works/pi-roam/v1/web";
 import { type ReactNode, useDeferredValue, useEffect, useRef, useState } from "react";
 import { BeadForm, BeadPanel, BeadRow, Choice } from "./bead.tsx";
 import styles from "./beads.module.css";
 import { Board } from "./board.tsx";
 import type { Bead, BeadProject, Group, Snapshot } from "./contract.ts";
 import { ViewShown } from "./contract.web.ts";
+import { Fold } from "./fold.tsx";
 import { Graph } from "./graph.tsx";
+import { Mark } from "./mark.tsx";
 import { messages } from "./messages.ts";
 import { type Doing, keyOf, matches } from "./use-beads.ts";
 import { useChatDrop } from "./workers.tsx";
@@ -190,32 +192,23 @@ function Section({ group, count, folded, children }: SectionProps) {
       ) : null}
     </>
   );
-  const title = (
-    <>
-      {t(group)}
-      {folded ? <span className={styles.count}> {count}</span> : null}
-    </>
-  );
-  if (folded) return <Fold title={title}>{list}</Fold>;
+  if (folded)
+    return (
+      <Fold count={count} level={2} mark={<Mark group={group} />} title={t(group)}>
+        {list}
+      </Fold>
+    );
   return (
     <section>
-      <h2 className={styles.heading}>{title}</h2>
+      <h2 className={styles.heading}>
+        <Mark group={group} />
+        <span>
+          {t(group)}
+          <span className={styles.count}> {count}</span>
+        </span>
+      </h2>
       {list}
     </section>
-  );
-}
-
-function Fold({ title, children }: { readonly title: ReactNode; readonly children: ReactNode }) {
-  return (
-    <Collapsible.Root render={<section data-fold="" />}>
-      <h2 className={styles.heading}>
-        <Collapsible.Trigger className={styles.fold}>
-          <span>{title}</span>
-          <ChevronRightIcon />
-        </Collapsible.Trigger>
-      </h2>
-      <Collapsible.Panel>{children}</Collapsible.Panel>
-    </Collapsible.Root>
   );
 }
 

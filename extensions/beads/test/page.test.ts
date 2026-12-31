@@ -207,6 +207,28 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
     assert.notEqual(bead.comments[0].author, "");
   });
 
+  it("cuts long text and folds the comments", async () => {
+    const long = Array.from({ length: 30 }, (_, line) => `Line ${line}`).join("\n\n");
+    const { id } = br("create", "--title=A long story", `--description=${long}`);
+    br("comments", "add", id, "The first comment");
+    await open("A long story");
+    const button = (words: string) => found("[data-open] button", words);
+    const height = async () => ((await run(`document.querySelector("[data-open]").offsetHeight`)) as { result: { value: number } }).result.value;
+    await page.browser.wait(button("Show more"));
+    await page.browser.wait(`${button("Comments 1")} && !document.querySelector("[data-open]").innerText.includes("The first comment")`);
+    await shot("long");
+    const cut = await height();
+    assert.ok(cut < 400, `${cut}`);
+    await click("[data-open] button", "Show more");
+    await page.browser.wait(button("Show less"));
+    assert.ok((await height()) > 2 * cut);
+    await click("[data-open] button", "Show less");
+    await click("[data-open] button", "Comments 1");
+    await sees("The first comment");
+    await open("Which colour is the legend?");
+    br("close", id);
+  });
+
   it("does not write over what somebody else wrote", async () => {
     await edit();
     const { id } = br("list").issues.find((it: { title: string }) => it.title.startsWith("Which"));
@@ -340,7 +362,7 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
     assert.equal(((await run(`document.querySelectorAll("[data-beads-graph] [data-bead]").length`)) as { result: { value: number } }).result.value, 3);
     await shot("graph");
     await run(`${node(second)}.click()`);
-    await page.browser.wait(`document.querySelector("[data-bead-panel]")?.innerText.includes("${second}")`);
+    await page.browser.wait(`document.querySelector("[data-bead-panel]")?.innerText.includes("Draw the map")`);
     await page.browser.wait(`${node(second)}.getBoundingClientRect().right < document.querySelector("[data-bead-panel]").getBoundingClientRect().left`);
     await shot("graph-open");
     await run(`${node(second)}.focus(), ${node(second)}.click()`);

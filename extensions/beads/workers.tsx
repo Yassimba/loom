@@ -46,6 +46,8 @@ function Chat({ session, named, onRemove }: ChatProps) {
   const held = useWorkspace(session as WorkspaceId, FACTS);
   if (held.kind === "loading") return null;
   const data = held.kind === "ready" ? held.held.data : undefined;
+  // A bead that is open says so, to take the chat off it.
+  if (!data && !onRemove) return null;
   const name = data ? data.info.name || t("chat") : t("chatGone");
   const state = STATES[data?.activity.attention as keyof typeof STATES] ?? "chatStopped";
   const words = data ? `${name} (${t(state)})` : name;

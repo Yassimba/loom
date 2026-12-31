@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { ViewProps } from "./bead.tsx";
 import styles from "./beads.module.css";
 import type { Bead, Group } from "./contract.ts";
+import { Mark } from "./mark.tsx";
 import { messages } from "./messages.ts";
 import { moveOf } from "./src/moves.ts";
 import { keyOf } from "./use-beads.ts";
@@ -65,7 +66,10 @@ export function Board({ beads, plain, opened, onOpen, onRelease, projectNameOf }
                 setOver(undefined);
               }}
             >
-              <h2 className={styles.heading}>{t(group)}</h2>
+              <h2 className={styles.heading}>
+                <Mark group={group} />
+                {t(group)}
+              </h2>
               {move === "start" ? <p className={styles.hint}>{t("dropStart")}</p> : null}
               <ul className={styles.cards}>
                 {cards.map((bead) => {

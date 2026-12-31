@@ -2,7 +2,7 @@
   container: beads / inline-size;
   display: flex;
   flex-direction: column;
-  gap: var(--semantic-dimension-space-gap-x-large);
+  gap: var(--semantic-dimension-space-gap-medium);
   box-sizing: border-box;
   inline-size: 100%;
   min-inline-size: 0;
@@ -24,7 +24,7 @@
 @media (width < 40rem) {
   .page {
     padding-block-start: var(--semantic-dimension-space-padding-medium);
-    padding-inline: 0;
+    padding-inline: var(--semantic-dimension-space-padding-medium);
   }
 }
 
@@ -106,56 +106,108 @@
 }
 
 .heading {
+  display: flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-small);
   margin: 0 0 var(--semantic-dimension-space-gap-x-small);
   color: var(--semantic-color-text-primary);
-  font: var(--semantic-typography-ui-primary);
-  font-weight: var(--semantic-font-weight-ui-selected);
+  font: var(--semantic-typography-ui-secondary);
+  font-weight: var(--semantic-font-weight-ui-emphasis);
+}
+
+/* In the list, a group is a band with its beads below it. */
+.page > section > .heading {
+  position: relative;
+  box-sizing: border-box;
+  min-block-size: 2.25rem;
+  padding-inline: var(--semantic-dimension-space-padding-medium);
+  border-radius: var(--semantic-dimension-radius-medium);
+  background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.page > section > .heading > .fold {
+  flex: 1;
+  gap: inherit;
+}
+
+.page > section > .heading > .fold > svg:last-child {
+  margin-inline-start: auto;
+}
+
+/* The whole band folds, not only the words in it. */
+.page > section > .heading > .fold::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--semantic-dimension-radius-medium);
+  content: "";
+}
+
+@media (hover: hover) {
+  .page > section > .heading:has(> .fold:hover) {
+    background: var(--semantic-color-background-fill-ghost-neutral-active);
+  }
+}
+
+/* The beads of a group stand under its name, not under its symbol. */
+.list,
+.list + .more {
+  margin-inline-start: calc(var(--semantic-dimension-space-padding-medium) + 1rem + var(--semantic-dimension-space-gap-small));
 }
 
 [data-fold] + [data-fold] {
-  margin-block-start: calc(var(--semantic-dimension-space-gap-small) - var(--semantic-dimension-space-gap-x-large));
+  margin-block-start: calc(var(--semantic-dimension-space-gap-small) - var(--semantic-dimension-space-gap-medium));
 }
 
-[data-fold] > .heading {
-  margin: 0;
-}
-
-.count,
 .quiet,
 .about,
-.facts,
+.facts > dt,
 .part {
   color: var(--semantic-color-text-secondary);
 }
 
 .count {
+  color: var(--semantic-color-text-secondary);
   font-weight: normal;
   font-variant-numeric: tabular-nums;
 }
 
-.quiet,
-.facts {
+.quiet {
   max-inline-size: 65ch;
   margin: 0;
   font: var(--semantic-typography-ui-secondary);
 }
 
 .list,
-.links,
 .bare {
-  margin: 0;
+  margin-block: 0;
   padding: 0;
   list-style: none;
 }
 
 .item {
-  margin-inline: calc(-1 * var(--semantic-dimension-space-padding-medium));
+  margin-inline-start: calc(-1 * var(--semantic-dimension-space-padding-medium));
   border-radius: var(--semantic-dimension-radius-medium);
 }
 
-.item[data-open] {
-  margin-block: var(--semantic-dimension-space-gap-x-small);
-  background: var(--semantic-color-background-fill-ghost-neutral-hover);
+.item[data-open],
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+}
+
+/* Everything but the title and the buttons beside it. */
+:is(.item[data-open], .panel) > :not(.row, .panelHead, .controls) {
+  grid-column: 1 / -1;
+}
+
+.item[data-open]:not(:last-child) {
+  margin-block-end: var(--semantic-dimension-space-gap-small);
+}
+
+/* The form has the title in a field. */
+.item:has(> .form) > :is(.row, .controls) {
+  display: none;
 }
 
 .row {
@@ -163,8 +215,9 @@
   display: flex;
   align-items: center;
   gap: var(--semantic-dimension-space-gap-large);
+  box-sizing: border-box;
   min-block-size: 2.5rem;
-  padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-medium);
+  padding: var(--semantic-dimension-space-padding-medium);
   border-radius: inherit;
 }
 
@@ -251,19 +304,42 @@
     flex-basis: 100%;
   }
 
+  .item:not([data-open]) .title {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
   .row > :is(.about, .workers, .workers[data-named]) {
     inline-size: auto;
   }
 }
 
 .item[data-open] .title {
+  font-weight: var(--semantic-font-weight-ui-emphasis);
+}
+
+.panel .title {
+  font: var(--semantic-typography-heading-app-6);
+}
+
+.item[data-open] .title,
+.panel .title {
+  margin: 0;
+  outline: none;
   overflow-wrap: anywhere;
-  font-weight: var(--semantic-font-weight-ui-selected);
+  text-wrap: pretty;
   white-space: normal;
 }
 
-.item[data-open] .row > :is(.about, .workers) {
-  display: none;
+.controls {
+  display: flex;
+  align-items: center;
+  align-self: start;
+  gap: var(--semantic-dimension-space-gap-x-small);
+  min-block-size: 2.5rem;
+  padding-inline: var(--semantic-dimension-space-padding-small);
 }
 
 .end {
@@ -366,9 +442,20 @@
   color: var(--semantic-color-text-primary);
 }
 
+@media (hover: hover) {
+  .worker:not(:hover, :focus-within) > button {
+    opacity: 0;
+  }
+}
+
 .worker > button svg {
   inline-size: 0.875rem;
   block-size: 0.875rem;
+}
+
+/* The name says it already. A chat at work or one that failed still shows. */
+.workers[data-named] .marker:not([data-state="chatWorking"], [data-state="chatFailed"]) {
+  display: none;
 }
 
 .workerName {
@@ -483,7 +570,7 @@
   color: var(--semantic-color-text-primary);
 }
 
-.fold svg {
+.fold > svg:last-child {
   flex: none;
   inline-size: 1rem;
   block-size: 1rem;
@@ -509,12 +596,12 @@
   border: 0;
   border-radius: var(--semantic-dimension-radius-small);
   background: none;
-  color: var(--semantic-color-text-secondary);
-  font: var(--semantic-typography-ui-primary);
+  color: inherit;
+  font: inherit;
   cursor: pointer;
 }
 
-.fold[data-panel-open] svg {
+.fold[data-panel-open] > svg:last-child {
   rotate: 90deg;
 }
 
@@ -529,7 +616,7 @@
 .say {
   display: flex;
   flex-direction: column;
-  gap: var(--semantic-dimension-space-gap-large);
+  gap: var(--semantic-dimension-space-gap-medium);
 }
 
 .detail,
@@ -548,65 +635,104 @@
   user-select: text;
 }
 
-.detail :is(h1, h2, h3, h4, h5, h6):not(.part) {
-  margin-block: var(--semantic-dimension-space-gap-large) var(--semantic-dimension-space-gap-x-small);
+.panel .controls {
+  min-block-size: 0;
+}
+
+.panel .detail {
+  padding-block-start: var(--semantic-dimension-space-padding-medium);
+}
+
+.detail > * {
+  max-inline-size: 70ch;
+}
+
+.detail :is(h1, h2, h3, h4, h5, h6):not(.part, .heading) {
+  margin-block: var(--semantic-dimension-space-gap-x-large) 0;
   font: var(--semantic-typography-ui-primary);
   font-weight: var(--semantic-font-weight-ui-selected);
 }
 
-.detail > :not(.foot) {
-  max-inline-size: 70ch;
+.detail :is(h1, h2, h3, h4, h5, h6) + * {
+  margin-block-start: var(--semantic-dimension-space-gap-x-small);
 }
 
-.facts {
-  margin-block-start: calc(-1 * var(--semantic-dimension-space-gap-x-small));
+.detail :is(h1, h2, h3, h4, h5, h6):first-child {
+  margin-block-start: 0;
 }
 
-.say,
-.foot {
-  gap: var(--semantic-dimension-space-gap-small);
+.clamped {
+  --cut-height: 168;
 }
 
-.foot {
-  --ground: var(--semantic-color-background-fill-ghost-neutral-hover);
-  position: sticky;
-  z-index: 2;
-  inset-block-end: 0;
-  display: flex;
-  flex-direction: column;
-  margin-block-end: calc(-1 * var(--semantic-dimension-space-padding-large));
-  margin-inline: calc(-1 * var(--semantic-dimension-space-padding-medium));
-  padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-large);
-  border-end-start-radius: var(--semantic-dimension-radius-medium);
-  border-end-end-radius: var(--semantic-dimension-radius-medium);
-  background: linear-gradient(var(--ground), var(--ground)), var(--semantic-color-background-canvas);
-}
-
-.foot > .actions > button:first-child:not([data-hierarchy="primary"]) {
-  margin-inline-start: calc(-1 * var(--semantic-dimension-space-padding-x-small));
+.clamped[data-cut] {
+  max-block-size: calc(var(--cut-height) * 1px);
+  overflow: clip;
+  mask-image: linear-gradient(to top, transparent, #000 3rem);
 }
 
 .part {
   margin: 0 0 var(--semantic-dimension-space-gap-x-small);
   font: var(--semantic-typography-ui-secondary);
-  font-weight: var(--semantic-font-weight-ui-selected);
 }
 
-.comment + .comment {
-  margin-block-start: var(--semantic-dimension-space-gap-medium);
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: first baseline;
+  gap: var(--semantic-dimension-space-gap-small) var(--semantic-dimension-space-gap-large);
+  margin: 0;
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.facts > dd {
+  margin: 0;
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: var(--semantic-dimension-space-gap-x-small);
 }
 
 .link {
+  border-radius: var(--semantic-dimension-radius-small);
   color: var(--semantic-color-text-primary);
-  font: var(--semantic-typography-ui-primary);
+  font: inherit;
+}
+
+.link:hover {
   text-decoration: underline;
-  text-decoration-color: var(--semantic-color-text-secondary);
   text-underline-offset: 0.2em;
 }
 
-.link[data-status="closed"] {
+.folds:empty {
+  display: none;
+}
+
+.folds [data-fold] > :not(.heading) {
+  margin-block-end: var(--semantic-dimension-space-gap-medium);
+}
+
+.folds .heading {
+  margin: 0;
   color: var(--semantic-color-text-secondary);
-  text-decoration: line-through;
+  font-weight: normal;
+}
+
+.folds [data-fold] + [data-fold] {
+  margin-block-start: 0;
+}
+
+.comments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-large);
+}
+
+.say {
+  gap: var(--semantic-dimension-space-gap-small);
 }
 
 .choice {
@@ -872,7 +998,7 @@
 .panel {
   position: absolute;
   z-index: 3;
-  inset: 0;
+  inset: 0 calc(-1 * var(--semantic-dimension-space-padding-medium));
   box-sizing: border-box;
   overflow-y: auto;
   background: var(--semantic-color-background-canvas);
@@ -889,33 +1015,19 @@
 }
 
 .panelHead {
-  display: flex;
-  align-items: start;
-  justify-content: space-between;
-  gap: var(--semantic-dimension-space-gap-medium);
-  padding-inline-start: var(--semantic-dimension-space-padding-medium);
-  padding-block-end: var(--semantic-dimension-space-padding-small);
-}
-
-.panelTitle {
-  margin: 0;
-  outline: none;
-  overflow-wrap: anywhere;
-  color: var(--semantic-color-text-primary);
-  font: var(--semantic-typography-ui-primary);
-  font-weight: var(--semantic-font-weight-ui-selected);
+  padding: 0 var(--semantic-dimension-space-padding-medium);
 }
 
 .panel .form {
   padding-block-start: var(--semantic-dimension-space-padding-medium);
 }
 
-.panel .foot {
-  --ground: transparent;
-  padding-block-start: var(--semantic-dimension-space-padding-large);
+.page > section > .heading > .fold:focus-visible {
+  outline: none;
 }
 
 .open:focus-visible::after,
+.page > section > .heading > .fold:focus-visible::after,
 .cardOpen:focus-visible::after,
 .node:focus-visible,
 .fold:focus-visible,
@@ -926,25 +1038,15 @@
 }
 
 @media (pointer: coarse) {
-  .foot button,
-  .panelHead button,
+  :is(.controls, .say) button,
+  .link,
   .fold,
   .more {
     min-block-size: var(--semantic-dimension-size-large);
   }
 
-  .foot button,
-  .panelHead button {
+  .controls button {
     min-inline-size: var(--semantic-dimension-size-large);
-  }
-
-  .foot button[data-hierarchy="primary"] {
-    padding-inline: var(--semantic-dimension-space-padding-x-large);
-  }
-
-  .panelHead button {
-    margin-block: calc(-1 * var(--semantic-dimension-space-padding-medium));
-    margin-inline-end: calc(-1 * var(--semantic-dimension-space-padding-medium));
   }
 }
 
