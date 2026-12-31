@@ -1,6 +1,11 @@
 // What the model is asked, and how its answer is read.
 import type { Order } from "./rank.ts";
 
+/** The panes with files and changes follow the folder of the conversation, which a `cd` in a command does not change. */
+export const WORKTREES = `The panes beside the chat show the files and changes of your \`location\`, not of the folder a command ran in.
+When your work moves to another git worktree, one you made or one you were sent to, set your \`location\` to its full path with pi__sessions__session__configure, before you edit there. This needs no request from the person. For a quick look into another worktree, stay where you are.
+Before you remove the worktree you are in, set \`location\` back to the main checkout.`;
+
 /** With fewer files there is nothing to order. With more, reading them all costs too much. */
 export const ORDER_MIN = 3;
 export const ORDER_MAX = 200;
