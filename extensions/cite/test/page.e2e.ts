@@ -350,7 +350,7 @@ it("cites one part of a diagram, a chart and a card, or a bigger part around it"
     [inDiagram(1, '[data-id="A"]'), "grouped", ["Diagram 2", "Group", "Write"], "Diagram 2 › Group", "Group"],
     [inDiagram(1, '.pele-edge[data-id^="L_B_C"] path'), "arrow", ["Diagram 2", "Fill → Done"], "Diagram 2 › Fill → Done"],
     [inDiagram(2, ".pele-edge:nth-child(2) path"), "transition", ["Diagram 3", "Arrow 2"], "Diagram 3 › Arrow 2"],
-    [inDiagram(3, ".pele-message path"), "message", ["Diagram 4", "loop Every minute", "Hi there"], "Diagram 4 › Hi there"],
+    [inDiagram(3, ".pele-message path"), "message", ["Diagram 4", "loop [Every minute]", "Hi there"], "Diagram 4 › Hi there"],
     [inDiagram(4, ".pele-edge-label"), "relation", ["Diagram 5", "CUSTOMER → ORDER (places)"], "Diagram 5 › CUSTOMER → ORDER (places)"],
     [shape(0, 'path[fill="#0285ff"]', 1), "bar", ["Card", "Chart 1", "Tue, trips: 8"], "Card › Tue, trips: 8"],
     [
