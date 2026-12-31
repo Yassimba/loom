@@ -1,6 +1,6 @@
 import { Button, ButtonLink, EmptyState, IconButton, SegmentedControl, Skeleton } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
-import { AddIcon, ErrorLine, SearchField, useAction, useMessages, usePageSlot } from "@earendil-works/pi-roam/v1/web";
+import { AddIcon, ErrorLine, SearchField, TaskAltIcon, useAction, useMessages, usePageSlot } from "@earendil-works/pi-roam/v1/web";
 import { type ReactNode, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { BeadForm, BeadPanel, BeadRow, Choice } from "./bead.tsx";
 import styles from "./beads.module.css";
@@ -305,6 +305,9 @@ function NewBead({ projects, chat, plain, onDone }: NewBeadProps) {
 export function Empty({ title, children }: { readonly title: string; readonly children?: ReactNode }) {
   return (
     <EmptyState.Root className={styles.empty}>
+      <EmptyState.Illustration className={styles.emptyIcon}>
+        <TaskAltIcon aria-hidden />
+      </EmptyState.Illustration>
       <EmptyState.Body className={styles.emptyBody}>
         <EmptyState.Title level={2}>{title}</EmptyState.Title>
         {children}

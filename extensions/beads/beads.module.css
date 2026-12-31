@@ -16,6 +16,12 @@
   max-inline-size: 56rem;
 }
 
+.pane {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
 .pane .page {
   padding-block-start: var(--semantic-dimension-space-padding-large);
   padding-inline: var(--semantic-dimension-space-padding-medium);
@@ -89,24 +95,44 @@
   margin-inline-start: auto;
 }
 
+/* In the middle of the free room, as Pi's own empty panes are. The room below is larger, so that it looks centered. */
 .empty {
   box-sizing: border-box;
+  flex: 1 0 auto;
+  gap: var(--semantic-dimension-space-gap-large);
+  justify-content: center;
   inline-size: 100%;
-  max-inline-size: 56rem;
-  padding: var(--semantic-dimension-space-padding-xxxx-large) var(--semantic-dimension-space-padding-x-large);
+  min-block-size: 100%;
+  padding: var(--semantic-dimension-space-padding-large) var(--semantic-dimension-space-padding-medium) 12vh;
+  text-align: center;
+}
+
+.page:has(> .empty) {
+  flex: 1 0 auto;
+  min-block-size: 100%;
 }
 
 .page > .empty {
-  padding: var(--semantic-dimension-space-padding-large) 0;
+  min-block-size: 0;
+}
+
+.emptyIcon {
+  color: var(--semantic-color-icon-secondary);
+}
+
+.emptyIcon svg {
+  inline-size: var(--semantic-dimension-size-large);
+  block-size: var(--semantic-dimension-size-large);
 }
 
 .emptyBody {
-  max-inline-size: 32rem;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
 }
 
-.emptyBody > :is(a, button) {
-  align-self: start;
-  justify-self: start;
+.emptyBody > .bare {
+  inline-size: 24rem;
+  max-inline-size: 100%;
 }
 
 .heading {
@@ -942,10 +968,8 @@
 }
 
 .name {
-  overflow: hidden;
+  overflow-wrap: anywhere;
   text-align: start;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .page[data-view="board"],
@@ -1255,6 +1279,7 @@
 @media (pointer: coarse) {
   :is(.controls, .say) button,
   .addTo,
+  .empty :is(a, button),
   .link,
   .fold,
   .more {
