@@ -44,6 +44,7 @@ import { FolderPicker } from "@earendil-works/pi-roam/v1/web/files";
 import { type SessionLocation, useConversationLocation, useNearestDefaults } from "@earendil-works/pi-roam/v1/web/sessions";
 import { ComposerFooterView, type ComposerFooterViewProps } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type ComponentProps, isValidElement, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { BudgetFigures } from "../autocompact/contract.web.ts";
 import { FOLDERS_NAME, formatFolders, PROJECT_FOLDERS_NAME, parseFolders } from "./src/session-folders.ts";
 import styles from "./web.module.css";
 
@@ -52,7 +53,8 @@ export default defineFacet((_host, self) => {
 });
 type Where = ComponentProps<typeof SessionLocation>;
 function Footer({ BuiltIn, ...parts }: ComposerFooterViewProps) {
-  const { location } = parts;
+  const { figures, location } = parts;
+  const Budgeted = useComponent(BudgetFigures);
   // Pi passes the session only inside the `location` element.
   const where = isValidElement<Partial<Where>>(location) ? location.props : undefined;
   const folders = where?.session && <SessionFolders key={where.session} session={where.session} conversation={where.conversation} />;
@@ -60,6 +62,8 @@ function Footer({ BuiltIn, ...parts }: ComposerFooterViewProps) {
     <BuiltIn
       {...parts}
       BuiltIn={BuiltIn}
+      // Pi lets one plugin replace this row, so the auto-compact budget comes in through here.
+      figures={Budgeted ? <Budgeted figures={figures} /> : figures}
       location={
         <>
           {folders}

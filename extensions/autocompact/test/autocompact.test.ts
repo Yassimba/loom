@@ -8,7 +8,7 @@ import { BACKGROUND_CONTEXT as context, idOf, PI_WORKSPACE, ThingsList, until, w
 import { owner, TEST_MODEL_PROVIDER, type TestHarness, type TestServer, testHarness, testServer, within } from "@earendil-works/pi-roam/v1/testing";
 import { HarnessSettings } from "@earendil-works/pi-roam/v1/worker/harness";
 import type { Budget } from "../../../tui/src/roam/autocompact-kind.ts";
-import { compactionFor } from "../src/policy.ts";
+import { compactionFor, contextLimit } from "../src/policy.ts";
 
 // Roam builds no plugin whose folder holds the running Roam, as this repo's node_modules does: test a copy.
 const plugin = mkdtempSync(join(tmpdir(), "loom-autocompact-"));
@@ -42,6 +42,13 @@ it("changes only the models with room for the budget", () => {
   ];
   assert.deepEqual(compactionFor(400_000, providers), { modelOverrides: { "a/big": { reserveTokens: 600_000 } } });
   assert.deepEqual(compactionFor(null, providers), { modelOverrides: {} });
+});
+
+it("shows the budget as the limit, only where it applies", () => {
+  assert.equal(contextLimit(300_000, 1_000_000), 300_000);
+  assert.equal(contextLimit(300_000, 272_000), 272_000);
+  assert.equal(contextLimit(300_000, 316_384), 316_384);
+  assert.equal(contextLimit(null, 1_000_000), 1_000_000);
 });
 
 const node = Number(process.versions.node.split(".")[0]);

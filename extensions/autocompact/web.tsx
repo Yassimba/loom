@@ -2,8 +2,10 @@ import { type Context, defineFacet, idOf, PI_WORKSPACE, Translations } from "@ea
 import {
   CheckIcon,
   type CommandResult,
+  Components,
   CompressIcon,
   command,
+  componentOf,
   ErrorLine,
   PickRow,
   pageHold,
@@ -18,7 +20,10 @@ import {
   useThings,
 } from "@earendil-works/pi-roam/v1/web";
 import { CommandGroup, CommandItem, useCommandMenuQuery } from "@earendil-works/pi-roam/v1/web/commands";
+import { cloneElement, isValidElement, type ReactNode } from "react";
 import { AutocompactKind, autocompact, type Budget, labels, parseBudget } from "../../tui/src/roam/autocompact-kind.ts";
+import { BudgetFigures } from "./contract.web.ts";
+import { contextLimit } from "./src/policy.ts";
 
 const PRESETS = [200_000, 300_000, 400_000, 500_000, 750_000];
 const read = ["tokens"] as const;
@@ -37,6 +42,7 @@ function choicesWith(now: Budget): Budget[] {
 
 export default defineFacet((_host, self) => {
   self.contribute(Translations, labels.translations);
+  self.contribute(Components, [componentOf(BudgetFigures, Figures)]);
   command(self, SetBudget);
   pageHold(self, BudgetCommand);
   thingPage(self, AutocompactKind, {
@@ -48,12 +54,23 @@ export default defineFacet((_host, self) => {
   });
 });
 
-/** Saves here, because the menu closes before saving ends. */
-function BudgetCommand() {
+function useBudget() {
   const list = useThings(PI_WORKSPACE, { kind: AutocompactKind, from: "here" });
   const row = list.kind === "ready" ? list.rows[0] : undefined;
   const thing = useThing(AutocompactKind, PI_WORKSPACE, row ? idOf(AutocompactKind, row) : undefined, read);
-  const held = thing.kind === "ready" ? thing.held : undefined;
+  return thing.kind === "ready" ? thing.held : undefined;
+}
+
+function Figures({ figures }: { figures: ReactNode }) {
+  const tokens = useBudget()?.data.tokens ?? null;
+  // Pi passes the model's context window only inside the `figures` element.
+  if (!isValidElement<{ size?: unknown }>(figures) || typeof figures.props.size !== "number") return figures;
+  return cloneElement(figures, { size: contextLimit(tokens, figures.props.size) });
+}
+
+/** Saves here, because the menu closes before saving ends. */
+function BudgetCommand() {
+  const held = useBudget();
   const edit = held?.can.edit;
   const action = useAction(held);
   const save = edit && ((tokens: Budget) => action.overlap((ctx: Context) => edit.set({ tokens }, ctx)));

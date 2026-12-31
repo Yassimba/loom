@@ -8,7 +8,16 @@ import { McpServerKind } from "@earendil-works/pi-roam/v1/mcp";
 import { InstructionsKind } from "@earendil-works/pi-roam/v1/prompt";
 import { makeThing, makeWorkspace, ServerRuntime, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { DESKTOP, owner as machineOwner, type OpenedPage, openPage, TEST_MODEL_PROVIDER, within } from "@earendil-works/pi-roam/v1/testing";
+import {
+  DESKTOP,
+  ids,
+  owner as machineOwner,
+  type OpenedPage,
+  openPage,
+  TEST_MODEL_PROVIDER,
+  testModelProvider,
+  within,
+} from "@earendil-works/pi-roam/v1/testing";
 import { REACT_FLOW } from "../../beads/test/react-flow.ts";
 import { CODEMIRROR } from "../../code-view/test/codemirror.ts";
 import { FOLDERS_NAME, formatFolders } from "../../pi-add-dir/src/session-folders.ts";
@@ -79,15 +88,18 @@ describe("all of Loom", { skip: node < 26 && "Roam's session workers need Node 2
   it("shows every part on a session's page", async () => {
     const { server, browser } = page;
     cpSync(join(root, "skills/cleanup"), join(server.home, ".config/pi/skills/cleanup"), { recursive: true });
+    const pi = await server.host.root(async (ctx) => (await ctx.get(Things, {})).pi({}, ctx), context);
+    const provider = await testModelProvider(server, { workspace: pi, by: { kind: "person", person: page.as.person } }, context);
     const session = await server.host.root(async (ctx) => {
       const things = await ctx.get(Things, {});
       const by = { kind: "person", person: page.as.person } as const;
-      const workspace = await things.pi({}, ctx);
-      return sessionOf((await makeWorkspace(things, SessionWorkspace, { workspace, name: "Launch", input: {}, by }, ctx)).workspace);
+      const input = { model: { provider, model: ids.model("faux-1"), thinking: "off" as const } };
+      return sessionOf((await makeWorkspace(things, SessionWorkspace, { workspace: pi, name: "Launch", input, by }, ctx)).workspace);
     }, context);
     await page.open(`/at/w/${session}?app=pi.coding.app`);
     await browser.wait(`document.querySelector('[data-composer-footer] [aria-label="Add projects or folders"]')`);
     await browser.wait(`document.querySelector('[data-system-resources][aria-label*="CPU"]')`);
+    await browser.wait(`document.querySelector('[data-figure="context"]')?.textContent.endsWith("/128K")`);
     await browser.type("[data-composer-field] [contenteditable]", "/clea");
     await browser.wait(`document.querySelector('[data-suggestion="cleanup"]')`);
     await browser.click('[data-suggestion="cleanup"]');
@@ -107,6 +119,12 @@ describe("all of Loom", { skip: node < 26 && "Roam's session workers need Node 2
       await browser.call("Input.insertText", { text: typed });
       await browser.wait(`document.querySelector('[role="dialog"]').textContent.includes(${JSON.stringify(command)})`);
     }
+    await browser.enter();
+    await browser.wait(`document.querySelector('[role="dialog"]').textContent.includes("300,000 tokens")`);
+    await browser.type('[role="dialog"] input', "100k");
+    await browser.wait(`document.querySelector('[role="dialog"]').textContent.includes("100,000 tokens")`);
+    await browser.enter();
+    await browser.wait(`document.querySelector('[data-figure="context"]')?.textContent.endsWith("/100K")`);
     await server.host.root(async (ctx) => {
       const by = { kind: "person", person: page.as.person } as const;
       const input = { text: formatFolders([home]) };
