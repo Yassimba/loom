@@ -1,6 +1,6 @@
 {
   "name": "@yassimba/loom",
-  "version": "3.17.0",
+  "version": "3.19.0",
   "description": "Skills, subagents, MCP servers and Mermaid diagrams for OpenCode",
   "license": "Apache-2.0",
   "type": "module",
@@ -35,6 +35,11 @@
     "extensions/loom-mermaid/opencode.ts",
     "extensions/loom-mermaid/opencode-tui.ts",
     "extensions/loom-mermaid/src",
+    "extensions/subscriptions/contract.server.ts",
+    "extensions/subscriptions/contract.ts",
+    "extensions/subscriptions/messages.ts",
+    "extensions/subscriptions/plugin.ts",
+    "extensions/subscriptions/window-math.ts",
     "hooks",
     "hosts",
     "skills",
@@ -54,6 +59,7 @@
     "./genui": "./extensions/genui/contract.ts",
     "./genui/web": "./extensions/genui/contract.web.ts",
     "./genui/worker": "./extensions/genui/contract.worker.ts",
+    "./subscriptions": "./extensions/subscriptions/contract.server.ts",
     "./tui": "./hosts/opencode-tui.ts"
   },
   "chord": {
@@ -122,7 +128,7 @@
     "@biomejs/biome": "2.6.12",
     "@changesets/cli": "3.2.0",
     "bun": "1.5.0",
-    "turbo": "2.11.17",
+    "turbo": "2.11.18",
     "@earendil-works/pi-roam": "1.12.0"
   },
   "devEngines": {

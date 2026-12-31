@@ -1,5 +1,26 @@
 # loom
 
+## 3.19.0
+
+### Minor Changes
+
+- 8b0a111: You can now drag a session someone shares with you onto a whiteboard in Pi Roam. It shows its name and status there, and a click opens it.
+- 8b0a111: The color of a session on a whiteboard in Pi Roam now says whose it is: yours are blue, and each other person has a color of their own. Hover over it for their name. The robots do the same.
+
+## 3.18.0
+
+### Minor Changes
+
+- e8ab84c: Sessions someone tagged you in stand in yellow at the top of Pi Roam's `@` list. Pick one, and the agent gets the session and the message that tagged you.
+- e8ab84c: Pipelines connects to GitLab and GitHub with a token you paste in the page, and no longer needs `glab` or `gh`. A pipeline now shows its stages from left to right.
+- 3616fe9: Pipelines only shows the projects you added to Pi, no longer every repository on your computer, so **Mine** and **All** are gone. To see another project, add it to Pi. The first load is faster.
+- e8ab84c: A session someone tags you in is highlighted in Pi Roam's sidebar. Tags in sessions shared with you are highlighted as well, and now come to your own Inbox.
+
+### Patch Changes
+
+- 3cb8668: In Pi Roam's `@` list, sessions shared with you no longer show above your skills.
+- e8ab84c: Shared sessions no longer lists a session that two shared Pis both claim to have, as it could not be opened.
+
 ## 3.17.0
 
 ### Minor Changes

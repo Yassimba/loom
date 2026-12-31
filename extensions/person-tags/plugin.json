@@ -2,7 +2,7 @@
   "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
   "name": "yassimba.person-tags",
   "title": "Inbox tags and notifications",
-  "version": "3.17.0",
+  "version": "3.19.0",
   "description": "Puts messages that tag you with @ in your Inbox and highlights their sessions. Notifies you on your computer and phone of new Inbox items and finished agents.",
   "icon": "person",
   "requires": ["pi.coding", "pi.mentions", "pi.preferences", "pi.sessions", "pi.sign-in", "pi.transcript"]

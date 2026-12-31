@@ -2,8 +2,10 @@ import type { ProviderId } from "@earendil-works/pi-roam/v1/providers";
 import type { SubscriptionAccount } from "./contract.ts";
 import { fullest, limitsOf } from "./limits.ts";
 
+export const groupKey = ({ provider, providerId }: SubscriptionAccount): string => (provider === "other" ? providerId : provider);
+
 export function byProvider(accounts: readonly SubscriptionAccount[]): readonly (readonly SubscriptionAccount[])[] {
-  return [...Map.groupBy(accounts, ({ provider }) => provider).values()];
+  return [...Map.groupBy(accounts, groupKey).values()];
 }
 
 export function withDistinctNames(accounts: readonly SubscriptionAccount[]): readonly SubscriptionAccount[] {

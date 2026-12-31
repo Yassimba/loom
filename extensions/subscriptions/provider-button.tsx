@@ -6,7 +6,7 @@ import { MeModalRoute } from "@earendil-works/pi-roam/v1/web/chrome";
 import { openModalRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useCallback, useRef } from "react";
-import { leadOf } from "./account-groups.ts";
+import { groupKey, leadOf } from "./account-groups.ts";
 import type { SubscriptionAccount, Subscriptions } from "./contract.ts";
 import { fullest, limitsOf, limitView, percent } from "./limits.ts";
 import { Mark } from "./mark.tsx";
@@ -85,7 +85,7 @@ export function ProviderButton({
         <Popover.Positioner align={side === "top" ? "start" : "end"} anchor={() => trigger.current?.parentElement ?? null} side={side} sideOffset={4}>
           <Popover.Popup aria-label={t("title")} className={styles.popup} data-subscriptions-popover="">
             {groups.map((group) => (
-              <ProviderDetails active={active} group={group} key={group[0]?.provider} now={now} />
+              <ProviderDetails active={active} group={group} key={group[0] && groupKey(group[0])} now={now} />
             ))}
             <footer className={styles.foot}>
               {lead.usage ? (
