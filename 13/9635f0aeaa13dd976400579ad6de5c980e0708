@@ -1,0 +1,16 @@
+.changeset/search-before-advice.md
+  h_f4f8b47c8af6c2 1-5
+extensions/shared-pis/own-search-tool.ts
+  h_f4f8b47c8af6c2 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "139635f0aeaa13dd976400579ad6de5c980e0708",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
