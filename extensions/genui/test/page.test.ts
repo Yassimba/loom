@@ -153,8 +153,13 @@ describe("cards in a chat", { skip: node < 26 && "Roam's session workers need No
   });
 
   it("keeps the choice after a reload", async () => {
+    await press("Cable A1");
+    await see(`document.querySelector("[data-outage='A1']")`);
+    // The session's worker stops while nobody looks.
+    await page.browser.call("Page.navigate", { url: "about:blank" });
+    await new Promise((done) => setTimeout(done, 1000));
     await page.open(`/at/w/${session}?app=pi.coding.app`);
-    await see(`document.querySelector("[data-outage='broken']")`);
+    await see(`document.querySelector("[data-outage='A1']")`);
   });
 
   it("says which plugin is gone, and keeps the rest of the card", async () => {
@@ -169,7 +174,7 @@ describe("cards in a chat", { skip: node < 26 && "Roam's session workers need No
     await see(`${text}.includes("Outage needs the plugin Test grid.") && ${text}.includes("Tell me more")`);
     await shot("gone");
     await rollOut(whole);
-    await see(`document.querySelector("[data-outage='broken']")`);
+    await see(`document.querySelector("[data-outage='A1']")`);
   });
 
   it("draws OpenUI's own parts by the rules of Pi's page", async () => {
