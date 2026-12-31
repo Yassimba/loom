@@ -202,7 +202,7 @@ function useShownSession() {
 function Working() {
   const { t } = useMessages(sessionMessages);
   return (
-    <span role="img" aria-label={t("markWorking")}>
+    <span role="img" aria-label={t("markWorking")} className={styles.working}>
       <WorkingMark working />
     </span>
   );

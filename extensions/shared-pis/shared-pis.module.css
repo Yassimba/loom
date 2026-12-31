@@ -77,6 +77,12 @@
   font: var(--semantic-typography-ui-tertiary);
 }
 
+/* As a flex item the mark is centred in the row, not on the text's baseline. */
+.working {
+  display: flex;
+  flex: none;
+}
+
 .sessions {
   gap: 0;
 }
