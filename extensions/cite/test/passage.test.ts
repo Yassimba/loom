@@ -148,4 +148,7 @@ it("names one box, one arrow and one bar, and finds a box again", () => {
   assert.equal(cited("h3").thing, "card");
   const box = page.querySelector('[data-id="A"]')!;
   assert.equal(elementOf(page, passageOf(box)!), box);
+  const bar = passageOf(page.querySelector("[data-genui-part^=Tue]")!)!;
+  const wrong = { ...bar, path: [{ name: "Chart 2" }, { name: "Tue, trips: 8" }] };
+  assert.equal(elementOf(page, wrong), page.querySelector("[data-genui-card]"), "not a part of the same name in another chart");
 });

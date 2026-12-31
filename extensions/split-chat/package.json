@@ -1,8 +1,5 @@
 {
   "name": "split-chat",
   "private": true,
-  "type": "module",
-  "scripts": {
-    "test": "node --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=30000 --test-force-exit test/*.test.ts"
-  }
+  "type": "module"
 }

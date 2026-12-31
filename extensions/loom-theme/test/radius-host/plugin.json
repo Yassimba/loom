@@ -1,8 +1,0 @@
-{
-  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
-  "name": "test.radius-host",
-  "title": "Radius",
-  "version": "1.0.0",
-  "description": "Stands in for the page of Radius around Pi.",
-  "requires": ["pi.chrome"]
-}

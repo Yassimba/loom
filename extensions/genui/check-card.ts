@@ -1,10 +1,10 @@
-import { checkValue } from "@earendil-works/pi-roam/v1";
+import { checkValue, type Schema } from "@earendil-works/pi-roam/v1";
 import type { Catalog } from "./catalog.ts";
-import { requiredOf } from "./schema.ts";
+import { propertiesOf, requiredOf } from "./schema.ts";
 
 type Problem = ReturnType<Catalog["parse"]>["meta"]["errors"][number];
 type Expression = { readonly k: string; readonly name?: string; readonly mappedProps?: Record<string, unknown> };
-type Element = { readonly type: "element"; readonly typeName: string; readonly props: Record<string, unknown>; readonly hasDynamicProps?: boolean };
+type Element = { readonly type: "element"; readonly typeName: string; readonly props: Record<string, unknown> };
 
 const MAX = 8;
 const SIZE_MAX = 20_000;
@@ -71,13 +71,23 @@ function* lostInput({ typeName, props }: Element, { writtenBy }: Catalog): Gener
   }
 }
 
-function* wrongParameters({ typeName, props, hasDynamicProps }: Element, { entries }: Catalog): Generator<string> {
+function* wrongParameters({ typeName, props }: Element, { entries }: Catalog): Generator<string> {
   const component = entries.get(typeName)?.component;
   if (!component) return;
   for (const field of requiredOf(component.parameters)) if (props[field] === "") yield `${typeName}: ${field} is empty`;
-  if (hasDynamicProps !== false) return;
-  const wrong = checkValue(component.parameters, Object.fromEntries(Object.entries(props).filter(([, value]) => value !== null)));
-  if (wrong) yield `${typeName}: ${wrong}`;
+  const fields = propertiesOf(component.parameters) ?? {};
+  for (const [field, value] of Object.entries(props)) {
+    const schema = fields[field];
+    if (!schema || value === null || !isFixed(value)) continue;
+    const wrong = checkValue(schema as Schema, value);
+    if (wrong) yield `${typeName}: /${field}${wrong.replace(/^\/(?=:)/, "")}`;
+  }
+}
+
+/** Whether a value is the same for as long as the card lives: it holds no expression. */
+function isFixed(value: unknown): boolean {
+  if (typeof value !== "object" || value === null) return true;
+  return typeof (value as Expression).k !== "string" && Object.values(value).every(isFixed);
 }
 
 function isIgnoredByOpenUi({ code, component, path }: Problem, { entries, requiredOf }: Catalog): boolean {

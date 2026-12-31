@@ -130,6 +130,11 @@
   justify-items: center;
 }
 
+.emptyBody > :is(h2, [role="alert"]) {
+  max-inline-size: 32rem;
+  text-wrap: balance;
+}
+
 .emptyBody > .bare {
   inline-size: 24rem;
   max-inline-size: 100%;
@@ -323,6 +328,11 @@
   min-inline-size: 4rem;
 }
 
+/* Under the circles of the rows above. */
+.row > .freed {
+  margin-inline: 0.5rem 3rem;
+}
+
 /* The title needs the room more than the columns beside it. */
 @container beads (width < 48rem) {
   .row {
@@ -349,6 +359,10 @@
 
   .row > .workers {
     min-inline-size: 0;
+  }
+
+  .row > .freed {
+    margin-inline-end: 0.5rem;
   }
 
   /* The project gets its own line. */
@@ -1127,6 +1141,14 @@
   display: none;
 }
 
+.cardFoot:has(> .addTo) {
+  inline-size: 100%;
+}
+
+.cardFoot > .addTo {
+  margin-inline-start: auto;
+}
+
 .cardFoot > .workers {
   position: relative;
   z-index: 1;
@@ -1256,8 +1278,12 @@
   padding: 0 var(--semantic-dimension-space-padding-medium);
 }
 
-.panel .form {
+:is(.item, .panel) .form {
   padding-block-start: var(--semantic-dimension-space-padding-medium);
+}
+
+.page > .form {
+  margin-block-end: var(--semantic-dimension-space-gap-small);
 }
 
 .page > section > .heading > .fold:focus-visible {
@@ -1280,13 +1306,22 @@
   :is(.controls, .say) button,
   .addTo,
   .empty :is(a, button),
+  .head > button,
+  .head > * :has([data-beads-search]),
+  .form :is(button, input),
   .link,
   .fold,
   .more {
     min-block-size: var(--semantic-dimension-size-large);
   }
 
+  /* The frame around the views adds the rest. */
+  .head > * button {
+    min-block-size: calc(var(--semantic-dimension-size-large) - 0.25rem);
+  }
+
   .controls button,
+  .head > button:last-child,
   .addTo {
     min-inline-size: var(--semantic-dimension-size-large);
   }

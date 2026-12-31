@@ -27,6 +27,7 @@ import { admitOwner, OneThing, ServerRuntime, serveSelections, thingServer } fro
 import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
 import { ShellVariableFollowers } from "@earendil-works/pi-roam/v1/server/shell-env";
 import { AgentConversation, AgentKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { PROXY } from "../../hosts/proxy.ts";
 import { type Bead, type BeadProject, Beads, LiveSessions, PageKind, Projects, type Snapshot } from "./contract.ts";
 import { BeadMention, type BeadSubject, labelOf } from "./mention.ts";
 import { messages } from "./messages.ts";
@@ -34,13 +35,13 @@ import { beads as plugin } from "./plugin.ts";
 import { actorOf, sessionIn } from "./src/actor.ts";
 import { type Br, BrError, brAt, HUMAN, readBeads, showBead } from "./src/br.ts";
 import { isOfBd, nearestBeadsFolder, readUnchanged, stampOf } from "./src/folders.ts";
-import { canInstall, findProgram, install } from "./src/program.ts";
+import { canInstall, environmentFrom, findProgram, install } from "./src/program.ts";
 
 type Root = Ctx<PiRoamPrincipal>;
 type PiProject = { readonly workspace: WorkspaceId; readonly name: string; readonly folder: string };
 
 /** Variables that br and curl need from the login shell. A server started from the Dock does not have them. */
-const VARIABLES = ["PATH", "HTTPS_PROXY", "https_proxy", "NO_PROXY", "no_proxy"];
+const VARIABLES = ["PATH", ...PROXY];
 const NAME_MAX = 80;
 /** Read again after this time, because a bead can become ready without a write, for example when a date passes. */
 const AGAIN_MS = 5 * 60_000;
@@ -107,7 +108,7 @@ export default defineFacet((host) => {
       },
     ]),
   );
-  const variables = (): NodeJS.ProcessEnv => Object.fromEntries(VARIABLES.flatMap((name) => (shell.get(name) ? [[name, shell.get(name)]] : [])));
+  const environment = () => environmentFrom(shell, process.env);
 
   const kept = new Map<string, { readonly stamp: string; readonly at: number; readonly beads: Bead[]; readonly problem: string }>();
   let snapshot: Snapshot = { machine: "", program: "unknown", projects: [], beads: [], readAt: 0 };
@@ -132,7 +133,7 @@ export default defineFacet((host) => {
     await shellRead.promise;
     const [projects, machine] = await Promise.all([projectsHere(root), thisDevice(root)]);
     const program = findProgram(shell.get("PATH") ?? process.env.PATH ?? "");
-    const run = program === undefined ? undefined : brAt(program, variables);
+    const run = program === undefined ? undefined : brAt(program, environment);
     br = run;
     const all = byHolder(projects);
     const read = await Promise.all(
@@ -246,8 +247,8 @@ export default defineFacet((host) => {
         readAt: self.derive([parts.readAt], ([it]) => it),
         refresh: (_args, ctx) => refresh(ctx),
         install: async (_args, ctx) => {
-          await install(variables()).catch((error: Error) => {
-            throw invalid("args", "beads: br was not installed", { message: messages.message("installFailed", error.message.split("\n")[0] ?? "") });
+          await install(environment()).catch((error: Error) => {
+            throw invalid("args", "beads: br was not installed", { message: messages.message("installFailed", error.message.trim().split("\n").at(-1) ?? "") });
           });
           return refresh(ctx);
         },

@@ -15,7 +15,14 @@ const labelIn = (element: Element) => said(textOf(element.querySelector(own("fie
 
 type Named = readonly [selector: string, name: (element: Element, card: Element, selector: string) => string];
 
-const words = (kind: string) => (element: Element) => [kind, said(textOf(element))].filter(Boolean).join(" ");
+const words =
+  (kind: string) =>
+  (element: Element, card: Element, selector: string): string => {
+    const text = said(textOf(element));
+    if (text === "") return kind;
+    const alike = [...card.querySelectorAll(selector)].filter((each) => each.textContent === element.textContent && each.ariaLabel === element.ariaLabel);
+    return `${kind} ${text}${alike.length > 1 ? ` (${alike.indexOf(element) + 1} of ${alike.length})` : ""}`;
+  };
 /** One without words of its own gets a number when the card has more of them. */
 const counted =
   (kind: string) =>
@@ -93,7 +100,7 @@ export function nameParts(target: Element, card: Element): void {
     const name = found[1](element, card, found[0]);
     const text = said(textOf(element));
     // What fills a cell or a button is the same thing as that cell or button.
-    if (name === "" || (text !== "" && above.endsWith(text))) {
+    if (name === "" || (text !== "" && above.includes(text))) {
       element.removeAttribute(NAME);
       continue;
     }

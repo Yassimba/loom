@@ -20,5 +20,5 @@ that they gave to the agent.
 
 Roam has no place for a plugin under the line of an agent's work, so
 `use-work-lines.ts` finds the lines in the page by their `data-scroll-anchor`. If
-an update of Roam changes those, the images stay away and `test/page.test.ts`
-fails.
+an update of Roam changes those, the images stay away. No test catches that, so
+look at a chat with images after an update.

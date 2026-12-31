@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { after, afterEach, beforeEach, describe, it } from "node:test";
+import { after, afterEach, before, beforeEach, describe, it } from "node:test";
 import {
   type Ctx,
   BACKGROUND_CONTEXT as context,
@@ -102,21 +102,27 @@ describe("automations", { skip: node < 26 && "Roam's session workers need Node 2
   let session: SessionId;
   let workspace: WorkspaceId;
 
-  beforeEach(async () => {
-    forwards = [];
-    signedIn = true;
+  // Starting a server is the slow part, so all tests share one. Each has a session of its own.
+  before(async () => {
     server = await testServer(
       { plugins: [loom, TEST_MODEL_PROVIDER], leaveOut: ["radius"], facets: [{ name: "stand-in.radius", facet: standInRadius }] },
       context,
     );
     owner = await machineOwner(server, context);
   });
-  afterEach(async () => {
-    const errors = [...server.errors];
-    await server.close(context);
-    assert.deepEqual(errors, []);
+  beforeEach(() => {
+    signedIn = true;
   });
-  after(() => rmSync(loom, { recursive: true, force: true }));
+  // Without a webhook left, the plugin closes its forward.
+  afterEach(async () => {
+    await automation((ref, ctx) => ref.change({ when: { kind: "cron", cron: "0 0 1 1 *", timezone: "UTC" } }, ctx));
+    forwards = [];
+    assert.deepEqual(server.errors, []);
+  });
+  after(async () => {
+    await server?.close(context);
+    rmSync(loom, { recursive: true, force: true });
+  });
 
   async function open(script: string[]) {
     await server.host.root(async (ctx) => {

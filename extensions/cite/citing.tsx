@@ -25,21 +25,25 @@ const LEAVE_MS = 300;
 const PART_MS = 350;
 
 /** Not one that only selects itself, such as a note on a screenshot. */
-const CONTROLS = "button:not([aria-pressed]), a, input, label, select, textarea";
+const CONTROLS = "button:not([aria-pressed]), a, input, label, select, textarea, [role=button]";
 
 /** What a comment is about, on the page. */
 type Mark = Range | Element;
 /** `levels`: the whole thing and the parts that lead to `mark`. Kept, because a chart names a part only under the pointer. */
-type Target = { readonly passage: Passage; readonly mark: Mark; readonly levels: readonly Mark[]; readonly refused?: "tooLong" | "tooMany" };
+type Target = { readonly passage: Passage; readonly mark: Mark; readonly box: Box; readonly levels: readonly Mark[]; readonly refused?: "tooLong" | "tooMany" };
 type Editing = {
   readonly kind: "new" | "edit";
   readonly id: string;
   readonly passage: Passage;
   readonly comment: string;
+  /** A pasted citation can be about another chat. */
+  readonly from: Pick<CitationSubject, "session" | "conversation">;
   /** As in `Target`. When editing, the thing can be gone from the page. */
   readonly levels: readonly (Mark | undefined)[];
   /** Which of `levels` the comment is about. */
   readonly level: number;
+  /** Where a new comment goes. A long line chart removes a point once the pointer leaves it. */
+  readonly box?: Box;
 };
 
 export function Citing({ where, insert, focus }: ComposerButtonProps) {
@@ -111,7 +115,7 @@ function CitingIn(
       const mentions = actions.getValue().filter((part) => typeof part !== "string" && part.kind === "mention");
       const refused = passage.text.length > TEXT_MAX ? "tooLong" : mentions.length >= MENTIONS_READ ? "tooMany" : undefined;
       const levels = mark instanceof Element && passage.path !== undefined ? levelsOf(mark).slice(-passage.path.length - 1) : [mark];
-      return { passage, mark, levels, ...(refused === undefined ? {} : { refused }) };
+      return { passage, mark, box: nearOf(mark), levels, ...(refused === undefined ? {} : { refused }) };
     },
     [transcript, actions],
   );
@@ -122,9 +126,9 @@ function CitingIn(
       if (target === undefined) return;
       getSelection()?.removeAllRanges();
       const { passage, levels } = target;
-      open({ kind: "new", id: chipId(), passage, comment: "", levels, level: levels.length - 1 });
+      open({ kind: "new", id: chipId(), passage, comment: "", from: { session, conversation }, levels, level: levels.length - 1, box: target.box });
     },
-    [open],
+    [open, session, conversation],
   );
   useCommand(CiteCommand, () => {
     if (shown !== undefined) return;
@@ -219,18 +223,22 @@ function CitingIn(
       if (found === undefined || typeof found === "string" || !isCitation(found)) return;
       const drawn = transcript();
       const subject: CitationSubject = found.subject;
-      const { session: from, conversation: _, comment, ...passage } = subject;
-      const markOf = (cited: Passage) => (drawn === undefined || from !== session ? undefined : (rangeOf(drawn, cited) ?? elementOf(drawn, cited)));
+      const { session: ofSession, conversation: ofConversation, comment, ...passage } = subject;
+      const markOf = (cited: Passage) => (drawn === undefined || ofSession !== session ? undefined : (rangeOf(drawn, cited) ?? elementOf(drawn, cited)));
       const level = passage.path?.length ?? 0;
       const levels = Array.from({ length: level + 1 }, (_, at) => markOf(atLevel(passage, at)));
-      open({ kind: "edit", id: found.id, passage, comment, levels, level });
+      open({ kind: "edit", id: found.id, passage, comment, from: { session: ofSession, conversation: ofConversation }, levels, level });
     };
     composer.addEventListener("click", click);
     return () => composer.removeEventListener("click", click);
   }, [composer, transcript, actions, open, session]);
 
   // A part is small, so show which one the button is about.
-  useMarked(shown === undefined && selected === undefined && pointed?.passage.path !== undefined ? pointed.mark : shown?.levels[shown.level]);
+  useMarked(
+    shown === undefined && selected === undefined && pointed?.passage.path !== undefined
+      ? pointed.mark
+      : shown?.levels.slice(0, shown.level + 1).findLast(isThere),
+  );
 
   const replace = (id: string, part: MentionChip | "") => {
     let start = 0;
@@ -244,15 +252,14 @@ function CitingIn(
   };
   const save = (comment: string) => {
     if (shown === undefined) return;
-    const chip = chipOf({ session, conversation, ...atLevel(shown.passage, shown.level), comment });
+    const chip = chipOf({ ...shown.from, ...atLevel(shown.passage, shown.level), comment });
     if (shown.kind === "new") insert([chip]);
     else if (comment !== shown.comment || shown.level < shown.levels.length - 1) replace(shown.id, chip);
     close();
   };
   const near = (): Box => {
     // Stays where it opened when someone picks a bigger part, or its buttons move from under the pointer.
-    const mark = shown?.kind === "new" ? shown.levels.at(-1) : undefined;
-    if (mark !== undefined) return nearOf(mark);
+    if (shown?.box !== undefined) return nearOf(shown.levels.at(-1), shown.box);
     const chip = shown && composer?.querySelector(`[data-chip-id="${CSS.escape(shown.id)}"]`);
     return (chip ?? composer ?? document.body).getBoundingClientRect();
   };
@@ -310,7 +317,7 @@ function Found({ found }: { readonly found: (composer: HTMLElement) => void }) {
 
 function CiteButton(props: { readonly target: Target; readonly cite: () => void; readonly gone: () => void }) {
   const { target, cite, gone } = props;
-  const { mark, passage, refused } = target;
+  const { mark, box, passage, refused } = target;
   const isThing = mark instanceof Element;
   // On the corner of a small part, the button would cover it.
   const inCorner = isThing && refused === undefined && passage.path === undefined;
@@ -324,7 +331,7 @@ function CiteButton(props: { readonly target: Target; readonly cite: () => void;
       const element = float.current;
       const scroller = ((isThing ? mark.closest(STEPS) : null) ?? transcriptOf(mark))?.getBoundingClientRect();
       if (element === null) return;
-      const near = nearOf(mark);
+      const near = nearOf(mark, box);
       if (scroller === undefined || near.top > scroller.bottom || near.top + near.height < scroller.top) return gone();
       const size = { width: element.offsetWidth, height: element.offsetHeight };
       const { left, top } = inCorner ? placeInCorner(near, size, scroller) : placeButton(near, size, visibleView(), touch);
@@ -343,7 +350,7 @@ function CiteButton(props: { readonly target: Target; readonly cite: () => void;
       document.removeEventListener("scroll", later, { capture: true });
       window.removeEventListener("resize", later);
     };
-  }, [mark, isThing, inCorner, gone]);
+  }, [mark, box, isThing, inCorner, gone]);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: no control of its own; it keeps a press on its button from dropping the selection.
     <div
@@ -381,8 +388,12 @@ function selectedRange(): Range | undefined {
   return selection === null || selection.isCollapsed || selection.rangeCount === 0 ? undefined : selection.getRangeAt(0).cloneRange();
 }
 
+const isThere = (mark: Mark | undefined): mark is Mark => mark !== undefined && (!(mark instanceof Element) || mark.isConnected);
+
 /** Beside its buttons for an answer, which can be taller than the screen. */
-const nearOf = (mark: Mark): Box => {
+const nearOf = (mark: Mark | undefined, before?: Box): Box => {
+  if (before !== undefined && !isThere(mark)) return before;
+  if (mark === undefined) return document.body.getBoundingClientRect();
   if (!(mark instanceof Element)) return mark.getBoundingClientRect();
   return (mark.querySelector("[data-cite-answer]") ?? drawnPart(mark)).getBoundingClientRect();
 };

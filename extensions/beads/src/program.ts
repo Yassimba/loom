@@ -5,6 +5,7 @@ import { chmod, copyFile, mkdir, mkdtemp, readFile, rename, rm } from "node:fs/p
 import { homedir, tmpdir } from "node:os";
 import { delimiter, isAbsolute, join } from "node:path";
 import { promisify } from "node:util";
+import { PROXY, proxyFrom } from "../../../hosts/proxy.ts";
 
 const run = promisify(execFile);
 
@@ -43,14 +44,21 @@ export function checkSum(bytes: Uint8Array, sha256: string): void {
   if (createHash("sha256").update(bytes).digest("hex") !== sha256) throw new Error("The downloaded file does not match the br release. Nothing was installed.");
 }
 
-export async function install(variables: NodeJS.ProcessEnv): Promise<void> {
+/** What a program gets that the server starts: the server's own variables, with the PATH and the proxy of the login shell. */
+export function environmentFrom(shell: ReadonlyMap<string, string | undefined>, server: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const others = Object.entries(server).filter(([name]) => !PROXY.includes(name));
+  const path = shell.get("PATH");
+  return { ...Object.fromEntries(others), ...(path && { PATH: path }), ...proxyFrom(shell, server) };
+}
+
+export async function install(environment: NodeJS.ProcessEnv): Promise<void> {
   const wanted = release();
   if (!wanted) throw new Error("There is no br release for this computer.");
   const folder = await mkdtemp(join(tmpdir(), "br-"));
   try {
     const file = join(folder, wanted.name);
     const url = `https://github.com/Dicklesworthstone/beads_rust/releases/download/v${VERSION}/br-${VERSION}-${wanted.name}`;
-    await run(system("curl"), ["-fsSL", "--proto", "=https", "--max-time", "300", "-o", file, url], { env: { ...process.env, ...variables } });
+    await run(system("curl"), ["-fsSL", "--proto", "=https", "--max-time", "300", "-o", file, url], { env: environment });
     checkSum(await readFile(file), wanted.sha256);
     await run(system("tar"), ["-xf", file, "-C", folder, NAME]);
     await mkdir(ownFolder(), { recursive: true });

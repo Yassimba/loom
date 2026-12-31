@@ -93,7 +93,7 @@ describe("the beads of a project", { skip }, () => {
   before(async () => {
     const root = resolve(import.meta.dirname, "../../..");
     const packages = ["@dagrejs", ...REACT_FLOW].map((name) => `node_modules/${name}`);
-    for (const path of ["extensions/beads", "extensions/genui", "extensions/whiteboard", ...packages])
+    for (const path of ["hosts/proxy.ts", "extensions/beads", "extensions/genui", "extensions/whiteboard", ...packages])
       cpSync(join(root, path), join(loom, path), { recursive: true });
     const chord = { plugins: ["extensions/beads", "extensions/genui"] };
     writeFileSync(join(loom, "package.json"), JSON.stringify({ type: "module", workspaces: ["extensions/beads"], chord }));

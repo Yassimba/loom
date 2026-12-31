@@ -11,7 +11,7 @@ export type Pointed = {
 export type EChart = {
   setOption(option: object, how: { replaceMerge: readonly string[] }): void;
   on(event: "click", act: (event: { readonly data?: unknown }) => void): void;
-  on(event: "mouseover" | "mouseout", act: (event: Pointed) => void): void;
+  on(event: "mousemove" | "mouseout", act: (event: Pointed) => void): void;
   resize(): void;
   dispose(): void;
 };

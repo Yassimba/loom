@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
-import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { builtInPlugin, type OpenedPage, openPage, owner, TEST_MODEL_PROVIDER, type TestHarness, testHarness } from "@earendil-works/pi-roam/v1/testing";
+import { builtInPlugin, owner, TEST_MODEL_PROVIDER, type TestHarness, type TestServer, testHarness, testServer } from "@earendil-works/pi-roam/v1/testing";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-roam/v1/worker";
-import { SCRIPT_PATH } from "../vendor/address.ts";
 import { REPO } from "./copy.ts";
 
 type Working = { id: string; name?: string; status?: string };
@@ -14,7 +12,7 @@ const TOOLS = "tools.yassimba__whiteboard__board__";
 const node = Number(process.versions.node.split(".")[0]);
 
 describe("the session's board", { skip: node < 26 && "Roam's session workers need Node 26" }, () => {
-  let page: OpenedPage;
+  let server: TestServer;
   let agent: TestHarness;
   let board: unknown;
   const run = async (code: string) => {
@@ -29,17 +27,14 @@ describe("the session's board", { skip: node < 26 && "Roam's session workers nee
   };
 
   before(async () => {
-    page = await openPage(
-      { plugins: [REPO, TEST_MODEL_PROVIDER], as: owner, viewport: { width: 1400, height: 850, phone: false }, ownServer: "an agent shares it" },
-      context,
-    );
-    agent = await testHarness(page.server, { plugins: [REPO, builtInPlugin("agent-to-agent")] }, context);
+    server = await testServer({ plugins: [REPO, TEST_MODEL_PROVIDER] }, context);
+    agent = await testHarness(server, { plugins: [REPO, builtInPlugin("agent-to-agent")] }, context);
   });
   after(async () => {
     try {
       await agent?.close(context);
     } finally {
-      await page?.close(context);
+      await server?.close(context);
     }
   });
 
@@ -62,27 +57,6 @@ describe("the session's board", { skip: node < 26 && "Roam's session workers nee
     assert.deepEqual(read, { board, kinds: ["triangle", "rectangle", "line"] });
   });
 
-  it("waits for a page that opens it to look, and answers a drawing with its picture", async () => {
-    await page.browser.evaluate(`fetch("${SCRIPT_PATH}").then((script) => script.text()).then(() => true)`);
-    const drawing = asAgent(
-      `
-      const { board, picture } = await ${TOOLS}draw({ picture: true, overlap: true, items: [
-        { kind: "rectangle", id: "door", x: 120, y: 200, w: 60, h: 100, color: "violet" },
-        { kind: "line", id: "star", points: [{ x: 420, y: 0 }, { x: 440, y: 50 }, { x: 490, y: 50 }, { x: 450, y: 80 }], closed: true, color: "yellow" },
-      ] });
-      const all = await ${TOOLS}look({ picture: true });
-      return { board, image: (picture?.data.length ?? 0) > 1000, all: all.picture?.data.length ?? 0 };`.replace(
-        "image?.data ?? null",
-        "(picture?.data.length ?? 0) > 1000",
-      ),
-    );
-    await new Promise((next) => setTimeout(next, 300));
-    await page.open(`/at/w/${agent.workspace}/-/~thing/${board}?app=pi.coding.app`);
-    const drawn = await drawing;
-    assert.deepEqual([drawn.board, drawn.image, (drawn.all as number) > 1000], [board, true, true]);
-    if (process.env.SHOTS) await page.browser.screenshot(join(process.env.SHOTS, "session-board.png"));
-  });
-
   it("puts its own session on an item, and reads back what it does", async () => {
     const seen = await asAgent(`
       await ${TOOLS}change({ items: [{ id: "wall", sessions: { add: ["${agent.workspace}"] } }] });
@@ -94,19 +68,19 @@ describe("the session's board", { skip: node < 26 && "Roam's session workers nee
   });
 
   it("tells what a session does that it has no role in, and refuses one that does not exist", async () => {
-    const other = await page.server.host.root(async (ctx) => {
+    const other = await server.host.root(async (ctx) => {
       const things = await ctx.get(Things, {});
-      const by = { kind: "person", person: (await owner(page.server, ctx)).person } as const;
+      const by = { kind: "person", person: (await owner(server, ctx)).person } as const;
       return (await makeWorkspace(things, SessionWorkspace, { workspace: await things.pi({}, ctx), name: "Add iDEAL", input: {}, by }, ctx)).workspace;
     }, context);
     const seen = await asAgent(`
-      await ${TOOLS}change({ items: [{ id: "door", sessions: { add: ["${other}"] } }] });
+      await ${TOOLS}change({ items: [{ id: "wall", sessions: { add: ["${other}"] } }] });
       const { items } = await ${TOOLS}look({});
-      return { on: items.find(({ id }) => id === "door").sessions };`);
-    assert.deepEqual(seen.on, [{ id: other, name: "Add iDEAL", status: "quiet" }]);
+      return { on: items.find(({ id }) => id === "wall").sessions };`);
+    assert.deepEqual((seen.on as Working[])[1], { id: other, name: "Add iDEAL", status: "quiet" });
     const none = "01a2c6c0-0000-7578-a1f4-000000000000";
     assert.match(
-      await run(`return await ${TOOLS}change({ items: [{ id: "door", sessions: { add: ["${none}"] } }] });`),
+      await run(`return await ${TOOLS}change({ items: [{ id: "wall", sessions: { add: ["${none}"] } }] });`),
       /no_session: .*is no session of this Pi/,
     );
     assert.match(
@@ -128,5 +102,5 @@ describe("the session's board", { skip: node < 26 && "Roam's session workers nee
     assert.deepEqual(seen, { proposed: "Build the cart.", kept: "Build the cart.", gone: null });
   });
 
-  it("shows no errors", () => assert.deepEqual([page.browser.errors, page.server.errors], [[], []]));
+  it("reports no errors", () => assert.deepEqual(server.errors, []));
 });

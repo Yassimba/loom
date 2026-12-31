@@ -9,6 +9,7 @@ export const AROUND_MAX = 80;
 /** Pi Roam gives the agent only the first 20 mentions of a message. A later citation would lose its comment. */
 export const MENTIONS_READ = 20;
 export const PATH_MAX = 12;
+export const ID_MAX = 1_000;
 
 const Entry = int({ min: 1, max: Number.MAX_SAFE_INTEGER });
 const Offset = int({ min: 0, max: Number.MAX_SAFE_INTEGER });
@@ -20,7 +21,7 @@ export const CitationSubject = obj({
   /** What it is about, when that is no selected text. `text` then holds the first words of it. */
   thing: opt(oneOf("answer", "card", "picture", "diagram")),
   /** Leads to one part of it, from big to small: a table, a row, a cell. `id` is what a diagram's source calls it. */
-  path: opt(arr(obj({ id: opt(str({ min: 1, max: 1_000 })), name: str({ min: 1, max: 300 }) }), { min: 1, max: PATH_MAX })),
+  path: opt(arr(obj({ id: opt(str({ min: 1, max: ID_MAX + 1 })), name: str({ min: 1, max: 300 }) }), { min: 1, max: PATH_MAX })),
   /** Which one it is, when its entry shows several. */
   nth: opt(int({ min: 1, max: 1_000 })),
   entry: opt(Entry),

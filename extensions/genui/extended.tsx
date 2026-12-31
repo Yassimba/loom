@@ -7,7 +7,7 @@ import { type Renderer, type RendererProps, rendererKey } from "./contract.web.t
 import { messages } from "./messages.ts";
 import type { Library, OpenUi, OpenUiComponent } from "./openui.d.ts";
 import { type Owner, ViewData } from "./own.ts";
-import { bindingsOf, propertiesOf, requiredOf } from "./schema.ts";
+import { bindingsOf, loadKey, propertiesOf, requiredOf } from "./schema.ts";
 
 const NO_FIELDS = [] as const;
 const SETTLED_MS = 200;
@@ -63,7 +63,7 @@ function Extended({ plugin, renderer: { component, render }, openui, given }: Ex
   };
   return (
     <Guarded broken={t("broken", name)} of={JSON.stringify(filled)}>
-      {viewData ? <Loaded name={name} plugin={plugin} parameters={filled} show={show} /> : show(undefined)}
+      {viewData ? <Loaded asked={loadKey(component, filled)} name={name} plugin={plugin} parameters={filled} show={show} /> : show(undefined)}
     </Guarded>
   );
 }
@@ -71,12 +71,14 @@ function Extended({ plugin, renderer: { component, render }, openui, given }: Ex
 type LoadedProps = {
   readonly plugin: string;
   readonly name: string;
+  /** Loads again when this changes. */
+  readonly asked: string;
   readonly parameters: Record<string, unknown>;
   readonly show: (data: unknown) => ReactNode;
 };
 type Outcome = { readonly asked: string } & ({ readonly data: unknown } | { readonly error: string });
 
-function Loaded({ plugin, name, parameters, show }: LoadedProps) {
+function Loaded({ plugin, name, parameters, show, ...rest }: LoadedProps) {
   const { t } = useMessages(messages);
   const session = useContext(CardPlace)?.session;
   const held = useHeld(ViewData, session && { session }, NO_FIELDS);
@@ -84,7 +86,7 @@ function Loaded({ plugin, name, parameters, show }: LoadedProps) {
   const [outcome, setOutcome] = useState<Outcome>();
   const writer = held.kind === "ready" ? held.held.can.send : undefined;
   const isWriter = writer !== undefined;
-  const asked = JSON.stringify([name, parameters, tries]);
+  const asked = `${tries} ${rest.asked}`;
   useEffect(() => {
     if (!writer) return;
     let gone = false;

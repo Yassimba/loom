@@ -30,6 +30,20 @@ gives each note its place in percent of the picture.
 - Each person's page reads the copy with that person's own rights on the computer.
 - Pi's viewer shows only a picture, so for **Larger** the page draws the boxes and numbers on a copy.
 
+## Stories in steps
+
+`Steps` lets someone go through a story, such as a normal day, a failure and the fix: as tabs, as a player or as a list.
+`Legend` says what the colors and numbered notes of the step on show mean.
+
+A plugin with a drawing can follow the same story, so the agent writes it once:
+
+- Take the steps as `arr(obj({ ...stepFields }))`, and the step on show as `opt(binding(num()))`. Add fields of your own to
+  a step if the drawing needs them: `Steps` and `Legend` ignore them.
+- Color what `marks` names with `markColors`, put a number at each of `notes`, and draw `arrows` and `planned`.
+- The agent gives each part the same list and the same `$step`.
+
+`stepFields` and `markColors` come from `@yassimba/loom/genui`.
+
 ## Add your own components
 
 A Pi Roam plugin can add components. The agent can use them as soon as the plugin is on, also in open chats.
@@ -95,7 +109,8 @@ station can't name the wrong one.
 - **Add new parameters last, with `opt(...)`.** Parameters go by order, so any other change breaks cards in old chats.
 - **A component stays hidden** until every required parameter has a value, such as a `$variable` that someone must pick.
 - **`loadViewData` runs with the rights of the session's agent**, so only people who can write in the chat get the data.
-  It runs when a card shows and when a parameter changes.
+  It runs when a card shows and when a parameter changes. Name the parameters that the data depends on in `loadsFrom`, and
+  a click or a step that changes another one loads nothing.
 - **To show data that the page already has**, leave out `viewData` and read it in the renderer with Pi's own hooks. The
   renderer gets the card's chat as `session` and `conversation`. Beads does this, so its cards stay up to date.
 - **To let someone pick something**, use `opt(binding(str()))` and call `set("cable", id)` in the renderer. Other

@@ -63,9 +63,11 @@ function Drawing({ kind, parameters, draw, onPick }: DrawingProps) {
     let named: Element | undefined;
     const unname = () => named?.removeAttribute("data-genui-part");
     made.on("mouseout", unname);
-    made.on("mouseover", (pointed) => {
-      unname();
+    // Not "mouseover": at the edge of a shape, that one comes while the pointer is still on the drawing around it.
+    made.on("mousemove", (pointed) => {
       const { target } = pointed.event?.event ?? {};
+      if (target instanceof SVGSVGElement) return;
+      unname();
       const name = options.nameOf(pointed);
       named = target instanceof SVGGraphicsElement && name !== "" ? target : undefined;
       named?.setAttribute("data-genui-part", name);

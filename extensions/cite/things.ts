@@ -1,4 +1,4 @@
-import { oneLine, PATH_MAX, type Thing } from "./contract.ts";
+import { ID_MAX, oneLine, PATH_MAX, type Thing } from "./contract.ts";
 import { entryOf, type Passage, ROW, shownText } from "./passage.ts";
 
 export const STEPS = "[data-transcript-steps]";
@@ -70,7 +70,7 @@ function partOf(element: Element): Part | undefined {
   if (!element.matches(PART)) return undefined;
   const given = element.getAttribute("data-genui-part");
   if (given !== null) return given === "" ? undefined : { name: oneLine(given, PART_MAX) };
-  const id = element.getAttribute("data-id");
+  const id = oneLine(element.getAttribute("data-id") ?? "", ID_MAX) || null;
   const text = oneLine(shownText(element).text, PART_MAX);
   if (id === null) return text === "" ? undefined : { name: text };
   // The text of a class holds all its fields, and its id is its name.
@@ -123,8 +123,6 @@ export function passageOf(element: Element): Passage | undefined {
   };
 }
 
-const isSamePart = (one: Part | undefined, other: Part) => one !== undefined && one.id === other.id && one.name === other.name;
-
 export function elementOf(transcript: Element, { thing, path = [], nth = 1, entry, call }: Passage): Element | undefined {
   if (thing === undefined) return undefined;
   const row =
@@ -135,10 +133,14 @@ export function elementOf(transcript: Element, { thing, path = [], nth = 1, entr
   let group: Element | undefined;
   // Stops at the smallest part that is there: a card names its parts only once the pointer was on them.
   for (const step of path) {
-    const alike = [...(found?.querySelectorAll(PART) ?? [])].filter((each) => isSamePart(partOf(each), step));
+    const alike = [...(found?.querySelectorAll(PART) ?? [])].filter((each) => {
+      // The id first: to name an arrow takes a look at every box.
+      if ((each.getAttribute("data-id") ?? undefined) !== step.id) return false;
+      return partOf(each)?.name === step.name;
+    });
     // A group holds its boxes only by place, so look for the next step in the whole diagram.
     const next = alike.find((each) => each.matches(".pele-node")) ?? alike[0];
-    if (next === undefined) continue;
+    if (next === undefined) break;
     if (next.matches(".pele-cluster, .pele-frame")) group = next;
     else [found, group] = [next, undefined];
   }

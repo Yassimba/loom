@@ -46,7 +46,7 @@ import { agentsOnly, serveOwnSearch } from "./own-search.ts";
 import { sharedPis as plugin } from "./plugin.ts";
 import { dial, enter, type ListedPi, listShared } from "./radius.ts";
 import { notOnline, type PiState, RemotePi } from "./remote-pi.ts";
-import { undisputed } from "./shared-session.ts";
+import { hitsIn, undisputed } from "./shared-session.ts";
 import { bringTags } from "./tags.ts";
 import { tunnel } from "./tunnel.ts";
 
@@ -165,7 +165,7 @@ export default defineFacet((host) => {
       });
       if (!repo) throw forbidden("This folder has no git remote named `origin`. Leave out `project`.");
       await within(CONNECT_WAIT, () => Promise.all(shared.map(({ reposAsked }) => reposAsked)), ctx);
-      return (row: RemoteSession | undefined) => row?.repo === repo;
+      return (row: RemoteSession) => row.repo === repo;
     };
 
     return {
@@ -196,8 +196,7 @@ export default defineFacet((host) => {
                 const matches = (await sharedPi(pi)?.search(query, project ? SEARCH_MAX : limit, ctx)) ?? [];
                 if (project && matches.length === SEARCH_MAX)
                   failed.push({ owner, why: `Only the first ${SEARCH_MAX} matches were checked. Use more specific words.` });
-                for (const hit of matches) {
-                  if (!wanted(sessions.find(({ session }) => session === hit.session))) continue;
+                for (const hit of hitsIn(sessions.filter(wanted), matches)) {
                   hits.push({
                     pi,
                     owner,

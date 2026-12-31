@@ -625,7 +625,7 @@ shows what you picked: press a step to pick a bigger part.
 point at, or else the last answer.
 
 Each comment appears in the message box. Click it to change or remove it. You can't
-cite HTML widgets, or pictures on a phone.
+cite HTML widgets. On a phone, you also can't cite pictures, or the buttons and fields of a card.
 
 ## Use Pi Roam in the terminal
 

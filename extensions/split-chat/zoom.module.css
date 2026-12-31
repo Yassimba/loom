@@ -1,10 +1,7 @@
-[data-frame]:has([data-coding-app="desktop"] [data-coding-area] [data-pane-group][data-zoomed])
-  :is([data-title-bar], [data-coding-sidebar], [data-coding-splitter], [data-pane-group][data-zoomed] > [data-pane-tabs]),
-:root[data-page-zoomed] :is([data-title-bar], [data-coding-sidebar], [data-coding-splitter]) {
+:root[data-page-zoomed] :is([data-title-bar], [data-coding-sidebar], [data-coding-splitter], [data-pane-group][data-zoomed] > [data-pane-tabs]) {
   display: none !important;
 }
 
-[data-frame]:has([data-coding-app="desktop"] [data-coding-area] [data-pane-group][data-zoomed]),
 :root[data-page-zoomed] [data-frame] {
   --title-row-block-size: 0px !important;
   --frame-gap: 0px !important;

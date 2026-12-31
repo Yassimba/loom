@@ -52,6 +52,19 @@ const english = {
   name: "english",
   setup: (builder) => builder.onLoad({ filter: /zod\/v4\/locales\/index\.js$/ }, () => ({ contents: "", loader: "js" })),
 };
+/** The parser only reads the names in a zod object. The rest of zod was most of the memory it took in each chat. */
+const withoutZod = {
+  name: "without-zod",
+  setup(builder) {
+    builder.onResolve({ filter: /^zod(\/|$)/ }, ({ path }) => ({ path, namespace: "without-zod" }));
+    builder.onLoad({ filter: /.*/, namespace: "without-zod" }, () => ({
+      contents: `const any = () => new Proxy(() => {}, { get: () => any(), apply: () => any() });
+        export const object = (shape) => ({ shape, optional: any, _zod: { def: { type: "object" } } });
+        export const literal = any;
+        export const z = new Proxy({ object }, { get: (own, key) => own[key] ?? any() });`,
+    }));
+  },
+};
 const common = {
   bundle: true,
   minify: true,
@@ -97,7 +110,7 @@ const parser = await build({
   stdin: { contents: `export { createParser } from "@openuidev/lang-core";`, resolveDir: temporary },
   format: "esm",
   platform: "node",
-  plugins: [english],
+  plugins: [withoutZod],
   banner: { js: `// @openuidev/lang-core ${OPENUI["lang-core"]}, MIT: see LICENSE. Made by build-openui.mjs.` },
 });
 await writeFile(join(vendor, "parser.js"), parser.outputFiles[0].text);

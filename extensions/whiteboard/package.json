@@ -4,6 +4,6 @@
   "type": "module",
   "scripts": {
     "build": "node build-excalidraw.mjs",
-    "test": "node --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 --test-concurrency=1 --test-force-exit test/*.test.ts"
+    "test": "node --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 --test-force-exit test/*.test.ts"
   }
 }

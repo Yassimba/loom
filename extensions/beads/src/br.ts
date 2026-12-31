@@ -17,11 +17,11 @@ export class BrError extends Error {
 export type Br = (folder: string, args: readonly string[], actor?: string) => Promise<unknown>;
 
 export const brAt =
-  (program: string, variables: () => NodeJS.ProcessEnv): Br =>
+  (program: string, environment: () => NodeJS.ProcessEnv): Br =>
   (cwd, args, actor) =>
     new Promise((resolve, reject) => {
       const all = [...args, "--json", ...(actor ? [`--actor=${actor}`] : [])];
-      const env = { ...process.env, ...variables(), NO_COLOR: "1" };
+      const env = { ...environment(), NO_COLOR: "1" };
       execFile(program, all, { cwd, env, timeout: 20_000, maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
         if (error) return reject(errorIn(stderr) ?? errorIn(stdout) ?? new BrError("", (stderr.trim() || error.message).split("\n")[0] ?? ""));
         try {

@@ -27,6 +27,7 @@ import { admitOwner, OneThing, ServerRuntime, serveSelections, thingServer } fro
 import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
 import { ShellVariableFollowers } from "@earendil-works/pi-roam/v1/server/shell-env";
 import { AgentConversation, AgentKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { PROXY, proxyFrom } from "../../hosts/proxy.ts";
 import { PageKind, Pipelines, Projects, type Snapshot } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { pipelines as plugin } from "./plugin.ts";
@@ -38,7 +39,6 @@ import { createReader, type Reader } from "./src/reader.ts";
 import { canRead, isGitHub, type ProxyVariables, SiteError, siteRequest } from "./src/request.ts";
 import { SiteTokens, serveSiteTokens } from "./tokens.ts";
 
-const PROXY = ["HTTPS_PROXY", "https_proxy", "NO_PROXY", "no_proxy"];
 type Root = Ctx<PiRoamPrincipal>;
 type PiProject = { readonly workspace: WorkspaceId; readonly folder: string };
 
@@ -92,14 +92,7 @@ export default defineFacet((host) => {
   );
   const proxy = async (): Promise<ProxyVariables> => {
     await shellRead.promise;
-    // Never mix the two sources: `https_proxy` from one would override `HTTPS_PROXY` from the other.
-    const named = PROXY.some((name) => shell.get(name));
-    return Object.fromEntries(
-      PROXY.flatMap((name) => {
-        const value = named ? shell.get(name) : process.env[name];
-        return value ? [[name, value]] : [];
-      }),
-    );
+    return proxyFrom(shell, process.env);
   };
 
   const tokens = new Map<string, string>();

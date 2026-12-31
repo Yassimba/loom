@@ -32,6 +32,7 @@
     "extensions/genui/contract.worker.ts",
     "extensions/genui/plugin.ts",
     "extensions/genui/schema.ts",
+    "extensions/genui/step.ts",
     "extensions/loom-mermaid/opencode.ts",
     "extensions/loom-mermaid/opencode-tui.ts",
     "extensions/loom-mermaid/src",

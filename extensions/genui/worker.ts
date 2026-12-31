@@ -10,12 +10,15 @@ import { CardsKind, DRAW_TOOL, ViewData } from "./own.ts";
 import type { PictureStore } from "./pictures.ts";
 import { genui } from "./plugin.ts";
 import { Screenshot } from "./screenshot.ts";
+import { Legend, Steps } from "./steps.ts";
 
 const GUIDANCE =
   "Charts, and pictures with notes. A click fills $picked, so other parts can follow it. Screenshot→look at the picture first, so that the notes are in the right place.";
 const ownParts = genuiExtension({ title: "GenUI", guidance: GUIDANCE }, (genui) => {
   for (const chart of Object.values(charts)) genui.registerComponent(chart as typeof charts.Chart);
   genui.registerComponent(Screenshot);
+  genui.registerComponent(Steps);
+  genui.registerComponent(Legend);
 });
 
 export default defineFacet((host, self) => {
