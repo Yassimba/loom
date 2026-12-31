@@ -29,7 +29,7 @@ jobs:
           key: turbo-${{ github.sha }}
           restore-keys: turbo-
       - run: npm ci
-      - run: npm run check -- --concurrency=3
+      - run: npm run check -- --concurrency=3 --continue
       - if: github.event_name == 'push'
         uses: actions/upload-pages-artifact@v5
         with:

@@ -183,7 +183,7 @@ describe("a swipe on a chat's row", { skip: node < 26 && "Roam needs Node 26" },
     for (let step = 0; step < 10; step++) await wheel(-30);
     await new Promise((done) => setTimeout(done, 400));
     assert.equal(await run(`${row("Charlie")} !== null`), true);
-    for (let step = 0; step < 10; step++) await wheel(-20);
+    await wheel(-200);
     await page.browser.wait(`!${row("Charlie")} && ${undo}`);
     await shot("swipe-desktop");
     // Back in its place, and now to the left.
@@ -191,12 +191,13 @@ describe("a swipe on a chat's row", { skip: node < 26 && "Roam needs Node 26" },
     await boxOf("Charlie");
     await new Promise((done) => setTimeout(done, 200));
     const at = await boxOf("Charlie");
-    const left = () => page.browser.call("Input.dispatchMouseEvent", { type: "mouseWheel", x: at.x + 60, y: at.y + at.height / 2, deltaX: 20, deltaY: 0 });
-    await left();
+    const left = (deltaX: number) =>
+      page.browser.call("Input.dispatchMouseEvent", { type: "mouseWheel", x: at.x + 60, y: at.y + at.height / 2, deltaX, deltaY: 0 });
+    await left(20);
     await page.browser.wait(`document.querySelector("[data-frame-swipe-left]")`);
     await page.browser.wait(settled);
     assert.equal(await run(`${row("Charlie")} !== null`), true);
-    for (let step = 0; step < 8; step++) await left();
+    await left(160);
     await shot("swipe-left");
     await page.browser.wait(`!${row("Charlie")} && ${undo}`);
   });
@@ -209,8 +210,7 @@ describe("a swipe on a chat's row", { skip: node < 26 && "Roam needs Node 26" },
     };
     const archive = async () => {
       const { x, y, height } = await boxOf("Bravo");
-      for (let step = 0; step < 10; step++)
-        await page.browser.call("Input.dispatchMouseEvent", { type: "mouseWheel", x: x + 60, y: y + height / 2, deltaX: -20, deltaY: 0 });
+      await page.browser.call("Input.dispatchMouseEvent", { type: "mouseWheel", x: x + 60, y: y + height / 2, deltaX: -200, deltaY: 0 });
       await page.browser.wait(`!${row("Bravo")} && ${undo}`);
     };
     const field = `document.querySelector("main [contenteditable='true'], main textarea")`;
@@ -231,8 +231,7 @@ describe("a swipe on a chat's row", { skip: node < 26 && "Roam needs Node 26" },
     await run(`${row("Delta")}.click()`);
     await page.browser.wait(`${row("Delta")}.getAttribute("aria-current") === "page"`);
     const { x, y, height } = await boxOf("Delta");
-    for (let step = 0; step < 10; step++)
-      await page.browser.call("Input.dispatchMouseEvent", { type: "mouseWheel", x: x + 60, y: y + height / 2, deltaX: -20, deltaY: 0 });
+    await page.browser.call("Input.dispatchMouseEvent", { type: "mouseWheel", x: x + 60, y: y + height / 2, deltaX: -200, deltaY: 0 });
     await page.browser.wait(`!${row("Delta")} && !location.href.includes("${chats.Delta}")`);
   });
 
