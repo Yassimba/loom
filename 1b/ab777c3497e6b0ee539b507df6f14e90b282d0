@@ -1,0 +1,18 @@
+extensions/beads/beads.module.css
+  h_f4f8b47c8af6c2 488-493,624-627,632-638,641-646,648-653,857-867,1245,1255-1265
+extensions/beads/messages.ts
+  h_f4f8b47c8af6c2 57
+extensions/beads/workers.tsx
+  h_f4f8b47c8af6c2 60,88-91,113-122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1bab777c3497e6b0ee539b507df6f14e90b282d0",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
