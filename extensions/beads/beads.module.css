@@ -289,26 +289,18 @@
   inline-size: 7rem;
 }
 
+/* Room for two chats, so that the columns line up. */
 .row > .workers {
   position: relative;
   z-index: 1;
   flex: none;
-  flex-wrap: nowrap;
-  inline-size: 13rem;
-}
-
-.row > .freed {
-  inline-size: 13rem;
+  min-inline-size: 4rem;
 }
 
 /* The title needs the room more than the columns beside it. */
 @container beads (width < 48rem) {
   .row {
     gap: var(--semantic-dimension-space-gap-medium);
-  }
-
-  .row > :is(.workers, .freed) {
-    inline-size: 9rem;
   }
 
   .row > .about {
@@ -322,10 +314,6 @@
     gap: var(--semantic-dimension-space-gap-xx-small) var(--semantic-dimension-space-gap-medium);
   }
 
-  .open {
-    flex-basis: 100%;
-  }
-
   .item:not([data-open]) .title {
     display: -webkit-box;
     white-space: normal;
@@ -333,13 +321,15 @@
     -webkit-line-clamp: 2;
   }
 
-  .row > :is(.about, .workers, .freed) {
-    inline-size: auto;
-    max-inline-size: 100%;
+  .row > .workers {
+    min-inline-size: 0;
   }
 
-  .row > .chatActions {
+  /* The project gets its own line. */
+  .row > .about {
     order: 1;
+    inline-size: 100%;
+    max-inline-size: 100%;
   }
 }
 
@@ -392,11 +382,12 @@
     inset-inline-end: var(--semantic-dimension-space-padding-medium);
   }
 
-  .item:not(:hover, :focus-within) .end > button:not([aria-busy="true"]) {
+  .item:not(:hover) .end:not(:focus-within) > button:not([aria-busy="true"]) {
     opacity: 0;
   }
 
-  .item:not([data-open]):is(:hover, :focus-within):has(.end > button) .about {
+  /* The button takes the place of what is at the end of the row. */
+  .item:not([data-open]):is(:hover, :has(.end > button:focus)):has(.end > button) :is(.about, :is(.workers, .freed):not(:has(~ .about))) {
     visibility: hidden;
   }
 }
@@ -404,6 +395,14 @@
 @media (hover: none) {
   .item:not([data-open]) .end:has(> button) {
     display: none;
+  }
+}
+
+@media (hover: hover) {
+  @container beads (width < 36rem) {
+    .item:not([data-open]):is(:hover, :has(.end > button:focus)):has(.end > button) :is(.workers, .freed) {
+      visibility: hidden;
+    }
   }
 }
 
@@ -417,6 +416,7 @@
 .workers {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-small);
   min-inline-size: 0;
 }
@@ -480,11 +480,6 @@
   block-size: 0.875rem;
 }
 
-/* The name says it already. A chat at work or one that failed still shows. */
-.workers[data-named] .marker:not([data-state="working"], [data-state="failed"]) {
-  display: none;
-}
-
 .workerWords {
   display: flex;
   gap: 0 var(--semantic-dimension-space-gap-small);
@@ -544,12 +539,21 @@
   }
 }
 
-.marker[data-state="failed"] {
-  border-color: var(--semantic-color-text-negative);
-  color: var(--semantic-color-text-negative);
+.marker:is([data-state="failed"], [data-state="needs-you"], [data-state="new-answer"]) {
+  --tone: var(--semantic-color-text-negative);
+  border-color: var(--tone);
+  color: var(--tone);
 }
 
-.marker[data-state="failed"]::after {
+.marker[data-state="needs-you"] {
+  --tone: var(--semantic-color-text-warning);
+}
+
+.marker[data-state="new-answer"] {
+  --tone: var(--semantic-color-text-positive);
+}
+
+.marker:is([data-state="failed"], [data-state="needs-you"])::after {
   position: absolute;
   inset-block-start: -5px;
   inset-inline-end: -5px;
@@ -558,9 +562,13 @@
   block-size: 0.75rem;
   place-items: center;
   border-radius: 50%;
-  background: var(--semantic-color-text-negative);
+  background: var(--tone);
   color: var(--semantic-color-background-canvas);
   content: "!";
+}
+
+.marker[data-state="needs-you"]::after {
+  content: "?";
 }
 
 .status {
@@ -579,16 +587,11 @@
   text-transform: uppercase;
 }
 
-.status[data-status="working"] {
-  --tone: var(--semantic-color-text-information);
-}
-
 .status[data-status="failed"] {
   --tone: var(--semantic-color-text-negative);
 }
 
-.status[data-status="new-answer"],
-.freed {
+.status[data-status="new-answer"] {
   --tone: var(--semantic-color-text-positive);
 }
 
@@ -600,8 +603,10 @@
 
 .freed {
   flex: none;
-  color: var(--tone);
-  font: var(--semantic-typography-ui-secondary);
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: var(--semantic-color-text-positive);
 }
 
 .item[data-freed] > .row {
@@ -621,15 +626,16 @@
 }
 
 .subagents {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   grid-column: 1 / -1;
-  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
   gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-medium);
   padding-inline-start: calc(1.5rem + var(--semantic-dimension-space-gap-small));
 }
 
 .subagents > span {
-  display: contents;
+  display: flex;
+  gap: var(--semantic-dimension-space-gap-small);
 }
 
 .detail .worker {
@@ -653,12 +659,10 @@
   white-space: normal;
 }
 
-.chatActions {
+.addTo {
   position: relative;
   z-index: 1;
-  display: flex;
   flex: none;
-  margin-inline: calc(-1 * var(--semantic-dimension-space-padding-x-small));
 }
 
 .picker {
@@ -682,6 +686,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
+}
+
+.pick[data-new-bead] {
+  display: flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-small);
 }
 
 .pick:hover {
@@ -1084,6 +1094,7 @@
 .cardFoot {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0 var(--semantic-dimension-space-gap-medium);
   max-inline-size: 100%;
 }
@@ -1104,6 +1115,7 @@
 
 .detail .workers {
   flex-direction: column;
+  align-items: start;
   gap: var(--semantic-dimension-space-gap-small);
 }
 
@@ -1122,13 +1134,17 @@
   pointer-events: auto;
 }
 
-.nodeBox > :is(.workers, .freed) {
+/* On the edge of the card, where they take no room from the title. */
+.nodeBox > .workers {
   position: absolute;
-  inset-block-end: var(--semantic-dimension-space-padding-medium);
-  inset-inline: calc(var(--semantic-dimension-space-padding-medium) + var(--semantic-dimension-border-width-default));
+  inset-block-start: -0.75rem;
+  inset-inline-end: var(--semantic-dimension-space-padding-medium);
   flex-wrap: nowrap;
-  overflow: hidden;
   pointer-events: none;
+}
+
+.nodeBox > .workers > .since {
+  display: none;
 }
 
 .node {
@@ -1156,11 +1172,6 @@
 
 .nodeBox > .workers a {
   pointer-events: auto;
-}
-
-/* The line below the title says what the chat does. */
-.nodeBox:has(> :is(.workers, .freed)) .node {
-  padding-block-end: 1.5rem;
 }
 
 .node .dot {
@@ -1242,14 +1253,16 @@
 }
 
 @media (pointer: coarse) {
-  :is(.controls, .say, .chatActions) button,
+  :is(.controls, .say) button,
+  .addTo,
   .link,
   .fold,
   .more {
     min-block-size: var(--semantic-dimension-size-large);
   }
 
-  .controls button {
+  .controls button,
+  .addTo {
     min-inline-size: var(--semantic-dimension-size-large);
   }
 

@@ -35,9 +35,6 @@ export function looseChats(live: Live, beads: readonly Bead[], projects: readonl
   });
 }
 
-const URGENT: readonly Status[] = ["needs-you", "failed", "working", "new-answer"];
-export const mostUrgent = (chats: readonly LiveChat[]): LiveChat | undefined => URGENT.flatMap((status) => chats.filter((chat) => chat.status === status))[0];
-
 export const looseSection = ({ status }: LiveChat): Section => (asksYou(status) ? "you" : "chats");
 
 export const needsYou = (beads: readonly Bead[], live: Live, projects: readonly BeadProject[], now: number): number =>

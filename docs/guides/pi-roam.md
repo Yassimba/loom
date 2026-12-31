@@ -403,9 +403,9 @@ select **Open Beads**, to see those of all your projects:
 2. **In progress:** beads that someone works on.
 3. **Stalled:** beads in progress that nobody changed for a day, and no chat works on.
    **Resume** tells the bead's chat to go on, or starts a new chat if it has none.
-4. **Chats without a bead:** chats that work or have a new answer. **Link** puts one on a
-   bead. **Make a bead** makes a new bead for it.
-5. **Ready:** beads that can start, the most urgent first. **Now ready** marks those that
+4. **Chats without a bead:** chats that work or have a new answer. Select **+** to put one
+   on a bead, or on a new one.
+5. **Ready:** beads that can start, the most urgent first. A green dot marks those that
    became ready while you looked.
 6. **Blocked**, **Later** and **Closed**: select one to open it. **Closed** shows the
    last week.
@@ -416,7 +416,7 @@ To set up:
 
 - If `br` is missing, select **Install** on the page. This does not work on Windows for
   ARM.
-- If a project has no beads yet, choose it at the top and select **Set up beads**.
+- If a project has no beads yet, choose it at the top and select **Add a .beads folder**.
 - To share your beads, commit `.beads`. The page never commits.
 
 Beads of `bd`, the Go version, are not shown.
@@ -443,11 +443,11 @@ At the top you can change the view:
 
 ### Who works on what
 
-Each bead says what its chat does now, such as "Running bash · 2 subagents" or "Failed".
-Select that to open the chat. With more chats, you see the one that needs you most, and
-"+1" for the others. Open the bead to see all its chats and their subagents.
+Each bead shows its chats as circles with initials. A blue one with a ring works, **!**
+failed and **?** waits for your permission. Select a circle to open the chat. Open the
+bead to see the names of its chats and their subagents.
 
-Pi can't see what a Claude Code or Codex in a terminal does. Such a bead names only who
+Pi can't see what a Claude Code or Codex in a terminal does. Such a bead shows only who
 has it.
 
 - Agents put their own chat on a bead before they start.

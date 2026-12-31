@@ -44,7 +44,7 @@ export function BeadRow(props: RowProps) {
         {open ? null : (
           <>
             {isFreed ? <Freed /> : null}
-            <Workers bead={bead} names="one" />
+            <Workers bead={bead} />
             {projectName ? <span className={styles.about}>{projectName}</span> : null}
             <span className={styles.end}>
               <Start bead={bead} here={here} plain={plain} starting={starting} />
@@ -60,7 +60,11 @@ export function BeadRow(props: RowProps) {
 
 export function Freed() {
   const { t } = useMessages(messages);
-  return <span className={styles.freed}>{t("nowReady")}</span>;
+  return (
+    <span className={styles.freed} title={t("nowReady")}>
+      <span className={styles.hidden}>{t("nowReady")}</span>
+    </span>
+  );
 }
 
 type PanelProps = Omit<RowProps, "here" | "open" | "projectName"> & {
@@ -243,7 +247,6 @@ function Opened({ bead, plain, here, onOpen, onClose, starting, releasing = fals
   const comments = detail.comments.toSorted((a, b) => a.at.localeCompare(b.at));
   // An agent asks its question in the last comment.
   const question = group === "you" ? comments.pop() : undefined;
-  const hasWorkers = group === "working" || (group !== "done" && bead.sessions.length > 0);
   return (
     <>
       {controls}
@@ -260,7 +263,7 @@ function Opened({ bead, plain, here, onOpen, onClose, starting, releasing = fals
         ) : null}
         {question ? (
           <Clamped>
-            <Comment {...question} />
+            <Markdown text={question.text} />
           </Clamped>
         ) : null}
         {detail.acceptance === "" ? null : (
@@ -279,22 +282,14 @@ function Opened({ bead, plain, here, onOpen, onClose, starting, releasing = fals
             </Clamped>
           </section>
         )}
-        {detail.blockers.length === 0 && detail.unblocks.length === 0 && detail.parents.length === 0 && !hasWorkers ? null : (
+        {detail.blockers.length === 0 && detail.unblocks.length === 0 && detail.parents.length === 0 ? null : (
           <dl className={styles.facts}>
             {detail.blockers.length === 0 ? null : <Fact name={t("blockers")}>{detail.blockers.map(link)}</Fact>}
             {detail.unblocks.length === 0 ? null : <Fact name={t("unblocks")}>{detail.unblocks.map(link)}</Fact>}
             {detail.parents.length === 0 ? null : <Fact name={t("partOf")}>{detail.parents.map(link)}</Fact>}
-            {hasWorkers ? (
-              <Fact name={t("worker")}>
-                <Workers
-                  bead={bead}
-                  names="all"
-                  onRemove={(session) => void act.run((ctx) => plain.assign({ ...one, session: session as SessionId, on: false }, ctx))}
-                />
-              </Fact>
-            ) : null}
           </dl>
         )}
+        <Workers bead={bead} onRemove={(session) => void act.run((ctx) => plain.assign({ ...one, session: session as SessionId, on: false }, ctx))} />
         <div className={styles.folds}>
           {closed.length === 0 ? null : (
             <Fold count={closed.length} level={3} title={t("closedParts")}>

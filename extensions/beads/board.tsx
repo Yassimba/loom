@@ -76,10 +76,7 @@ export function Board({ beads, allBeads, chats, freed, plain, opened, onOpen, on
             >
               <h2 className={styles.heading}>
                 <Mark group={group} />
-                <span>
-                  {t(group)}
-                  <span className={styles.count}> {cards.length + loose.length}</span>
-                </span>
+                {t(group)}
               </h2>
               {move === "start" ? <p className={styles.hint}>{t("dropStart")}</p> : null}
               <ul className={styles.cards}>
@@ -109,7 +106,7 @@ export function Board({ beads, allBeads, chats, freed, plain, opened, onOpen, on
                       </button>
                       <div className={styles.cardFoot}>
                         {freed.has(key) ? <Freed /> : null}
-                        <Workers bead={bead} names="one" />
+                        <Workers bead={bead} />
                         {projectNameOf(bead) ? <span className={styles.about}>{projectNameOf(bead)}</span> : null}
                       </div>
                     </li>

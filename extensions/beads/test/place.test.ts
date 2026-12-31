@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Bead } from "../contract.ts";
-import { closest, type LiveChat, looseChats, mostUrgent, needsYou, sectionOf } from "../src/place.ts";
+import { closest, type LiveChat, looseChats, needsYou, sectionOf } from "../src/place.ts";
 
 const NOW = Date.parse("2026-12-31T12:00:00Z");
 const HOUR = 3_600_000;
@@ -56,12 +56,6 @@ describe("chats without a bead", () => {
     const chats = new Map([...live("failed"), ...live("needs-you", "loose"), ...live("working", "busy")]);
     assert.equal(needsYou([bead("working"), bead("ready", { sessions: [] })], chats, projects, NOW), 2);
   });
-});
-
-it("names the chat on a bead that needs the person before one that works", () => {
-  const chats = [...live("working", "a").values(), ...live("needs-you", "b").values(), ...live("failed", "c").values()];
-  assert.equal(mostUrgent(chats)?.session, "b");
-  assert.equal(mostUrgent([]), undefined);
 });
 
 it("puts the beads with the closest titles first", () => {

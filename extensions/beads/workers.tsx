@@ -4,68 +4,49 @@ import { CloseIcon, useLinks, useMessages, useWorkspace } from "@earendil-works/
 import { carriesMentions, droppedMentions } from "@earendil-works/pi-roam/v1/web/mentions";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { type DragEvent, useContext, useRef } from "react";
-import { doing, useAgents, workWords } from "../whiteboard/agents.ts";
-import { type Status, statusOf, WORDS } from "../whiteboard/asking.ts";
+import { useAgents } from "../whiteboard/agents.ts";
+import { statusOf, WORDS } from "../whiteboard/asking.ts";
 import { messages as statusMessages } from "../whiteboard/messages.ts";
 import styles from "./beads.module.css";
 import type { Bead } from "./contract.ts";
 import { Live } from "./live.ts";
 import { messages } from "./messages.ts";
 import { nameOf, sessionIn } from "./src/actor.ts";
-import { mostUrgent, type Section } from "./src/place.ts";
+import type { Section } from "./src/place.ts";
 
 const FACTS = ["info", "activity"] as const;
 
 type Props = {
   readonly bead: Bead & { readonly section?: Section };
-  /** "one" names the chat that needs the person most, and counts the others. */
-  readonly names: "all" | "one" | "none";
   /** Set on an open bead, which also shows the names and subagents of its chats. */
   readonly onRemove?: ((session: string) => void) | undefined;
 };
 
-export function Workers({ bead, names, onRemove }: Props) {
+export function Workers({ bead, onRemove }: Props) {
   const { t } = useMessages(messages);
-  const live = useContext(Live);
   const isStalled = bead.section === "stalled";
   const other = bead.group === "working" && sessionIn(bead.assignee) === "" ? nameOf(bead.assignee) : "";
-  const count = bead.sessions.length + (other === "" ? 0 : 1);
-  if (bead.group === "done") return null;
-  const isAsking = bead.group === "you" && names !== "none" && !onRemove;
-  if (count === 0 && !isStalled && !isAsking) return null;
-  const named = names !== "none";
-  const isShort = names === "one";
-  const urgent = mostUrgent(bead.sessions.flatMap((session) => live.get(session) ?? []))?.session ?? bead.sessions[0];
-  const sessions = isShort && urgent ? [urgent] : bead.sessions;
-  const showsOther = other !== "" && !(isShort && urgent);
-  if (isAsking)
-    return (
-      <span className={styles.workers} data-named="">
-        <span className={styles.status} data-status="needs-you">
-          {t("asks")}
-        </span>
-      </span>
-    );
+  if (bead.group === "done" || (bead.sessions.length === 0 && other === "" && !isStalled)) return null;
   return (
-    <span className={styles.workers} data-named={named ? "" : undefined}>
-      {sessions.map((session) => (
-        <Chat key={session} named={named} onRemove={onRemove && (() => onRemove(session))} session={session} />
+    <span className={styles.workers}>
+      {onRemove ? <span className={styles.hidden}>{t("worker")}</span> : null}
+      {bead.sessions.map((session) => (
+        <Chat key={session} onRemove={onRemove && (() => onRemove(session))} session={session} />
       ))}
-      {showsOther ? (
+      {other === "" ? null : (
         <span className={styles.worker} title={other}>
           <Marker name={other} />
-          <span className={named ? styles.workerName : styles.hidden}>{other}</span>
+          <span className={onRemove ? styles.workerName : styles.hidden}>{other}</span>
         </span>
-      ) : null}
-      {isShort && count > 1 ? <More count={count - 1} /> : null}
+      )}
       {isStalled ? <TimeAgo at={Date.parse(bead.updatedAt) as EpochMs} className={styles.since} /> : null}
     </span>
   );
 }
 
-type ChatProps = { readonly session: string; readonly named: boolean; readonly onRemove: (() => void) | undefined };
+type ChatProps = { readonly session: string; readonly onRemove: (() => void) | undefined };
 
-function Chat({ session, named, onRemove }: ChatProps) {
+function Chat({ session, onRemove }: ChatProps) {
   const { t } = useMessages(messages);
   const { t: words } = useMessages(statusMessages);
   const live = useContext(Live).get(session);
@@ -80,15 +61,19 @@ function Chat({ session, named, onRemove }: ChatProps) {
   // A card in a chat has no `Live`, so it falls back to what the chat itself says.
   const status = live?.status ?? statusOf(attention, undefined);
   const about = data ? `${name} (${status === "quiet" ? t("chatStopped") : words(WORDS[status])})` : name;
-  const isOpened = onRemove !== undefined;
-  const showsStatus = named && status !== "quiet";
   const inside = (
     <>
-      {showsStatus && !isOpened ? null : <Marker name={data ? name : "?"} state={status} />}
-      <span className={styles.workerWords}>
-        {showsStatus && !isOpened ? null : <span className={named ? styles.workerName : styles.hidden}>{name}</span>}
-        {showsStatus ? <ChatStatus session={session as SessionId} status={status} /> : null}
-      </span>
+      <Marker name={data ? name : "?"} state={status} />
+      {onRemove ? (
+        <span className={styles.workerWords}>
+          <span className={styles.workerName}>{name}</span>
+          {status === "quiet" || status === "working" ? null : (
+            <span className={styles.status} data-status={status}>
+              {words(WORDS[status])}
+            </span>
+          )}
+        </span>
+      ) : null}
     </>
   );
   return (
@@ -105,36 +90,9 @@ function Chat({ session, named, onRemove }: ChatProps) {
           <CloseIcon />
         </button>
       ) : null}
-      {isOpened && data ? <Subagents session={session as SessionId} /> : null}
+      {onRemove && data ? <Subagents session={session as SessionId} /> : null}
     </span>
   );
-}
-
-function More({ count }: { readonly count: number }) {
-  const { t } = useMessages(messages);
-  return (
-    <span className={styles.since} title={t("andMore", count)}>
-      <span aria-hidden="true">+{count}</span>
-      <span className={styles.hidden}>{t("andMore", count)}</span>
-    </span>
-  );
-}
-
-type ChatStatusProps = { readonly session: SessionId; readonly status: Status };
-
-export function ChatStatus({ session, status }: ChatStatusProps) {
-  const { t } = useMessages(statusMessages);
-  if (status === "quiet") return null;
-  return (
-    <span className={styles.status} data-status={status}>
-      {status === "working" ? <Work session={session} /> : t(WORDS[status])}
-    </span>
-  );
-}
-
-function Work({ session }: { readonly session: SessionId }) {
-  const { t } = useMessages(statusMessages);
-  return workWords(useAgents(session), t);
 }
 
 function Subagents({ session }: { readonly session: SessionId }) {
@@ -146,16 +104,18 @@ function Subagents({ session }: { readonly session: SessionId }) {
       {active.map(({ conversation, name, run }) => (
         <span key={conversation}>
           {name}
-          <span className={styles.status} data-status={run.kind === "busy" ? "working" : "failed"}>
-            {doing(run, t) ?? t("failedRun")}
-          </span>
+          {run.kind === "failed" ? (
+            <span className={styles.status} data-status="failed">
+              {t("failedRun")}
+            </span>
+          ) : null}
         </span>
       ))}
     </span>
   );
 }
 
-function Marker({ name, state }: { readonly name: string; readonly state?: string }) {
+export function Marker({ name, state }: { readonly name: string; readonly state?: string }) {
   return (
     <span aria-hidden="true" className={styles.marker} data-state={state}>
       {initials(name)}

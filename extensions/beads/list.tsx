@@ -205,16 +205,7 @@ export function BeadList({ program, projects, beads, readAt, plain, project: wan
                 }}
               />
             ) : (
-              <Graph
-                beads={inProject}
-                found={found}
-                freed={freed}
-                key={project?.folder}
-                onOpen={onOpen}
-                opened={opened}
-                projectNameOf={projectNameOf}
-                query={query}
-              />
+              <Graph beads={inProject} found={found} key={project?.folder} onOpen={onOpen} opened={opened} projectNameOf={projectNameOf} query={query} />
             )}
           </div>
           {inPanel ? (
@@ -274,10 +265,7 @@ function Section({ group, count, folded, children }: SectionProps) {
     <section>
       <h2 className={styles.heading}>
         <Mark group={group} />
-        <span>
-          {t(group)}
-          <span className={styles.count}> {count}</span>
-        </span>
+        {t(group)}
       </h2>
       {list}
     </section>
@@ -314,14 +302,11 @@ function NewBead({ projects, chat, plain, onDone }: NewBeadProps) {
   );
 }
 
-export function Empty({ title, about, children }: { readonly title: string; readonly about?: string; readonly children?: ReactNode }) {
+export function Empty({ title, children }: { readonly title: string; readonly children?: ReactNode }) {
   return (
     <EmptyState.Root className={styles.empty}>
       <EmptyState.Body className={styles.emptyBody}>
-        <EmptyState.Copy>
-          <EmptyState.Title level={2}>{title}</EmptyState.Title>
-          {about === undefined ? null : <EmptyState.Description>{about}</EmptyState.Description>}
-        </EmptyState.Copy>
+        <EmptyState.Title level={2}>{title}</EmptyState.Title>
         {children}
       </EmptyState.Body>
     </EmptyState.Root>
@@ -332,7 +317,7 @@ function Install({ canInstall, plain }: { readonly canInstall: boolean; readonly
   const { t } = useMessages(messages);
   const installing = useAction();
   return (
-    <Empty about={t(canInstall ? "installAbout" : "unsupportedAbout")} title={t("installTitle")}>
+    <Empty title={t("installTitle")}>
       {canInstall ? (
         <Button onClick={() => void installing.run((ctx) => plain.install({}, ctx))} pending={installing.pending}>
           {t("install")}
@@ -353,15 +338,15 @@ function SetUp({ projects, plain }: { readonly projects: readonly BeadProject[];
   const [only, ...others] = projects;
   if (only && others.length === 0)
     return (
-      <Empty about={t("setUpAbout", only.name)} title={t("setUpTitle")}>
+      <Empty title={t("empty")}>
         <Button onClick={() => void making.run((ctx) => plain.setUp({ project: only.folder }, ctx))} pending={making.pending}>
-          {t("setUpTitle")}
+          {t("setUpAbout")}
         </Button>
         <ErrorLine text={making.error} />
       </Empty>
     );
   return (
-    <Empty about={t("setUpAbout", t("theProject"))} title={t("setUpTitle")}>
+    <Empty title={t("empty")}>
       <ul className={styles.bare}>
         {projects.map((it) => (
           <Bare key={it.folder} plain={plain} project={it} />
@@ -386,6 +371,7 @@ function Bare({ project: { folder, name }, plain }: { readonly project: BeadProj
         onClick={() => void making.run((ctx) => plain.setUp({ project: folder }, ctx))}
         pending={making.pending}
         semantic="neutral"
+        title={t("setUpAbout")}
       >
         {t("setUp")}
       </Button>

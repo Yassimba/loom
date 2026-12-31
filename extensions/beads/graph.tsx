@@ -14,7 +14,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { createContext, type FocusEvent, useCallback, useContext, useEffect, useMemo } from "react";
-import { Freed, type ViewProps } from "./bead.tsx";
+import type { ViewProps } from "./bead.tsx";
 import styles from "./beads.module.css";
 import type { Bead } from "./contract.ts";
 import { messages } from "./messages.ts";
@@ -23,7 +23,7 @@ import type { Placed } from "./use-beads.ts";
 import { takesChats, Workers } from "./workers.tsx";
 
 type BeadEdge = Edge<{ path: string }, "route">;
-type BeadNode = Node<{ bead: Placed; freed: boolean; faint: boolean; opened: boolean }, "bead">;
+type BeadNode = Node<{ bead: Placed; faint: boolean; opened: boolean }, "bead">;
 type NameNode = Node<{ name: string }, "name">;
 const READABLE = 0.85;
 const EDGE = 16;
@@ -31,12 +31,11 @@ const Open = createContext<(bead: Bead) => void>(() => {});
 
 type Props = Pick<ViewProps, "beads" | "opened" | "onOpen"> & {
   readonly query: string;
-  readonly freed: ReadonlySet<string>;
   readonly found: (bead: Bead) => boolean;
   readonly projectNameOf: (bead: Pick<Bead, "project">) => string | undefined;
 };
 
-export function Graph({ beads, opened, onOpen, query, freed, found, projectNameOf }: Props) {
+export function Graph({ beads, opened, onOpen, query, found, projectNameOf }: Props) {
   const { t } = useMessages(messages);
   const { lines, pieces } = useMemo(() => {
     const lines = neededLines(linesOf(beads));
@@ -66,7 +65,7 @@ export function Graph({ beads, opened, onOpen, query, freed, found, projectNameO
         type: "bead",
         position: { x, y },
         measured: SIZE,
-        data: { bead, freed: freed.has(key), faint: isFaint.get(key) === true, opened: key === opened },
+        data: { bead, faint: isFaint.get(key) === true, opened: key === opened },
       }),
     ),
   ];
@@ -155,7 +154,7 @@ const NODE_TYPES = {
   name: ({ data: { name } }: NodeProps<NameNode>) => <h2 className={styles.heading}>{name}</h2>,
 };
 
-function NodeView({ data: { bead, freed, faint, opened }, positionAbsoluteX: x, positionAbsoluteY: y }: NodeProps<BeadNode>) {
+function NodeView({ data: { bead, faint, opened }, positionAbsoluteX: x, positionAbsoluteY: y }: NodeProps<BeadNode>) {
   const { t } = useMessages(messages);
   const open = useContext(Open);
   const show = useShow();
@@ -181,8 +180,7 @@ function NodeView({ data: { bead, freed, faint, opened }, positionAbsoluteX: x, 
         <span className={styles.nodeTitle}>{bead.title}</span>
         {bead.section === "ready" || bead.section === "you" ? <span aria-hidden="true" className={styles.dot} /> : null}
       </button>
-      {freed ? <Freed /> : null}
-      <Workers bead={bead} names="one" />
+      <Workers bead={bead} />
       <Handle position={Position.Right} type="source" />
     </div>
   );

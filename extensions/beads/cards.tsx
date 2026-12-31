@@ -139,7 +139,7 @@ function Line({ bead, project, isAlone = false, isChoice = false, under }: LineP
           </span>
         ) : null}
       </div>
-      <Workers bead={bead} names="none" />
+      <Workers bead={bead} />
     </div>
   );
 }
