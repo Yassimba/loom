@@ -127,7 +127,7 @@ test('signs in with Radius and opens a Pi Roam elsewhere through it', { timeout:
   await send('hello from afar');
   await until(/No model/);
   await send('!pwd');
-  await until(/runs commands on this computer, but this session has no/);
+  await until(/runs commands on this computer, but this session\s+has no/);
   const [up, down, enter, escape] = ['\x1b[A', '\x1b[B', '\r', '\x1b'];
   const press = async (...keys: string[]) => {
     for (const each of keys) {
