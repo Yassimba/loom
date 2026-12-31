@@ -454,7 +454,7 @@
 }
 
 /* The name says it already. A chat at work or one that failed still shows. */
-.workers[data-named] .marker:not([data-state="chatWorking"], [data-state="chatFailed"]) {
+.workers[data-named] .marker:not([data-state="working"], [data-state="failed"]) {
   display: none;
 }
 
@@ -481,13 +481,13 @@
   line-height: 1;
 }
 
-.marker[data-state="chatWorking"] {
+.marker[data-state="working"] {
   border-color: transparent;
   background: var(--semantic-color-text-information);
   color: var(--semantic-color-background-canvas);
 }
 
-.marker[data-state="chatWorking"]::before {
+.marker[data-state="working"]::before {
   position: absolute;
   inset: -4px;
   border: 2px solid var(--semantic-color-text-information);
@@ -505,18 +505,18 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marker[data-state="chatWorking"]::before {
+  .marker[data-state="working"]::before {
     border-color: var(--semantic-color-text-information);
     animation: none;
   }
 }
 
-.marker[data-state="chatFailed"] {
+.marker[data-state="failed"] {
   border-color: var(--semantic-color-text-negative);
   color: var(--semantic-color-text-negative);
 }
 
-.marker[data-state="chatFailed"]::after {
+.marker[data-state="failed"]::after {
   position: absolute;
   inset-block-start: -5px;
   inset-inline-end: -5px;
@@ -528,6 +528,123 @@
   background: var(--semantic-color-text-negative);
   color: var(--semantic-color-background-canvas);
   content: "!";
+}
+
+.status {
+  --tone: var(--semantic-color-text-warning);
+  display: block;
+  flex: none;
+  max-inline-size: 100%;
+  overflow: hidden;
+  color: var(--tone);
+  font: var(--semantic-typography-ui-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status::first-letter {
+  text-transform: uppercase;
+}
+
+.status[data-status="working"] {
+  --tone: var(--semantic-color-text-information);
+}
+
+.status[data-status="failed"] {
+  --tone: var(--semantic-color-text-negative);
+}
+
+.status[data-status="new-answer"],
+.freed {
+  --tone: var(--semantic-color-text-positive);
+}
+
+.since {
+  flex: none;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.freed {
+  flex: none;
+  color: var(--tone);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.item[data-freed] > .row {
+  animation: freed 2.4s ease-out;
+}
+
+@keyframes freed {
+  from {
+    background: color-mix(in oklab, var(--semantic-color-text-positive) 28%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item[data-freed] > .row {
+    animation: none;
+  }
+}
+
+.subagents {
+  display: flex;
+  flex-basis: 100%;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-x-small);
+  padding-inline-start: calc(1.5rem + var(--semantic-dimension-space-gap-small));
+}
+
+.subagents > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--semantic-dimension-space-gap-medium);
+}
+
+.detail :is(.worker, .worker > a) {
+  flex-wrap: wrap;
+}
+
+.chatActions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  margin-inline: calc(-1 * var(--semantic-dimension-space-padding-x-small));
+}
+
+.picker {
+  box-sizing: border-box;
+  inline-size: 22rem;
+  max-inline-size: calc(100vw - 2rem);
+  padding: var(--semantic-dimension-space-padding-small);
+}
+
+.bare .pick {
+  overflow: hidden;
+  grid-column: 1 / -1;
+  align-self: stretch;
+  padding: 0 var(--semantic-dimension-space-padding-small);
+  border: 0;
+  border-radius: var(--semantic-dimension-radius-small);
+  background: none;
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-secondary);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pick:hover {
+  background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.badge {
+  margin-inline-start: auto;
+  color: var(--semantic-color-text-warning);
+  font-weight: var(--semantic-font-weight-ui-selected);
+  font-variant-numeric: tabular-nums;
 }
 
 [data-taking] {
@@ -874,7 +991,12 @@
   border-color: var(--semantic-color-border-primary);
 }
 
+.open {
+  text-decoration: none;
+}
+
 .cardOpen {
+  text-decoration: none;
   overflow-wrap: anywhere;
   display: -webkit-box;
   padding: 0;
@@ -931,10 +1053,11 @@
 
 .nodeBox > .workers {
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: var(--semantic-dimension-space-padding-small);
+  inset-block-end: var(--semantic-dimension-space-padding-small);
+  inset-inline: var(--semantic-dimension-space-padding-medium);
   flex-wrap: nowrap;
-  translate: 0 -50%;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .node {
@@ -943,7 +1066,7 @@
   gap: var(--semantic-dimension-space-gap-small);
   box-sizing: border-box;
   inline-size: 192px;
-  block-size: 56px;
+  block-size: 72px;
   padding: 0 var(--semantic-dimension-space-padding-medium);
   border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-primary);
   border-radius: var(--semantic-dimension-radius-medium);
@@ -958,6 +1081,19 @@
 .node:is([data-group="blocked"], [data-group="later"]) {
   border-color: var(--semantic-color-border-secondary);
   color: var(--semantic-color-text-secondary);
+}
+
+.nodeBox > .workers a {
+  pointer-events: auto;
+}
+
+/* The line below the title says what the chat does. */
+.nodeBox:has(> .workers) .node {
+  padding-block-end: 1.5rem;
+}
+
+.nodeBox:has(> .workers) .nodeTitle {
+  -webkit-line-clamp: 1;
 }
 
 .node .dot {
@@ -1033,6 +1169,7 @@
 .fold:focus-visible,
 .more:focus-visible,
 .link:focus-visible,
+.pick:focus-visible,
 .chip:focus-visible {
   outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
 }

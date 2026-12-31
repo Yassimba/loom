@@ -2,6 +2,18 @@
   min-width: 0;
   min-height: var(--semantic-dimension-size-large);
   isolation: isolate;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.place :is(button, label, [role="slider"]) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* The line of a chart under the pointer lies on the bar that the pointer means. */
+.place :global([data-genui-chart] [stroke-dasharray]) {
+  pointer-events: none;
 }
 
 .said {
@@ -15,4 +27,9 @@
 }
 .place :global(.openui-button:not([aria-label])) {
   border-radius: var(--semantic-dimension-radius-medium);
+}
+/* OpenUI shows nothing on a selected Pressable that holds a Row. The class is there twice to win from OpenUI's own rule. */
+.place :global(.openui-intelligent-pressable.openui-intelligent-pressable[aria-pressed="true"]) {
+  --_openui-intelligent-pressable-wash: 0.08;
+  box-shadow: 0 0 0 2px var(--semantic-color-text-primary);
 }

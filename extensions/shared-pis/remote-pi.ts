@@ -1,5 +1,6 @@
-import { type Context, forbidden, type Host, type PiRoamPrincipal, reportError, sleep, untilAborted, withAbortSignal } from "@earendil-works/pi-roam/v1";
+import { type Context, forbidden, type Host, type PiRoamPrincipal, reportError, untilAborted, withAbortSignal } from "@earendil-works/pi-roam/v1";
 import type { RemoteSession, SharedPi } from "./contract.ts";
+import { within } from "./looks.ts";
 import type { Connection, Door, ListedPi } from "./radius.ts";
 import { followSessions, ownerOf, type Place, personOn, type RepoReads, readRepos, readSession, searchMessages, sessionsOf } from "./remote.ts";
 import { withRepos } from "./repo.ts";
@@ -31,6 +32,7 @@ export class RemotePi {
   #stop: AbortController | undefined;
   #kept: Promise<void> = Promise.resolve();
   #wait = FIRST_WAIT;
+  #again = Promise.withResolvers<void>();
   #token: string | undefined;
   #open: Open | undefined;
   #root: string | undefined;
@@ -64,6 +66,12 @@ export class RemotePi {
     this.state = unknown(this.#listed);
   }
 
+  /** Tries a lost connection again now, instead of at the end of its wait. */
+  retry() {
+    this.#wait = FIRST_WAIT;
+    this.#again.resolve();
+  }
+
   get reposAsked() {
     return this.#open?.asking;
   }
@@ -93,18 +101,20 @@ export class RemotePi {
   async #keep(ctx: Context) {
     let door: Door | undefined;
     for (this.#wait = FIRST_WAIT; !ended(ctx); this.#wait = Math.min(this.#wait * 2, LAST_WAIT)) {
+      this.#again = Promise.withResolvers();
       try {
         door = await this.#around.enter(this.#listed, ctx);
         this.#token ??= await door.signIn();
         await this.#visit(await door.connect(this.#token, ctx), ctx);
       } catch (error) {
         if (ended(ctx)) break;
+        this.#set({ status: "failed" });
         console.warn(`shared-pis: can't connect to ${this.#listed.name ?? this.state.pi}: ${error instanceof Error ? error.message : error}`);
         await this.#signOut(door);
       }
       if (ended(ctx)) break;
       this.#set({ status: "failed" });
-      await sleep(this.#wait, ctx).catch(() => {});
+      await within(this.#wait, () => this.#again.promise, ctx).catch(() => {});
     }
     await this.#signOut(door);
   }

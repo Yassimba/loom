@@ -31,7 +31,9 @@ $cable = ""`;
 const BAD = `root = Col([Title("Limits"), Level("Sea", $level), Button("Lower", @Set($level, 5)), Button("Flood", @Set($many, 10000)), Col(@Each(@Range(0, $many), "a", Col(@Each(@Range(0, $many), "b", Text("x")))))])
 $level = 2000
 $many = 1`;
-const OWN = `root = Col([Title("Plan"), row, Chart("bar", rows, "day", ["done"]), Table(["Day", "Done"], [["Mon", 3], ["Tue", Badge("5", "success")]]), Slider($seats, 1, 50, 1, "Seats"), Text("Together " + @Format($seats * 29, "currency", 0, "EUR")), Select($city, ["Breda", "Tilburg"], "City"), DatePicker($day, "Start"), Checkbox($sure, "I am sure"), Math("E = mc^2"), Code("const a = 1;", "ts"), Celebration($sure)])
+const OWN = `root = Col([Title("Plan"), row, Chart("bar", rows, "day", ["done"]), Table(["Day", "Done"], [["Mon", 3], ["Tue", Badge("5", "success")]]), Slider($seats, 1, 50, 1, "Seats"), Text("Together " + @Format($seats * 29, "currency", 0, "EUR")), Select($city, ["Breda", "Tilburg"], "City"), DatePicker($day, "Start"), Checkbox($sure, "I am sure"), Math("E = mc^2"), Code("const a = 1;", "ts"), Celebration($sure), Col(ticks), Text(@Count($got) + " picked: " + @Join($got, " and "))])
+$got = []
+ticks = @Each(["Tent", "Stove"], "x", Pressable([Row([Icon(@Includes($got, x) ? "square-check" : "square"), Text("Take " + x)], 2, "center")], @Set($got, @Toggle($got, x)), @Includes($got, x), 3))
 $seats = 10
 $city = "Breda"
 $day = ""
@@ -56,6 +58,14 @@ $t = ""
 $f = ""
 $d = ""`,
 ];
+/** What another plugin reads as the names of the parts around `element`, once the pointer is on it. */
+const partsAt = (element: string) => `(() => {
+  const element = ${element};
+  element.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+  const names = [];
+  for (let part = element.closest("[data-genui-part]"); part; part = part.parentElement.closest("[data-genui-part]")) names.unshift(part.getAttribute("data-genui-part"));
+  return names.join(" > ");
+})()`;
 const node = Number(process.versions.node.split(".")[0]);
 
 type AsPerson = Parameters<Awaited<ReturnType<OpenedPage["server"]["client"]>>["root"]>[0];
@@ -181,8 +191,35 @@ describe("cards in a chat", { skip: node < 26 && "Roam's session workers need No
     await ask("Plan the week");
     const last = `[...document.querySelectorAll("[data-genui-card]")].at(-1)`;
     await see(`${last}?.innerText.includes("Together €290") && ${last}.querySelector("math") && ${last}.querySelector("[data-genui-chart] svg")`);
+    for (const [selector, names] of [
+      ["[role=heading]", "Title “Plan”"],
+      [".openui-intelligent-row button", "Button “First”"],
+      [".openui-intelligent-badge span", "Badge “New”"],
+      ["[data-genui-chart] rect", "Chart"],
+      ["thead th", "Table > Header > “Day”"],
+      ["tbody tr:nth-child(2) .openui-intelligent-badge span", "Table > Row 2 > Done: “5”"],
+      ["input[type=range]", "Slider “Seats”"],
+      ["[role=checkbox]", "Checkbox “I am sure”"],
+      ["math mi", "Formula"],
+      ["pre code", "Code"],
+      [".openui-intelligent-pressable .openui-intelligent-text", "Option “Take Tent”"],
+    ])
+      assert.equal(await page.browser.evaluate(partsAt(`${last}.querySelector(${JSON.stringify(selector)})`)), names);
     await press("Second");
     await see(`${last}.innerText.includes("Together €58")`);
+    const ticked = (name: string) => `[...${last}.querySelectorAll("[role=button]")].find((one) => one.innerText.trim() === "Take ${name}")`;
+    for (const [name, now] of [
+      ["Tent", "1 picked: Tent"],
+      ["Stove", "2 picked: Tent and Stove"],
+      ["Tent", "1 picked: Stove"],
+    ]) {
+      await click(ticked(name));
+      await see(`${last}.innerText.includes("${now}")`);
+    }
+    await see(`getComputedStyle(${ticked("Stove")}).boxShadow.endsWith("0px 0px 0px 2px") && getComputedStyle(${ticked("Tent")}).boxShadow === "none"`);
+    assert.equal(await page.browser.evaluate(`${ticked("Stove")}.querySelector("svg").innerHTML === ${ticked("Tent")}.querySelector("svg").innerHTML`), false);
+    await page.browser.evaluate(`${ticked("Stove")}.scrollIntoView({ block: "center" })`);
+    await shot("ticks");
     await page.browser.evaluate(`${last}.scrollIntoView({ block: "start" })`);
     await shot("own");
     await click(`${last}.querySelector("[role=combobox]")`);
@@ -322,6 +359,8 @@ describe("a picture with notes", { skip: node < 26 && "Roam's session workers ne
       await page.open(`/at/w/${session}?app=pi.coding.app`);
       await see(isShown);
       await shot("screenshot");
+      const note = `document.querySelector("[data-genui-screenshot] [aria-label='1. The start']")`;
+      assert.equal(await page.browser.evaluate(partsAt(note)), "Screenshot > Note “1. The start”");
       await press("[data-genui-screenshot] ol button");
       await see(
         `document.querySelector("[data-genui-screenshot] [aria-label='1. The start']").ariaPressed === "true" && document.body.innerText.includes("Note 1")`,

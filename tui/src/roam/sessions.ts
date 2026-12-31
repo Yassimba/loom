@@ -15,10 +15,10 @@ import { SessionDefaultsKind, SessionWorkspace } from '@earendil-works/pi-roam/v
 import { SessionSearch } from '@earendil-works/pi-roam/v1/search';
 import type { Client, Detail, Draft, Session } from '../types.ts';
 import { onMachine } from './files.ts';
+import { choiceOf } from './models.ts';
 import {
   agentOf,
   globalPlace,
-  isDraft,
   nearestThing,
   places,
   read,
@@ -122,7 +122,6 @@ async function startsWith(c: Client, workspace: WorkspaceId) {
     model: choice ? `${choice.provider}/${choice.model}` : '',
     thinking: choice?.thinking ?? 'off',
     autoCompact: true,
-    folders: [],
   };
 }
 
@@ -188,7 +187,7 @@ export async function moveToProject(c: Client, workspace: SessionId, project: Wo
   });
 }
 
-export function createSession(c: Client, { place, project, location, picked }: Draft): Promise<Session> {
+export function createSession(c: Client, { place, project, location, chosen }: Draft): Promise<Session> {
   return read(c, Workspace, { workspace: place }, async (ref) => {
     if (!ref.makeWorkspace) throw Error(`You cannot create a session in ${project || 'Global'}.`);
     const result = await ref.makeWorkspace(
@@ -202,7 +201,7 @@ export function createSession(c: Client, { place, project, location, picked }: D
               ? { kind: 'folder' as const, location }
               : { kind: 'scratch' as const, machine: location.machine },
           }),
-          ...(picked ? { model: picked } : {}),
+          ...(chosen?.model && { model: choiceOf(chosen.model) }),
         },
       },
       c.ctx,
@@ -232,14 +231,11 @@ export async function detail(c: Client, session: SessionId, subagent?: Conversat
   });
 }
 
-export async function setAutoCompact(c: Client, d: Detail | Draft, enabled: boolean): Promise<void> {
-  if (!isDraft(d))
-    await agentOf(c, d.session, async (ref) => {
-      if (!ref.setCompaction) throw Error('You cannot change this session’s compaction.');
-      const { rows } = await valueOnce(c, ref.settings);
-      const own = rows.find((s) => s.conversation === d.conversation)?.compaction;
-      const compaction = { ...own, enabled };
-      await ref.setCompaction({ conversation: d.conversation, compaction }, c.ctx);
-    });
-  d.autoCompact = enabled;
+export async function setAutoCompact(c: Client, d: Detail, enabled: boolean): Promise<void> {
+  await agentOf(c, d.session, async (ref) => {
+    if (!ref.setCompaction) throw Error('You cannot change this session’s compaction.');
+    const { rows } = await valueOnce(c, ref.settings);
+    const own = rows.find((s) => s.conversation === d.conversation)?.compaction;
+    await ref.setCompaction({ conversation: d.conversation, compaction: { ...own, enabled } }, c.ctx);
+  });
 }

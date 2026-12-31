@@ -1,28 +1,44 @@
-import type { SessionId, WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { checkValue } from "@earendil-works/pi-roam/v1";
+import { checkValue, type EpochMs, type SessionId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { SessionMention, SessionSubject } from "@earendil-works/pi-roam/v1/sessions";
 import { CloseIcon, useLinks, useMessages, useWorkspace } from "@earendil-works/pi-roam/v1/web";
 import { carriesMentions, droppedMentions } from "@earendil-works/pi-roam/v1/web/mentions";
-import { type DragEvent, useRef } from "react";
+import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
+import { type DragEvent, useContext, useRef } from "react";
+import { doing, useAgents, workWords } from "../whiteboard/agents.ts";
+import { type Status, statusOf, WORDS } from "../whiteboard/asking.ts";
+import { messages as statusMessages } from "../whiteboard/messages.ts";
 import styles from "./beads.module.css";
 import type { Bead } from "./contract.ts";
+import { Live } from "./live.ts";
 import { messages } from "./messages.ts";
 import { nameOf, sessionIn } from "./src/actor.ts";
 
 const FACTS = ["info", "activity"] as const;
-const STATES = { working: "chatWorking", failed: "chatFailed" } as const;
 
 type Props = {
   readonly bead: Bead;
   readonly names: "all" | "one" | "none";
+  readonly isStalled?: boolean;
+  /** Set on an open bead, which also shows the names and subagents of its chats. */
   readonly onRemove?: ((session: string) => void) | undefined;
 };
 
-export function Workers({ bead, names, onRemove }: Props) {
+export function Workers({ bead, names, isStalled = false, onRemove }: Props) {
+  const { t } = useMessages(messages);
   const other = bead.group === "working" && sessionIn(bead.assignee) === "" ? nameOf(bead.assignee) : "";
   const count = bead.sessions.length + (other === "" ? 0 : 1);
-  if (count === 0 || bead.group === "done") return null;
+  if (bead.group === "done") return null;
+  const isAsking = bead.group === "you" && names !== "none" && !onRemove;
+  if (count === 0 && !isStalled && !isAsking) return null;
   const named = names === "all" || (names === "one" && count === 1);
+  if (isAsking)
+    return (
+      <span className={styles.workers} data-named="">
+        <span className={styles.status} data-status="needs-you">
+          {t("asks")}
+        </span>
+      </span>
+    );
   return (
     <span className={styles.workers} data-named={named ? "" : undefined}>
       {bead.sessions.map((session) => (
@@ -34,6 +50,7 @@ export function Workers({ bead, names, onRemove }: Props) {
           <span className={named ? styles.workerName : styles.hidden}>{other}</span>
         </span>
       )}
+      {isStalled ? <TimeAgo at={Date.parse(bead.updatedAt) as EpochMs} className={styles.since} /> : null}
     </span>
   );
 }
@@ -42,6 +59,8 @@ type ChatProps = { readonly session: string; readonly named: boolean; readonly o
 
 function Chat({ session, named, onRemove }: ChatProps) {
   const { t } = useMessages(messages);
+  const { t: words } = useMessages(statusMessages);
+  const live = useContext(Live).get(session);
   const links = useLinks();
   const held = useWorkspace(session as WorkspaceId, FACTS);
   if (held.kind === "loading") return null;
@@ -49,28 +68,69 @@ function Chat({ session, named, onRemove }: ChatProps) {
   // A bead that is open says so, to take the chat off it.
   if (!data && !onRemove) return null;
   const name = data ? data.info.name || t("chat") : t("chatGone");
-  const state = STATES[data?.activity.attention as keyof typeof STATES] ?? "chatStopped";
-  const words = data ? `${name} (${t(state)})` : name;
+  const attention = data?.activity.attention;
+  // A card in a chat has no `Live`, so it falls back to what the chat itself says.
+  const status = live?.status ?? statusOf(attention, undefined);
+  const about = data ? `${name} (${status === "quiet" ? t("chatStopped") : words(WORDS[status])})` : name;
+  const isOpened = onRemove !== undefined;
+  const showsStatus = named && status !== "quiet";
   const inside = (
     <>
-      <Marker name={data ? name : "?"} state={state} />
-      <span className={named ? styles.workerName : styles.hidden}>{name}</span>
+      {showsStatus && !isOpened ? null : <Marker name={data ? name : "?"} state={status} />}
+      {showsStatus && !isOpened ? null : <span className={named ? styles.workerName : styles.hidden}>{name}</span>}
+      {showsStatus ? <ChatStatus session={session as SessionId} status={status} /> : null}
     </>
   );
   return (
-    <span className={styles.worker} data-session={session} data-state={state}>
+    <span className={styles.worker} data-session={session} data-state={status}>
       {data ? (
-        <a aria-label={words} className="nopan" draggable={false} href={links.href({ kind: "workspace", workspace: session as WorkspaceId })} title={words}>
+        <a aria-label={about} className="nopan" draggable={false} href={links.href({ kind: "workspace", workspace: session as WorkspaceId })} title={about}>
           {inside}
         </a>
       ) : (
-        <span title={words}>{inside}</span>
+        <span title={about}>{inside}</span>
       )}
       {onRemove ? (
         <button aria-label={t("takeOff", name)} onClick={onRemove} title={t("takeOff", name)} type="button">
           <CloseIcon />
         </button>
       ) : null}
+      {isOpened && data ? <Subagents session={session as SessionId} /> : null}
+    </span>
+  );
+}
+
+type ChatStatusProps = { readonly session: SessionId; readonly status: Status };
+
+export function ChatStatus({ session, status }: ChatStatusProps) {
+  const { t } = useMessages(statusMessages);
+  if (status === "quiet") return null;
+  return (
+    <span className={styles.status} data-status={status}>
+      {status === "working" ? <Work session={session} /> : t(WORDS[status])}
+    </span>
+  );
+}
+
+function Work({ session }: { readonly session: SessionId }) {
+  const { t } = useMessages(statusMessages);
+  return workWords(useAgents(session), t);
+}
+
+function Subagents({ session }: { readonly session: SessionId }) {
+  const { t } = useMessages(statusMessages);
+  const active = useAgents(session)?.subagents.filter(({ run }) => run.kind === "busy" || run.kind === "failed") ?? [];
+  if (active.length === 0) return null;
+  return (
+    <span className={styles.subagents}>
+      {active.map(({ conversation, name, run }) => (
+        <span key={conversation}>
+          {name}
+          <span className={styles.status} data-status={run.kind === "busy" ? "working" : "failed"}>
+            {doing(run, t) ?? t("failedRun")}
+          </span>
+        </span>
+      ))}
     </span>
   );
 }

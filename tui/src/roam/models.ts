@@ -1,10 +1,10 @@
 import { until } from '@earendil-works/pi-roam/v1';
 import type { Api, Model } from '@earendil-works/pi-ai';
 import { THINKING_LEVELS, type ThinkingLevel } from '@earendil-works/pi-roam/v1/harness';
-import { BUILT_IN_PROVIDERS, SessionModels } from '@earendil-works/pi-roam/v1/providers';
+import { BUILT_IN_PROVIDERS, type ModelId, type ProviderId, SessionModels } from '@earendil-works/pi-roam/v1/providers';
 import { resolveModelScopeFromModels, SettingsManager } from '../pi.ts';
 import { line } from '../text.ts';
-import type { Client, Detail, Draft, ModelEntry } from '../types.ts';
+import type { Client, Detail, Draft, ModelEntry, Settings } from '../types.ts';
 import { agentOf, isDraft, placeOf, read, valueOnce } from './things.ts';
 
 // Roam has no public list of a provider's models, so use the one its own picker reads. Load it when needed: if
@@ -103,34 +103,18 @@ export function runsAt(level: string, levels: ModelEntry['thinkingLevels']): Thi
 export const thinkingOf = (d: Detail | Draft, model: LoomModel | undefined) =>
   runsAt(d.thinking, model?.levels ?? ['off']);
 
-export async function setModel(c: Client, d: Detail | Draft, { key }: LoomModel, thinking: string) {
+export function choiceOf({ key, thinking }: Settings['model']) {
   const [provider, ...model] = key.split('/');
-  await select(
-    c,
-    d,
-    { key, provider, model: model.join('/') } as Pick<ModelEntry, 'key' | 'provider' | 'model'>,
-    thinking,
-  );
+  return {
+    provider: provider as ProviderId,
+    model: model.join('/') as ModelId,
+    thinking: THINKING_LEVELS.find((level) => level === thinking) ?? 'off',
+  };
 }
 
-async function select(
-  c: Client,
-  d: Detail | Draft,
-  entry: Pick<ModelEntry, 'key' | 'provider' | 'model'>,
-  requested: string,
-) {
-  const thinking = THINKING_LEVELS.find((level) => level === requested) ?? 'off';
-  if (isDraft(d)) {
-    d.picked = { provider: entry.provider, model: entry.model, thinking };
-    d.model = entry.key;
-    d.thinking = thinking;
-    return;
-  }
+export async function setModel(c: Client, d: Detail, chosen: Settings['model']) {
   await agentOf(c, d.session, async (ref) => {
     if (!ref.setModel) throw Error('You cannot change this session’s model.');
-    await ref.setModel(
-      { conversation: d.conversation, model: { provider: entry.provider, model: entry.model, thinking } },
-      c.ctx,
-    );
+    await ref.setModel({ conversation: d.conversation, model: choiceOf(chosen) }, c.ctx);
   });
 }

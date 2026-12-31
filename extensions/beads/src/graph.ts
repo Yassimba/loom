@@ -1,7 +1,7 @@
 import { graphlib, layout } from "@dagrejs/dagre";
 import type { Bead } from "../contract.ts";
 
-export const SIZE = { width: 192, height: 56 };
+export const SIZE = { width: 192, height: 72 };
 const GAP = 32;
 const PROJECT_GAP = 64;
 const NAME = 32;

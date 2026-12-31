@@ -5,11 +5,13 @@ import { join, resolve } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { BACKGROUND_CONTEXT as context, PI_WORKSPACE, type PluginName, sessionOf, ThingsList, until } from "@earendil-works/pi-roam/v1";
 import { McpServerKind } from "@earendil-works/pi-roam/v1/mcp";
-import { makeWorkspace, ServerRuntime, Things } from "@earendil-works/pi-roam/v1/server";
+import { InstructionsKind } from "@earendil-works/pi-roam/v1/prompt";
+import { makeThing, makeWorkspace, ServerRuntime, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { DESKTOP, owner as machineOwner, type OpenedPage, openPage, TEST_MODEL_PROVIDER, within } from "@earendil-works/pi-roam/v1/testing";
+import { REACT_FLOW } from "../../beads/test/react-flow.ts";
 import { CODEMIRROR } from "../../code-view/test/codemirror.ts";
-import { REACT_FLOW } from "../../whiteboard/test/react-flow.ts";
+import { FOLDERS_NAME, formatFolders } from "../../pi-add-dir/src/session-folders.ts";
 import { COMMUNITY, temporaryHome } from "./home.ts";
 
 const root = resolve(import.meta.dirname, "../../..");
@@ -20,11 +22,16 @@ const TUI = ["tui/src/roam/autocompact-kind.ts"];
 const PACKAGES = [
   "@dagrejs",
   "@gotgenes/pi-anthropic-auth",
+  "@use-gesture",
   "cron-parser",
+  "cronstrue",
   "diff",
+  "fuzzysort",
+  "lucide",
   "luxon",
   "openworkflow",
   "pi-web-access",
+  "systeminformation",
   "thinking-orbs",
   "vscode-jsonrpc",
   ...CODEMIRROR,
@@ -71,6 +78,7 @@ describe("all of Loom", { skip: node < 26 && "Roam's session workers need Node 2
 
   it("shows every part on a session's page", async () => {
     const { server, browser } = page;
+    cpSync(join(root, "skills/cleanup"), join(server.home, ".config/pi/skills/cleanup"), { recursive: true });
     const session = await server.host.root(async (ctx) => {
       const things = await ctx.get(Things, {});
       const by = { kind: "person", person: page.as.person } as const;
@@ -79,6 +87,13 @@ describe("all of Loom", { skip: node < 26 && "Roam's session workers need Node 2
     }, context);
     await page.open(`/at/w/${session}?app=pi.coding.app`);
     await browser.wait(`document.querySelector('[data-composer-footer] [aria-label="Add projects or folders"]')`);
+    await browser.wait(`document.querySelector('[data-system-resources][aria-label*="CPU"]')`);
+    await browser.type("[data-composer-field] [contenteditable]", "/clea");
+    await browser.wait(`document.querySelector('[data-suggestion="cleanup"]')`);
+    await browser.click('[data-suggestion="cleanup"]');
+    await browser.wait(
+      `(() => { const text = document.querySelector("[data-composer-field]").textContent; return text.includes("cleanup") && !text.includes("/clea"); })()`,
+    );
     const key = { key: "k", code: "KeyK", windowsVirtualKeyCode: 75, modifiers: process.platform === "darwin" ? 4 : 2 };
     for (const type of ["keyDown", "keyUp"]) await browser.call("Input.dispatchKeyEvent", { type, ...key });
     for (const [typed, command] of [
@@ -92,6 +107,15 @@ describe("all of Loom", { skip: node < 26 && "Roam's session workers need Node 2
       await browser.call("Input.insertText", { text: typed });
       await browser.wait(`document.querySelector('[role="dialog"]').textContent.includes(${JSON.stringify(command)})`);
     }
+    await server.host.root(async (ctx) => {
+      const by = { kind: "person", person: page.as.person } as const;
+      const input = { text: formatFolders([home]) };
+      await makeThing(await ctx.get(Things, {}), InstructionsKind, { workspace: session, name: FOLDERS_NAME, input, by }, ctx);
+    }, context);
+    const folders = `[data-composer-footer] [aria-label="Added folders, 1"]`;
+    await browser.wait(`document.querySelector('${folders}')`);
+    const { width, height } = await browser.box(`${folders} svg`);
+    assert.equal(width, height, "the count squeezes the folder icon");
     assert.deepEqual(server.errors, []);
     assert.deepEqual(browser.errors, []);
   });

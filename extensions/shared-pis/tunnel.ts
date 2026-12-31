@@ -1,8 +1,7 @@
-import { type Context, type Ctx, forbidden, type PiRoamPrincipal, sleep, untilAborted } from "@earendil-works/pi-roam/v1";
+import { type Context, type Ctx, forbidden, type PiRoamPrincipal, untilAborted } from "@earendil-works/pi-roam/v1";
 import type { WebSocket } from "@earendil-works/pi-roam/v1/server";
 
 type Way = { socket: WebSocket; names: readonly (readonly [theirs: string, ours: string])[] };
-const ASK_AGAIN = 500;
 const UNREAD_MAX = 32 * 1024 * 1024;
 
 export function renamed(data: Uint8Array, pairs: Iterable<readonly [string, string]>): Uint8Array {
@@ -31,8 +30,8 @@ export function tunnel(self: { onLive(run: (ctx: Ctx<PiRoamPrincipal>) => Promis
   };
   self.onLive(async (ctx) => {
     try {
-      let found = await open(ctx);
-      for (; !found; found = await open(ctx)) await sleep(ASK_AGAIN, ctx);
+      const found = await open(ctx);
+      if (!found) return;
       const { socket } = found;
       way = found;
       socket.on("open", () => {

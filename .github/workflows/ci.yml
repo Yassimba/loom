@@ -82,6 +82,8 @@ jobs:
       - run: npm ci
       - run: node extensions/beads/test/install.ts
       - run: npm test -w beads
+      # Each system measures itself in another way.
+      - run: node --test extensions/system-resources/test/measure.test.ts
 
   docs:
     if: github.event_name == 'push'

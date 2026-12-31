@@ -8,13 +8,15 @@ import { type Bead, type Detail, TYPES } from "./contract.ts";
 import { Clamped, Fold } from "./fold.tsx";
 import { messages } from "./messages.ts";
 import { nameOf } from "./src/actor.ts";
-import type { Doing } from "./use-beads.ts";
+import type { Doing, Placed } from "./use-beads.ts";
 import { takesChats, Workers } from "./workers.tsx";
 
 const PRIORITIES = [0, 1, 2, 3, 4] as const;
 
 export type RowProps = {
-  readonly bead: Bead;
+  readonly bead: Placed;
+  /** Whether what it waited for closed while the page was open. */
+  readonly isFreed?: boolean;
   readonly projectName: string | undefined;
   readonly plain: Doing;
   readonly here: SessionId | undefined;
@@ -23,27 +25,30 @@ export type RowProps = {
 };
 
 export type ViewProps = {
-  readonly beads: readonly Bead[];
+  readonly beads: readonly Placed[];
   readonly plain: Doing;
   readonly opened: string | undefined;
   readonly onOpen: RowProps["onOpen"];
-  readonly projectNameOf: (bead: Bead) => string | undefined;
+  readonly projectNameOf: (bead: Pick<Bead, "project">) => string | undefined;
 };
 
 export function BeadRow(props: RowProps) {
-  const { bead, projectName, plain, here, open, onOpen } = props;
+  const { bead, projectName, plain, here, open, onOpen, isFreed } = props;
   const starting = useAction();
   return (
-    <li {...takesChats(bead)} className={styles.item} data-bead={bead.id} data-open={open ? "" : undefined}>
+    <li {...takesChats(bead)} className={styles.item} data-bead={bead.id} data-freed={isFreed ? "" : undefined} data-open={open ? "" : undefined}>
       <div className={styles.row}>
         <button aria-expanded={open} className={styles.open} onClick={() => onOpen(bead)} title={bead.title} type="button">
           <span className={styles.title}>{bead.title}</span>
         </button>
         {open ? null : (
           <>
-            <Workers bead={bead} names="one" />
+            {isFreed ? <Freed /> : null}
+            <Workers bead={bead} isStalled={bead.section === "stalled"} names="one" />
             {projectName ? <span className={styles.about}>{projectName}</span> : null}
-            <span className={styles.end}>{bead.group === "ready" ? <Start bead={bead} here={here} plain={plain} starting={starting} /> : null}</span>
+            <span className={styles.end}>
+              <Start bead={bead} here={here} plain={plain} starting={starting} />
+            </span>
           </>
         )}
       </div>
@@ -51,6 +56,11 @@ export function BeadRow(props: RowProps) {
       <ErrorLine text={starting.error} />
     </li>
   );
+}
+
+export function Freed() {
+  const { t } = useMessages(messages);
+  return <span className={styles.freed}>{t("nowReady")}</span>;
 }
 
 type PanelProps = Omit<RowProps, "here" | "open" | "projectName"> & {
@@ -102,19 +112,31 @@ type StartProps = Pick<RowProps, "bead" | "here" | "plain"> & {
 
 function useStart({ bead: { project, id }, here, plain, starting }: StartProps) {
   const links = useLinks();
-  return (inChat: boolean) =>
+  return (how: "new" | "here" | "resume") =>
     void starting.run(async (ctx) => {
-      const { session } = await plain.start({ project, id, session: inChat && here ? here : null }, ctx);
+      const { session } = await (how === "resume"
+        ? plain.resume({ project, id }, ctx)
+        : plain.start({ project, id, session: (how === "here" && here) || null }, ctx));
       if (session !== here) links.open({ kind: "workspace", workspace: session });
     });
 }
 
+/** Starts a bead that is ready, or resumes one that stalled. */
 function Start(props: StartProps) {
   const { t } = useMessages(messages);
   const start = useStart(props);
+  const { group, section } = props.bead;
+  const isStalled = section === "stalled";
+  if (group !== "ready" && !isStalled) return null;
   return (
-    <Button density="compact" hierarchy="tertiary" onClick={() => start(false)} pending={props.starting.pending} title={t("startNew")}>
-      {t("start")}
+    <Button
+      density="compact"
+      hierarchy="tertiary"
+      onClick={() => start(isStalled ? "resume" : "new")}
+      pending={props.starting.pending}
+      title={t(isStalled ? "resumeAbout" : "startNew")}
+    >
+      {t(isStalled ? "resume" : "start")}
     </Button>
   );
 }
@@ -143,7 +165,7 @@ function Opened({ bead, plain, here, onOpen, onClose, starting, releasing = fals
   const one = { project, id };
   const controls = (
     <div className={styles.controls}>
-      {group === "ready" && !editing ? <Start bead={bead} here={here} plain={plain} starting={starting} /> : null}
+      {editing ? null : <Start bead={bead} here={here} plain={plain} starting={starting} />}
       {editing ? null : (
         <Menu.Root popup={popup}>
           <Menu.Trigger render={<IconButton aria-label={t("more")} density="compact" hierarchy="tertiary" semantic="neutral" type="button" />}>
@@ -152,7 +174,7 @@ function Opened({ bead, plain, here, onOpen, onClose, starting, releasing = fals
           <Menu.Portal>
             <Menu.Positioner align="end" sideOffset={4}>
               <Menu.Popup>
-                {group === "ready" && here ? <Menu.Item onClick={() => start(true)}>{t("startHere")}</Menu.Item> : null}
+                {group === "ready" && here ? <Menu.Item onClick={() => start("here")}>{t("startHere")}</Menu.Item> : null}
                 {group === "done" ? (
                   <Menu.Item onClick={() => void act.run((ctx) => plain.reopen(one, ctx))}>{t("reopen")}</Menu.Item>
                 ) : (
@@ -257,9 +279,10 @@ function Opened({ bead, plain, here, onOpen, onClose, starting, releasing = fals
             </Clamped>
           </section>
         )}
-        {detail.blockers.length === 0 && detail.parents.length === 0 && !hasWorkers ? null : (
+        {detail.blockers.length === 0 && detail.unblocks.length === 0 && detail.parents.length === 0 && !hasWorkers ? null : (
           <dl className={styles.facts}>
             {detail.blockers.length === 0 ? null : <Fact name={t("blockers")}>{detail.blockers.map(link)}</Fact>}
+            {detail.unblocks.length === 0 ? null : <Fact name={t("unblocks")}>{detail.unblocks.map(link)}</Fact>}
             {detail.parents.length === 0 ? null : <Fact name={t("partOf")}>{detail.parents.map(link)}</Fact>}
             {hasWorkers ? (
               <Fact name={t("worker")}>

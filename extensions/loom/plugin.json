@@ -3,7 +3,7 @@
   "name": "yassimba.loom",
   "title": "Loom skills",
   "version": "3.20.0",
-  "description": "Gives your agent instructions for common tasks, such as reviewing code or finding a bug. Type @ in a message to pick one. Also adds ADHD mode, which shapes answers for a reader with ADHD.",
+  "description": "Gives your agent instructions for common tasks, such as reviewing code or finding a bug. Type / at the start of a message to pick one. Also adds ADHD mode, which shapes answers for a reader with ADHD.",
   "icon": "auto_awesome",
   "requires": ["pi.harness", "pi.preferences", "pi.prompt"]
 }

@@ -3,7 +3,7 @@
 Gives your agent instructions for common tasks, such as reviewing code or finding a bug.
 
 1. In the settings of **Global**, turn on **Home folder skills** and **Home folder templates**.
-2. Type `@` in a message and pick a skill. For an agent prompt, type `/loom-`.
+2. Type `/` at the start of a message and pick a skill. Elsewhere in a message, type `@`. For an agent prompt, type `/loom-`.
 
 Loom also installs [Threads](https://github.com/dbachelder/pi-roam-threads) by Dan Bachelder as its own plugin. If you
 remove it, Loom does not install it again.

@@ -5,6 +5,7 @@ import type { SessionSummary } from "@earendil-works/pi-roam/v1/sessions";
 import { ErrorLine, NeurologyIcon, SwitchRow, useAction, useHeld, useMessages, useWorkspace } from "@earendil-works/pi-roam/v1/web";
 import { type PreferenceControlProps, preferenceView, usePreference } from "@earendil-works/pi-roam/v1/web/preferences";
 import { type ComposerButtonProps, composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
+import { adhdCommands } from "./adhd/commands.tsx";
 import { Always, Mode } from "./adhd/contract.ts";
 import { messages } from "./adhd/messages.ts";
 import { loom } from "./plugin.ts";
@@ -12,6 +13,13 @@ import { loom } from "./plugin.ts";
 export default defineFacet((_host, self) => {
   self.contribute(Translations, messages.translations);
   composerPart(self, { slot: "controls", part: loom.id("adhd-button"), component: ModeButton });
+  adhdCommands(self);
+  composerPart(self, {
+    slot: "suggestions",
+    part: loom.id("skills"),
+    trigger: { character: "/", position: "start" },
+    completes: { kind: "mentions", types: [SKILLS] },
+  });
   preferenceView(self, {
     preference: Always,
     title: messages.message("always"),
@@ -20,6 +28,9 @@ export default defineFacet((_host, self) => {
     component: AlwaysRow,
   });
 });
+
+/** Pi exports no constant for this. */
+const SKILLS = "pi.prompt.skill";
 
 const ACTIVITY = ["activity"] as const;
 const ON = ["on"] as const;

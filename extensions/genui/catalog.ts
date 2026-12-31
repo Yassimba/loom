@@ -1,7 +1,7 @@
 import type { ComposeContext, RegistryTable } from "@earendil-works/pi-roam/v1";
 import type { Entry, Extension } from "./contract.worker.ts";
-import { isPart } from "./guide.ts";
-import type { JsonSchema } from "./schema.ts";
+import { isInput, isPart } from "./guide.ts";
+import { bindingsOf, type JsonSchema } from "./schema.ts";
 import { createParser } from "./vendor/parser.js";
 import openui from "./vendor/schema.json" with { type: "json" };
 
@@ -12,6 +12,8 @@ export type Catalog = {
   readonly instructions: string;
   readonly parse: ReturnType<typeof createParser>["parse"];
   readonly requiredOf: (component: string) => readonly string[];
+  /** The parameters that a component writes to, so they need a `$variable`. */
+  readonly writtenBy: (component: string) => readonly string[];
 };
 
 export function catalogOf(table: RegistryTable<Extension>, report: ComposeContext["report"]): Catalog {
@@ -47,6 +49,11 @@ export function catalogOf(table: RegistryTable<Extension>, report: ComposeContex
     instructions: sections.join("\n"),
     parse: (card) => parser.parse(card),
     requiredOf: (component) => defs[component]?.required ?? [],
+    writtenBy: (component) => {
+      const entry = entries.get(component);
+      if (entry) return bindingsOf(entry.component.parameters);
+      return isInput(component) ? Object.keys(OWN[component]?.properties ?? {}).slice(0, 1) : [];
+    },
   };
 }
 

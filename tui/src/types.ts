@@ -28,8 +28,13 @@ export type Draft = Omit<Detail, keyof Target> & {
   place: WorkspaceId;
   project: string;
   scratch?: string;
-  picked?: { provider: ProviderId; model: ModelId; thinking: string };
+  chosen?: Partial<Settings>;
+};
+export type Settings = {
+  model: { key: string; thinking: string };
+  autoCompact: boolean;
   folders: string[];
+  name: string;
 };
 type Message = NonNullable<EntryRecord['model']>[number];
 export type ToolResult = Extract<Message, { role: 'toolResult' }>;

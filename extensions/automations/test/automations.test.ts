@@ -46,7 +46,14 @@ import { dayOf } from "../src/draft.ts";
 // Roam builds no plugin whose folder holds the running Roam, as this repo's node_modules does: test a copy.
 const loom = mkdtempSync(join(tmpdir(), "automations-"));
 const root = resolve(import.meta.dirname, "../../..");
-for (const path of ["hosts/asker.ts", "extensions/automations", "node_modules/openworkflow", "node_modules/cron-parser", "node_modules/luxon"])
+for (const path of [
+  "hosts/asker.ts",
+  "extensions/automations",
+  "node_modules/openworkflow",
+  "node_modules/cron-parser",
+  "node_modules/cronstrue",
+  "node_modules/luxon",
+])
   cpSync(join(root, path), join(loom, path), { recursive: true });
 writeFileSync(join(loom, "package.json"), JSON.stringify({ type: "module", workspaces: ["extensions/*"], chord: { plugins: ["extensions/automations"] } }));
 

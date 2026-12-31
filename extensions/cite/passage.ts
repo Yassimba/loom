@@ -1,13 +1,13 @@
 import { AROUND_MAX, type CitationSubject } from "./contract.ts";
 
-export type Passage = Pick<CitationSubject, "from" | "entry" | "through" | "start" | "end" | "before" | "text" | "after">;
+export type Passage = Pick<CitationSubject, "from" | "thing" | "path" | "nth" | "call" | "entry" | "through" | "start" | "end" | "before" | "text" | "after">;
 
 type Piece = { readonly node: Text; readonly at: number };
 type Shown = { readonly text: string; readonly pieces: readonly Piece[] };
 
-const ROW = "[data-row-key]";
+export const ROW = "[data-row-key]";
 const CELL = "td, th";
-const BLOCK = `address, article, blockquote, dd, div, dl, dt, figcaption, h1, h2, h3, h4, h5, h6, li, ol, p, pre, section, summary, table, ul, ${CELL}`;
+const BLOCK = `address, article, blockquote, dd, div, dl, dt, figcaption, h1, h2, h3, h4, h5, h6, li, ol, p, pre, section, summary, table, ul, text, ${CELL}`;
 const BLOCK_OR_PART = `${BLOCK}, thead, tbody, tfoot, tr`;
 /** Not part of the message: the time, a formula's hidden copy, a line that is fading out. */
 const LEFT_OUT = "time, .katex-mathml, [data-transcript-handover]";
@@ -73,10 +73,18 @@ function part(shown: Shown, range: Range): { readonly start: number; readonly en
   return { start: start + text.length - text.trimStart().length, end: end - (text.length - text.trimEnd().length) };
 }
 
-export function transcriptOf(range: Range): HTMLElement | undefined {
-  const node = range.commonAncestorContainer;
+export function transcriptOf(mark: Range | Element): HTMLElement | undefined {
+  const node = mark instanceof Element ? mark : mark.commonAncestorContainer;
   const element = node instanceof Element ? node : node.parentElement;
   return element?.closest<HTMLElement>("[data-transcript]") ?? undefined;
+}
+
+/** The Steps pane doesn't name its conversation, but the conversation shows a line for its run. */
+export function ownsSteps(transcript: Element, steps: Element): boolean {
+  if (document.querySelectorAll("[data-transcript]").length === 1) return true;
+  return [...steps.querySelectorAll("[data-step]")].some((step) =>
+    transcript.querySelector(`[data-scroll-anchor="${CSS.escape(`run:${step.getAttribute("data-step")}`)}"]`),
+  );
 }
 
 export function passageIn(transcript: Element, range: Range): Passage | undefined {
@@ -106,16 +114,18 @@ export function passageIn(transcript: Element, range: Range): Passage | undefine
 
 const withoutHalfEmoji = (text: string): string => text.replace(/^[\uDC00-\uDFFF]|[\uD800-\uDBFF]$/g, "");
 
-function entryOf(row: Element): number | undefined {
+export function entryOf(row: Element): number | undefined {
   const id = /^entry:([1-9]\d*)$/.exec(row.getAttribute("data-scroll-anchor") ?? "")?.[1];
   return id === undefined ? undefined : Number(id);
 }
 
 const said = (row: Element, entry: number | undefined): "message" | "other" =>
-  entry === undefined || row.querySelector("[data-transcript-marker], [data-transcript-entry], [data-transcript-call]") ? "other" : "message";
+  entry === undefined || row.querySelector("[data-transcript-marker], [data-transcript-entry], [data-transcript-call], [data-genui-card]")
+    ? "other"
+    : "message";
 
 export function rangeOf(transcript: Element, passage: Passage): Range | undefined {
-  if (passage.entry === undefined) return undefined;
+  if (passage.thing !== undefined || passage.entry === undefined) return undefined;
   const row = (entry: number) => transcript.querySelector(`${ROW}[data-scroll-anchor="entry:${entry}"]`);
   const first = row(passage.entry);
   const last = passage.through === undefined ? first : row(passage.through);

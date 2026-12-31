@@ -1,0 +1,70 @@
+.strip {
+  --size: 44px;
+  position: absolute;
+  inset-block-end: max(16px, env(safe-area-inset-bottom));
+  inset-inline: 0;
+  z-index: 1;
+  display: flex;
+  gap: 6px;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin: 0 auto;
+  padding: 6px;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  background: var(--semantic-color-background-scrim);
+  border-radius: 14px;
+  scrollbar-width: none;
+  transition: opacity var(--semantic-transition-fade);
+}
+.strip > li {
+  flex: none;
+}
+.small {
+  display: grid;
+  place-items: center;
+  width: calc(var(--size) * 1.5);
+  height: var(--size);
+  padding: 0;
+  overflow: hidden;
+  color: var(--semantic-color-text-on-media);
+  background: rgb(255 255 255 / 0.12);
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 120ms ease-out;
+}
+.small:hover {
+  opacity: 0.85;
+}
+.small[aria-current="true"] {
+  opacity: 1;
+  outline: 2px solid var(--semantic-color-text-on-media);
+  outline-offset: 1px;
+}
+.small:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--semantic-color-focus-ring);
+  outline-offset: 1px;
+}
+.small > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+/* The room that the large image leaves for the strip. */
+:has(> .strip) [class*="_slot_"] {
+  padding-block-end: calc(max(16px, env(safe-area-inset-bottom)) + 44px + 28px);
+}
+[data-dragging] > .strip {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .small {
+    transition: none;
+  }
+}

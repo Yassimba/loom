@@ -31,7 +31,6 @@ import {
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-roam/v1/worker";
 import { done, inbox, say as sayAs, tag } from "../../person-tags/test/people.ts";
 import { BoardKind } from "../../whiteboard/contract.ts";
-import { REACT_FLOW } from "../../whiteboard/test/react-flow.ts";
 
 const node = Number(process.versions.node.split(".")[0]);
 describe("another Pi's session in this one's page", { skip: node < 26 && "Roam's session workers need Node 26" }, () => {
@@ -73,6 +72,12 @@ describe("another Pi's session in this one's page", { skip: node < 26 && "Roam's
     lines.clear();
   };
 
+  /** Roam's test server loads its plugins in this process, so the fake Radius reads this. */
+  const lists = (status: "online" | "offline") => {
+    const pi = { server: "pi-1", name: "Orson", status, shared: true, organization: { id: "org", name: "Personal" } };
+    Object.assign(globalThis, { listed: { kind: "pis", pis: [pi] } });
+  };
+
   const checkout = (name: string, remote: string) => {
     const folder = join(home, name);
     execFileSync("git", ["init", "-q", folder]);
@@ -109,7 +114,6 @@ describe("another Pi's session in this one's page", { skip: node < 26 && "Roam's
     }
     cpSync(join(root, "../person-tags/notifications"), join(loom, "extensions/person-tags/notifications"), { recursive: true });
     cpSync(join(root, "../whiteboard"), join(loom, "extensions/whiteboard"), { recursive: true, filter: (file) => !/\/(node_modules|test)$/.test(file) });
-    for (const name of REACT_FLOW) cpSync(resolve(root, "../../node_modules", name), join(loom, "node_modules", name), { recursive: true });
     cpSync(resolve(root, "../../hosts/asker.ts"), join(loom, "hosts/asker.ts"));
     const plugins = ["shared-pis", "person-tags", "whiteboard"].map((name) => `extensions/${name}`);
     writeFileSync(join(loom, "package.json"), JSON.stringify({ type: "module", workspaces: ["extensions/*"], chord: { plugins } }));
@@ -129,12 +133,13 @@ describe("another Pi's session in this one's page", { skip: node < 26 && "Roam's
     }, ctx);
     await new Promise<void>((ready) => radius.listen(0, "127.0.0.1", ready));
 
+    lists("online");
     const fake = join(home, "fake-radius");
     mkdirSync(fake);
     writeFileSync(join(fake, "package.json"), JSON.stringify({ type: "module" }));
     writeFileSync(join(fake, "plugin.json"), JSON.stringify({ name: "acme.radius", version: "0.0.0", title: "Radius", description: "Test" }));
     const answers = {
-      "radius-pis": { kind: "pis", pis: [{ server: "pi-1", name: "Orson", status: "online", shared: true, organization: { id: "org", name: "Personal" } }] },
+      "radius-pis": null,
       "radius-open": { kind: "grant", url: `http://127.0.0.1:${(radius.address() as AddressInfo).port}/grant` },
     };
     writeFileSync(
@@ -143,7 +148,7 @@ describe("another Pi's session in this one's page", { skip: node < 26 && "Roam's
 import { ServerCommands } from "@earendil-works/pi-roam/v1/server";
 export default defineFacet((host) => {
   for (const [name, answer] of Object.entries(${JSON.stringify(answers)}))
-    contribute(host, "acme.radius." + name, (self) => self.contribute(ServerCommands, { name, run: async () => answer }));
+    contribute(host, "acme.radius." + name, (self) => self.contribute(ServerCommands, { name, run: async () => name === "radius-pis" ? globalThis.listed : answer }));
 });
 `,
     );
@@ -315,6 +320,26 @@ export default defineFacet((host) => {
     assert.match(await ask(shop, search), /Functions/);
     assert.doesNotMatch(await ask(poc, search), /Functions/);
     assert.match(await ask(none, search), /no git remote/);
+  });
+
+  it("sees what changed at Radius when you come back to the page", async () => {
+    await mine.open("/-/?app=pi.coding.app");
+    const fold = `[...document.querySelectorAll('[data-coding-sidebar] button[aria-expanded]')].findLast((each) => each.innerText.startsWith('Shared sessions'))`;
+    await mine.browser.wait(fold);
+    await evaluate(`${fold}.getAttribute('aria-expanded') === 'true' || ${fold}.click()`);
+    const says = (text: string) => `document.querySelector('[data-coding-sidebar]').innerText.includes('${text}')`;
+    await mine.browser.wait(says("Orson"));
+    const back = () => evaluate(`document.dispatchEvent(new Event("visibilitychange"))`);
+    await delay(500);
+    assert.equal(await evaluate(says("Offline")), false);
+    lists("offline");
+    await back();
+    await mine.browser.wait(says("Offline"));
+    lists("online");
+    await back();
+    await mine.browser.wait(`!${says("Offline")}`);
+    await press("a", "Functions");
+    await shows("The viewer is dark now.");
   });
 
   it("goes on after a lost connection, and after the page loads again", async () => {

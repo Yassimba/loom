@@ -1,10 +1,10 @@
+import { stripVTControlCharacters } from "node:util";
+
 const NOISE = /^(ERROR: Job failed|Cleaning up project|Uploading artifacts for failed|Running after_script|Post job cleanup|##\[error\]Process completed)/;
-const COLOUR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`, "g");
 const LINES = 12;
 
 export function endOfLog(log: string): string {
-  const lines = log
-    .replace(COLOUR, "")
+  const lines = stripVTControlCharacters(log)
     .replace(/section_(start|end):\S*/g, "")
     .split("\n")
     .map((line) => line.replace(/\r$/, "").split("\r").at(-1) ?? "")
@@ -16,22 +16,4 @@ export function endOfLog(log: string): string {
     .slice(-LINES)
     .map((line) => line.slice(0, 400))
     .join("\n");
-}
-
-const STAMP = /^(\[?\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:[.,]\d+)?(?:Z|[+-]\d\d:?\d\d)?\]?|\d\d:\d\d:\d\d(?:[.,]\d+)?)\s+/;
-const BAD = /\b(error|fatal|exception|failed|failure|denied|not found|no such)\b|\w(Error|Exception)\b|✖|✕|❌/i;
-const FINE = /\b(0|no) (errors?|failed|failures?)\b|\bINFO\b/;
-const SHOWN = 8;
-
-export function linesOf(end: string): { text: string; bad: boolean }[] {
-  if (end === "") return [];
-  const lines = end.split("\n").map((line) => {
-    const text = line.replace(STAMP, "");
-    return { text, bad: BAD.test(text) && !FINE.test(text) };
-  });
-  const last = lines.findLastIndex(({ bad }) => bad);
-  const from = Math.max(0, last < 0 ? lines.length - SHOWN : Math.min(lines.length - SHOWN, last - 3));
-  const command = last < 0 ? -1 : lines.findLastIndex(({ text }, at) => at < last && text.startsWith("$ "));
-  const start = Math.max(from, command);
-  return lines.slice(start, start + SHOWN);
 }

@@ -42,15 +42,30 @@ writeFileSync(
   join(radius, "server.ts"),
   `import { contribute, defineFacet } from "@earendil-works/pi-roam/v1";
 import { ServerCommands } from "@earendil-works/pi-roam/v1/server";
+import { RadiusAccess } from "@earendil-works/pi-roam/v1/server/radius";
 const organization = { id: "org", name: "Personal" };
 const pis = [
   { server: "pi-1", name: "Orson", status: "offline", shared: true, organization },
   { server: "pi-2", name: "Broken", status: "online", shared: true, organization },
 ];
-const commands = { "radius-pis": { kind: "pis", pis }, "radius-open": { kind: "grant", url: "${grant}" } };
+let signedIn = false;
+const commands = {
+  "radius-pis": () => (signedIn ? { kind: "pis", pis } : { kind: "signedOut" }),
+  "radius-open": () => ({ kind: "grant", url: "${grant}" }),
+};
 export default defineFacet((host) => {
   for (const [name, answer] of Object.entries(commands))
-    contribute(host, "acme.radius." + name, (self) => self.contribute(ServerCommands, { name, run: async () => answer }));
+    contribute(host, "acme.radius." + name, (self) => self.contribute(ServerCommands, { name, run: async () => answer() }));
+  contribute(host, "acme.radius.access", (self) => {
+    const access = self.writable(undefined);
+    self.contribute(RadiusAccess, access);
+    self.onLive(async () => {
+      setTimeout(() => {
+        signedIn = true;
+        access.set({ gateway: "http://127.0.0.1:1", principal: "me", organization: "org", token: async () => "token" });
+      }, 500);
+    });
+  });
 });
 `,
 );
@@ -84,6 +99,11 @@ describe("who may read the shared Pis", { skip: node < 26 && "Roam's session wor
     await (await open.durable.submission(sent, ctx))?.wait(ctx);
     return answer();
   }
+
+  test("the shared Pis are found as soon as Radius has signed in", async () => {
+    for (let i = 0; !asked.length && i < 50; i++) await delay(100);
+    assert.equal(asked[0], "GET /grant");
+  });
 
   test("the owner's agent lists the shared Pis", async () => {
     harness.respond(script());

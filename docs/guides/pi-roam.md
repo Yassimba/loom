@@ -36,6 +36,7 @@ changes it for everyone who uses this Pi Roam.
 | Inbox tags and notifications | Tells you when someone tags you or an agent needs you             |
 | Search and shared sessions   | Searches sessions, shows shared ones and keeps some private       |
 | Subscriptions                | Shows how much of your AI plans you have used                     |
+| System resources             | Shows how busy the computer is that Pi runs on                    |
 | Automations                  | Starts work on a schedule or when another service calls           |
 | Loom theme                   | Gives Pi a calm look and the Threads sidebar more room            |
 | Pipelines                    | Shows what runs, failed and needs you in GitLab and GitHub        |
@@ -43,7 +44,8 @@ changes it for everyone who uses this Pi Roam.
 | Web search                   | Lets your agent search the web and read web pages                 |
 | GenUI                        | Lets your agent answer with cards, such as forms and charts       |
 | Code view                    | Shows code in a chat, and helps you read and edit what changed    |
-| Cite                         | Lets you comment on any text in a chat                            |
+| Cite                         | Lets you comment on text, answers, cards, pictures and diagrams   |
+| Image strip                  | Shows the images your agents looked at, in the chat               |
 | Line count                   | Lets your agent count lines of code                               |
 | RTK                          | Shortens command output, to use fewer tokens                      |
 | Auto-compact budget          | Lets you choose when Pi summarises a long chat                    |
@@ -54,7 +56,8 @@ of **Global**.
 
 ## Start a skill
 
-Type `@` and pick a skill.
+Type `/` at the start of a message and pick a skill. Elsewhere in a message, type
+`@`.
 
 Type `/loom-` to pick the instructions of a Loom subagent. Pi Roam adds them to
 your chat. It does not start a subagent.
@@ -256,6 +259,23 @@ accounts must stay apart, such as work and private.
 It only moves to accounts where Anthropic reports that extra usage is off, so a move
 can't cost extra. The setting lists the accounts it skips.
 
+## See how busy the computer is
+
+**System resources** shows three small bars at the bottom of the sidebar: CPU, memory and
+disk. A bar turns orange at 85% and red at 95%.
+
+Hover over the bars to see:
+
+- CPU and memory over the last three minutes, and how much swap is in use
+- free space on the disk that holds your home folder
+- how fast the network is receiving and sending
+- the five programs that take the most CPU or memory
+
+It shows the computer that Pi Roam runs on, also when you open Pi Roam on your phone or when
+a session works on another machine. It works on macOS, Windows and Linux, and only an owner
+of this Pi Roam sees it. It measures every three seconds while the page is visible, and
+stops when it is not.
+
 ## Let work start by itself
 
 Ask your agent, for example:
@@ -348,6 +368,18 @@ If a project is missing:
 - If the bottom of the page says it can't reach a site, check your internet or VPN.
 
 Behind a proxy, set `HTTPS_PROXY` to its `http://` address in your shell's startup file.
+
+## See the images your agents look at
+
+**Image strip** shows the screenshots and other images that your agent looked at, under the
+line of the work they belong to. The newest come first, and **+9** shows the rest. An image
+from a subagent carries its name.
+
+Select an image to see it full size. The arrow keys or the row of small images at the bottom
+go through all images of that work.
+
+Images that a script of the agent looked at show once the script has ended. Scripts that ran
+before you had Image strip show only the images that they gave to the agent.
 
 ## Read what changed
 
@@ -518,6 +550,10 @@ out tangents.
 | This chat      | Press the brain beside **Send**                                                  | `/adhd on` or `/adhd off`              |
 | Every new chat | Click your name, open **Preferences** and switch **ADHD mode in new chats**      | `/adhd always` or `/adhd always off`   |
 
+You can also press `Cmd+K` and choose **Always use ADHD mode**. That turns it on in the
+open chat and in every new one. **Stop always using ADHD mode** leaves the open chat as
+it is.
+
 Everyone in a chat gets the same answers.
 
 ## Compact sooner
@@ -572,15 +608,23 @@ Your stars and levels are the same on every device.
 
 ## Comment on a passage
 
-**Cite** sends your agent comments on exact words. It is based on
+**Cite** sends your agent comments on exact words, a whole answer or picture, or one part of a
+card, chart or diagram. It is based on
 [Cite](https://github.com/dbachelder/pi-roam-cite) by Dan Bachelder.
 
-1. Select text in an answer, a message or a tool's output. On a phone, press and hold.
-2. Press **Cite**. Write a comment if you want one, and press Enter.
+1. Select text and press **Cite**. On a phone, press and hold to select.
+2. Write a comment if you want one, and press Enter.
 3. Repeat for other passages, then send your message.
 
-Each comment appears in the message box. Click it to change or remove it. You can't cite
-pictures, diagrams, cards or widgets.
+For a whole answer, press the quote marks under it. For anything else, such as a bar, a table
+cell or a box, point at it and press **Cite**. On a phone, tap it. The path above the comment
+shows what you picked: press a step to pick a bigger part.
+
+`Cmd+Option+M` (`Ctrl+Alt+M`) cites the selected text. If nothing is selected, it cites what you
+point at, or else the last answer.
+
+Each comment appears in the message box. Click it to change or remove it. You can't
+cite HTML widgets, or pictures on a phone.
 
 ## Use Pi Roam in the terminal
 

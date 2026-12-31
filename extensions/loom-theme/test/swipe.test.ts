@@ -9,18 +9,11 @@ import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { DESKTOP, owner as machineOwner, type OpenedPage, openPage, PHONE, TEST_MODEL_PROVIDER } from "@earendil-works/pi-roam/v1/testing";
-import { archives, staysOpen } from "../swipe.ts";
+import { staysOpen } from "../swipe.ts";
 import { copyTheme } from "./copy.ts";
 
 const node = Number(process.versions.node.split(".")[0]);
 const NAMES = ["Alpha", "Bravo", "Charlie", "Delta"] as const;
-
-it("archives a row pushed far, or flicked", () => {
-  assert.equal(archives(120, 300, 0), true);
-  assert.equal(archives(119, 300, 0), false);
-  assert.equal(archives(60, 300, 1), true);
-  assert.equal(archives(40, 300, 1), false);
-});
 
 it("leaves a row open that a finger pushed halfway, or flicked", () => {
   assert.equal(staysOpen(52, 0), true);

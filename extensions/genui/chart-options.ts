@@ -1,6 +1,7 @@
 // Turns the parameters of a chart into ECharts' options. An item's `pick` says which `$variable` a click on it sets.
 import type { Static } from "@earendil-works/pi-roam/v1";
 import type * as charts from "./charts.ts";
+import type { Pointed } from "./echarts.d.ts";
 
 type Of<C extends { parameters: unknown }> = Static<C["parameters"] & object>;
 type Row = Readonly<Record<string, unknown>>;
@@ -51,6 +52,7 @@ const base = (look: Look, unit?: string) => ({
 const legend = (look: Look, isShown: boolean) => ({
   show: isShown,
   type: "scroll",
+  triggerEvent: true,
   bottom: 0,
   icon: "circle",
   itemWidth: 8,
@@ -60,6 +62,7 @@ const legend = (look: Look, isShown: boolean) => ({
 const labels = (look: Look) => ({ color: look.muted, hideOverlap: true });
 const category = (look: Look, data: readonly string[]) => ({
   type: "category",
+  triggerEvent: true,
   data,
   axisLabel: labels(look),
   axisTick: { show: false },
@@ -82,6 +85,21 @@ const scale = (look: Look, values: readonly number[], where: object) => {
     ...where,
   };
 };
+
+/** Names a bar, point or link for other plugins, such as Cite: "Tue, trips: 8". */
+export function nameOf({ componentType, seriesType, name, seriesName, value, dataType, data }: Pointed): string {
+  if (componentType === "legend") return `Legend “${value ?? name}”`;
+  if (componentType !== undefined && componentType !== "series") return `Axis “${value ?? name}”`;
+  const link = dataType === "edge" ? (data as { source?: unknown; target?: unknown; named?: string } | undefined) : undefined;
+  if (link?.named !== undefined) return link.named;
+  // ECharts makes up a name with a \0 for a series without one.
+  const named = link ? [`${words(link.source)} → ${words(link.target)}`] : [name, seriesName].filter((each) => each && !each.includes("\0"));
+  const values = Array.isArray(value) ? value : [value];
+  // These hold the values of a whole shape, not of the spot under the pointer.
+  const isShape = seriesType === "radar" || values.length > 3;
+  const shown = isShape ? [] : name && !link ? values.slice(-1) : values;
+  return [named.join(", "), shown.filter((each) => each !== undefined && each !== null).join(", ")].filter(Boolean).join(": ");
+}
 
 export type Drawing = { readonly height: number; readonly option: object };
 
@@ -111,7 +129,13 @@ export function chart(given: Of<typeof charts.Chart>, look: Look): Drawing {
     };
   }
   if (type === "scatter") {
-    const value = { type: "value", scale: true, axisLabel: { ...labels(look), formatter: short }, splitLine: { lineStyle: { color: look.line } } };
+    const value = {
+      type: "value",
+      triggerEvent: true,
+      scale: true,
+      axisLabel: { ...labels(look), formatter: short },
+      splitLine: { lineStyle: { color: look.line } },
+    };
     return {
       height,
       option: {
@@ -144,6 +168,7 @@ function axes({ type, rows, x, series, picked, unit, stacked, horizontal, lines 
   };
   const value = (isRight: boolean) => ({
     type: "value",
+    triggerEvent: true,
     axisLabel: { ...labels(look), formatter: short },
     splitLine: { show: !isRight, lineStyle: { color: look.line } },
     // The axis counts the marks as values, with some room above, or a limit falls off the chart or on its edge.
@@ -420,7 +445,7 @@ export function tree({ items, picked }: Of<typeof charts.Tree>, look: Look): Dra
 export function network({ nodes, links, picked, layout = "force", arrows }: Of<typeof charts.Network>, look: Look): Drawing {
   const groups = unique(nodes.flatMap(({ group }) => (group === undefined ? [] : [group])));
   const near = new Set(links.flatMap(({ from, to }) => (from === picked ? [to] : to === picked ? [from] : [])));
-  const known = new Set(nodes.map(({ id }) => id));
+  const labels = new Map(nodes.map(({ id, label }) => [id, label ?? id]));
   return {
     height: 360,
     option: {
@@ -454,11 +479,12 @@ export function network({ nodes, links, picked, layout = "force", arrows }: Of<t
             ...(picked !== id && !near.has(id) && fade(picked, id)),
           })),
           links: links
-            .filter(({ from, to }) => known.has(from) && known.has(to))
+            .filter(({ from, to }) => labels.has(from) && labels.has(to))
             .map(({ from, to, label }) => ({
               source: from,
               target: to,
               label,
+              named: `${labels.get(from)} → ${labels.get(to)}${label ? ` (${label})` : ""}`,
               ...(picked !== undefined && picked !== from && picked !== to && { lineStyle: { opacity: 0.12 } }),
             })),
         },
@@ -508,6 +534,7 @@ export function radar({ rows, point, series, max }: Of<typeof charts.Radar>, loo
       ...base(look),
       legend: legend(look, series.length > 1),
       radar: {
+        triggerEvent: true,
         center: ["50%", series.length > 1 ? "46%" : "52%"],
         radius: "68%",
         indicator: rows.map((row) => ({ name: words(row[point]), max: most || 1 })),
@@ -559,7 +586,13 @@ export function boxplot({ rows, group, value, picked, unit }: Of<typeof charts.B
         look,
         spreads.map(({ own }) => words(own)),
       ),
-      yAxis: { type: "value", scale: true, axisLabel: { ...labels(look), formatter: short }, splitLine: { lineStyle: { color: look.line } } },
+      yAxis: {
+        type: "value",
+        triggerEvent: true,
+        scale: true,
+        axisLabel: { ...labels(look), formatter: short },
+        splitLine: { lineStyle: { color: look.line } },
+      },
       series: [
         {
           id: "0",

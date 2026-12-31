@@ -102,6 +102,7 @@ export const SharedPis = plugin.remote("page", {
     places: map(Id),
     repos: map(str()),
   },
+  methods: { look: method() },
 });
 
 export const Tunnel = plugin.remote("tunnel", {

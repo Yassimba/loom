@@ -199,6 +199,13 @@ describe("the model picker", { skip: node < 26 && "Roam needs Node 26" }, () => 
     );
     await press("Escape", 27);
     await see(`document.activeElement.closest("[data-composer]") !== null && !${PANEL}`);
+    // The test provider's logo is a letter. A real one is a picture, which moved the model up.
+    const offset = await run(`(() => {
+      const middle = (at) => { const { top, bottom } = document.querySelector(at).getBoundingClientRect(); return (top + bottom) / 2; };
+      document.querySelector("${trigger}").firstElementChild.outerHTML = '<svg width="16" height="16"></svg>';
+      return Math.abs(middle("${trigger}") - middle("[data-composer-footer] [data-composer-figures]"));
+    })()`);
+    assert.ok((offset as number) < 1, `the model stands ${offset}px off the figures`);
   });
 
   describe("on a phone", () => {

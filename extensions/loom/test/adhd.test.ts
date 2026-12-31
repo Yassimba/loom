@@ -128,6 +128,35 @@ describe("ADHD mode in Pi Roam", { skip: node < 26 && "Roam's session workers ne
     await browser.call("Runtime.evaluate", { expression: `${row}.click()` });
     await browser.wait(`${row}.getAttribute("aria-checked") === "true"`);
     assert.equal(await onAfterFirstMessage(await newChat()), true);
+    await always(false);
+    assert.deepEqual(page.server.errors, []);
+    assert.deepEqual(browser.errors, []);
+  });
+
+  test("is always on from the command menu, also in the open chat, until that is stopped there", async () => {
+    const { browser } = page;
+    const pick = async (title: string) => {
+      const modifiers = process.platform === "darwin" ? 4 : 2;
+      for (const type of ["keyDown", "keyUp"])
+        await browser.call("Input.dispatchKeyEvent", { type, key: "k", code: "KeyK", windowsVirtualKeyCode: 75, modifiers });
+      await browser.wait(`document.querySelector('[role="dialog"] input')`);
+      await browser.call("Input.insertText", { text: "adhd" });
+      const option = `[...document.querySelectorAll('[role="option"]')].find((each) => each.textContent.includes(${JSON.stringify(title)}))`;
+      await browser.wait(option);
+      await browser.call("Runtime.evaluate", { expression: `${option}.click()`, userGesture: true });
+      await browser.wait(`!document.querySelector('[role="dialog"] input')`);
+    };
+    const is = (on: boolean) => browser.wait(`document.querySelector('[aria-label="ADHD mode"]')?.getAttribute("aria-pressed") === "${on}"`);
+    const chat = await newChat();
+    await set(chat, false);
+    await page.open(`/at/w/${chat}?app=pi.coding.app`);
+    await is(false);
+    await pick("Always use ADHD mode");
+    await is(true);
+    assert.equal(await onAfterFirstMessage(await newChat()), true);
+    await pick("Stop always using ADHD mode");
+    await is(true);
+    assert.equal(await onAfterFirstMessage(await newChat()), false);
     assert.deepEqual(page.server.errors, []);
     assert.deepEqual(browser.errors, []);
   });

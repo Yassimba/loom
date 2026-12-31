@@ -3,6 +3,7 @@ import type { Catalog } from "./catalog.ts";
 import { requiredOf } from "./schema.ts";
 
 type Problem = ReturnType<Catalog["parse"]>["meta"]["errors"][number];
+type Expression = { readonly k: string; readonly name?: string; readonly mappedProps?: Record<string, unknown> };
 type Element = { readonly type: "element"; readonly typeName: string; readonly props: Record<string, unknown>; readonly hasDynamicProps?: boolean };
 
 const MAX = 8;
@@ -10,6 +11,7 @@ const SIZE_MAX = 20_000;
 const DEPTH_MAX = 60;
 const TOO_BIG = "Too big or too deep to draw. Show less, or let the user choose what to see";
 const EDITS = new Set(["Append", "Prepend", "Remove", "RemoveAt", "Update", "Toggle"]);
+const CAN_START_WITH = new Set(["StateRef", "Str", "Num", "Bool", "Null"]);
 const ACTS = new Set(["Action", "Button", "IconButton", "Pressable"]);
 
 export function checkCard(card: string, catalog: Catalog): string[] {
@@ -29,7 +31,7 @@ export function checkCard(card: string, catalog: Catalog): string[] {
   if (!root && !rootExpression && !problems.length) problems.push("Nothing to show. First line: root = Col([...])");
   const elements = elementsIn(root ?? rootExpression);
   if (!elements) problems.push(TOO_BIG);
-  for (const element of elements ?? []) problems.push(...wrongParameters(element, catalog));
+  for (const element of elements ?? []) problems.push(...lostInput(element, catalog), ...wrongParameters(element, catalog));
   return [...new Set(problems)].slice(0, MAX);
 }
 
@@ -52,9 +54,21 @@ function elementsIn(root: unknown): Element[] | undefined {
     // Each element adds about three levels here.
     if (size > SIZE_MAX || depth > DEPTH_MAX * 3) return undefined;
     if ((value as Element).type === "element") elements.push(value as Element);
+    // What @Each and conditions draw is still an expression here.
+    const { k, name, mappedProps } = value as Expression;
+    if (k === "Comp" && name && mappedProps) elements.push({ type: "element", typeName: name, props: mappedProps });
     for (const inner of Object.values(value)) open.push([inner, depth + 1]);
   }
   return elements;
+}
+
+/** OpenUI shows such an input as filled in, but keeps the value to itself: no other part of the card sees it. */
+function* lostInput({ typeName, props }: Element, { writtenBy }: Catalog): Generator<string> {
+  for (const field of writtenBy(typeName)) {
+    const kind = (props[field] as Expression | null | undefined)?.k;
+    if (kind && !CAN_START_WITH.has(kind))
+      yield `${typeName}: ${field} can't write to an expression such as x.field, only to a $variable. To tick rows, use Pressable([Row([Icon(@Includes($got, x.name) ? "square-check" : "square"), Text(x.name)], 2, "center")], @Set($got, @Toggle($got, x.name)), @Includes($got, x.name), 3) with $got = []`;
+  }
 }
 
 function* wrongParameters({ typeName, props, hasDynamicProps }: Element, { entries }: Catalog): Generator<string> {

@@ -6,6 +6,9 @@
     "test": "node --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=90000 --test-force-exit test/*.test.ts"
   },
   "dependencies": {
+    "@use-gesture/vanilla": "10.3.1",
+    "fuzzysort": "4.1.0",
+    "lucide": "1.98.0",
     "thinking-orbs": "0.3.2"
   }
 }

@@ -27,7 +27,7 @@ import { admitOwner, OneThing, ServerRuntime, serveSelections, thingServer } fro
 import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
 import { ShellVariableFollowers } from "@earendil-works/pi-roam/v1/server/shell-env";
 import { AgentConversation, AgentKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { type Bead, type BeadProject, Beads, PageKind, Projects, type Snapshot } from "./contract.ts";
+import { type Bead, type BeadProject, Beads, LiveSessions, PageKind, Projects, type Snapshot } from "./contract.ts";
 import { BeadMention, type BeadSubject, labelOf } from "./mention.ts";
 import { messages } from "./messages.ts";
 import { beads as plugin } from "./plugin.ts";
@@ -86,7 +86,7 @@ function byHolder(projects: readonly PiProject[]): BeadProject[] {
 }
 
 export default defineFacet((host) => {
-  serveSelections(host, [Projects]);
+  serveSelections(host, [Projects, LiveSessions]);
   thingServer(host, PageKind, { implement: () => ({}) });
 
   const shell = new Map<string, string | undefined>();
@@ -193,6 +193,49 @@ export default defineFacet((host) => {
         return bead ?? noBead(id);
       };
       const nobodyOn = (project: string, id: string) => ["--assignee=", ...beadAt(project, id).sessions.map((it) => `--remove-label=${actorOf(it)}`)];
+      const subjectOf = (project: string, id: string): BeadSubject => ({
+        machine: snapshot.machine as MachineId,
+        folder: project as BeadSubject["folder"],
+        id,
+      });
+      const tell = async (session: SessionId, bead: Bead, [before, after]: readonly [string, string?], ctx: Root) => {
+        const feed = await feedOf(session, ctx);
+        const mention = mentionPart(BeadMention, subjectOf(bead.project, bead.id), labelOf(bead.id, bead.title));
+        await feed.submit({ parts: [before, mention, ...(after ? [after] : [])], whenBusy: "followUp", requestId: uuidv7() }, ctx);
+      };
+      /** Tells the first chat of the bead that still takes messages. */
+      const tellItsChat = async (bead: Bead, words: readonly [string, string?], ctx: Root) => {
+        for (const session of bead.sessions as SessionId[]) {
+          try {
+            await tell(session, bead, words, ctx);
+            return session;
+          } catch (error) {
+            // The chat is archived or gone.
+            if (!isChordError(error, "forbidden")) throw error;
+          }
+        }
+        return undefined;
+      };
+      const startIn = async (folder: string, id: string, session: SessionId | null, ctx: Root) => {
+        const { run, project } = await requireKnownProject(folder, ctx);
+        const bead = beadAt(folder, id);
+        const chat = session ? { session, undo: async () => {} } : await makeChat(project, bead, snapshot.machine as MachineId, ctx);
+        try {
+          await run(folder, ["update", id, "--claim"], actorOf(chat.session)).catch(refused);
+          try {
+            await tell(chat.session, bead, ["Work on "], ctx);
+          } catch (error) {
+            await run(folder, ["update", id, "--status=open", "--assignee="], me);
+            throw error;
+          }
+        } catch (error) {
+          await chat.undo();
+          throw error;
+        } finally {
+          await afterWrite(ctx);
+        }
+        return { session: chat.session };
+      };
       const me = principal.kind === "person" ? principal.name : "pi";
 
       return {
@@ -235,6 +278,7 @@ export default defineFacet((host) => {
         answer: async ({ project, id, text }, ctx) => {
           await change(project, ["comments", "add", id, `--message=${text}`], ctx);
           await change(project, ["update", id, `--remove-label=${HUMAN}`], ctx);
+          await tellItsChat(beadAt(project, id), ["I answered your question on ", `:\n\n${text}`], ctx);
           return null;
         },
         close: async ({ project, id }, ctx) => {
@@ -265,29 +309,13 @@ export default defineFacet((host) => {
           await change(project, ["update", id, `--remove-label=${actor}`, ...rest], ctx);
           return null;
         },
-        start: async ({ project: folder, id, session }, ctx) => {
-          const { run, project } = await requireKnownProject(folder, ctx);
-          const bead = beadAt(folder, id);
-          const chat = session ? { session, undo: async () => {} } : await makeChat(project, bead, snapshot.machine as MachineId, ctx);
-          try {
-            const feed = await feedOf(chat.session, ctx);
-            const actor = actorOf(chat.session);
-            await run(folder, ["update", id, "--claim"], actor).catch(refused);
-            const subject: BeadSubject = { machine: snapshot.machine as MachineId, folder: folder as BeadSubject["folder"], id };
-            const text = "Work on ";
-            try {
-              await feed.submit({ parts: [text, mentionPart(BeadMention, subject, labelOf(id, bead.title))], whenBusy: "followUp", requestId: uuidv7() }, ctx);
-            } catch (error) {
-              await run(folder, ["update", id, "--status=open", "--assignee="], me);
-              throw error;
-            }
-          } catch (error) {
-            await chat.undo();
-            throw error;
-          } finally {
-            await afterWrite(ctx);
-          }
-          return { session: chat.session };
+        start: ({ project, id, session }, ctx) => startIn(project, id, session, ctx),
+        resume: async ({ project, id }, ctx) => {
+          await requireKnownProject(project, ctx);
+          const session = await tellItsChat(beadAt(project, id), ["Go on with "], ctx);
+          if (session) return { session };
+          await change(project, ["update", id, "--status=open", ...nobodyOn(project, id)], ctx);
+          return startIn(project, id, null, ctx);
         },
       };
     },

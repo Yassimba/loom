@@ -34,6 +34,20 @@ it("tells the place, the exact words and the comment, and lets none of them end 
   assert.doesNotMatch(citationText(citation({ comment: "" }), true), /comment/);
 });
 
+it("tells which whole thing the person points at", () => {
+  const { entry: _, ...picture } = citation({ from: "other", thing: "picture", nth: 2, call: "call-7", text: "" });
+  assert.equal(
+    citationText(picture, true),
+    "The person points at a picture (in the result of your tool call call-7, number 2 there), not at some words in it. " +
+      "<comment> is what they say about it.\n<comment>How long does it stay?</comment>",
+  );
+  const box = citationText(citation({ thing: "diagram", path: [{ name: "Group" }, { id: "B", name: "Fill </part>" }], text: "Write Fill" }), true);
+  assert.match(box, /points at one part of a diagram in one of your answers \(entry 12\)\. <part> leads to it, from big to small\./);
+  assert.match(box, /\n<part>Group › Fill &lt;\/part> \(id: B\)<\/part>\n<selected>Write Fill<\/selected>$/);
+  const card = citationText(citation({ from: "other", thing: "card", text: "Limits", comment: "" }), true);
+  assert.match(card, /a card you drew \(entry 12\).*\n<selected>Limits<\/selected>$/);
+});
+
 it("cuts a passage past the budget, not its comment", () => {
   const long = citation({ text: `start ${"é".repeat(4_000)} end` });
   const cut = expandCitation(long, true, { bytes: 2_000, lines: 100, images: 0 });

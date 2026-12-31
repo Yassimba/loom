@@ -19,12 +19,14 @@ import styles from "./beads.module.css";
 import { PageKind } from "./contract.ts";
 import { ProjectShown } from "./contract.web.ts";
 import { BeadList } from "./list.tsx";
+import { useLiveChats } from "./live.ts";
 import { messages } from "./messages.ts";
 import { beads as plugin } from "./plugin.ts";
+import { needsYou } from "./src/place.ts";
 import { keyOf, LIST, RARELY_MS, useBeads, useOwner } from "./use-beads.ts";
 
 const INFO = ["info"] as const;
-const PROJECTS = ["projects"] as const;
+const COUNTED = ["projects", "beads", "readAt"] as const;
 
 function usePageTarget() {
   const things = useThings(PI_WORKSPACE, { kind: PageKind });
@@ -55,8 +57,11 @@ function Link() {
   const route = useRoute();
   const links = useLinks();
   const target = usePageTarget();
-  const { hold } = useBeads(PROJECTS, RARELY_MS);
-  const hasBeads = hold.kind === "ready" && hold.held.data.projects.some((it) => it.hasBeads);
+  const { hold } = useBeads(COUNTED, RARELY_MS);
+  const live = useLiveChats();
+  const data = hold.kind === "ready" ? hold.held.data : undefined;
+  const hasBeads = data?.projects.some((it) => it.hasBeads);
+  const count = data ? needsYou(data.beads, live, data.projects, data.readAt) : 0;
   if (!target) return null;
   const { thing } = target;
   const href = links.href(target, IN_CODING);
@@ -65,6 +70,12 @@ function Link() {
   return (
     <ButtonLink aria-current={here ? "page" : undefined} className={styles.railLink} hierarchy="tertiary" href={href} iconStart={<TaskAltIcon />}>
       {t("title")}
+      {count > 0 ? (
+        <span className={styles.badge} title={t("needYou", count)}>
+          <span aria-hidden="true">{count}</span>
+          <span className={styles.hidden}>{t("needYou", count)}</span>
+        </span>
+      ) : null}
     </ButtonLink>
   );
 }

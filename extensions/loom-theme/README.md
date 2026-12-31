@@ -34,6 +34,11 @@ A customized copy of `facelift` 0.2.1 and `framelift` 0.18.1 from [I need to Pi]
 licenses are in `LICENSE`. The orb is `solving` from [thinking-orbs], as in InNeR while it solves a load flow, in the
 color that [Threads] gives the project. The Threads sidebar follows the look of [T3 Code].
 
+[use-gesture] follows swipes and the drag that merges two areas, [fuzzysort] searches the models, and most icons are [Lucide]'s.
+
+[use-gesture]: https://use-gesture.netlify.app
+[fuzzysort]: https://github.com/farzher/fuzzysort
+[Lucide]: https://lucide.dev
 [thinking-orbs]: https://libraries.dev/orbs
 [Threads]: https://github.com/dbachelder/pi-roam-threads
 [I need to Pi]: https://github.com/forktheseguys/i-need-to-pi/tree/4db655aa64333b3905b1df0ac403eceb15b3382c

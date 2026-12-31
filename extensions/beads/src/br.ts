@@ -132,6 +132,7 @@ export async function showBead(br: Br, project: string, id: string): Promise<Det
     updatedAt: bead.updated_at,
     parents: linked(bead.dependencies, "parent-child"),
     blockers: linked(bead.dependencies, "blocks").filter(({ status }) => status !== "closed"),
+    unblocks: linked(bead.dependents, "blocks").filter(({ status }) => status !== "closed"),
     children: linked(bead.dependents, "parent-child"),
     comments: (bead.comments ?? []).map(({ author, text, created_at }) => ({ author, text, at: created_at })),
   };

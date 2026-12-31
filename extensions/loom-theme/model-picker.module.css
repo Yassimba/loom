@@ -32,6 +32,11 @@
   flex: none;
 }
 
+/* Stands on the line of the model's name. */
+.trigger > .bars {
+  margin-block-end: 4px;
+}
+
 .bars rect {
   fill: currentColor;
   opacity: 0.3;

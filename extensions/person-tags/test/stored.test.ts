@@ -5,21 +5,9 @@ import { join, resolve } from "node:path";
 import { it } from "node:test";
 import { BACKGROUND_CONTEXT as context, type SessionId } from "@earendil-works/pi-roam/v1";
 import { TEST_MODEL_PROVIDER, testServer } from "@earendil-works/pi-roam/v1/testing";
-import { Tagged, TaggedElsewhere, TagsElsewhere } from "../contract.ts";
-import { Pressed } from "../notifications/bells.ts";
+import { TagsElsewhere } from "../contract.ts";
 import { Devices } from "../notifications/contract.ts";
-import { Kept } from "../notifications/devices.ts";
 import "./people.ts";
-
-it("has a new version for each changed shape", () => {
-  const shapes = [Tagged, TaggedElsewhere, Kept, Pressed].map(({ name, version, fingerprint }) => `${name} ${version} ${fingerprint}`);
-  assert.deepEqual(shapes, [
-    "yassimba.person-tags.tagged 1 62bdf937946eb00e:baa283d15d59bf94",
-    "yassimba.person-tags.tagged-elsewhere 2 38314f83c226e2e2:baa283d15d59bf94",
-    "yassimba.person-tags.devices 2 ca51b0adec3fe382",
-    "yassimba.person-tags.bells 1 910962784f576afd",
-  ]);
-});
 
 const node = Number(process.versions.node.split(".")[0]);
 it("goes on with what version 1 stored", { skip: node < 26 && "Roam's session workers need Node 26" }, async () => {

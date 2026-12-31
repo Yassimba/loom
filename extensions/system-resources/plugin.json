@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "yassimba.system-resources",
+  "title": "System resources",
+  "version": "3.20.0",
+  "description": "Shows in your sidebar how busy the computer is that Pi runs on: processor, memory, disk, network and programs.",
+  "icon": "monitoring",
+  "requires": ["pi.chrome", "pi.coding"]
+}

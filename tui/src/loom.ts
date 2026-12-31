@@ -12,7 +12,7 @@ import { report, Subagents } from './panels/subagents.ts';
 import type { ExtensionAPI, ExtensionCommandContext } from './pi.ts';
 import { budget, setBudget } from './roam/autocompact.ts';
 import { parseBudget } from './roam/autocompact-kind.ts';
-import { type FolderScope, findFolders, folderScopes, placeFolder } from './roam/folders.ts';
+import { type FolderScope, findFolders, placeFolder, projectFolders } from './roam/folders.ts';
 import { addressOf, placeOf } from './roam/place.ts';
 import type { Chosen } from './roam/radius.ts';
 import { signOutOfRadius } from './roam/radius-account.ts';
@@ -29,6 +29,7 @@ import { followSubagents, followWork } from './roam/subagents.ts';
 import { isDraft } from './roam/things.ts';
 import type { Sessions } from './runtime.ts';
 import type { Screen } from './screen.ts';
+import type { RoamSession } from './session.ts';
 import { line, reason } from './text.ts';
 import type { Session, Subagent } from './types.ts';
 
@@ -79,7 +80,7 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
         search: (query) => searchSessions(client, query),
         async rename(id, name) {
           await renameSession(client, id, name);
-          if (id === sessions.current.id) sessions.current.named(name);
+          if (id === sessions.current.id) sessions.current.settings.named(name);
         },
         archive: (id) => archiveSession(client, id),
       },
@@ -144,9 +145,19 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
     screen().showStatus(`In project ${name}`);
   }
 
+  async function folderScopes({ settings }: RoamSession): Promise<[FolderScope, FolderScope?]> {
+    const own: FolderScope = {
+      label: 'This session',
+      paths: await settings.folders(),
+      save: (folders) => settings.choose({ folders }),
+    };
+    return [own, await projectFolders(link.client, settings.details)];
+  }
+
   async function addFolder(argument: string, { ui }: ExtensionCommandContext) {
     const { client } = link;
-    const { details } = sessions.current;
+    const { current } = sessions;
+    const { details } = current;
     const input = typedPath(argument);
     if (!input) {
       ui.setEditorText('/add-dir ');
@@ -162,7 +173,7 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
       path = await placeFolder(client, details, picked);
     }
     const known = `Already in context: ${path}`;
-    let [own, project] = await folderScopes(client, details);
+    let [own, project] = await folderScopes(current);
     if (path === details.location?.folder || project?.paths.includes(path)) return ui.notify(known);
     let forProject = false;
     if (project?.save) {
@@ -170,21 +181,20 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
       const picked = await ui.select(`Add ${path} for`, [mine, project.label]);
       if (!picked) return;
       forProject = picked === project.label;
-      [own, project] = await folderScopes(client, details);
+      [own, project] = await folderScopes(current);
     }
     const to = forProject ? project : own;
     if (!to?.save) throw Error('You can no longer add folders to this project.');
     if (to.paths.includes(path)) return ui.notify(known);
-    await to.save([...to.paths, path]);
+    if ((await to.save([...to.paths, path])) === false) return;
     if (forProject && own.paths.includes(path)) await own.save?.(without(own.paths, path));
     ui.notify(`Added ${path} · ${to.label}`);
   }
 
   async function removeFolder(argument: string, { ui }: ExtensionCommandContext) {
-    const { client } = link;
-    const { details } = sessions.current;
+    const { current } = sessions;
     const input = typedPath(argument);
-    const added = (await folderScopes(client, details)).flatMap((scope, index) =>
+    const added = (await folderScopes(current)).flatMap((scope, index) =>
       scope?.save ? scope.paths.map((path) => ({ path, index, label: scope.label })) : [],
     );
     if (!added.length) return ui.notify('No folders to remove');
@@ -203,8 +213,8 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
       picked = added[rows.indexOf(chosen)];
     }
     const { path, index, label } = picked;
-    const now: FolderScope | undefined = (await folderScopes(client, details))[index];
-    await now?.save?.(without(now.paths, path));
+    const now: FolderScope | undefined = (await folderScopes(current))[index];
+    if ((await now?.save?.(without(now.paths, path))) === false) return;
     ui.notify(`Removed ${path} · ${label}`);
   }
 
@@ -404,7 +414,7 @@ export function loom({ link, sessions, screen, cwd }: Loom) {
       },
     );
     command('dirs', 'List the folders added to this session and its project', async (_, { ui }) => {
-      const scopes = await folderScopes(link.client, sessions.current.details);
+      const scopes = await folderScopes(sessions.current);
       const lists = scopes.flatMap((scope) =>
         scope?.paths.length ? `${scope.label}: ${scope.paths.join(', ')}` : [],
       );

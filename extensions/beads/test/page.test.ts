@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, delimiter, dirname, join, resolve } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -16,6 +16,7 @@ import {
   type TypedPath,
   until,
   uuidv7,
+  Workspace,
   type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
@@ -41,6 +42,7 @@ import { type ExpandAt, MentionExpanders } from "@earendil-works/pi-roam/v1/work
 import { DRAW_TOOL } from "../../genui/own.ts";
 import { BeadMention } from "../mention.ts";
 import { findProgram } from "../src/program.ts";
+import { REACT_FLOW } from "./react-flow.ts";
 
 const program = findProgram(
   (process.env.PATH ?? "")
@@ -49,10 +51,9 @@ const program = findProgram(
     .join(delimiter),
 );
 const root = resolve(import.meta.dirname, "../../..");
-const D3 = ["color", "dispatch", "drag", "ease", "interpolate", "selection", "timer", "transition", "zoom"].map((name) => `d3-${name}`);
-const PACKAGES = ["@dagrejs", "@xyflow", "classcat", "react-compiler-runtime", "zustand", ...D3].map((name) => `node_modules/${name}`);
+const PACKAGES = ["@dagrejs", ...REACT_FLOW].map((name) => `node_modules/${name}`);
 
-describe("the beads of a project", { skip: program === undefined && "br is not installed", timeout: 240_000 }, () => {
+describe("the beads of a project", { skip: program === undefined && "br is not installed", timeout: 360_000 }, () => {
   // Roam builds no plugin whose folder holds the running Roam, as this repo's node_modules does: test a copy.
   const loom = mkdtempSync(join(tmpdir(), "beads-plugin-"));
   const home = realpathSync(mkdtempSync(join(tmpdir(), "beads-home-")));
@@ -122,7 +123,7 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
 
   before(
     async () => {
-      for (const path of ["extensions/beads", "extensions/genui", "extensions/whiteboard/use-dark.ts", ...PACKAGES])
+      for (const path of ["extensions/beads", "extensions/genui", "extensions/whiteboard", ...PACKAGES])
         cpSync(join(root, path), join(loom, path), { recursive: true });
       writeFileSync(
         join(loom, "package.json"),
@@ -259,7 +260,8 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
     assert.equal(bead.status, "in_progress");
     assert.match(bead.assignee, /^pi-[0-9a-f-]{36}$/);
     await run(`document.querySelector("[data-chat-bead]").click()`);
-    await inGroup("In progress", "Load the map in parts");
+    // This Pi has no model, so the chat fails.
+    await inGroup("Needs you", "Load the map in parts");
     await shot("pane");
     const others = br("list")
       .issues.filter((it: { id: string; status: string }) => it.id !== bead.id && it.status === "open")
@@ -402,7 +404,7 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
     assert.equal((await drag("working", false)).result.value, "working,done");
     await shot("board-drag");
     await drag("working");
-    await isIn("working");
+    await isIn("you");
     assert.match(br("show", id)[0].assignee, /^pi-/);
     await page.browser.wait(`document.querySelector("[data-column]")`);
     await drag("ready");
@@ -452,7 +454,7 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
       asServer(async (ctx) => setRowFacts(await ctx.get(Things, {}), SessionWorkspace, { row, touchedAt: epochNow(), attention }, ctx));
     await act(paint, "working");
     await act(legend, "failed");
-    await page.browser.wait(`${on(paint)}.dataset.state === "chatWorking" && ${on(legend)}.dataset.state === "chatFailed"`);
+    await page.browser.wait(`${on(paint)}.dataset.state === "working" && ${on(legend)}.dataset.state === "failed"`);
     await shot("workers-board");
     await run(`${card}.querySelector("button").click()`);
     await page.browser.wait(`document.querySelector("[data-bead-panel] [data-session]")`);
@@ -464,7 +466,7 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
     await click("[data-bead-panel] button", "Close the panel");
     await click("button", "List");
     await click("button", "Blocked 2");
-    await page.browser.wait(`document.querySelector('[data-bead="${id}"] [data-session="${paint}"]')?.innerText.includes("Paint")`);
+    await page.browser.wait(`document.querySelector('[data-bead="${id}"] [data-session="${paint}"]')?.innerText.includes("Working")`);
     await shot("workers-list");
     await click("button", "Graph");
     await page.browser.wait(`document.querySelector('[data-beads-graph] [data-session="${paint}"]')`);
@@ -475,6 +477,131 @@ describe("the beads of a project", { skip: program === undefined && "br is not i
     assert.equal(br("show", id)[0].status, "open");
     await click("[data-bead-panel] button", "Close the panel");
     await click("button", "List");
+  });
+
+  it("shows chats without a bead, and links them or makes a bead for them", async () => {
+    const make = (name: string, attention: "working" | "failed") =>
+      asServer(async (ctx) => {
+        const things = await ctx.get(Things, {});
+        const by = { kind: "person", person: page.as.person } as const;
+        const { workspace } = await makeWorkspace(things, SessionWorkspace, { workspace: inApp, name, input: {}, by }, ctx);
+        await setRowFacts(things, SessionWorkspace, { row: workspace, touchedAt: epochNow(), attention }, ctx);
+        return workspace;
+      });
+    const target = br("create", "--title=Measure the depth of the lake").id;
+    const depth = await make("How do I measure lake depth?", "working");
+    const roads = await make("Name the roads", "failed");
+    const row = (session: string) => `document.querySelector('[data-loose-chat="${session}"]')`;
+    await inGroup("Chats without a bead", "How do I measure lake depth?");
+    await inGroup("Needs you", "Name the roads");
+    await page.browser.wait(`${found("a", "Beads")} || document.querySelector('a [title$="need you"], a [title$="needs you"]')`);
+    await shot("chats-list");
+    await click("button", "Board");
+    await page.browser.wait(`${row(depth)}?.closest("[data-column]").dataset.column === "chats"`);
+    await shot("chats-board");
+    await click("button", "List");
+    await page.browser.wait(row(depth));
+    await run(`[...${row(depth)}.querySelectorAll("button")].find((it) => it.innerText === "Link").click()`);
+    const offered = `document.querySelector("[data-link-picker] li button")`;
+    await page.browser.wait(`${offered}?.innerText === "Measure the depth of the lake"`);
+    await shot("chats-link");
+    await run(`${offered}.click()`);
+    await page.browser.wait(`!${row(depth)}`);
+    await inGroup("In progress", "Measure the depth of the lake");
+    assert.deepEqual([br("show", target)[0].status, br("show", target)[0].labels], ["in_progress", [`pi-${depth}`]]);
+    await run(`[...${row(roads)}.querySelectorAll("button")].find((it) => it.innerText === "Make a bead").click()`);
+    await page.browser.wait(`document.querySelector("form input")?.value === "Name the roads"`);
+    await click("button", "Add");
+    await page.browser.wait(`!${row(roads)}`);
+    await inGroup("Needs you", "Name the roads");
+    const made = br("list").issues.find((it: { title: string }) => it.title === "Name the roads");
+    assert.deepEqual(br("show", made.id)[0].labels, [`pi-${roads}`]);
+    for (const id of [target, made.id]) br("close", id);
+  });
+
+  it("says what became ready when a bead closes", async () => {
+    const [first, then] = [br("create", "--title=Dig the well").id, br("create", "--title=Fill the pond").id];
+    br("dep", "add", then, first);
+    await inGroup("Ready", "Dig the well");
+    await open("Dig the well");
+    await sees("Unblocks");
+    await click("[data-open] button", "More");
+    await click('[role="menuitem"]', "Close");
+    await page.browser.wait(`document.querySelector('[data-bead="${then}"][data-freed]')?.innerText.includes("Now ready")`);
+    await shot("freed");
+    br("close", then);
+  });
+
+  it("calls a bead stalled after a day, and resumes it in its own chat or a new one", async () => {
+    const old = { status: "in_progress", priority: 2, issue_type: "task", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" };
+    const make = (id: string, title: string, assignee: string) =>
+      appendFileSync(join(app, ".beads/issues.jsonl"), `${JSON.stringify({ ...old, id, title, assignee, created_by: "yassin", source_repo: "app" })}\n`);
+    const chat = await asServer(async (ctx) => {
+      const things = await ctx.get(Things, {});
+      const by = { kind: "person", person: page.as.person } as const;
+      return (await makeWorkspace(things, SessionWorkspace, { workspace: inApp, name: "Bridge chat", input: {}, by }, ctx)).workspace;
+    });
+    make("app-bridge", "Paint the bridge", `pi-${chat}`);
+    const archived = await asServer(async (ctx) => {
+      const things = await ctx.get(Things, {});
+      const by = { kind: "person", person: page.as.person } as const;
+      const { workspace } = await makeWorkspace(things, SessionWorkspace, { workspace: inApp, name: "Old harbour chat", input: {}, by }, ctx);
+      return workspace;
+    });
+    await (await page.server.client(page.as, context)).root(
+      async (ctx) => (await ctx.get(Workspace, { workspace: inApp })).archiveWorkspace?.({ workspace: archived, archived: true }, ctx),
+      context,
+    );
+    make("app-harbour", "Clean the harbour", `pi-${archived}`);
+    make("app-gate", "Close the gate", "pi-01234567-89ab-cdef-0123-456789abcdef");
+    make("app-tunnel", "Light the tunnel", "claude-01234567-89ab-cdef-0123-456789abcdef");
+    br("sync", "--import-only");
+    await inGroup("Stalled", "Paint the bridge");
+    await inGroup("Stalled", "Light the tunnel");
+    await shot("stalled");
+    const resume = (id: string) => run(`document.querySelector('[data-bead="${id}"] button[title^="Tell its chat"]').click()`);
+    await resume("app-bridge");
+    await page.browser.wait(`location.pathname.includes("${chat}")`);
+    await sees("Go on with");
+    assert.equal(br("show", "app-bridge")[0].assignee, `pi-${chat}`);
+    br("close", "app-bridge");
+
+    for (const [id, title] of [
+      ["app-harbour", "Clean the harbour"],
+      ["app-gate", "Close the gate"],
+    ] as const) {
+      await click("a", "Beads");
+      await inGroup("Stalled", title);
+      await resume(id);
+      await page.browser.wait(`location.pathname.startsWith("/w/") && document.querySelector('[data-chat-bead="${id}"]')`);
+      assert.notEqual(br("show", id)[0].assignee, `pi-${archived}`);
+      br("close", id);
+    }
+
+    await click("a", "Beads");
+    await inGroup("Stalled", "Light the tunnel");
+    await resume("app-tunnel");
+    await sees("Work on");
+    const [tunnel] = br("show", "app-tunnel");
+    assert.deepEqual([tunnel.status, /^pi-/.test(tunnel.assignee)], ["in_progress", true]);
+
+    br("update", "app-tunnel", "--add-label=human");
+    br("comments", "add", "app-tunnel", "How bright?");
+    const itsChat = tunnel.assignee.slice(3);
+    await click("a", "Beads");
+    await inGroup("Needs you", "Light the tunnel");
+    await open("Light the tunnel");
+    await type("[data-open] textarea", "Bright enough to read");
+    await click("button", "Answer");
+    await page.browser.wait(`!document.querySelector("[data-open] textarea")`);
+    const chatLink = `document.querySelector('[data-bead="app-tunnel"] a[href*="${itsChat}"]')`;
+    await page.browser.wait(chatLink);
+    await run(`${chatLink}.click()`);
+    await sees("Bright enough to read");
+    await shot("answered");
+    br("close", "app-tunnel");
+    await page.open("/?app=pi.coding.app");
+    await click("a", "Beads");
   });
 
   it("shows beads in a card that an agent draws, as they are now", async () => {
@@ -582,6 +709,6 @@ one = Bead("${store}")`;
       page.server.errors.filter((it) => !inspect(it).includes("pi.ssh.access")),
       [],
     );
-    assert.deepEqual(page.browser.errors, []);
+    assert.deepEqual(page.browser.errors.map(String), []);
   });
 });

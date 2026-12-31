@@ -1,5 +1,24 @@
-import { arr, bool, int, method, nullable, num, obj, oneOf, Server, SessionId, type Static, str, viewer, WorkspaceId } from "@earendil-works/pi-roam/v1";
+import {
+  anyOf,
+  arr,
+  attention,
+  bool,
+  int,
+  method,
+  nullable,
+  num,
+  obj,
+  oneOf,
+  Server,
+  SessionId,
+  type Static,
+  str,
+  unread,
+  viewer,
+  WorkspaceId,
+} from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
+import { ReadAt, SessionSummary, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { messages } from "./messages.ts";
 import { beads as plugin } from "./plugin.ts";
 
@@ -50,6 +69,8 @@ export const Detail = obj({
   updatedAt: str(),
   parents: arr(Linked),
   blockers: arr(Linked),
+  /** What waits for it. */
+  unblocks: arr(Linked),
   children: arr(Linked),
   comments: arr(obj({ author: str(), text: str(), at: str() })),
 });
@@ -90,7 +111,7 @@ export const Beads = plugin.remote("beads", {
     /** Fails if the bead changed after `updatedAt`. */
     edit: method(obj({ ...ONE, updatedAt: str({ max: 100 }), title: Title, description: Text, acceptance: Text, priority: Priority })),
     comment: method(obj({ ...ONE, text: str({ min: 1, max: 50_000 }) })),
-    /** Adds a comment and removes the `human` label, so agents can take the bead again. */
+    /** Adds a comment and removes the `human` label, so agents can take the bead again. Also sends the text to its chat. */
     answer: method(obj({ ...ONE, text: str({ min: 1, max: 50_000 }) })),
     close: method(obj(ONE)),
     reopen: method(obj(ONE)),
@@ -100,6 +121,8 @@ export const Beads = plugin.remote("beads", {
     assign: method(obj({ ...ONE, session: SessionId, on: bool() })),
     /** Claims it for a chat and tells that chat to start. Makes a new chat when `session` is null. */
     start: method(obj({ ...ONE, session: nullable(SessionId) }), obj({ session: SessionId })),
+    /** Tells its chat to go on. If no chat of it can, releases it and starts a new chat. */
+    resume: method(obj(ONE), obj({ session: SessionId })),
   },
 });
 
@@ -112,3 +135,11 @@ export const PageKind = plugin.thing("page", {
 });
 
 export const Projects = plugin.selection("projects", { kinds: [Project], depth: "everything", sort: [{ by: "name", dir: "asc" }] });
+
+/** The chats that work now or that the person has something to see in. */
+export const LiveSessions = plugin.selection("live-sessions", {
+  kinds: [SessionWorkspace],
+  depth: "everything",
+  where: anyOf(attention("working", "failed"), unread(ReadAt, SessionSummary.field("answeredAt"))),
+  sort: [{ by: "touchedAt", dir: "desc" }],
+});

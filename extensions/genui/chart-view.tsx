@@ -35,9 +35,14 @@ function lookOf(host: HTMLElement): options.Look {
 }
 
 type Pick = Readonly<Record<string, unknown>>;
-type DrawingProps = { readonly parameters: object; readonly draw: (look: options.Look) => options.Drawing; readonly onPick: (pick: Pick) => void };
+type DrawingProps = {
+  readonly kind: string;
+  readonly parameters: object;
+  readonly draw: (look: options.Look) => options.Drawing;
+  readonly onPick: (pick: Pick) => void;
+};
 
-function Drawing({ parameters, draw, onPick }: DrawingProps) {
+function Drawing({ kind, parameters, draw, onPick }: DrawingProps) {
   const isDark = useDark();
   const echarts = useECharts(true);
   const host = useRef<HTMLDivElement>(null);
@@ -53,6 +58,17 @@ function Drawing({ parameters, draw, onPick }: DrawingProps) {
     made.on("click", ({ data }) => {
       const pick = (data as { pick?: Pick } | undefined)?.pick;
       if (pick) latest.current(pick);
+    });
+    // One shape can stand for another value after the next drawing, so only the one under the pointer has a name.
+    let named: Element | undefined;
+    const unname = () => named?.removeAttribute("data-genui-part");
+    made.on("mouseout", unname);
+    made.on("mouseover", (pointed) => {
+      unname();
+      const { target } = pointed.event?.event ?? {};
+      const name = options.nameOf(pointed);
+      named = target instanceof SVGGraphicsElement && name !== "" ? target : undefined;
+      named?.setAttribute("data-genui-part", name);
     });
     const observer = new ResizeObserver(() => made.resize());
     observer.observe(host.current);
@@ -75,10 +91,10 @@ function Drawing({ parameters, draw, onPick }: DrawingProps) {
   }, [isReady, isDark, asked]);
 
   if (echarts === "failed") return <TooOld />;
-  return <div aria-busy={!isReady} data-genui-chart ref={host} style={{ width: "100%", height }} />;
+  return <div aria-busy={!isReady} data-genui-chart={kind} ref={host} style={{ width: "100%", height }} />;
 }
 
-function viewOf<P extends object>(draw: (parameters: P, look: options.Look) => options.Drawing): ComponentType<RendererProps<P, undefined>> {
+function viewOf<P extends object>(kind: string, draw: (parameters: P, look: options.Look) => options.Drawing): ComponentType<RendererProps<P, undefined>> {
   return function View({ parameters, set }) {
     const now = parameters as Pick;
     // A second click on the same thing lets go of it.
@@ -86,13 +102,13 @@ function viewOf<P extends object>(draw: (parameters: P, look: options.Look) => o
       const isSame = Object.entries(pick).every(([field, value]) => now[field] === value);
       for (const [field, value] of Object.entries(pick)) set(field as keyof P, (isSame ? "" : value) as P[keyof P]);
     };
-    return <Drawing draw={(look) => draw(parameters, look)} onPick={onPick} parameters={parameters} />;
+    return <Drawing kind={kind} draw={(look) => draw(parameters, look)} onPick={onPick} parameters={parameters} />;
   };
 }
 
 export function registerCharts(genui: GenuiWeb) {
   const register = <P extends object>(component: Component<P, undefined>, draw: (parameters: P, look: options.Look) => options.Drawing) =>
-    genui.registerRenderer(component, viewOf(draw));
+    genui.registerRenderer(component, viewOf(component.name, draw));
   register(charts.Chart, options.chart);
   register(charts.Heatmap, options.heatmap);
   register(charts.CalendarHeatmap, options.calendarHeatmap);

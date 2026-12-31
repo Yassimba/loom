@@ -1,5 +1,7 @@
 // Rules for the model picker, without Pi or React.
 
+import fuzzysort from "fuzzysort";
+
 export type Info = { readonly model: string; readonly name: string; readonly reasoning: boolean; readonly thinkingLevels: readonly string[] };
 export type Provider = { readonly provider: string; readonly name: string; readonly providerName: string; readonly models: readonly Info[] };
 
@@ -34,24 +36,15 @@ export function accountsOf(models: readonly Model[]): readonly Account[] {
   return [...new Set(models.map((model) => model.account))];
 }
 
-const words = (text: string): string =>
-  text
-    .normalize("NFKD")
-    .toLowerCase()
-    .replace(/\p{M}/gu, "")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
-
-/** Finds models that match every word of `query`: "gpt 5.2", "GPT-5-2" and "opus56" all work. Names that start with it come first. */
+/** Finds models by name, id or account, the best match first: "gpt 5.2", "GPT-5-2" and "opus56" all work. */
 export function found<M extends Model>(models: readonly M[], query: string): readonly M[] {
-  const terms = query.split(/\s+/).map(words).filter(Boolean);
-  if (terms.length === 0) return models;
-  const hits = models.filter(({ account, info }) => {
-    const texts = [info.name, info.model, account.label, account.maker].map(words);
-    return terms.every((term) => texts.some((text) => text.includes(term) || (/\D/.test(term) && text.replaceAll(" ", "").includes(term.replaceAll(" ", "")))));
+  const hits = fuzzysort.go(query.replace(/[-_/]/g, " "), models, {
+    keys: [({ info }) => info.name, ({ info }) => info.model, ({ account }) => account.label, ({ account }) => account.maker],
+    threshold: 0.3,
   });
-  const starts = (model: M) => words(model.info.name).startsWith(terms.join(" "));
-  return [...hits.filter(starts), ...hits.filter((model) => !starts(model))];
+  // Equal matches keep the order of the list.
+  const place = new Map(models.map((model, at) => [model, at]));
+  return hits.toSorted((a, b) => b.score - a.score || (place.get(a.obj) ?? 0) - (place.get(b.obj) ?? 0)).map(({ obj }) => obj);
 }
 
 export const favoritesOf = <M extends Model>(models: readonly M[], { favorites }: Memory): readonly M[] =>

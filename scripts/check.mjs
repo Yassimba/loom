@@ -1,12 +1,13 @@
 import assert from "node:assert";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import marketplace from "../.claude-plugin/marketplace.json" with { type: "json" };
+import { readFrontmatter } from "../hosts/frontmatter.mjs";
 import pkg from "../package.json" with { type: "json" };
 
 function checkFrontmatter(file, name) {
-  const front = readFileSync(file, "utf8").match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "";
-  assert.match(front, new RegExp(`^name: ${name}$`, "m"), `${file}: frontmatter name must be "${name}"`);
-  assert.match(front, /^description: \S/m, `${file}: frontmatter needs a description`);
+  const front = readFrontmatter(file);
+  assert.equal(front.name, name, `${file}: frontmatter name must be "${name}"`);
+  assert(front.description, `${file}: frontmatter needs a description`);
 }
 
 for (const name of readdirSync("skills")) checkFrontmatter(`skills/${name}/SKILL.md`, name);

@@ -15,4 +15,5 @@ export type JsonSchema = {
 export const BINDING = "x-genui-binding";
 export const isBinding = (schema: unknown): boolean => (schema as Record<string, unknown> | undefined)?.[BINDING] === true;
 export const propertiesOf = (schema: Schema): JsonSchema["properties"] => (schema as JsonSchema).properties;
+export const bindingsOf = (schema: Schema): string[] => Object.entries(propertiesOf(schema) ?? {}).flatMap(([name, each]) => (isBinding(each) ? [name] : []));
 export const requiredOf = (schema: Schema): readonly string[] => (schema as JsonSchema).required ?? [];

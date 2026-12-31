@@ -6,11 +6,16 @@
   margin-inline-end: auto;
 }
 
+/* System resources has a slot of its own beside this one. Only the last one pushes Pi's buttons to the end. */
+.slot:has(~ [data-limits]) {
+  margin-inline-end: 0;
+}
+
 [data-coding-sidebar]:not([data-collapsed]) .slot {
   order: 1;
 }
 
-[data-coding-sidebar]:not([data-collapsed]) [data-coding-rail-collapse] ~ :not(.slot) {
+[data-coding-sidebar]:not([data-collapsed]) [data-coding-rail-collapse] ~ :not([data-limits]) {
   order: 2;
 }
 

@@ -59,6 +59,11 @@
   }
 }
 
+/* Pi lines this row up on its text, but a provider's logo has none, and so its model stood higher than the rest. */
+[data-composer-footer][data-composer-footer] {
+  align-items: center;
+}
+
 /* A phone keeps Pi's larger icons, which are easier to tap. */
 @media (width >= 48rem) {
   :root:root:root {
@@ -88,7 +93,7 @@
 }
 
 /* The same line width at every icon size. */
-svg[data-frame-icon] > path {
+svg[data-frame-icon] > * {
   stroke-width: 1.5px;
   vector-effect: non-scaling-stroke;
 }

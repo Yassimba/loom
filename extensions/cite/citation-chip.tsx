@@ -4,14 +4,16 @@ import type { ChipProps, LookProps } from "@earendil-works/pi-roam/v1/web/mentio
 import { TranscriptEntryLink } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type ComponentProps, useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 import styles from "./cite.module.css";
-import { CitationMention, type CitationSubject, oneLine } from "./contract.ts";
-import { messages } from "./messages.ts";
+import { CitationMention, type CitationSubject, citationInFull, citationLabel, oneLine } from "./contract.ts";
+import { messages, namesIn } from "./messages.ts";
 import { QuoteIcon } from "./quote-icon.tsx";
 
 type Entry = ComponentProps<typeof TranscriptEntryLink>["entry"];
 
 export function CitationChip({ subject, place, WithTooltip }: ChipProps<CitationSubject>) {
-  const quoted = `“${oneLine(subject.text, 60)}”`;
+  const { t } = useMessages(messages);
+  const names = namesIn(t);
+  const cited = citationInFull(subject, names);
   const comment = oneLine(subject.comment, 120);
   return (
     <WithTooltip
@@ -25,12 +27,12 @@ export function CitationChip({ subject, place, WithTooltip }: ChipProps<Citation
           variant="soft"
         />
       }
-      tooltip={comment === "" ? oneLine(subject.text, 300) : `${oneLine(subject.text, 300)}\n\n${subject.comment}`}
+      tooltip={comment === "" ? cited : `${cited}\n\n${subject.comment}`}
     >
       <Chip.Icon>
         <QuoteIcon />
       </Chip.Icon>
-      <Chip.Label>{quoted}</Chip.Label>
+      <Chip.Label className={comment === "" ? undefined : styles.cited}>{citationLabel(subject, 60, names)}</Chip.Label>
       {comment === "" ? null : <Chip.Label>{comment}</Chip.Label>}
     </WithTooltip>
   );
@@ -52,7 +54,7 @@ export function CitationLook({ subject, origin, ended }: LookProps<CitationSubje
       <Popover.Portal>
         <Popover.Positioner anchor={origin} side="top">
           <Popover.Popup aria-label={t("citation")} className={`${styles.card} ${styles.look}`} data-cite-look="">
-            <blockquote className={styles.quote}>“{subject.text}”</blockquote>
+            <blockquote className={styles.quote}>{subject.thing === undefined ? `“${subject.text}”` : citationInFull(subject, namesIn(t))}</blockquote>
             {subject.comment === "" ? null : <p className={styles.said}>{subject.comment}</p>}
             {subject.entry === undefined ? null : (
               <TranscriptEntryLink conversation={subject.conversation} entry={subject.entry as Entry} session={subject.session}>

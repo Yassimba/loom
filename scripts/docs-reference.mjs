@@ -1,18 +1,13 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import marketplace from "../.claude-plugin/marketplace.json" with { type: "json" };
 import mcp from "../.mcp.json" with { type: "json" };
 import hooks from "../hooks/hooks.json" with { type: "json" };
+import { readFrontmatter } from "../hosts/frontmatter.mjs";
 import lock from "../skills-lock.json" with { type: "json" };
 
 function frontmatter(file) {
-  const front = readFileSync(file, "utf8").match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "";
-  const block = front.match(/^description:\s*[>|]-?\n((?:[ \t]+.*\n?)+)/m)?.[1];
-  const inline = front.match(/^description:\s*(.*)$/m)?.[1] ?? "";
-  const description = (block ?? inline)
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/^(["'])(.*)\1$/, "$2");
-  return { description, userOnly: /^disable-model-invocation:\s*true$/m.test(front) };
+  const front = readFrontmatter(file);
+  return { description: front.description.replace(/\s+/g, " "), userOnly: front["disable-model-invocation"] === true };
 }
 
 function firstSentence(text) {

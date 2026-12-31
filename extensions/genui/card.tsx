@@ -12,6 +12,7 @@ import { useOpenUi } from "./load.ts";
 import { messages } from "./messages.ts";
 import type { OpenUi } from "./openui.d.ts";
 import type { CardData } from "./own.ts";
+import { nameParts } from "./parts.ts";
 import { genui } from "./plugin.ts";
 import { CardPictures } from "./screenshot-view.tsx";
 import { theme } from "./theme.ts";
@@ -62,7 +63,12 @@ export function CardEntry({ committed, conversation, entry, session }: EntryRend
     }
   };
   return (
-    <div className={styles.place} data-genui-card ref={place}>
+    <div
+      className={styles.place}
+      data-genui-card
+      onPointerOver={({ target, currentTarget }) => target instanceof Element && nameParts(target, currentTarget)}
+      ref={place}
+    >
       {openui && openui !== "failed" && committed && isRestored && (
         <CardPlace.Provider value={inChat}>
           <Guarded broken={t("failed")}>

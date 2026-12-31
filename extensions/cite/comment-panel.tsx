@@ -4,24 +4,28 @@ import { Button, TextArea } from "@earendil-works/elanor-react";
 import { useMessages, useNarrowViewport } from "@earendil-works/pi-roam/v1/web";
 import { type KeyboardEvent, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import styles from "./cite.module.css";
-import { COMMENT_MAX, oneLine } from "./contract.ts";
+import { COMMENT_MAX } from "./contract.ts";
 import { messages } from "./messages.ts";
-import { type Box, placePanel, visibleView } from "./place.ts";
-
-const QUOTE_MAX = 300;
+import { type Box, besideChat, placePanel, visibleView } from "./place.ts";
 
 export type CommentPanelProps = {
   readonly kind: "new" | "edit";
-  readonly text: string;
+  readonly cited: string;
+  /** The whole thing and the parts that lead to the one that was cited. */
+  readonly path: readonly string[] | undefined;
+  /** Which of `path` the comment is about. */
+  readonly level: number;
+  readonly setLevel: (level: number) => void;
   readonly comment: string;
   readonly near: () => Box;
+  readonly chat: () => Box | undefined;
   readonly save: (comment: string) => void;
   readonly remove: () => void;
   readonly close: () => void;
 };
 
 export function CommentPanel(props: CommentPanelProps) {
-  const { kind, text, near } = props;
+  const { kind, cited, path, level, setLevel, near, chat } = props;
   const { t } = useMessages(messages);
   const narrow = useNarrowViewport();
   const [comment, setComment] = useState(props.comment);
@@ -30,12 +34,16 @@ export function CommentPanel(props: CommentPanelProps) {
   const field = useRef<HTMLTextAreaElement>(null);
   const changed = comment.trim() !== props.comment;
   const save = () => props.save(comment.trim());
+  const cancel = () => {
+    if (changed && !discarding) setDiscarding(true);
+    else props.close();
+  };
 
   const place = useEffectEvent(() => {
     const element = panel.current;
     if (element === null) return;
     const size = { width: element.offsetWidth, height: element.offsetHeight };
-    const { left, top } = placePanel(near(), size, visibleView(), narrow);
+    const { left, top } = placePanel(near(), size, narrow ? visibleView() : besideChat(visibleView(), chat(), size), narrow);
     element.style.left = `${left}px`;
     element.style.top = `${top}px`;
   });
@@ -77,8 +85,8 @@ export function CommentPanel(props: CommentPanelProps) {
     if (event.nativeEvent.isComposing) return;
     if (event.key === "Escape") {
       event.preventDefault();
-      if (changed && !discarding) setDiscarding(true);
-      else props.close();
+      // A held key must not also be the second press.
+      if (!event.repeat) cancel();
     } else if (event.key === "Enter" && event.target === field.current && !event.shiftKey) {
       if (!event.metaKey && !event.ctrlKey && matchMedia("(pointer: coarse)").matches) return;
       event.preventDefault();
@@ -96,7 +104,29 @@ export function CommentPanel(props: CommentPanelProps) {
       role="dialog"
     >
       {/* A reminder of what the comment is about: the passage itself is marked in the conversation. */}
-      <blockquote className={styles.quote}>“{oneLine(text, QUOTE_MAX)}”</blockquote>
+      {path === undefined ? (
+        <blockquote className={styles.quote}>{cited}</blockquote>
+      ) : (
+        // biome-ignore lint/a11y/useSemanticElements: a fieldset can't be laid out as a line of text.
+        <div aria-label={t("whichPart")} className={styles.path} data-cite-path="" role="group">
+          {path.map((name, at) => (
+            <button
+              aria-pressed={at === level}
+              // Two steps can have the same name.
+              // biome-ignore lint/suspicious/noArrayIndexKey: the steps never change place.
+              key={at}
+              onClick={() => {
+                setLevel(at);
+                field.current?.focus({ preventScroll: true });
+              }}
+              title={name}
+              type="button"
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
       <TextArea
         aria-label={t("comment")}
         className={styles.field}
@@ -110,15 +140,21 @@ export function CommentPanel(props: CommentPanelProps) {
         rows={2}
         value={comment}
       />
-      {discarding ? <output className={styles.note}>{t("discard")}</output> : null}
+      {discarding ? <output className={styles.note}>{t("discardAsk")}</output> : null}
       <div className={styles.actions}>
         {kind === "edit" ? (
           <Button className={`${styles.quiet} ${styles.remove}`} data-cite-remove="" hierarchy="tertiary" onClick={props.remove}>
             {t("remove")}
           </Button>
         ) : null}
-        <Button className={styles.quiet} data-cite-cancel="" hierarchy="tertiary" onClick={props.close}>
-          {t("cancel")}
+        <Button
+          className={discarding ? styles.discard : styles.quiet}
+          data-cite-cancel=""
+          hierarchy="tertiary"
+          // The second press of a double click must not throw the comment away.
+          onClick={(event) => event.detail < 2 && cancel()}
+        >
+          {t(discarding ? "discard" : "cancel")}
         </Button>
         <Button data-cite-save="" hierarchy="primary" onClick={save}>
           {t(kind === "new" ? "add" : "save")}
