@@ -1,5 +1,5 @@
 // What the pane asks of the session's worker. Only for people who may message the agent: it spends tokens and changes files.
-import { arr, int, lit, method, obj, opt, Session, SessionId, type Static, str, union } from "@earendil-works/pi-roam/v1";
+import { arr, bool, int, lit, method, obj, opt, Session, SessionId, type Static, str, union } from "@earendil-works/pi-roam/v1";
 import { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { RepoPath, VcsRange } from "@earendil-works/pi-roam/v1/vcs";
 import { codeView } from "./plugin.ts";
@@ -36,7 +36,9 @@ export const Helper = codeView.remote("helper", {
     explain: method(obj({ ...At, lines: Text, question: opt(str({ max: 4000 })) }), obj({ text: str() })),
     /** Writes only while the file still holds `was`, and only one that is not committed. */
     save: method(obj({ ...At, was: Text, text: Text }), obj({ kind: union([lit("saved"), lit("changedMeanwhile")]) })),
+    /** All files of the repository that git does not ignore. */
+    files: method(obj({ conversation: ConversationKey }), obj({ paths: arr(str()), cut: bool() })),
     look: method(obj({ ...At, ...Spot, want: Want }), Looked),
   },
-  ticks: { send: { gives: ["order", "explain", "save", "look"] } },
+  ticks: { send: { gives: ["order", "explain", "save", "files", "look"] } },
 });

@@ -349,6 +349,18 @@ If a project is missing:
 
 Behind a proxy, set `HTTPS_PROXY` to its `http://` address in your shell's startup file.
 
+## Read what changed
+
+Select **+** beside the tabs, then **Changed files**, or press `Cmd+O` or `Ctrl+O`. While
+you read a change, you can:
+
+- Drag over line numbers to pick lines. On a phone, tap the first and the last.
+- Select **Explain** to have the lines explained, or type a question and select **Ask**.
+- Type a comment and select **Comment**. **Send** gives all your comments to the agent.
+- Select **Read** to mark the file as read and open the next one.
+
+[More about Code view](https://github.com/Yassimba/loom/blob/main/extensions/code-view/README.md)
+
 ## Work from your beads
 
 Beads are issues that [beads_rust](https://github.com/Dicklesworthstone/beads_rust)
@@ -376,8 +388,10 @@ Beads of `bd`, the Go version, are not shown.
 
 - **Start** makes a chat that claims the bead and works on it. The agent closes the bead
   when the work is done and checked. Otherwise it comments what is left.
-- **⋯** on an open bead lets you comment, edit or close it. **Release** takes it away
-  from whoever works on it.
+- Select a bead to open it. You see the start of its text and what it waits for. Closed
+  parts, design, notes and comments are folded.
+- **⋯** on an open bead lets you comment, edit or close it, or copy its id. **Release**
+  takes it away from whoever works on it.
 - To open beads beside a chat, select **+**, then **Beads**. **⋯ → Start in this chat**
   gives one to that chat.
 - Type `@` to name a bead in a message.
@@ -392,8 +406,8 @@ At the top you can change the view:
 
 ### Who works on what
 
-Each bead shows a marker for every chat on it. A turning marker works, a red one failed
-and a hollow one rests. Select it to open the chat.
+Each bead names the chats on it. A turning marker means that a chat works, and a red one
+that it failed. Select a chat to open it.
 
 - Agents put their own chat on a bead before they start.
 - To add a chat yourself, drag it from the sidebar onto a bead. This does not tell the
@@ -473,19 +487,19 @@ does so when a card is clearer than text. You can also ask:
 - "Make me a packing list I can tick off."
 - "What would it cost per month? Let me change the number of seats."
 - "Show my commits per weekday and hour as a heat map."
+- "Take a screenshot of the page and show me what is wrong."
 
 Changing a card costs nothing. Only a button that answers sends a message. Your changes
-- "Take a screenshot of the page and show me what is wrong."
 stay in the same browser.
 
 There are 12 kinds of charts, such as heat maps, treemaps, flows and gauges. In most of them
 you can click a part, and the rest of the card can follow your choice.
 
-To turn cards off for a project, open its settings and turn off **Draw cards** under
-**GenUI**. If you have the plugin **Cards** by Howaboua, turn that one off, because GenUI
 A screenshot has numbered notes. Click a note and its place in the picture lights up, or the
 other way around. **Larger** opens the picture with its numbers.
 
+To turn cards off for a project, open its settings and turn off **Draw cards** under
+**GenUI**. If you have the plugin **Cards** by Howaboua, turn that one off, because GenUI
 replaces it.
 
 A plugin can [add its own components](https://github.com/Yassimba/loom/blob/main/extensions/genui/README.md#add-your-own-components).

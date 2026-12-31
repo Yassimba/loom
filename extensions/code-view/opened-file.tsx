@@ -1,7 +1,7 @@
 // One changed file in the pane: its symbols or its lines, what the agent says about them, and an editor.
 
 import { Markdown } from "@earendil-works/elanor-markdown/react";
-import { Button, IconButton, Input, SegmentedControl } from "@earendil-works/elanor-react";
+import { Button, IconButton, SegmentedControl } from "@earendil-works/elanor-react";
 import { appendedPath, type Context, type SessionId } from "@earendil-works/pi-roam/v1";
 import { Files } from "@earendil-works/pi-roam/v1/files";
 import type { ConversationKey, Location } from "@earendil-works/pi-roam/v1/harness";
@@ -19,20 +19,22 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { FilePane } from "@earendil-works/pi-roam/v1/web/files";
 import { useSessionSide } from "@earendil-works/pi-roam/v1/web/transcript";
-import { type FormEvent, useCallback, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useId, useMemo, useState } from "react";
 import { readPatch } from "./changes.ts";
 import styles from "./code-view.module.css";
+import { type Comments, type FileThread, SendButton, ThreadCard, Write } from "./comments.tsx";
 import { Editor } from "./editor.tsx";
-import type { Picked } from "./lines.tsx";
+import type { Picked, Picker } from "./lines.tsx";
 import { Look } from "./look.tsx";
 import { messages } from "./messages.ts";
 import { TEXT_MAX } from "./own.ts";
 import { DraftSlot, ViewSlot } from "./own.web.ts";
-import { Counts, DiffBody, FileName, type LineNote, Note } from "./parts.tsx";
-import { nameOf } from "./src/rank.ts";
-import { diffTextOf, lineLabel, oldTextOf, type Row, rowsOfPatch } from "./src/rows.ts";
+import { Counts, DiffBody, Note, PATCH_MAX, ReadIcon } from "./parts.tsx";
+import { folderOf, nameOf } from "./src/rank.ts";
+import { diffTextOf, lineSpan, oldTextOf, type Row, rowsOfPatch } from "./src/rows.ts";
 import { changedSymbols, hasSymbols } from "./src/symbols.ts";
-import { SymbolCounts, Symbols } from "./symbols.tsx";
+import { placeOf, rowOfPlace } from "./src/threads.ts";
+import { Symbols } from "./symbols.tsx";
 import { useHelper } from "./use-helper.ts";
 import { NO_FIELDS, useRead } from "./use-read.ts";
 
@@ -53,13 +55,20 @@ type OpenedFileProps = {
   readonly onPrevious: (() => void) | undefined;
   readonly onNext: (() => void) | undefined;
   readonly onSaved: () => void;
+  readonly comments: Comments;
+  readonly isRead: boolean;
+  /** `patch`: what is shown of it now. */
+  readonly onRead: (patch: string) => void;
 };
-type Selection = { readonly rows: readonly Row[]; readonly patch: string; readonly start: number; readonly end: number };
-type Explained = LineNote & { readonly patch: string };
+type Selection = { readonly rows: readonly Row[]; readonly patch: string; readonly start: number; readonly end: number; readonly isDragging?: boolean };
+type Explained = { readonly rows: readonly Row[]; readonly row: number; readonly patch: string; readonly content: ReactNode };
 const SMALL_SCREEN = "(width < 48rem)";
+/** Room for two columns of code, in pixels. */
+const SPLIT_MIN = 600;
+const NO_THREADS: readonly FileThread[] = [];
 
 export function OpenedFile(props: OpenedFileProps) {
-  const { session, conversation, at, root, path, range, file, missing, reads, onBack, onPrevious, onNext, onSaved } = props;
+  const { session, conversation, at, root, path, range, file, missing, reads, onBack, onPrevious, onNext, onSaved, comments, isRead, onRead } = props;
   const { t } = useMessages(messages);
   const full = appendedPath(root, path) ?? path;
   const vcs = useHeld(Vcs, { session }, NO_FIELDS);
@@ -78,7 +87,10 @@ export function OpenedFile(props: OpenedFileProps) {
   const whole = useMemo(() => (wholePatch === undefined ? undefined : rowsOfPatch(wholePatch)), [wholePatch]);
   const symbols = useMemo(() => (whole ? changedSymbols(path, whole) : []), [whole, path]);
   const [view, setView] = usePageSlot(ViewSlot, session);
-  const isBySymbol = symbols.length > 0 && (view || (matchMedia(SMALL_SCREEN).matches ? "symbols" : "lines")) === "symbols";
+  const [room, canSplit] = useRoom(SPLIT_MIN);
+  const views = [...(symbols.length > 0 ? ["symbols" as const] : []), "lines" as const, ...(canSplit ? ["split" as const] : [])];
+  const wanted = view || (matchMedia(SMALL_SCREEN).matches ? "symbols" : "lines");
+  const shown = views.find((each) => each === wanted) ?? "lines";
 
   const slot = `${session} ${full}`;
   const [draft, setDraft] = usePageSlot(DraftSlot, slot);
@@ -121,18 +133,20 @@ export function OpenedFile(props: OpenedFileProps) {
     const { rows, start, end } = selection;
     return { rows, from: Math.min(start, end), to: Math.max(start, end) };
   }, [selection, text]);
-  const pickedRows = picked?.rows.slice(picked.from, picked.to + 1) ?? [];
+  const onDrag = useCallback(
+    (rows: readonly Row[], start: number, end: number, isDone: boolean) => setSelection({ rows, patch: text, start, end, isDragging: !isDone }),
+    [text],
+  );
 
   const [explained, setExplained] = useState<Explained>();
-  const note = explained?.patch === text ? explained : undefined;
   const explanation = (content: string, isDone: boolean) => <Explanation isDone={isDone} onClose={() => setExplained(undefined)} text={content} />;
-  const explain = async (question: string) => {
-    if (!helper || !picked) return;
+  const explain = async (picked: Picked, question: string) => {
+    if (!helper) return;
     const place = { rows: picked.rows, row: picked.to, patch: text };
     setExplained({ ...place, content: explanation(t("thinking"), false) });
     setSelection(undefined);
     const answer = await action.overlap((ctx) =>
-      helper.explain({ conversation, path, lines: diffTextOf(pickedRows).slice(0, TEXT_MAX), ...(question && { question }) }, ctx),
+      helper.explain({ conversation, path, lines: diffTextOf(rowsOf(picked)).slice(0, TEXT_MAX), ...(question && { question }) }, ctx),
     );
     const content = explanation(answer.kind === "done" ? answer.value.text : answer.error, true);
     // Unless another question took its place, or it was closed.
@@ -140,18 +154,66 @@ export function OpenedFile(props: OpenedFileProps) {
   };
 
   const isEditing = draft !== null && original !== undefined;
-  const canPick = helper ? onPick : undefined;
+  const threads = comments.threads.get(path) ?? NO_THREADS;
+  const allRows = useMemo(() => (threads.length > 0 && text.length <= PATCH_MAX ? rowsOfPatch(text).rows : []), [text, threads.length]);
+  const isShown = ({ start }: FileThread) => rowOfPlace((shown === "symbols" && whole ? whole : { rows: allRows }).rows, start.anchor) !== undefined;
+  const under = (rows: readonly Row[]) => {
+    const notes = new Map<number, ReactNode[]>();
+    const add = (row: number, note: ReactNode) => notes.set(row, [...(notes.get(row) ?? []), note]);
+    for (const thread of threads) {
+      const row = rowOfPlace(rows, thread.start.anchor);
+      if (row !== undefined) add(row, <ThreadCard comments={comments} key={thread.start.comment} thread={thread} />);
+    }
+    if (explained?.patch === text && explained.rows === rows) add(explained.row, <div key="explained">{explained.content}</div>);
+    if (picked?.rows === rows && !selection?.isDragging) add(picked.to, writing(picked));
+    return notes;
+  };
+  const writing = (picked: Picked) => {
+    const place = placeOf(rowsOf(picked));
+    const isTouch = picked.from === picked.to && matchMedia("(pointer: coarse)").matches;
+    const span = lineSpan(rowsOf(picked));
+    const label = span ? t("lineSpan", ...span) : t("removed");
+    return (
+      <Write
+        key="write"
+        label={isTouch ? `${label} · ${t("dragForMore")}` : label}
+        onClose={() => setSelection(undefined)}
+        onSave={async (body) => place !== undefined && range !== undefined && (await comments.add({ path, range, ...place }, body))}
+        placeholder={t("askOrComment")}
+        saveLabel={t("comment")}
+        slot={slot}
+      >
+        {(question, clear) => (
+          <Button
+            hierarchy="secondary"
+            onClick={() => {
+              clear();
+              void explain(picked, question);
+            }}
+          >
+            {t(question ? "ask" : "explain")}
+          </Button>
+        )}
+      </Write>
+    );
+  };
+  const picker: Picker | undefined = helper && { picked, onPick, onDrag, under };
   const body = () => {
     if (!file || !range) return <Note>{missing}</Note>;
     if (error !== undefined) return <Note>{error}</Note>;
     if (!patch) return <Note>{t("loading")}</Note>;
     return (
       <div className={styles.diff}>
+        {threads
+          .filter((each) => !isShown(each))
+          .map((each) => (
+            <ThreadCard comments={comments} isApart key={each.start.comment} thread={each} />
+          ))}
         <Look conversation={conversation} path={path} root={root} session={session}>
-          {isBySymbol && whole ? (
-            <Symbols changes={symbols} code={whole} note={note} onPick={canPick} path={path} picked={picked} />
+          {shown === "symbols" && whole ? (
+            <Symbols changes={symbols} code={whole} path={path} picker={picker} places={threads.map(({ start }) => start.anchor)} />
           ) : (
-            <DiffBody file={file} note={note} patch={patch} picked={picked} {...(canPick && { onPick: canPick })} />
+            <DiffBody file={file} isSplit={shown === "split"} patch={patch} picker={picker} />
           )}
         </Look>
       </div>
@@ -159,23 +221,64 @@ export function OpenedFile(props: OpenedFileProps) {
   };
   return (
     <>
-      <div className={styles.head}>
-        <IconButton aria-label={t("back")} className={styles.back} hierarchy="tertiary" onClick={onBack} title={t("back")}>
-          <ArrowBackIcon />
-        </IconButton>
-        <OpenFile at={at} path={path} root={root} />
-        {file ? <Counts file={file} /> : null}
-        {canEdit && !isEditing ? (
-          <IconButton aria-label={t("edit")} disabled={action.pending} hierarchy="tertiary" onClick={() => void edit()} title={t("edit")}>
-            <EditIcon />
+      <div className={styles.top} ref={room}>
+        <div className={styles.head}>
+          <IconButton aria-label={t("back")} className={styles.back} hierarchy="tertiary" onClick={onBack} title={t("back")}>
+            <ArrowBackIcon />
           </IconButton>
-        ) : null}
-        <IconButton aria-label={t("previous")} disabled={!onPrevious} hierarchy="tertiary" onClick={onPrevious} title={t("previous")}>
-          <ArrowUpwardIcon />
-        </IconButton>
-        <IconButton aria-label={t("next")} disabled={!onNext} hierarchy="tertiary" onClick={onNext} title={t("next")}>
-          <ArrowDownwardIcon />
-        </IconButton>
+          <OpenFile at={at} file={file} path={path} root={root} />
+          {isEditing ? null : (
+            <span className={styles.sendHere}>
+              <SendButton comments={comments} />
+            </span>
+          )}
+          {canEdit && !isEditing ? (
+            <IconButton aria-label={t("edit")} disabled={action.pending} hierarchy="tertiary" onClick={() => void edit()} title={t("edit")}>
+              <EditIcon />
+            </IconButton>
+          ) : null}
+        </div>
+        {isEditing ? null : (
+          <div className={styles.tools}>
+            {views.length > 1 ? (
+              <SegmentedControl.Root
+                aria-label={t("howToShow")}
+                onValueChange={([next]: readonly string[]) => {
+                  if (!next) return;
+                  setView(next as typeof shown);
+                  setSelection(undefined);
+                }}
+                value={[shown]}
+              >
+                {views.map((each) => (
+                  <SegmentedControl.Item key={each} value={each}>
+                    {t(each)}
+                  </SegmentedControl.Item>
+                ))}
+              </SegmentedControl.Root>
+            ) : null}
+            <div className={styles.move}>
+              <IconButton aria-label={t("previous")} disabled={!onPrevious} hierarchy="tertiary" onClick={onPrevious} title={t("previous")}>
+                <ArrowUpwardIcon />
+              </IconButton>
+              <IconButton aria-label={t("next")} disabled={!onNext} hierarchy="tertiary" onClick={onNext} title={t("next")}>
+                <ArrowDownwardIcon />
+              </IconButton>
+              {patch && file ? (
+                <Button
+                  aria-pressed={isRead}
+                  density="compact"
+                  hierarchy="secondary"
+                  iconStart={<ReadIcon isRead={isRead} />}
+                  onClick={() => onRead(text)}
+                  title={t(isRead ? "read" : "readAndNext")}
+                >
+                  {t("read")}
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        )}
       </div>
       {isEditing ? (
         <Editor
@@ -195,27 +298,10 @@ export function OpenedFile(props: OpenedFileProps) {
         />
       ) : (
         <>
-          {symbols.length > 0 ? (
-            <div className={styles.views}>
-              <SymbolCounts changes={symbols} />
-              <SegmentedControl.Root
-                aria-label={t("howToShow")}
-                onValueChange={([next]: readonly string[]) => {
-                  if (!next) return;
-                  setView(next as "symbols" | "lines");
-                  setSelection(undefined);
-                }}
-                value={[isBySymbol ? "symbols" : "lines"]}
-              >
-                <SegmentedControl.Item value="symbols">{t("symbols")}</SegmentedControl.Item>
-                <SegmentedControl.Item value="lines">{t("lineByLine")}</SegmentedControl.Item>
-              </SegmentedControl.Root>
-            </div>
-          ) : null}
+          {comments.error === undefined ? null : <Note>{comments.error}</Note>}
           {action.error === undefined ? null : <Note>{action.error}</Note>}
           {draft && draft.text !== draft.was ? <Kept onDrop={() => setDraft(null)} onEdit={canEdit ? () => void edit() : undefined} text={draft.text} /> : null}
           {body()}
-          {pickedRows.length > 0 ? <Asking key={text} onAsk={(question) => void explain(question)} where={lineLabel(nameOf(path), pickedRows)} /> : null}
         </>
       )}
     </>
@@ -245,22 +331,21 @@ function Kept({ text, onEdit, onDrop }: KeptProps) {
   );
 }
 
-function Asking({ where, onAsk }: { readonly where: string; readonly onAsk: (question: string) => void }) {
-  const { t } = useMessages(messages);
-  const [question, setQuestion] = useState("");
-  const send = (event: FormEvent) => {
-    event.preventDefault();
-    onAsk(question.trim());
-  };
-  return (
-    <form className={styles.ask} onSubmit={send}>
-      <div className={styles.asked}>
-        <span>{where}</span>
-        <Input aria-label={t("askAbout")} maxLength={4000} onChange={(event) => setQuestion(event.target.value)} placeholder={t("askAbout")} value={question} />
-      </div>
-      <Button type="submit">{t("explain")}</Button>
-    </form>
+const rowsOf = ({ rows, from, to }: Picked) => rows.slice(from, to + 1);
+
+/** Whether the element that takes the ref is at least this wide. */
+function useRoom(min: number) {
+  const [hasRoom, setRoom] = useState(false);
+  const ref = useCallback(
+    (element: HTMLElement | null) => {
+      if (!element) return;
+      const watcher = new ResizeObserver(() => setRoom(element.clientWidth >= min));
+      watcher.observe(element);
+      return () => watcher.disconnect();
+    },
+    [min],
   );
+  return [ref, hasRoom] as const;
 }
 
 function Explanation({ text, isDone, onClose }: { readonly text: string; readonly isDone: boolean; readonly onClose: () => void }) {
@@ -284,12 +369,20 @@ export function useOpenFile(at: Location, root: string) {
   };
 }
 
-function OpenFile({ at, root, path }: { readonly at: Location; readonly root: string; readonly path: string }) {
+type OpenFileProps = { readonly at: Location; readonly root: string; readonly path: string; readonly file: ChangedFile | undefined };
+
+/** The name has a line of its own, so that a long folder never cuts it off. */
+function OpenFile({ at, root, path, file }: OpenFileProps) {
   const { t } = useMessages(messages);
   const open = useOpenFile(at, root);
+  const about = useId();
   return (
-    <button aria-label={t("openFile", path)} className={styles.title} onClick={() => open(path)} title={path} type="button">
-      <FileName path={path} />
+    <button aria-describedby={about} aria-label={t("openFile", path)} className={styles.title} onClick={() => open(path)} title={path} type="button">
+      <b>{nameOf(path)}</b>
+      <span id={about}>
+        {file ? <Counts file={file} /> : null}
+        <small>{folderOf(path)}</small>
+      </span>
     </button>
   );
 }

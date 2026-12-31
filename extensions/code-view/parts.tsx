@@ -7,13 +7,13 @@ import { useMessages } from "@earendil-works/pi-roam/v1/web";
 import { useConversationLocation } from "@earendil-works/pi-roam/v1/web/sessions";
 import { type ReactNode, useMemo } from "react";
 import styles from "./code-view.module.css";
-import { Lines, type Picked } from "./lines.tsx";
+import { Lines, type Picker } from "./lines.tsx";
 import { messages } from "./messages.ts";
 import { folderOf, nameOf } from "./src/rank.ts";
-import { type Code, type Row, rowsOfPatch } from "./src/rows.ts";
+import { rowsOfPatch } from "./src/rows.ts";
 
 /** A longer patch is generated text or data, and drawing it would hold up the page. */
-const PATCH_MAX = 256 * 1024;
+export const PATCH_MAX = 256 * 1024;
 
 export const Note = ({ children }: { readonly children: ReactNode }) => <p className={styles.note}>{children}</p>;
 
@@ -53,38 +53,27 @@ export function Counts({ file: { additions, deletions } }: { readonly file: Pick
   );
 }
 
+/** A circle, ticked once it is read. Pi has only the ticked one. */
+export const ReadIcon = ({ isRead }: { readonly isRead: boolean }) => (
+  <svg aria-hidden="true" fill="none" height="1em" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" width="1em">
+    <circle cx="12" cy="12" r="8.5" />
+    {isRead ? <path d="m8 12.3 2.8 2.8L16.2 9.6" strokeLinecap="round" strokeLinejoin="round" /> : null}
+  </svg>
+);
+
 type DiffBodyProps = {
   readonly file: ChangedFile;
   readonly patch: FilePatch;
-  readonly picked?: Picked | undefined;
-  readonly onPick?: PickLine;
-  readonly note?: LineNote | undefined;
+  readonly picker?: Picker | undefined;
+  readonly isSplit?: boolean;
 };
-export type PickLine = (rows: readonly Row[], row: number, extend: boolean) => void;
-/** What someone picked in these rows, and what is said under them. */
-export type LineNote = { readonly rows: readonly Row[]; readonly row: number; readonly content: ReactNode };
 
-export function DiffBody({ file, patch: { text, cut }, picked, onPick, note }: DiffBodyProps) {
+export function DiffBody({ file, patch: { text, cut }, picker, isSplit = false }: DiffBodyProps) {
   const { t } = useMessages(messages);
   const isTooLarge = cut || text.length > PATCH_MAX;
   const code = useMemo(() => (isTooLarge ? undefined : rowsOfPatch(text)), [text, isTooLarge]);
   if (file.binary) return <Note>{t("notText")}</Note>;
   if (!code) return <Note>{t("tooLarge")}</Note>;
   if (code.rows.length === 0) return <Note>{t("nameOnly")}</Note>;
-  return <PickableLines code={code} note={note} onPick={onPick} path={file.path} picked={picked} />;
-}
-
-type PickableLinesProps = Pick<DiffBodyProps, "picked" | "note"> & { readonly code: Code; readonly path: string; readonly onPick: PickLine | undefined };
-
-export function PickableLines({ code, path, picked, note, onPick }: PickableLinesProps) {
-  const pick = useMemo(() => onPick && ((row: number, extend: boolean) => onPick(code.rows, row, extend)), [code, onPick]);
-  return (
-    <Lines
-      code={code}
-      note={note?.rows === code.rows ? note : undefined}
-      path={path}
-      picked={picked?.rows === code.rows ? picked : undefined}
-      {...(pick && { onPick: pick })}
-    />
-  );
+  return <Lines code={code} isSplit={isSplit} path={file.path} picker={picker} />;
 }

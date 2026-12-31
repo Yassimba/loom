@@ -8,6 +8,7 @@ import { changedFile, type Review, rangeOf, readFiles, readPatch } from "./chang
 import type { LanguageServers } from "./lsp.ts";
 import type { Looked, Want } from "./own.ts";
 import { codeView } from "./plugin.ts";
+import { pathsFromGit } from "./src/file-tree.ts";
 import { explainPrompt, ORDER_MAX, ORDER_MIN, orderFrom, orderPrompt, type ToOrder } from "./src/prompts.ts";
 import { type Order, rankOf } from "./src/rank.ts";
 
@@ -22,6 +23,8 @@ type At = { readonly conversation: ConversationKey; readonly path: string };
 const PATCHES_AT_ONCE = 8;
 /** A larger change is mostly generated text or data. */
 const ORDER_LINES_MAX = 5000;
+/** The most files that are listed: more would be slow to send to a phone. */
+const FILES_MAX = 20_000;
 /** What Windows programs put before a text. */
 const BYTE_ORDER_MARK = "\uFEFF";
 
@@ -40,13 +43,17 @@ export function paneHelper({ harness, withReview, servers }: Sources) {
     if (!at) throw refused("no-folder", "This chat doesn't work in a folder.");
     return at;
   };
-  /** A file of the repository that the agent works in. `full`: where it really is, which must be in there too. */
-  const fileAt = async (conversation: ConversationKey, path: string, context: Context) => {
+  const repositoryOf = async (conversation: ConversationKey, context: Context) => {
     const at = await locationOf(conversation, context);
     const read = await withReview((review, ctx) => review.stack({ at }, ctx), context);
     const root = read.kind === "repository" ? read.stack.root : at.folder;
     const env = await openHarness().env({ machine: at.machine, folder: root }, context);
     if (!env) throw refused("no-folder", "This chat doesn't work in a folder.");
+    return { at, root, env };
+  };
+  /** A file of the repository that the agent works in. `full`: where it really is, which must be in there too. */
+  const fileAt = async (conversation: ConversationKey, path: string, context: Context) => {
+    const { at, root, env } = await repositoryOf(conversation, context);
     const named = appendedPath(root, path);
     if (named === undefined) throw refused("outside", `${path} is not in this repository.`);
     const [realRoot, real] = await Promise.all([env.canonicalPath(root, context), env.canonicalPath(named, context)]);
@@ -99,6 +106,15 @@ export function paneHelper({ harness, withReview, servers }: Sources) {
       const written = await env.writeFile(full, mark + text, context);
       if (!written.ok) throw refused("unwritable", `Can't save ${path}: ${written.error.message}`);
       return { kind: "saved" as const };
+    },
+    files: async ({ conversation }: { conversation: ConversationKey }, context: Context) => {
+      const { env } = await repositoryOf(conversation, context);
+      let output = "";
+      const command = ["git", "ls-files", "-t", "-z", "--cached", "--others", "--deleted", "--exclude-standard"];
+      const ran = await env.exec(command, { onOutput: (chunk) => (output += chunk) }, context);
+      if (!ran.ok) throw refused("unlisted", `Can't list the files: ${ran.error.message}`);
+      const paths = pathsFromGit(output);
+      return { paths: paths.slice(0, FILES_MAX), cut: paths.length > FILES_MAX };
     },
     look: async ({ conversation, path, ...spot }: At & { line: number; column: number; want: Want }, context: Context): Promise<Looked> => {
       const { env, full, project } = await fileAt(conversation, path, context);

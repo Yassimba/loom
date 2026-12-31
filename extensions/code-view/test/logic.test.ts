@@ -5,11 +5,26 @@ import { BACKGROUND_CONTEXT as ctx } from "@earendil-works/pi-roam/v1";
 import type { Location } from "@earendil-works/pi-roam/v1/harness";
 import { createTwoFilesPatch } from "diff";
 import { type Review, readChange } from "../changes.ts";
+import { pathsFromGit, treeOf } from "../src/file-tree.ts";
 import { hoverText, languageOf, placesIn } from "../src/language-servers.ts";
 import { explainPrompt, orderFrom, orderPrompt } from "../src/prompts.ts";
 import { byImportance, byName, byOrder, isMuted, rankOf } from "../src/rank.ts";
-import { changedParts, diffTextOf, foldUnchanged, hasMixedLineEndings, lineLabel, oldTextOf, type Row, rowsOfFile, rowsOfPatch } from "../src/rows.ts";
+import {
+  changedParts,
+  diffTextOf,
+  fingerprintOf,
+  foldUnchanged,
+  hasMixedLineEndings,
+  indentOf,
+  lineSpan,
+  oldTextOf,
+  type Row,
+  rowsOfFile,
+  rowsOfPatch,
+  sideBySide,
+} from "../src/rows.ts";
 import { changedSymbols, hasSymbols } from "../src/symbols.ts";
+import { placeOf, rowOfPlace, threadsOf } from "../src/threads.ts";
 
 describe("importance", () => {
   const file = (path: string, additions: number, status = "modified") => ({ path, additions, deletions: 0, status });
@@ -105,9 +120,9 @@ describe("a patch", () => {
 
   it("names the lines someone picked, and writes them as a diff", () => {
     const { rows } = rowsOfPatch(PATCH);
-    assert.equal(lineLabel("src/a.ts", rows.slice(3, 5)), "src/a.ts:11-12");
-    assert.equal(lineLabel("src/a.ts", rows.slice(5)), "src/a.ts:13");
-    assert.equal(lineLabel("src/a.ts", rows.slice(2, 3)), "src/a.ts");
+    assert.deepEqual(lineSpan(rows.slice(3, 5)), [11, 12]);
+    assert.deepEqual(lineSpan(rows.slice(5)), [13, 13]);
+    assert.equal(lineSpan(rows.slice(2, 3)), undefined);
     assert.equal(diffTextOf(rows.slice(1, 4)), " const a = 1;\n-const b = 2;\n+const b = 3;");
   });
 
@@ -378,5 +393,78 @@ describe("a language server", () => {
       ],
     );
     assert.deepEqual(placesIn(null), []);
+  });
+});
+
+describe("side by side", () => {
+  const pairs = (before: string, after: string) => sideBySide(rowsOfPatch(createTwoFilesPatch("a", "a", before, after)).rows);
+
+  it("puts a removed line beside the one that took its place", () => {
+    assert.deepEqual(pairs("a\nb\nc\nd\n", "a\nB\nd\ne\n"), [{ left: 0, right: 0 }, { left: 1, right: 3 }, { left: 2 }, { left: 4, right: 4 }, { right: 5 }]);
+  });
+
+  it("indents what goes on on the next line as far as its text", () => {
+    assert.deepEqual(["a", "  a", "\t\ta", ""].map(indentOf), [0, 2, 4, 0]);
+  });
+
+  it("tells patches apart", () => {
+    assert.equal(fingerprintOf("+a"), fingerprintOf("+a"));
+    assert.equal(new Set(["", "+a", "+b", "a+"].map(fingerprintOf)).size, 4);
+  });
+});
+
+describe("a comment", () => {
+  const { rows } = rowsOfPatch(createTwoFilesPatch("a", "a", "one\ntwo\nthree\n", "one\nTWO\nthree\n"));
+
+  it("is on the lines as they are now, or on removed ones alone", () => {
+    assert.deepEqual(placeOf(rows), { side: "new", line: 1, endLine: 3, quote: ["one", "TWO", "three"] });
+    assert.deepEqual(placeOf(rows.slice(1, 2)), { side: "old", line: 2, endLine: 2, quote: ["two"] });
+    assert.equal(placeOf([]), undefined);
+  });
+
+  it("follows its lines when they move, and is nowhere when they are gone", () => {
+    const place = placeOf(rows.slice(2, 4));
+    assert.ok(place);
+    assert.equal(rowOfPlace(rows, place), 3);
+    assert.equal(rowOfPlace(rowsOfFile("new\nnew\none\nTWO\nthree\n").rows, place), 4);
+    assert.equal(rowOfPlace(rowsOfFile("one\ntwo\nthree!\n").rows, place), undefined);
+  });
+
+  it("is found again however many lines it is on", () => {
+    const long = rowsOfFile(Array.from({ length: 80 }, (_, n) => `line ${n}`).join("\n")).rows;
+    const place = placeOf(long);
+    assert.equal(place?.quote.length, 50);
+    assert.equal(place && rowOfPlace(long, place), 79);
+  });
+
+  it("stands with its replies", () => {
+    const comments = [
+      { comment: "a", parent: "" },
+      { comment: "b", parent: "a" },
+      { comment: "c", parent: "" },
+    ];
+    assert.deepEqual(
+      threadsOf(comments).map(({ start, replies }) => [start.comment, replies.length]),
+      [
+        ["a", 1],
+        ["c", 0],
+      ],
+    );
+  });
+});
+
+describe("all files", () => {
+  it("are folders in folders", () => {
+    const name = (node: ReturnType<typeof treeOf>[number]): unknown => (node.children ? [node.id, node.children.map(name)] : node.id);
+    assert.deepEqual(treeOf(["b.ts", "a10.ts", "a9.ts", "src/x/y.ts", "src/a.ts"]).map(name), [
+      ["src", [["src/x", ["src/x/y.ts"]], "src/a.ts"]],
+      "a9.ts",
+      "a10.ts",
+      "b.ts",
+    ]);
+  });
+
+  it("are those on disk, whatever they are named", () => {
+    assert.deepEqual(pathsFromGit("H a.ts\0H gone.ts\0R gone.ts\0? new file\n.ts\0"), ["a.ts", "new file\n.ts"]);
   });
 });

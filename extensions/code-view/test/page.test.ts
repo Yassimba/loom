@@ -102,10 +102,12 @@ describe("code in a chat", { skip: node < 26 && "Roam's session workers need Nod
     await see(`!!${button(inside, words)}`);
     await page.browser.evaluate(`${button(inside, words)}.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: ${shiftKey} }))`);
   };
-  const names = () => page.browser.evaluate(`[...${pane}.querySelectorAll("nav li button")].map((each) => each.title)`);
+  const names = () => page.browser.evaluate(`[...${pane}.querySelectorAll("nav li button:first-child")].map((each) => each.title)`);
   const shot = (name: string) => (process.env.SHOTS ? page.browser.screenshot(join(process.env.SHOTS, `${name}.png`)) : undefined);
-  const fit = ({ width, height }: { width: number; height: number }, mobile: boolean) =>
-    page.browser.call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: mobile ? 2 : 1, mobile });
+  const fit = async ({ width, height }: { width: number; height: number }, mobile: boolean) => {
+    await page.browser.call("Emulation.setTouchEmulationEnabled", { enabled: mobile });
+    await page.browser.call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: mobile ? 2 : 1, mobile });
+  };
   const key = async (name: string, code: string, keyCode: number, modifiers = 0) => {
     for (const type of ["keyDown", "keyUp"])
       await page.browser.call("Input.dispatchKeyEvent", {
@@ -119,6 +121,13 @@ describe("code in a chat", { skip: node < 26 && "Roam's session workers need Nod
   };
   const goToFile = () => key("o", "KeyO", 79, process.platform === "darwin" ? 4 : 2);
   const explanation = `${pane}?.querySelector("[data-code-view-explanation]")`;
+  const writing = `${pane}?.querySelector("[data-code-view-write]")`;
+  const thread = `${pane}?.querySelector("[data-code-view-thread]")`;
+  const placeOfNumber = (line: number) =>
+    page.browser.evaluate<{ x: number; y: number }>(`(() => {
+      const { x, y, width, height } = [...${pane}.querySelectorAll('[data-row]:not([data-change="remove"]) button')].find((each) => each.innerText.trim().startsWith("${line}")).getBoundingClientRect();
+      return { x: x + width / 2, y: y + height / 2 };
+    })()`);
   const look = `document.querySelector("[data-code-view-look]")`;
   const editor = `${pane}?.querySelector("[data-code-view-editor]")?.shadowRoot`;
   /** Where a word of a changed line is on the screen. */
@@ -268,19 +277,61 @@ describe("code in a chat", { skip: node < 26 && "Roam's session workers need Nod
     await press(pane, "login.ts");
     await press(pane, "Pick line 6");
     await press(pane, "Pick line 7", true);
-    await see(`${pane}.innerText.includes("login.ts:6-7")`);
+    await see(`${pane}.innerText.includes("Lines 6–7")`);
     await shot("picked");
-    await press(pane, "Explain");
+    await press(writing, "Explain");
     await see(`${explanation}?.innerText.includes("It now compares hashes")`);
     await shot("explained");
     await press(explanation, "Close");
     await see(`!${explanation}`);
   });
 
+  it("picks lines that someone drags over", async () => {
+    const [from, to] = [await placeOfNumber(4), await placeOfNumber(7)];
+    await page.browser.call("Input.dispatchMouseEvent", { type: "mousePressed", ...from, button: "left", clickCount: 1 });
+    await page.browser.call("Input.dispatchMouseEvent", { type: "mouseMoved", ...to, button: "left", buttons: 1 });
+    await see(`${pane}.querySelectorAll("[data-picked]").length === 5 && !${writing}`);
+    await page.browser.call("Input.dispatchMouseEvent", { type: "mouseReleased", ...to, button: "left", clickCount: 1 });
+    await see(`${writing}?.innerText.includes("Lines 4–7")`);
+    await press(writing, "Close");
+    await see(`!${writing} && !${pane}.querySelector("[data-picked]")`);
+  });
+
+  it("keeps a comment under its lines until all are sent to the agent", async () => {
+    await press(pane, "Pick line 6");
+    await see(`document.activeElement?.tagName === "TEXTAREA"`);
+    await page.browser.call("Input.insertText", { text: "Why **false**?" });
+    // Other lines: what is typed goes along.
+    await press(pane, "Pick line 7", true);
+    await see(`${writing}?.innerText.includes("Lines 6–7") && ${writing}.querySelector("textarea").value === "Why **false**?"`);
+    await shot("comment");
+    await press(writing, "Comment");
+    await see(`!${writing} && ${thread}?.innerText.includes("Why false?") && ${thread}.innerText.includes("Not sent")`);
+    await press(pane, "Pick line 3");
+    await page.browser.call("Input.insertText", { text: "Drop me" });
+    await press(writing, "Comment");
+    await see(`!!${button(pane, "Send 2 comments")}`);
+    await press(thread, "Remove");
+    await see(`!!${button(pane, "Send 1 comment")}`);
+    await shot("commented");
+    await press(pane, "Send 1 comment");
+    await see(`!${button(pane, "Send 1")} && !${thread}.innerText.includes("Not sent")`);
+    await see(`document.body.innerText.includes("Why false?")`);
+    await press(thread, "Reply");
+    await see(`${thread}.contains(document.activeElement)`);
+    await page.browser.call("Input.insertText", { text: "Never mind" });
+    await press(thread, "Comment");
+    await see(`${thread}.innerText.includes("Never mind") && !!${button(pane, "Send 1 comment")}`);
+    await press(pane, "Send 1 comment");
+    await see(`!${button(pane, "Send 1")}`);
+    await press(thread, "Resolve");
+    await see(`!${thread}.open && ${thread}.innerText.includes("Resolved")`);
+  });
+
   it("shows which functions changed, and one of them", async () => {
     await press(pane, "Symbols");
     // The only one is open.
-    await see(`${pane}.innerText.includes("1 changed") && ${pane}.querySelector("[aria-expanded]").ariaExpanded === "true"`);
+    await see(`${pane}.innerText.includes("1 changed") && ${pane}.querySelector('[aria-expanded][title^="login"]').ariaExpanded === "true"`);
     await see(`${pane}.innerText.includes("verify(password, person.hash)")`);
     await shot("symbols");
     await press(pane, "Pick line 6");
@@ -288,6 +339,22 @@ describe("code in a chat", { skip: node < 26 && "Roam's session workers need Nod
     await see(`!!${explanation}`);
     await press(explanation, "Close");
     await press(pane, "Lines");
+  });
+
+  it("shows the old lines beside the new ones where there is room", async () => {
+    await fit({ width: 2800, height: 1000 }, false);
+    await press(pane, "Side by side");
+    const sides = `[...${pane}.querySelectorAll('[data-row][data-change="remove"]')].map((each) => each.nextElementSibling.dataset.change).join()`;
+    await see(`${sides} === "add"`);
+    await press(pane, "Pick line 7");
+    await see(`${writing}?.innerText.includes("Line 7")`);
+    await shot("split");
+    await press(writing, "Close");
+    await fit(DESKTOP, false);
+    await see(`!${button(pane, "Side by side")} && !!${pane}.querySelector('[data-change="remove"]')`);
+    await fit({ width: 2800, height: 1000 }, false);
+    await press(pane, "Lines");
+    await fit(DESKTOP, false);
   });
 
   it("marks the words that changed in a line", async () => {
@@ -366,7 +433,7 @@ describe("code in a chat", { skip: node < 26 && "Roam's session workers need Nod
   it("does not bring old text back when someone leaves while it is saved", async () => {
     await press(pane, "Edit");
     await type("// Quick\n");
-    await page.browser.evaluate(`(${button(pane, "Save")}.click(), ${button(pane, "All files")}.click())`);
+    await page.browser.evaluate(`(${button(pane, "Save")}.click(), ${button(pane, "Back to the list")}.click())`);
     await press(pane, "login.ts");
     await see(`${pane}.innerText.includes("// Quick")`);
     assert.match(login(), /^\/\/ Quick/);
@@ -402,10 +469,40 @@ describe("code in a chat", { skip: node < 26 && "Roam's session workers need Nod
     assert.equal(readFileSync(join(loom, "package.json"), "utf8"), was);
   });
 
+  it("goes on to the next file that is not read, and unmarks one that changes", async () => {
+    const isRead = (path: string) => `${pane}.querySelector('nav [title="Mark ${path} as read"]').ariaPressed === "true"`;
+    await fit({ width: 2800, height: 1000 }, false);
+    await press(pane, "Branch");
+    await press(pane, "Sort from A to Z");
+    await press(pane, "login.ts");
+    await press(pane, "Read");
+    await see(`${isRead("src/login.ts")} && ${pane}.querySelector('nav [aria-current]').title === "src/people.ts"`);
+    await press(`${pane}.querySelector("nav")`, "Mark test/login.test.ts as read");
+    await see(`${pane}.innerText.includes("2 of 4 read")`);
+    await shot("read");
+    put("src/login.ts", `${login()}// More\n`);
+    await press(pane, "Refresh");
+    await see(`!(${isRead("src/login.ts")}) && ${isRead("test/login.test.ts")}`);
+  });
+
+  it("shows all files of the project below the changed ones", async () => {
+    await press(pane, "All files in the project");
+    await see(`!!${pane}.querySelector('[role="treeitem"][title="README.md"]')`);
+    const items = `[...${pane}.querySelectorAll('[role="treeitem"]')].map((each) => each.title)`;
+    assert.ok(await page.browser.evaluate(`!${items}.some((each) => each.startsWith("node_modules") || each === "outside.ts")`), "Git ignores these");
+    await page.browser.evaluate(`${pane}.querySelector('[role="treeitem"][title="README.md"]').scrollIntoView({ block: "center" })`);
+    await shot("all-files");
+    await page.browser.evaluate(`${pane}.querySelector('[role="treeitem"][title="README.md"]').click()`);
+    await see(`document.body.innerText.includes("6 bytes")`);
+    await goToFile();
+    await fit(DESKTOP, false);
+    await see(`${pane}?.checkVisibility()`);
+  });
+
   it("opens the diff of a file in a large new folder", async () => {
     await press(card("gen/100.ts"), "Open the diff");
     await see(`${pane}?.innerText.includes("export const n = 100")`);
-    await press(pane, "All files");
+    await press(pane, "Back to the list");
     await see(`${pane}.innerText.includes("119.ts")`);
     await press(pane, "Branch");
   });
@@ -418,7 +515,9 @@ describe("code in a chat", { skip: node < 26 && "Roam's session workers need Nod
     await shot("find");
     await page.browser.evaluate(`document.activeElement.select()`);
     await page.browser.call("Input.insertText", { text: "people" });
-    await see(`${pane}.querySelectorAll("nav li").length > 0 && [...${pane}.querySelectorAll("nav li button")].every((each) => each.title.includes("people"))`);
+    await see(
+      `${pane}.querySelectorAll("nav li").length > 0 && [...${pane}.querySelectorAll("nav li button:first-child")].every((each) => each.title.includes("people"))`,
+    );
     await key("Enter", "Enter", 13);
     await see(`${pane}.innerText.includes("hash: string")`);
   });
@@ -438,13 +537,55 @@ describe("code in a chat", { skip: node < 26 && "Roam's session workers need Nod
     await fit(PHONE, true);
     await see(`${pane}?.getBoundingClientRect().width <= ${PHONE.width} && !!${button(pane, "Pick line 1")}`);
     await shot("phone-diff");
-    await press(pane, "All files");
+    await press(pane, "Back to the list");
     await see(`${pane}.querySelector("nav").checkVisibility()`);
     await shot("phone-list");
     assert.ok(await page.browser.evaluate(`document.documentElement.scrollWidth <= ${PHONE.width}`));
     await press(pane, "login.ts");
-    await see(`${pane}.innerText.includes("1 changed") && ${button(pane, "Symbols")}?.getAttribute("aria-pressed") !== null`);
+    await see(`${button(pane, "Symbols")}?.checkVisibility()`);
     await shot("phone-symbols");
+    // Nothing to press is too small for a finger, or below the screen.
+    const boxes = await page.browser.evaluate<{ name: string; width: number; height: number; bottom: number }[]>(
+      `[...${pane}.querySelectorAll("button")].filter((each) => each.checkVisibility() && !each.closest("[data-row]")).map((each) => { const { width, height, bottom } = each.getBoundingClientRect(); return { name: each.ariaLabel ?? each.innerText, width, height, bottom }; })`,
+    );
+    for (const { name, width, height, bottom } of boxes)
+      assert.ok(width >= 32 && height >= 32 && bottom <= PHONE.height, `${name}: ${width} × ${height}, down to ${bottom}`);
+    const next = boxes.find(({ name }) => name === "Next file");
+    assert.ok(next && next.bottom > PHONE.height - 40, `The toolbar is where a thumb is, not at ${next?.bottom}`);
+    await page.browser.evaluate("history.back()");
+    await see(`${pane}.querySelector("nav").checkVisibility()`);
+    await press(pane, "login.ts");
+  });
+
+  it("picks and comments with a finger", async () => {
+    await press(pane, "Lines");
+    const touch = (type: string, at?: { x: number; y: number }) => page.browser.call("Input.dispatchTouchEvent", { type, touchPoints: at ? [at] : [] });
+    await see(`!!${pane}.querySelector("[data-row] button")`);
+    const at = async (line: number) => placeOfNumber(line);
+    await touch("touchStart", await at(8));
+    await touch("touchEnd");
+    await see(`${writing}?.innerText.includes("Line 8")`);
+    assert.ok(
+      await page.browser.evaluate(`${writing}.getBoundingClientRect().bottom <= ${button(pane, "Next file")}.getBoundingClientRect().top + 1`),
+      "All of the field is in sight",
+    );
+    assert.ok(await page.browser.evaluate(`document.activeElement?.tagName !== "TEXTAREA"`), "The keyboard stays away until someone wants to type");
+    // From the picked line upwards.
+    await touch("touchStart", await at(8));
+    await touch("touchMove", await at(7));
+    await touch("touchMove", await at(6));
+    await see(`${pane}.querySelectorAll("[data-picked]").length > 2 && !${writing}`);
+    await touch("touchEnd");
+    await see(`${writing}?.innerText.includes("Lines 6–8")`);
+    await shot("phone-picked");
+    await page.browser.evaluate(`${writing}.querySelector("textarea").focus()`);
+    assert.equal(await page.browser.evaluate(`getComputedStyle(${writing}.querySelector("textarea")).fontSize`), "16px", "iOS zooms in on less");
+    await page.browser.call("Input.insertText", { text: "Why not one line?" });
+    await see(`!${button(pane, "Next file")}.checkVisibility()`);
+    await press(writing, "Comment");
+    await see(`!!${button(pane, "Send 1 comment")}`);
+    await shot("phone-commented");
+    assert.ok(await page.browser.evaluate(`document.documentElement.scrollWidth <= ${PHONE.width} && ${pane}.scrollWidth <= ${PHONE.width}`));
     await goToFile();
     await see(`document.activeElement?.getAttribute("aria-label") === "Find a file" && document.activeElement.checkVisibility()`);
   });

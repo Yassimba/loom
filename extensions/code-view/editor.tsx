@@ -45,6 +45,8 @@ const LOOK = EditorView.theme({
   "&": { height: "100%", color: "var(--semantic-color-text-primary)" },
   "&.cm-focused": { outline: "none" },
   ".cm-scroller": { font: "var(--semantic-typography-code-secondary)" },
+  // iOS zooms the page in on a field with smaller text.
+  "@media (pointer: coarse)": { ".cm-scroller": { fontSize: "16px" } },
   ".cm-content": { caretColor: "var(--semantic-color-text-primary)", minHeight: "100%", tabSize: "2" },
   ".cm-gutters": { background: "var(--semantic-color-background-primary)", color: "var(--semantic-color-text-secondary)", border: "0" },
   ".cm-cursor": { borderLeftColor: "var(--semantic-color-text-primary)" },
@@ -123,6 +125,7 @@ export function Editor({ path, slot, original, draft, save, reread, onDone }: Ed
           ...historyKeymap,
           indentWithTab,
         ]),
+        EditorView.lineWrapping,
         editorLanguage(path),
         syntaxHighlighting(COLORS),
         unifiedMergeView({ original, mergeControls: false, collapseUnchanged: { margin: 3, minSize: 6 } }),

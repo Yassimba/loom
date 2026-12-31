@@ -8,14 +8,17 @@ import { type Command, RefreshIcon, SearchIcon, useCommand, useHeld, useMessages
 import { FileLinks } from "@earendil-works/pi-roam/v1/web/files";
 import type { SideCommandsProps, SidePartProps } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect, useRef, useState } from "react";
+import { AllFiles } from "./all-files.tsx";
 import { rangeOf, readFiles, SCOPES, type Scope } from "./changes.ts";
 import styles from "./code-view.module.css";
+import { CommentCount, SendComments, useComments } from "./comments.tsx";
 import type { Shown } from "./contract.web.ts";
 import { messages } from "./messages.ts";
 import { OpenedFile, useOpenFile } from "./opened-file.tsx";
 import { ListingSlot, Searching } from "./own.web.ts";
-import { Counts, FileName, InFolder, Note } from "./parts.tsx";
+import { Counts, FileName, InFolder, Note, ReadIcon } from "./parts.tsx";
 import { codeView } from "./plugin.ts";
+import { useReadMarks } from "./read-marks.ts";
 import { ORDER_MIN } from "./src/prompts.ts";
 import { byImportance, byName, byOrder, folderOf, isMuted, nameOf } from "./src/rank.ts";
 import { useHelper } from "./use-helper.ts";
@@ -115,6 +118,16 @@ function ChangedFilesPane({ session, conversation, route, at }: PaneProps & { re
   const sortLabel = t(offered ? "showNewOrder" : listing.byName ? "sortByOrder" : "sortByName");
   const file = files.find((each) => each.path === path);
   const show = (next: ChangedFile | undefined) => scope && next && route.go({ scope, path: next.path });
+  const marks = useReadMarks({ session, at, scope, range: isCurrent ? range : undefined, files, reads });
+  const comments = useComments(session, at, root);
+  const openOther = useOpenFile(at, root);
+  const markRead = (each: ChangedFile, patch: string) => {
+    marks.toggle(each, patch);
+    if (marks.isRead(each)) return;
+    // On to the next one that is not read, and from the last one to those skipped before.
+    const place = sorted.indexOf(each);
+    show([...sorted.slice(place + 1), ...sorted.slice(0, place)].find((other) => !marks.isRead(other)));
+  };
   const step = (by: number) => sorted[sorted.findIndex((each) => each.path === path) + by];
 
   return (
@@ -140,19 +153,23 @@ function ChangedFilesPane({ session, conversation, route, at }: PaneProps & { re
             <RefreshIcon />
           </IconButton>
         </div>
-        {scopes.length > 1 && scope ? (
-          <SegmentedControl.Root
-            aria-label={t("whatToShow")}
-            className={styles.scopes}
-            onValueChange={([next]: readonly string[]) => next && route.go({ scope: next as Scope })}
-            value={[scope]}
-          >
-            {scopes.map((each) => (
-              <SegmentedControl.Item key={each} value={each}>
-                {t(each)}
-              </SegmentedControl.Item>
-            ))}
-          </SegmentedControl.Root>
+        {(scopes.length > 1 && scope) || files.length > 0 ? (
+          <div className={styles.scopes}>
+            {scopes.length > 1 && scope ? (
+              <SegmentedControl.Root
+                aria-label={t("whatToShow")}
+                onValueChange={([next]: readonly string[]) => next && route.go({ scope: next as Scope })}
+                value={[scope]}
+              >
+                {scopes.map((each) => (
+                  <SegmentedControl.Item key={each} value={each}>
+                    {t(each)}
+                  </SegmentedControl.Item>
+                ))}
+              </SegmentedControl.Root>
+            ) : null}
+            {files.length > 0 ? <small role="status">{t("readCount", marks.count, files.length)}</small> : null}
+          </div>
         ) : null}
         <nav aria-label={t("title")} className={styles.files} ref={list}>
           {error !== undefined ? (
@@ -174,7 +191,7 @@ function ChangedFilesPane({ session, conversation, route, at }: PaneProps & { re
               {group.folder === undefined ? null : <h3>{group.folder || t("root")}</h3>}
               <ul>
                 {group.files.map((each) => (
-                  <li key={each.path}>
+                  <li className={styles.row} data-read={marks.isRead(each) || undefined} key={each.path}>
                     <button
                       aria-current={each.path === path || undefined}
                       className={styles.file}
@@ -188,8 +205,18 @@ function ChangedFilesPane({ session, conversation, route, at }: PaneProps & { re
                         {group.folder === undefined ? <small> {folderOf(each.path)}</small> : null}
                       </span>
                       {each.status === "modified" ? null : <small>{t(each.status)}</small>}
+                      <CommentCount count={comments.threads.get(each.path)?.length ?? 0} />
                       <Counts file={each} />
                     </button>
+                    <IconButton
+                      aria-label={t("readOf", each.path)}
+                      aria-pressed={marks.isRead(each)}
+                      hierarchy="tertiary"
+                      onClick={() => marks.toggle(each)}
+                      title={t("readOf", each.path)}
+                    >
+                      <ReadIcon isRead={marks.isRead(each)} />
+                    </IconButton>
                   </li>
                 ))}
               </ul>
@@ -208,7 +235,21 @@ function ChangedFilesPane({ session, conversation, route, at }: PaneProps & { re
           {cut ? <Note>{t("onlyFirst")}</Note> : null}
           {stack?.cut && scope === "branch" ? <Note>{t("onlyNewest")}</Note> : null}
           {wanted && read ? <OtherFiles at={at} changed={files} hasMatch={matches.length > 0} query={query.trim()} root={root} session={session} /> : null}
+          {wanted || !stack ? null : (
+            <AllFiles
+              conversation={conversation}
+              current={path}
+              onOpen={(other) => {
+                const changed = files.find((each) => each.path === other);
+                if (changed) show(changed);
+                else openOther(other);
+              }}
+              reads={reads}
+              session={session}
+            />
+          )}
         </nav>
+        {path === undefined ? <SendComments comments={comments} /> : null}
       </div>
       <div className={styles.reading}>
         {path === undefined ? (
@@ -217,13 +258,16 @@ function ChangedFilesPane({ session, conversation, route, at }: PaneProps & { re
           <OpenedFile
             at={at}
             canEdit={scope === "uncommitted"}
+            comments={comments}
             conversation={conversation}
             file={file}
+            isRead={file !== undefined && marks.isRead(file)}
             key={`${scope} ${path}`}
             missing={error ?? (isLoading || around ? t("loading") : t("unchanged", path))}
             onBack={() => scope && route.go({ scope })}
             onNext={file && step(1) && (() => show(step(1)))}
             onPrevious={step(-1) && (() => show(step(-1)))}
+            onRead={(patch) => file && markRead(file, patch)}
             onSaved={() => setRefreshes((count) => count + 1)}
             path={path}
             range={range}

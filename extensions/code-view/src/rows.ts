@@ -72,6 +72,46 @@ function withOthers(rows: readonly Row[]): Row[] {
   return paired;
 }
 
+/** What stands beside each other: a row of each side, or the same one on both. By their index. */
+export type Pair = { readonly left?: number; readonly right?: number };
+
+/** The old lines beside the new ones, each removed line beside the one that took its place. */
+export function sideBySide(rows: readonly Row[]): Pair[] {
+  const pairs: Pair[] = [];
+  let [removed, added]: [number[], number[]] = [[], []];
+  const flush = () => {
+    for (let at = 0; at < Math.max(removed.length, added.length); at++) {
+      const [left, right] = [removed[at], added[at]];
+      pairs.push({ ...(left !== undefined && { left }), ...(right !== undefined && { right }) });
+    }
+    [removed, added] = [[], []];
+  };
+  for (const [index, row] of rows.entries()) {
+    const change = row.kind === "line" ? row.change : "same";
+    // Lines that are removed after added ones start a change of their own.
+    if (change === "same" || (change === "remove" && added.length > 0)) flush();
+    if (change === "remove") removed.push(index);
+    else if (change === "add") added.push(index);
+    else pairs.push({ left: index, right: index });
+  }
+  flush();
+  return pairs;
+}
+
+/** How far the text of a line starts from the edge, in characters. A tab counts for two, as it is drawn. */
+export const indentOf = (text: string) => (/^[ \t]*/.exec(text)?.[0] ?? "").replaceAll("\t", "  ").length;
+
+/** Tells one patch from another in a few characters. */
+export function fingerprintOf(patch: string): string {
+  let [a, b] = [5381, 52711];
+  for (let at = 0; at < patch.length; at++) {
+    const code = patch.charCodeAt(at);
+    a = (Math.imul(a, 33) ^ code) | 0;
+    b = (Math.imul(b, 31) + code) | 0;
+  }
+  return `${patch.length}.${(a >>> 0).toString(36)}.${(b >>> 0).toString(36)}`;
+}
+
 /** Characters `from` up to `to` of a line. */
 export type Mark = readonly [from: number, to: number];
 
@@ -124,10 +164,10 @@ const isLine = (row: Row) => row.kind === "line";
 const DIFF_SIGNS = { same: " ", add: "+", remove: "-" };
 
 /** Where some lines are now. Of removed lines only the file. */
-export function lineLabel(path: string, rows: readonly Row[]): string {
+export function lineSpan(rows: readonly Row[]): readonly [first: number, last: number] | undefined {
   const numbers = rows.filter(isLine).flatMap((row) => row.new ?? []);
   const [first, last] = [numbers[0], numbers.at(-1)];
-  return first === undefined ? path : `${path}:${first}${last === first ? "" : `-${last}`}`;
+  return first === undefined || last === undefined ? undefined : [first, last];
 }
 
 /** The lines as a diff writes them. */

@@ -75,7 +75,7 @@ function FileCard({ at, session, conversation, path, from, to }: CardProps & { r
   };
   return (
     <Frame
-      about={from !== undefined && last?.kind === "line" ? t("lines", from, last.new ?? from) : undefined}
+      about={from !== undefined && last?.kind === "line" ? t("lineSpan", from, last.new ?? from) : undefined}
       label={t("openFile", path)}
       onOpen={open && (() => open(from))}
       path={path}

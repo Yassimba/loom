@@ -1,3 +1,4 @@
+import { map, str } from "@earendil-works/pi-roam/v1";
 import { plugin, type RouteShape } from "@earendil-works/pi-roam/v1/web";
 import { SCOPES, type Scope } from "./changes.ts";
 import type { Shown } from "./contract.web.ts";
@@ -20,7 +21,11 @@ export const Searching = web.pageSlot<boolean>("searching", { initial: false });
 export type Listing = { readonly byName: boolean; readonly orders: Readonly<Partial<Record<Scope, Order>>> };
 export const ListingSlot = web.pageSlot<Listing>("listing", { initial: { byName: false, orders: {} } });
 /** By session: how a diff is shown. Until someone chooses: symbols on a small screen, where a long diff is hard to read. */
-export const ViewSlot = web.pageSlot<"symbols" | "lines" | "">("view", { initial: "" });
+export const ViewSlot = web.pageSlot<"symbols" | "lines" | "split" | "">("view", { initial: "" });
 /** By session and file: what someone typed and did not save. `was`: the file they started from. */
 export type Draft = { readonly was: string; readonly text: string };
 export const DraftSlot = web.pageSlot<Draft | null>("draft", { initial: null });
+/** By session and file, or comment: what someone is writing under some lines. */
+export const WordsSlot = web.pageSlot<string>("words", { initial: "" });
+/** By session: a fingerprint of each change that someone has read, by its scope and path. */
+export const ReadSlot = web.pageSlot<Readonly<Record<string, string>>>("read", { initial: {}, stored: { version: 1, schema: map(str()) } });

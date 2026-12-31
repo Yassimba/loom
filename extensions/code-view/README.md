@@ -22,15 +22,24 @@ Open the pane **Changed files** with **+** beside the tabs, or press ⌘O or Ctr
 - Your agent's model then works out in what order to read the files. A dot on the
   sort button says that its order is ready. Click the button to use it, and again
   to sort from A to Z. This works for 3 to 200 changed files.
+- Press the circle beside a file once you have read it. If its change becomes another
+  one, the file is unread again.
+- **All files in the project** at the bottom lists every file that git does not ignore.
 - Type in **Find a file** to find any file of the project. Enter opens the first.
 
 ### Read a change
 
 - **Symbols** lists the functions, classes and types that changed, for JavaScript and
-  TypeScript. Click one to see only its lines. **Lines** shows the whole diff.
-- Click a line number to pick a line, and Shift-click another to pick all lines
-  between them. On a phone, tap the first and the last line. Then ask a question, or
-  just press **Explain**. The answer comes under the lines and stays out of the chat.
+  TypeScript. Click one to see only its lines. **Lines** shows the whole diff. **Side
+  by side** puts the old lines beside the new ones, once the pane is wide enough.
+- Drag over line numbers to pick lines, or click the first and Shift-click the last. On
+  a phone, tap the first and the last, or tap one and drag its number.
+- Press **Explain**, or type a question and press **Ask**. The answer comes under the
+  lines and stays out of the chat.
+- Or type a comment and press **Comment**. Comments wait under their lines until you
+  press **Send**, and your agent then gets them as one message. They are the comments of
+  Pi Roam's own pane **Changes**, which shows them too.
+- **Read** in the toolbar marks the file as read and opens the next unread one.
 - Point at a word, or click it, to see its type, its definition and where it is used.
   This needs a language server in the project or on the machine, for TypeScript,
   JavaScript, Python, Go or Rust. For Python it takes ty, basedpyright or pyright, in
@@ -42,7 +51,10 @@ Press the pencil on an uncommitted file to edit it in its diff, and ⌘S or Ctrl
 save. If the file changed meanwhile, nothing is written until you choose. What you did
 not save is gone when you reload the page.
 
-To comment on a change, use Pi Roam's own pane **Changes**.
+## On a phone
+
+The toolbar is at the bottom, near your thumb. Long lines wrap, so you only scroll
+down. The keyboard stays away until you tap the text field.
 
 ## What it costs
 
@@ -59,6 +71,8 @@ is done. It sends at most 60,000 characters of the diff.
 | `ask.ts`                 | Asks the model outside the chat                               |
 | `lsp.ts`                 | Starts language servers, and stops them after 10 idle minutes |
 | `opened-file.tsx`        | One file in the pane                                          |
+| `lines.tsx`              | The lines, and picking them with a mouse, finger or keyboard  |
+| `comments.tsx`           | Comments of Pi Roam's own review, under their lines           |
 
 Only people who may message the agent can use what `helper.ts` offers. It touches no
 file outside the repository.
