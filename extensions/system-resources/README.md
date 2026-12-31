@@ -1,6 +1,6 @@
 # System resources
 
-Shows in your sidebar how busy the computer is that Pi Roam runs on.
+Shows under the message field how busy the computer is that Pi Roam runs on.
 
 [See how busy the computer is](https://yassimba.github.io/loom/guides/pi-roam/#see-how-busy-the-computer-is) says what you see.
 

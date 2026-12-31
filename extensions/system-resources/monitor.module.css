@@ -3,7 +3,8 @@
   --track: color-mix(in oklab, var(--semantic-color-text-primary) 12%, transparent);
 }
 
-:is(.mark, .popup) [data-tone="warning"] {
+/* Not on the button: a disk can stay this full for months. */
+.popup [data-tone="warning"] {
   --tone: #f59e0b;
 }
 
@@ -17,7 +18,7 @@
   flex: none;
   inline-size: 28px;
   block-size: 28px;
-  margin: -2px 0;
+  margin: 0;
   padding: 0;
   border: 0;
   border-radius: var(--semantic-dimension-radius-medium);
@@ -64,59 +65,53 @@
 }
 
 .popup {
-  gap: 0;
-  inline-size: 320px;
+  gap: 20px;
+  inline-size: 256px;
   max-inline-size: calc(100vw - 16px);
-  padding: 0;
+  padding: 16px;
   overflow-y: auto;
   border-radius: var(--semantic-dimension-radius-large);
   font: var(--semantic-typography-ui-secondary);
   font-variant-numeric: tabular-nums;
 }
 
-.computer {
+.row {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
   margin: 0;
-  padding: 10px 12px;
-  overflow: hidden;
-  border-block-end: 1px solid var(--semantic-color-border-secondary);
   font: inherit;
-  font-size: 13px;
+  font-variant-numeric: inherit;
+}
+
+.row > :first-child {
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.meters {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
+.row > :last-child {
+  flex: none;
 }
 
-.meter {
-  display: grid;
-  grid-template-columns: 4rem minmax(0, 1fr) 2.25rem;
-  gap: 2px 10px;
-  align-items: center;
+h3.row {
+  color: var(--semantic-color-text-primary);
+  font-size: 14px;
+  font-weight: 600;
 }
 
-.meter > :first-child,
-.meter > small,
-.network > :first-child {
+.row small {
+  margin-inline-end: 8px;
   color: var(--semantic-color-text-secondary);
-}
-
-.meter > :nth-child(3) {
-  text-align: end;
-}
-
-.meter > small {
-  grid-column: 2 / -1;
-  font-size: 11px;
+  font: var(--semantic-typography-ui-secondary);
 }
 
 .trend {
+  display: block;
   inline-size: 100%;
-  block-size: 24px;
+  block-size: 36px;
+  margin-block-start: 8px;
+  overflow: visible;
   border-block-end: 1px solid var(--track);
 }
 
@@ -127,62 +122,69 @@
 .trend polyline {
   fill: none;
   stroke: var(--tone);
+  stroke-linejoin: round;
   stroke-width: 1.5;
 }
 
 .bar {
   block-size: 4px;
+  margin-block-start: 8px;
   overflow: hidden;
   border-radius: 2px;
   background: var(--track);
 }
 
-.bar > span {
-  display: block;
+.bar > div {
   block-size: 100%;
+  border-radius: inherit;
   background: var(--tone);
 }
 
-.network {
-  display: grid;
-  grid-template-columns: 4rem 1fr;
-  gap: 10px;
-  margin: 0;
-  white-space: pre;
-}
-
 .programs {
-  inline-size: 100%;
-  /* The room of five programs, so that the card keeps its size when they arrive. */
-  min-block-size: 136px;
-  padding: 8px 12px 10px;
-  border-block-start: 1px solid var(--semantic-color-border-secondary);
-  border-spacing: 0;
-  table-layout: fixed;
-}
-
-.programs :is(th, td) {
-  padding: 2px 0;
-  font: inherit;
-  text-align: end;
-  vertical-align: top;
-}
-
-.programs :is(thead th, tbody td[colspan]) {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  /* The room of three programs, so that the card keeps its size when they arrive. */
+  min-block-size: calc(3lh + 8px);
+  margin: 10px 0 0;
+  padding: 0;
   color: var(--semantic-color-text-secondary);
+  list-style: none;
 }
 
-.programs :is(th, td):first-child {
-  overflow: hidden;
-  text-align: start;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* Pi puts this button before the model. */
+[data-composer-footer] > :has(> .mark) {
+  display: flex;
+  order: 3;
+  align-self: center;
+  margin-inline-start: auto;
 }
 
-.programs thead th:nth-child(2) {
-  inline-size: 3rem;
-}
+/* Pi draws the chat's computer and the figures as one block. Take it apart, so that the button stands behind the computer. */
+[data-composer-footer]:has(.mark):has([data-composer-figures]) {
+  justify-content: flex-end;
 
-.programs thead th:nth-child(3) {
-  inline-size: 4.5rem;
+  & > div:first-of-type {
+    margin-inline-end: auto;
+  }
+
+  & > :has(> [data-composer-figures]) {
+    display: contents;
+  }
+
+  & > * > :has(~ [data-composer-figures]) {
+    order: 2;
+  }
+
+  & > :has(> .mark) {
+    margin-inline-start: 0;
+  }
+
+  & [data-composer-figures] {
+    order: 4;
+  }
+
+  & > * > [data-error-line] {
+    order: 5;
+  }
 }

@@ -2,110 +2,98 @@ import { formatBytes, formatNumber } from "@earendil-works/pi-roam/v1";
 import { useMessages } from "@earendil-works/pi-roam/v1/web";
 import type { ReactNode } from "react";
 import { percent } from "../subscriptions/limits.ts";
-import type { Program, Reading } from "./contract.ts";
+import type { Program, Programs, Reading } from "./contract.ts";
 import { messages } from "./messages.ts";
 import styles from "./monitor.module.css";
-import { share, toneOf } from "./src/share.ts";
+import { downloads, KEPT } from "./src/history.ts";
+import { type Shares, type Tone, toneOf } from "./src/share.ts";
 
-const GIGABYTES = { style: "unit", unit: "gigabyte", maximumFractionDigits: 1 } as const;
+const GIGABYTES = { style: "unit", unit: "gigabyte", minimumFractionDigits: 1, maximumFractionDigits: 1 } as const;
 
-/** Computers are sold with memory in steps of 1024, and `formatBytes` counts in steps of 1000: it would call 48 GB 51.5 GB. */
+/** Computers are sold with memory in steps of 1024, and `formatBytes` counts in steps of 1000. */
 const memorySize = (bytes: number) => formatNumber(bytes / 1024 ** 3, GIGABYTES);
 
-type DetailsProps = {
-  readonly computer: string;
-  readonly now: Reading;
-  readonly readings: readonly Reading[];
-  readonly programs: readonly Program[];
-  readonly shares: { readonly cpu: number; readonly memory: number; readonly disk: number };
-};
+/** Two digits are enough to follow a speed, and keep the row from jumping. */
+const speed = (bytes: number) => formatBytes(Number(bytes.toPrecision(2)));
 
-export function Details({ computer, now, readings, programs, shares }: DetailsProps) {
+type DetailsProps = { readonly readings: readonly Reading[]; readonly shares: Shares; readonly programs: Programs };
+
+export function Details({ readings, shares, programs }: DetailsProps) {
   const { t } = useMessages(messages);
-  const { memory, swapUsed, disk, network } = now;
-  const memoryNote = [t("memoryUsed", memorySize(memory.used), memorySize(memory.total)), ...(swapUsed > 0 ? [t("swapUsed", memorySize(swapUsed))] : [])];
+  const network = readings.at(-1)?.network;
   return (
     <>
-      <h3 className={styles.computer}>{computer}</h3>
-      <div className={styles.meters}>
-        <Meter label={t("cpu")} used={shares.cpu}>
-          <Trend values={readings.map(({ cpu }) => cpu)} />
-        </Meter>
-        <Meter label={t("memory")} note={memoryNote.join(" · ")} used={shares.memory}>
-          <Trend values={readings.map((reading) => share(reading.memory))} />
-        </Meter>
-        <Meter label={t("disk")} note={t("diskFree", formatBytes(disk.total - disk.used))} used={shares.disk}>
-          <span className={styles.bar}>
-            <span style={{ inlineSize: `${shares.disk}%` }} />
-          </span>
-        </Meter>
-        {network ? (
-          <p className={styles.network}>
-            <span>{t("network")}</span>
-            <span>{t("speeds", formatBytes(Math.round(network.down)), formatBytes(Math.round(network.up)))}</span>
-          </p>
-        ) : null}
-      </div>
-      <Programs programs={programs} />
+      <Resource name={t("cpu")} now={percent(shares.cpu)} tone={toneOf(shares.cpu)}>
+        <Trend values={readings.map(({ cpu }) => cpu)} />
+        <Users format={percent} programs={programs.cpu} />
+      </Resource>
+      <Resource name={t("memory")} now={percent(shares.memory)} tone={toneOf(shares.memory)}>
+        <Bar used={shares.memory} />
+        <Users format={memorySize} programs={programs.memory} />
+      </Resource>
+      {network ? (
+        <Resource
+          name={t("network")}
+          now={
+            <>
+              <small>{t("up", speed(network.up))}</small>
+              {t("down", speed(network.down))}
+            </>
+          }
+        >
+          <Trend values={downloads(readings)} />
+        </Resource>
+      ) : null}
+      <Resource name={t("disk")} now={percent(shares.disk)} tone={toneOf(shares.disk)}>
+        <Bar used={shares.disk} />
+      </Resource>
     </>
   );
 }
 
-function Meter({ label, used, note, children }: { readonly label: string; readonly used: number; readonly note?: string; readonly children: ReactNode }) {
+type ResourceProps = { readonly name: string; readonly now: ReactNode; readonly tone?: Tone; readonly children: ReactNode };
+
+function Resource({ name, now, tone, children }: ResourceProps) {
   return (
-    <div className={styles.meter} data-tone={toneOf(used)}>
-      <span>{label}</span>
+    <section data-tone={tone}>
+      <h3 className={styles.row}>
+        <span>{name}</span>
+        <span>{now}</span>
+      </h3>
       {children}
-      <span>{percent(used)}</span>
-      {note === undefined ? null : <small>{note}</small>}
+    </section>
+  );
+}
+
+function Bar({ used }: { readonly used: number }) {
+  return (
+    <div className={styles.bar}>
+      <div style={{ inlineSize: `${used}%` }} />
     </div>
   );
 }
 
-const WIDTH = 100;
-const HEIGHT = 24;
-const POINTS = 60;
-
+/** Percentages over time, with the newest at the right edge. */
 function Trend({ values }: { readonly values: readonly number[] }) {
-  const step = WIDTH / (POINTS - 1);
-  const start = WIDTH - (values.length - 1) * step;
-  const line = values.map((value, at) => `${start + at * step},${HEIGHT - (value / 100) * HEIGHT}`).join(" ");
+  const first = KEPT - values.length;
+  const line = values.map((value, at) => `${first + at},${100 - value}`).join(" ");
   return (
-    <svg aria-hidden="true" className={styles.trend} preserveAspectRatio="none" viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
-      <polygon points={`${start},${HEIGHT} ${line} ${WIDTH},${HEIGHT}`} />
+    <svg aria-hidden="true" className={styles.trend} preserveAspectRatio="none" viewBox={`0 0 ${KEPT - 1} 100`}>
+      <polygon points={`${first},100 ${line} ${KEPT - 1},100`} />
       <polyline points={line} vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
 
-function Programs({ programs }: { readonly programs: readonly Program[] }) {
-  const { t } = useMessages(messages);
+function Users({ programs, format }: { readonly programs: readonly Program[]; readonly format: (used: number) => string }) {
   return (
-    <table className={styles.programs}>
-      <thead>
-        <tr>
-          <th scope="col">{t("programs")}</th>
-          <th scope="col">{t("cpu")}</th>
-          <th scope="col">{t("memory")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {programs.length === 0 ? (
-          <tr>
-            <td colSpan={3}>{t("measuring")}</td>
-          </tr>
-        ) : (
-          programs.map(({ name, cpu, memory }) => (
-            <tr key={name}>
-              <th scope="row" title={name}>
-                {name}
-              </th>
-              <td>{percent(cpu)}</td>
-              <td>{memorySize(memory)}</td>
-            </tr>
-          ))
-        )}
-      </tbody>
-    </table>
+    <ul className={styles.programs}>
+      {programs.map(({ name, used }) => (
+        <li className={styles.row} key={name}>
+          <span title={name}>{name}</span>
+          <span>{format(used)}</span>
+        </li>
+      ))}
+    </ul>
   );
 }

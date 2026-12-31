@@ -261,20 +261,17 @@ can't cost extra. The setting lists the accounts it skips.
 
 ## See how busy the computer is
 
-**System resources** shows three small bars at the bottom of the sidebar: CPU, memory and
-disk. A bar turns orange at 85% and red at 95%.
+**System resources** shows three small bars under the message field: CPU, memory and disk. A
+bar turns red at 95%.
 
-Hover over the bars to see:
+Hover over the bars to see how full each one is, the three programs that take the most CPU
+and the most memory, and how fast the network is. Orange starts at 85%. The graphs show the
+CPU and the downloads of the last three minutes. The disk is the one that holds your home
+folder.
 
-- CPU and memory over the last three minutes, and how much swap is in use
-- free space on the disk that holds your home folder
-- how fast the network is receiving and sending
-- the five programs that take the most CPU or memory
-
-It shows the computer that Pi Roam runs on, also when you open Pi Roam on your phone or when
-a session works on another machine. It works on macOS, Windows and Linux, and only an owner
-of this Pi Roam sees it. It measures every three seconds while the page is visible, and
-stops when it is not.
+It shows the computer that Pi Roam runs on, also when a session works on another machine. It
+works on macOS, Windows and Linux. Only an owner of this Pi Roam sees it, and not on a phone.
+It measures more often while you look at the details, and stops when the page is not visible.
 
 ## Let work start by itself
 
