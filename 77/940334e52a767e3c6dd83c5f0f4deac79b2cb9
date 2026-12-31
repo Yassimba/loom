@@ -1,0 +1,16 @@
+extensions/loom-theme/test/controls.test.ts
+  h_f4f8b47c8af6c2 102-103,105-109
+extensions/loom-theme/test/orb.test.ts
+  h_f4f8b47c8af6c2 40-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "77940334e52a767e3c6dd83c5f0f4deac79b2cb9",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
