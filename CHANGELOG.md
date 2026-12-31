@@ -1,5 +1,11 @@
 # loom
 
+## 3.21.2
+
+### Patch Changes
+
+- 54ff5d3: The context meter below the message box in Pi Roam counts up to your auto-compact budget, such as 120K/300K, instead of the model's full size.
+
 ## 3.21.1
 
 ### Patch Changes
