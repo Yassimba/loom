@@ -69,9 +69,9 @@ export function usePicks({ chosen, level }: Chosen, onChange: (choice: ModelChoi
   };
 }
 
-/** The provider's own icon, or the account's first letter if it has none. Empty until its kind is known, so no letter flashes first. */
+/** The provider's own icon, or the account's first letter if it has none. Empty while its kind loads, so no letter flashes first. */
 export function Mark({ account }: { readonly account: Account }) {
-  if (account.kind === undefined) return <span aria-hidden="true" className={styles.unknown} />;
+  if (account.kind === undefined) return <span aria-hidden="true" className={styles.markLoading} />;
   return <ProviderMark kind={account.kind as KindName} name={account.name} size="16px" />;
 }
 

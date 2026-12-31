@@ -33,7 +33,7 @@
 }
 
 /* As large as a provider's icon, so nothing moves when it arrives. */
-.unknown {
+.markLoading {
   flex: none;
   width: 16px;
   height: 16px;
