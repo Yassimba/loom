@@ -1,10 +1,11 @@
 import type { SessionId } from "@earendil-works/pi-roam/v1";
-import { LockIcon, useLinks, useMessages, useWorkspace } from "@earendil-works/pi-roam/v1/web";
-import { useEffect, useRef } from "react";
+import { LockIcon, useLinks, useMessages, usePageSlot, useWorkspace } from "@earendil-works/pi-roam/v1/web";
+import { type CSSProperties, useEffect, useRef } from "react";
 import { useAgents, workWords } from "./agents.ts";
 import { statusOf, useAsking, type Why, WORDS } from "./asking.ts";
+import { BOARDS, Workers } from "./look.ts";
 import { messages } from "./messages.ts";
-import { colorOf, type Owner, type Owners } from "./owners.tsx";
+import { colorOf, numberOf, type Owner, type Owners } from "./owners.tsx";
 import styles from "./sessions-layer.module.css";
 import type { Box, Worked } from "./src/elements.ts";
 
@@ -41,6 +42,7 @@ export function SessionsLayer(props: {
 
 function Items({ items, owners, onDetach }: Pick<Parameters<typeof SessionsLayer>[0], "items" | "owners" | "onDetach">) {
   const asking = useAsking();
+  const [workers] = usePageSlot(Workers, BOARDS);
   return items.map(({ id, x, y, width, height, sessions, corner, bare, task }) => (
     <div key={id} className={styles.item} style={{ left: x, top: y, width, height }}>
       {bare && (
@@ -50,13 +52,18 @@ function Items({ items, owners, onDetach }: Pick<Parameters<typeof SessionsLayer
           ))}
         </span>
       )}
-      <div className={styles.markers} style={{ right: `${corner * 100}%`, top: `${corner * 100}%` }}>
+      <div
+        className={styles.markers}
+        data-workers={workers ? (corner === 0 ? "edge" : "top") : undefined}
+        style={workers ? undefined : { right: `${corner * 100}%`, top: `${corner * 100}%` }}
+      >
         {sessions.map((session) => (
           <Marker
             key={session}
             session={session as SessionId}
             owner={owners.get(session)}
             why={asking.get(session)?.why}
+            worker={workers}
             onDetach={onDetach && (() => onDetach(id, session))}
           />
         ))}
@@ -91,17 +98,20 @@ function Name({ session }: { readonly session: SessionId }) {
   return <span className={styles.name}>{held.kind === "ready" ? held.held.data.info.name || t("kind") : t("privateSession")}</span>;
 }
 
+const SAYS = { "needs-you": "sayNeedsYou", failed: "sayFailed", "new-answer": "sayNewAnswer" } as const;
 const ROOM_ABOVE = 60;
 
 function Marker({
   session,
   owner,
   why,
+  worker,
   onDetach,
 }: {
   readonly session: SessionId;
   readonly owner: Owner | undefined;
   readonly why: Why | undefined;
+  readonly worker: boolean;
   readonly onDetach: (() => void) | undefined;
 }) {
   const { t } = useMessages(messages);
@@ -113,6 +123,7 @@ function Marker({
   const attention = data?.activity.attention;
   const status = statusOf(attention, why);
   const words = data && status !== "quiet" ? t(WORDS[status]) : undefined;
+  const says = data && worker && status !== "quiet" && status !== "working" ? t(SAYS[status]) : undefined;
   const place = (marker: HTMLElement) => {
     const above = marker.getBoundingClientRect().top - (marker.closest("[data-whiteboard]")?.getBoundingClientRect().top ?? 0);
     marker.toggleAttribute("data-below", above < ROOM_ABOVE);
@@ -123,7 +134,8 @@ function Marker({
       className={styles.marker}
       data-board-session={session}
       data-status={data ? status : "private"}
-      style={colorOf(owner)}
+      // Keeps the robots on a board out of step.
+      style={{ ...colorOf(owner), "--late": `${numberOf(session) * -11}ms` } as CSSProperties}
       onPointerEnter={(event) => place(event.currentTarget)}
       onFocus={(event) => place(event.currentTarget)}
     >
@@ -134,8 +146,14 @@ function Marker({
         disabled={!data}
         onClick={() => links.open({ kind: "workspace", workspace: session })}
       >
-        {data ? initials(name) : <LockIcon />}
+        {/* The key makes a new robot for each status, so that its animation starts from the beginning. */}
+        {worker ? <Worker key={status} mood={MOODS[data ? status : "quiet"]} /> : data ? initials(name) : <LockIcon />}
       </button>
+      {says && (
+        <span className={styles.says} aria-hidden="true">
+          {says}
+        </span>
+      )}
       <span className={styles.tip}>
         <span className={styles.about}>
           <span className={styles.name}>{name}</span>
@@ -155,6 +173,42 @@ function Marker({
 function Work({ session }: { readonly session: SessionId }) {
   const { t } = useMessages(messages);
   return workWords(useAgents(session), t);
+}
+
+const EYES = {
+  awake: "M18 22v4M26 22v4",
+  asleep: "M15.500 24.500h5M23.500 24.500h5",
+  hurt: "M16 22l4 4M20 22l-4 4M24 22l4 4M28 22l-4 4",
+  happy: "M15.500 25.500q2.500 -4 5 0M23.500 25.500q2.500 -4 5 0",
+} as const;
+const MOODS = { "needs-you": "awake", working: "awake", failed: "hurt", "new-answer": "happy", quiet: "asleep" } as const;
+
+export function Worker({ mood }: { readonly mood: keyof typeof EYES }) {
+  return (
+    <svg viewBox="0 0 44 48" className={styles.worker} aria-hidden="true">
+      <g className={styles.body}>
+        <g className={styles.antenna}>
+          <path d="M22 13V6" stroke="currentColor" strokeWidth="2.200" />
+          <circle className={styles.light} cx="22" cy="4.500" r="3" />
+        </g>
+        <path className={styles.leftArm} d="M7.500 26v7" stroke="currentColor" strokeWidth="4.500" strokeLinecap="round" />
+        <path className={styles.rightArm} d="M36.500 26v7" stroke="currentColor" strokeWidth="4.500" strokeLinecap="round" />
+        <path d="M16.500 37v8.750M27.500 37v8.750" stroke="currentColor" strokeWidth="4.500" strokeLinecap="round" />
+        <rect x="8" y="12" width="28" height="28" rx="11" fill="currentColor" />
+        <rect x="12" y="17.500" width="20" height="13" rx="6.500" fill="#15181c" />
+        <g className={styles.gaze}>
+          <path
+            className={mood === "awake" ? styles.blink : undefined}
+            d={EYES[mood]}
+            fill="none"
+            stroke="#fff"
+            strokeWidth={mood === "awake" ? 3.4 : 1.9}
+            strokeLinecap="round"
+          />
+        </g>
+      </g>
+    </svg>
+  );
 }
 
 export function initials(name: string): string {

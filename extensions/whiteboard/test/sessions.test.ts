@@ -218,6 +218,42 @@ describe("sessions on a board", { skip: node < 26 && "Roam's session workers nee
     await page.browser.wait(`!document.querySelector("[data-whiteboard] .dropdown-menu")`);
   });
 
+  it("shows them as little workers to who chose that, and to nobody else", async () => {
+    const { browser } = page;
+    const choose = async (item: string) => {
+      await browser.evaluate(`document.querySelector('[data-whiteboard] [data-testid="main-menu-trigger"]').click()`);
+      await browser.wait(`[...document.querySelectorAll("[data-whiteboard] .dropdown-menu button")].some((one) => one.textContent.includes("${item}"))`);
+      const covered = `getComputedStyle(document.querySelector("[data-whiteboard] > [role=toolbar]")).visibility`;
+      assert.equal(await browser.evaluate(covered), "hidden", "the tools leave the menu free");
+      await shot(browser, "sessions-menu");
+      await browser.evaluate(
+        `[...document.querySelectorAll("[data-whiteboard] .dropdown-menu button")].find((one) => one.textContent.includes("${item}")).click()`,
+      );
+    };
+    await choose("Robots");
+    await browser.wait(`${chip(stock)}.closest("[data-workers]") && ${chip(stock)}.textContent.includes("Hey!")`);
+    await new Promise((next) => setTimeout(next, 500));
+    await shot(browser, "sessions-workers");
+    const order = `[...document.querySelectorAll("[data-whiteboard] .dropdown-menu button")].map((one) => one.textContent.trim())`;
+    await browser.evaluate(`document.querySelector('[data-whiteboard] [data-testid="main-menu-trigger"]').click()`);
+    await browser.wait(`${order}.includes("Robots")`);
+    assert.deepEqual((await browser.evaluate<string[]>(order)).filter((name) => name !== "").slice(-2), ["Robots", "Help"]);
+    await browser.evaluate(`document.querySelector('[data-whiteboard] [data-testid="main-menu-trigger"]').click()`);
+    assert.equal(await other.evaluate(`document.querySelector("[data-workers]") === null`), true);
+    const robot = `${chip(pay)}.querySelector("svg")`;
+    await browser.evaluate(`void (window.before = ${robot})`);
+    await page.server.host.root(
+      async (ctx) => setRowFacts(await ctx.get(Things, {}), SessionWorkspace, { row: pay, touchedAt: epochNow(), attention: "working" }, ctx),
+      context,
+    );
+    await browser.wait(`${chip(pay)}.dataset.status === "working"`);
+    assert.equal(await browser.evaluate(`window.before === ${robot}`), false, "its next move starts from the beginning");
+    await page.open(`/at/w/${home}/-/~thing/${board}?app=pi.coding.app`);
+    await browser.wait(`${chip(stock)}?.closest("[data-workers]")`);
+    await choose("Robots");
+    await browser.wait(`!document.querySelector("[data-workers]")`);
+  });
+
   it("stays with its item when the board moves, and stays large enough to see from afar", async () => {
     const { browser } = page;
     const gap = `(() => { const a = ${chip(pay)}.getBoundingClientRect(); const s = document.querySelector("[data-whiteboard]").style; return Math.round((a.x - document.querySelector("[data-whiteboard]").getBoundingClientRect().x - parseFloat(s.getPropertyValue("--board-x"))) / s.getPropertyValue("--board-zoom")) || 0; })()`;

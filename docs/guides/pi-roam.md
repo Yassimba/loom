@@ -444,6 +444,7 @@ it can watch. Select someone's picture at the top to follow their view.
 - Hover over a tool to see its key, such as **N** for a sticky note.
 - Undo takes back only your own changes.
 - **☰** saves the board as an image or a file, and searches it.
+- The button at the top right gives the board the whole window. Press it again to go back.
 
 Your agent can draw too: "Put our plan on a whiteboard." It knows what you selected, so
 you can say "make this one blue". It can only see images and pen drawings while someone
@@ -466,6 +467,9 @@ Drag a session from the sidebar onto a part of your drawing, or ask your agent: 
 
 Hover over a marker for details, or click it to open the session. **×** takes it off the
 board. The session goes on.
+
+To see robots instead of markers, choose **☰ → Robots**. They type while they work and
+wave when they need you. Only you see them this way.
 
 At the top right, select the count, such as **3 to check**, to list the sessions that
 need you, failed or have a new answer.

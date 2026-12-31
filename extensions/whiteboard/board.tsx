@@ -2,6 +2,7 @@ import { checkValue, obj, SessionId, str } from "@earendil-works/pi-roam/v1";
 import type { MentionPart } from "@earendil-works/pi-roam/v1/mentions";
 import { SessionMention, SessionSubject } from "@earendil-works/pi-roam/v1/sessions";
 import {
+  CheckIcon,
   slotOf,
   type ThingViewProps,
   useAction,
@@ -19,14 +20,16 @@ import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState }
 import styles from "./board.module.css";
 import type { BoardKind, Row } from "./contract.ts";
 import type { Engine } from "./excalidraw.d.ts";
+import { FullScreen } from "./full-screen.tsx";
 import { LastBoard } from "./last-board.ts";
 import { LastView } from "./last-view.ts";
 import { useEngine } from "./load.ts";
+import { BOARDS, Workers } from "./look.ts";
 import { messages } from "./messages.ts";
 import { useOwners } from "./owners.tsx";
 import { picture } from "./picture.ts";
 import { usePresence } from "./presence.ts";
-import { SessionsLayer } from "./sessions-layer.tsx";
+import { SessionsLayer, Worker } from "./sessions-layer.tsx";
 import {
   assigned,
   type Box,
@@ -83,6 +86,7 @@ function Board({ engine, workspace, thing, held }: Props & { readonly engine: En
   const rows = held.data.elements.rows;
   const [, setLast] = usePageSlot(LastBoard, workspace);
   useEffect(() => setLast(thing), [setLast, thing]);
+  const [workers, setWorkers] = usePageSlot(Workers, BOARDS);
   const dark = useDark();
   const piTakes = useCommandTakes();
 
@@ -250,6 +254,12 @@ function Board({ engine, workspace, thing, held }: Props & { readonly engine: En
           <MainMenu.DefaultItems.SearchMenu />
           <MainMenu.DefaultItems.SaveAsImage />
           <MainMenu.DefaultItems.Export />
+          <MainMenu.Item icon={<Worker mood="awake" />} aria-pressed={workers} onSelect={() => setWorkers(!workers)}>
+            <span className={styles.choice}>
+              {t("robots")}
+              {workers && <CheckIcon />}
+            </span>
+          </MainMenu.Item>
           <MainMenu.DefaultItems.Help />
         </MainMenu>
       </Excalidraw>
@@ -262,6 +272,7 @@ function Board({ engine, workspace, thing, held }: Props & { readonly engine: En
       />
       {items.length > 0 && <WaitingList items={items} owners={owners} />}
       {draw && <StartPanel items={items} draw={draw} onDrop={(ids) => assign(ids, { task: "" })} />}
+      <FullScreen board={frame} />
       {draw && <Toolbar tool={tool} color={color} onPick={pick} onColor={setColor} />}
       {(sync.error !== undefined || sync.isTooBig) && (
         <p className={styles.problem} role="status">

@@ -54,7 +54,7 @@ function colored(made: readonly (readonly [session: string, name: string])[], mi
 
 export const colorOf = (owner: Owner | undefined) => ({ "--hue": owner?.hue ?? 0, ...(owner ? {} : { "--chroma": 0 }) }) as CSSProperties;
 
-function numberOf(word: string): number {
+export function numberOf(word: string): number {
   let sum = 0;
   for (const char of word) sum = (sum * 31 + char.charCodeAt(0)) % 360;
   return sum;
