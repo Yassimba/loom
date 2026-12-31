@@ -28,6 +28,7 @@ import { withMerge } from "./merge.tsx";
 import { messages } from "./messages.ts";
 import { withModels } from "./model-picker.tsx";
 import { WorkingOrbs } from "./orb.ts";
+import { withColor } from "./orb-project.tsx";
 import { PhoneFoot } from "./phone-foot.tsx";
 import { themePlugin } from "./plugin.ts";
 import { RowSwipe, withSwipe } from "./row-swipe.tsx";
@@ -74,7 +75,7 @@ function standIn<Props>(
 
 export default defineFacet((host, self) => {
   standIn(host, "panes", PaneLayout, withMerge);
-  standIn(host, "rows", RailRowView, (BuiltIn) => withSwipe(withLeftUnread(BuiltIn)));
+  standIn(host, "rows", RailRowView, (BuiltIn) => withSwipe(withColor(withLeftUnread(BuiltIn))));
   standIn(host, "pick-row", PickRow, rows.withPick);
   standIn(host, "models", ModelPicker, withModels);
   pageHold(self, Icons);

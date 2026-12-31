@@ -130,7 +130,13 @@ function Person({ pi, model }: InRail & { pi: SharedPi }) {
     <Folder name={pi.owner} slot={pi.pi} sessions={pi.sessions} status={pi.status}>
       {[...projects].map(([id, sessions]) =>
         id ? (
-          <Folder key={id} name={sessions[0]?.row.project?.name ?? ""} slot={`${pi.pi}:${id}`} sessions={sessions.map(({ row }) => row)}>
+          <Folder
+            key={id}
+            name={sessions[0]?.row.project?.name ?? ""}
+            project={sessions[0]?.row.project?.name}
+            slot={`${pi.pi}:${id}`}
+            sessions={sessions.map(({ row }) => row)}
+          >
             <Sessions sessions={sessions} model={model} />
           </Folder>
         ) : (
@@ -141,7 +147,7 @@ function Person({ pi, model }: InRail & { pi: SharedPi }) {
   );
 }
 
-type FolderProps = Pick<FoldProps, "name" | "slot" | "sessions" | "children"> & { status?: SharedPi["status"] };
+type FolderProps = Pick<FoldProps, "name" | "project" | "slot" | "sessions" | "children"> & { status?: SharedPi["status"] };
 function Folder({ sessions, status = "online", ...fold }: FolderProps) {
   const { t } = useMessages(messages);
   const end = (open: boolean) => {
@@ -158,6 +164,8 @@ function useAnyTagged(sessions: SharedPi["sessions"]) {
 
 type FoldProps = {
   name: string;
+  /** Loom theme gives the orbs in here the color of this project. */
+  project?: string | undefined;
   slot: string;
   place?: Place;
   startsOpen?: boolean;
@@ -167,14 +175,14 @@ type FoldProps = {
   end: (open: boolean) => ReactNode;
   children: ReactNode;
 };
-function Fold({ name, slot, place, startsOpen = false, sessions, Icon, OpenIcon = Icon, end, children }: FoldProps) {
+function Fold({ name, project, slot, place, startsOpen = false, sessions, Icon, OpenIcon = Icon, end, children }: FoldProps) {
   const [chosen, setChosen] = usePageSlot(Folds, slot);
   const label = useId();
   const open = chosen ?? startsOpen;
   const tagged = useAnyTagged(sessions);
   const ShownIcon = open ? OpenIcon : Icon;
   return (
-    <section aria-labelledby={label} className={styles.group}>
+    <section aria-labelledby={label} className={styles.group} data-loom-project={project}>
       <Button aria-expanded={open} className={styles.fold} data-place={place} {...tagFold(tagged)} hierarchy="tertiary" onClick={() => setChosen(!open)}>
         {ShownIcon && (
           <span className={styles.icon}>
@@ -242,6 +250,7 @@ const Session = memo(function Session({ model, away, ...shared }: InRail & Share
   return (
     <SideNavigation.Item
       className={away ? styles.lastKnown : undefined}
+      data-loom-project={shared.row.project?.name}
       onPointerEnter={(event) => {
         if (event.pointerType === "mouse" && !away) resting.current = setTimeout(() => model.press(row, preHold), REST);
       }}

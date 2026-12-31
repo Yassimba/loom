@@ -234,7 +234,9 @@ function ChangedFilesPane({ session, conversation, route, at }: PaneProps & { re
               ))}
           {cut ? <Note>{t("onlyFirst")}</Note> : null}
           {stack?.cut && scope === "branch" ? <Note>{t("onlyNewest")}</Note> : null}
-          {wanted && read ? <OtherFiles at={at} changed={files} hasMatch={matches.length > 0} query={query.trim()} root={root} session={session} /> : null}
+          {wanted && !isLoading ? (
+            <OtherFiles at={at} changed={files} hasMatch={matches.length > 0} query={query.trim()} root={root} session={session} />
+          ) : null}
           {wanted || !stack ? null : (
             <AllFiles
               conversation={conversation}

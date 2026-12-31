@@ -3,6 +3,8 @@
 
 import { useEffect } from "react";
 import { MODE_FRAMES, paintFrame, resolvePreset } from "thinking-orbs/engine";
+import { colorFor, followProjects } from "./orb-project.tsx";
+import type { Color } from "./project-color.ts";
 
 // The engine's small size, for its number and weight of dots.
 const TUNED = 20;
@@ -10,8 +12,6 @@ const TUNED = 20;
 const SIZE = 16;
 const CLOSER = SIZE / TUNED;
 const STILL_SECONDS = 0.6;
-// InNeR's blue. It is too dark for a dark page, which gets the engine's light dots.
-const BLUE = { r: 0x17, g: 0x47, b: 0x88 };
 const { mode, opts, speed } = resolvePreset("solving", TUNED);
 
 function isDark(): boolean {
@@ -30,7 +30,10 @@ function canvasIn(mark: Element): HTMLCanvasElement {
 
 export function WorkingOrbs() {
   useEffect(() => {
-    const orbs = new Set<HTMLCanvasElement>();
+    // The color of each orb. Without one its dots are white on a dark page and black on a light one.
+    const orbs = new Map<HTMLCanvasElement, Color | undefined>();
+    let stale = true;
+    let wasDark: boolean | undefined;
     const still = matchMedia("(prefers-reduced-motion: reduce)");
     let next: number | undefined;
 
@@ -42,8 +45,11 @@ export function WorkingOrbs() {
         dot.y *= CLOSER;
       }
       const dark = isDark();
+      if (stale || dark !== wasDark) for (const orb of orbs.keys()) orbs.set(orb, colorFor(orb, dark));
+      stale = false;
+      wasDark = dark;
       const pixels = Math.round(SIZE * devicePixelRatio);
-      for (const orb of orbs) {
+      for (const [orb, color] of orbs) {
         if (orb.closest("[data-working]") === null || !orb.isConnected) {
           orbs.delete(orb);
           continue;
@@ -54,21 +60,27 @@ export function WorkingOrbs() {
         const scale = pixels / SIZE;
         pen.setTransform(scale, 0, 0, scale, 0, 0);
         pen.clearRect(0, 0, SIZE, SIZE);
-        paintFrame(pen, frame, dark, dark ? undefined : BLUE);
+        paintFrame(pen, frame, dark, color);
       }
       if (orbs.size > 0 && !still.matches) next = requestAnimationFrame(draw);
     };
 
-    const add = (mark: Element) => {
-      orbs.add(canvasIn(mark));
+    const recolor = () => {
+      stale = true;
       next ??= requestAnimationFrame(draw);
+    };
+    const add = (mark: Element) => {
+      orbs.set(canvasIn(mark), undefined);
+      recolor();
     };
     const start = ({ animationName, target }: AnimationEvent) => {
       if (animationName === "loom-orb-start" && target instanceof Element) add(target);
     };
     document.addEventListener("animationstart", start);
+    const unfollow = followProjects(recolor);
     for (const mark of document.querySelectorAll("span[aria-hidden][data-working]")) add(mark);
     return () => {
+      unfollow();
       document.removeEventListener("animationstart", start);
       if (next !== undefined) cancelAnimationFrame(next);
       for (const orb of document.querySelectorAll("[data-loom-orb]")) orb.remove();
