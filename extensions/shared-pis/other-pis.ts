@@ -1,29 +1,16 @@
-import {
-  type Contract,
-  createHost,
-  BACKGROUND_CONTEXT as ctx,
-  type Host,
-  MyMarks,
-  type PiRoamPrincipal,
-  type WebSocketLike,
-  webSocketLink,
-} from "@earendil-works/pi-roam/v1";
+import { createHost, BACKGROUND_CONTEXT as ctx, type PiRoamPrincipal, type WebSocketLike, webSocketLink } from "@earendil-works/pi-roam/v1";
 import { useAction, useHeld, useHost } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useEffectEvent } from "react";
 import { SharedPis, Tunnel } from "./contract.ts";
 import { sharedPis as plugin } from "./plugin.ts";
-import { type Places, piIn, placesNow } from "./shared-session.ts";
-
-type PageHost = Host<PiRoamPrincipal>;
-type Hold = (Type: Contract, params: unknown, ...rest: unknown[]) => object;
+import { type PageHost, type Routes, route } from "./route.ts";
+import { type Places, placesNow } from "./shared-session.ts";
 
 const KEPT = plugin.id("places");
-/** Stored on the page, because a plugin update reloads this script while open views keep using the old hosts. */
-type State = { places: Places; readonly hosts: Map<string, PageHost>; routed: boolean };
-const page = globalThis as unknown as Record<symbol, State | undefined>;
+const page = globalThis as unknown as Record<symbol, Routes | undefined>;
 const STATE = Symbol.for(plugin.id("state"));
 page[STATE] ??= { places: keptPlaces(), hosts: new Map(), routed: false };
-const state: State = page[STATE];
+const state: Routes = page[STATE];
 const { hosts } = state;
 for (const pi of new Set(Object.values(state.places))) void hostOf(pi);
 
@@ -42,41 +29,6 @@ async function hostOf(pi: string): Promise<PageHost> {
   await host.load([], ctx);
   if (!hosts.has(pi)) hosts.set(pi, host);
   return hosts.get(pi) ?? host;
-}
-
-function route(host: PageHost) {
-  if (state.routed) return;
-  state.routed = true;
-  const own = host as unknown as { hold: Hold; get: Hold };
-  for (const name of ["hold", "get"] as const) {
-    const ask = own[name].bind(host);
-    own[name] = (Type, params, ...rest) => {
-      const pi = Type.kind === "remote" ? piIn(params, state.places) : undefined;
-      const other = pi === undefined ? undefined : (hosts.get(pi) as unknown as typeof own | undefined);
-      if (other) return other[name](Type, params, ...rest);
-      const ref = ask(Type, params, ...rest);
-      return name === "hold" && Type.name === MyMarks.name ? marks(ref as Marks) : ref;
-    };
-  }
-}
-
-type Marks = { set(args: unknown, context: unknown): Promise<unknown> };
-/** Marks name their workspace only when set, so pick the Pi at that moment. */
-function marks(ref: Marks): object {
-  return new Proxy(ref, {
-    get(target, key) {
-      if (key === "set")
-        return async (args: unknown, context: never) => {
-          const pi = piIn(args, state.places);
-          const other = pi === undefined ? undefined : hosts.get(pi);
-          if (!other) return target.set(args, context);
-          const theirs = await other.get(MyMarks, {}, context);
-          return theirs.set(args as never, context).finally(() => theirs.release());
-        };
-      const value = Reflect.get(target, key, target);
-      return typeof value === "function" ? value.bind(target) : value;
-    },
-  });
 }
 
 const RETRY = 1_000;
@@ -135,7 +87,7 @@ function through(local: PageHost, pi: string, closed: () => void) {
 const READ = ["pis", "places"] as const;
 export function OtherPis() {
   const host = useHost() as PageHost;
-  route(host);
+  route(host, state);
   const held = useHeld(SharedPis, {}, READ);
   const data = held.kind === "ready" ? held.held.data : undefined;
   const { overlap } = useAction();
