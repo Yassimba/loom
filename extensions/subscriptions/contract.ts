@@ -2,17 +2,6 @@ import { arr, bool, int, KindName, lit, method, nul, num, obj, oneOf, opt, Serve
 import { ProviderId } from "@earendil-works/pi-roam/v1/providers";
 import { subscriptionsPlugin } from "./plugin.ts";
 
-export { messages } from "./messages.ts";
-export {
-  estimatedTimeToHitLimitSeconds,
-  monthlyDurationSeconds,
-  type PacedUsageWindow,
-  parseSubscriptionUsageDate,
-  selectPacingWindow,
-  type UsageWindowTiming,
-  usageWindowTiming,
-} from "./window-math.ts";
-
 const SUBSCRIPTION_PROVIDERS = [
   "github-copilot",
   "openai-codex",
@@ -63,6 +52,8 @@ export const UsageWindowSchema = obj({
   durationSeconds: union([num(), nul()]),
   resetsAt: union([str(), nul()]),
   limitReached: opt(bool()),
+  /** It is the limit on everything: people know it by its length, not by its name. */
+  wholePlan: opt(bool()),
 });
 
 export type UsageWindow = Static<typeof UsageWindowSchema>;
@@ -75,6 +66,9 @@ export const SubscriptionUsageSchema = obj({
   credits: opt(obj({ unlimited: bool(), balance: union([str(), nul()]) })),
   resets: opt(obj({ available: int({ min: 0 }) })),
   balance: opt(obj({ currency: str(), available: num(), monthSpend: union([num(), nul()]) })),
+  /** Whether the account goes on past its limits for money. */
+  extraUsage: opt(bool()),
+  /** For people to read alone: nothing is decided by it. */
   details: opt(arr(obj({ label: str(), value: str() }))),
   allowances: opt(arr(ReportedAllowanceSchema)),
   windows: arr(UsageWindowSchema),
@@ -89,6 +83,8 @@ export const SubscriptionAccountSchema = obj({
   email: opt(str()),
   provider: SubscriptionProvider,
   usage: union([SubscriptionUsageSchema, nul()]),
+  /** The page that shows the usage, where the provider tells it nowhere else. */
+  usageUrl: opt(str()),
   stale: bool(),
   error: union([str(), nul()]),
 });
@@ -105,7 +101,7 @@ export const RailPanelPreference = subscriptionsPlugin.preference<boolean>("rail
 });
 
 export const Subscriptions = subscriptionsPlugin.remote("subscriptions", {
-  version: 6,
+  version: 7,
   params: {},
   hostAddress: () => Server(),
   admission: obj({}),
@@ -120,7 +116,7 @@ export const Subscriptions = subscriptionsPlugin.remote("subscriptions", {
 });
 
 export const SubscriptionsWorkerReader = subscriptionsPlugin.remote("worker-reader", {
-  version: 5,
+  version: 6,
   params: {},
   hostAddress: () => Server(),
   admission: obj({ session: SessionId }),

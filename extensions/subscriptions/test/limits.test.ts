@@ -10,6 +10,7 @@ function limit(usedPercent: number, hoursLeft: number, more: Partial<UsageWindow
   return {
     limitName: "Claude",
     meteredFeature: null,
+    wholePlan: true,
     kind: "primary",
     usedPercent,
     durationSeconds: 5 * HOUR,
@@ -30,6 +31,8 @@ it("keeps its colour for a limit that is at least half used", () => {
   assert.equal(limitView(limit(4, 4.9), NOW).tone, "neutral");
   assert.equal(limitView(limit(60, 1), NOW).tone, "neutral");
   assert.equal(limitView(limit(60, 1), NOW).forecast, undefined);
+  assert.equal(limitView(limit(60, -1), NOW).forecast, undefined, "it should have started over by now");
+  assert.equal(limitView(limit(60, 6), NOW).forecast, undefined, "it has yet to start");
 });
 
 it("tells a reached limit, and one that says nothing of its time", () => {
@@ -47,9 +50,12 @@ it("finds the limit nearest its end", () => {
 it("names a limit by its length, or by what tells it from the others", () => {
   const month = { durationSeconds: 30 * 24 * HOUR };
   const labels = (...limits: UsageWindow[]) => limits.map((each) => limitView(each, NOW, limits).label);
-  assert.deepEqual(labels(limit(1, 1), limit(1, 1, month), limit(1, 1, { limitName: "Fable" })), ["5-hour limit", "Monthly limit", "Fable"]);
-  assert.deepEqual(labels(limit(1, 1), limit(1, 1, { limitName: "Fable", meteredFeature: "fable" })), ["5-hour limit", "Fable only"]);
-  assert.deepEqual(labels(limit(1, 1, { limitName: "Spark" }), limit(1, 1, { limitName: "Spark", ...month })), ["Spark, 5-hour limit", "Spark, monthly limit"]);
+  assert.deepEqual(labels(limit(1, 1), limit(1, 1, month), limit(1, 1, { limitName: "Fable", wholePlan: false })), ["5-hour limit", "Monthly limit", "Fable"]);
+  assert.deepEqual(labels(limit(1, 1), limit(1, 1, { limitName: "Fable", meteredFeature: "fable", wholePlan: false })), ["5-hour limit", "Fable only"]);
+  assert.deepEqual(labels(limit(1, 1, { limitName: "Spark", wholePlan: false }), limit(1, 1, { limitName: "Spark", wholePlan: false, ...month })), [
+    "Spark, 5-hour limit",
+    "Spark, monthly limit",
+  ]);
 });
 
 it("rounds long times, and writes a plan as people know it", () => {
@@ -79,10 +85,8 @@ it("tells what is left, and nothing that is zero or said twice", () => {
       credits: { unlimited: false, balance: "62264.45353" },
       resets: { available: 0 },
       balance: { currency: "USD", available: 84.2, monthSpend: 15.8 },
-      details: [
-        { label: "Extra usage", value: "Off" },
-        { label: "Spent this month", value: "$15.80" },
-      ],
+      extraUsage: false,
+      details: [{ label: "Spent this month", value: "$15.80" }],
       allowances: [
         { ...allowance, quotaId: "premium", label: "Premium requests", entitlement: 300, remaining: 84, remainingPercent: 28 },
         { ...allowance, quotaId: "completions", label: "Code completions", entitlement: 2000, remaining: 1450, remainingPercent: 72.5 },
@@ -95,12 +99,17 @@ it("tells what is left, and nothing that is zero or said twice", () => {
     ["Credit left", "$84.20"],
     ["Spent this month", "$15.80"],
   ]);
+  assert.deepEqual(accountFacts({ ...account, usage: { windows: [], extraUsage: true } } as unknown as SubscriptionAccount), [
+    ["Extra usage", "On, can cost extra"],
+  ]);
   assert.deepEqual(allowanceFacts(account), [["Code completions", "1,450 of 2,000 left"]]);
 });
 
 it("shows the same limits for each account of a group", () => {
   const having = (fable: number) =>
-    ({ usage: { windows: [limit(0, 1), limit(fable, 1, { limitName: "Fable", meteredFeature: "fable" })] } }) as unknown as SubscriptionAccount;
+    ({
+      usage: { windows: [limit(0, 1), limit(fable, 1, { limitName: "Fable", meteredFeature: "fable", wholePlan: false })] },
+    }) as unknown as SubscriptionAccount;
   const [idle, busy] = [having(0), having(8)];
   assert.equal(limitsOf(idle).shown.length, 1);
   assert.equal(limitsOf(idle, [idle, busy]).shown.length, 2);

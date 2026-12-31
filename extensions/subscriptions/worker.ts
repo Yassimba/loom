@@ -12,7 +12,7 @@ export default defineFacet((host: import("@earendil-works/pi-roam/v1").FacetHost
     const statusTool = defineTool({
       name: "yassimba__subscriptions__status",
       description:
-        "Read the limits of the AI subscriptions this session can use: the percentage used, reset times and prepaid credit. Returns no credentials. For openai, usage is null: https://chatgpt.com/settings/usage shows the account signed in to your browser. Only openai-codex reports Codex limits.",
+        "Read the limits of the AI subscriptions this session can use: the percentage used, reset times and prepaid credit. Returns no credentials. Where usage is null, usageUrl is the page that shows it, for the account signed in to your browser. Only openai-codex reports Codex limits.",
       parameters: obj({
         refresh: opt(bool()),
         providerId: opt(ProviderId),

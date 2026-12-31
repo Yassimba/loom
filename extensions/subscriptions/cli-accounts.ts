@@ -1,32 +1,24 @@
+// Accounts that Pi has no sign-in for, read through a command-line tool that is signed in on the server's machine. The tool
+// makes the request itself, so its token never gets here.
 import { execFile, spawn } from "node:child_process";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
 import { bool, map, nul, num, obj, opt, type Static, str, union } from "@earendil-works/pi-roam/v1";
 import type { ProviderId } from "@earendil-works/pi-roam/v1/providers";
-import { checkValue, fetchGitHubCopilotSubscriptionUsage } from "./adapters.ts";
-import type { SubscriptionAccount, SubscriptionUsage, UsageWindow } from "./contract.ts";
-import type { ResolvedSubscriptionAccount } from "./service.ts";
-import { SubscriptionUsageError } from "./window-math.ts";
+import { checkValue, fetchGitHubCopilotSubscriptionUsage, SubscriptionUsageError } from "./adapters.ts";
+import type { SubscriptionUsage, UsageWindow } from "./contract.ts";
+import type { MeteredAccount } from "./service.ts";
 
 const TIMEOUT_MS = 10_000;
 const MAX_BYTES = 1024 * 1024;
 
-const CLI_ACCOUNTS = [
-  { providerId: "cli:github-copilot" as ProviderId, provider: "github-copilot", accountName: "GitHub Copilot", token: "", readUsage: readCopilot },
-  { providerId: "cli:openai-codex" as ProviderId, provider: "openai-codex", accountName: "OpenAI Codex", token: "", readUsage: readCodex },
-] as const satisfies readonly ResolvedSubscriptionAccount[];
+/** Its sign-in is the tool's own, so there is no change to look out for. */
+export const CLI_ACCOUNTS: readonly MeteredAccount[] = [
+  { providerId: "cli:github-copilot" as ProviderId, provider: "github-copilot", accountName: "GitHub Copilot", signIn: "", readUsage: readCopilot },
+  { providerId: "cli:openai-codex" as ProviderId, provider: "openai-codex", accountName: "OpenAI Codex", signIn: "", readUsage: readCodex },
+];
 
-export function addCliAccounts(accounts: readonly ResolvedSubscriptionAccount[]): ResolvedSubscriptionAccount[] {
-  return [...accounts, ...CLI_ACCOUNTS.filter(({ provider }) => !accounts.some((account) => account.provider === provider))];
-}
-
-export function withoutEmptyAccounts(accounts: readonly SubscriptionAccount[]): SubscriptionAccount[] {
-  const read = accounts.filter(({ providerId, usage }) => usage !== null || !CLI_ACCOUNTS.some((each) => each.providerId === providerId));
-  const codex = read.some(({ provider, usage }) => provider === "openai-codex" && usage !== null);
-  return read.filter(({ provider, error }) => !(codex && provider === "openai" && error === null));
-}
-
-/** Adds the folders where these commands usually are, because a server started from the Dock doesn't have them. */
+/** The environment with the usual folders of these tools: a server started from the Dock doesn't have them. */
 function environment(): NodeJS.ProcessEnv {
   const folders = [process.env.PATH ?? "", join(homedir(), ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin"];
   return { ...process.env, PATH: folders.filter(Boolean).join(delimiter) };
@@ -71,9 +63,11 @@ function codexUsage({ rateLimits, rateLimitsByLimitId }: Static<typeof codexAnsw
     (["primary", "secondary"] as const).flatMap((kind): UsageWindow[] => {
       const window = limits[kind];
       if (!window) return [];
+      const limitName = limits.limitName ?? (id === "codex" ? "Codex" : id);
       return [
         {
-          limitName: limits.limitName ?? (id === "codex" ? "Codex" : id),
+          limitName,
+          ...(limitName === "Codex" ? { wholePlan: true } : {}),
           meteredFeature: id === "codex" ? null : id,
           kind,
           usedPercent: window.usedPercent,
@@ -94,6 +88,7 @@ function codexUsage({ rateLimits, rateLimitsByLimitId }: Static<typeof codexAnsw
   };
 }
 
+/** Asks Codex's app server for the account's limits: one JSON message a line, both ways. */
 function askCodex(): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const codex = spawn("codex", ["app-server"], { env: environment(), stdio: ["pipe", "pipe", "ignore"], timeout: TIMEOUT_MS });

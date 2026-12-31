@@ -1,9 +1,9 @@
 import { ErrorLine, SwitchRow, useAction, useHeld, useMe, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { type PreferenceControlProps, usePreference } from "@earendil-works/pi-roam/v1/web/preferences";
 import { withDistinctNames } from "./account-groups.ts";
+import { neverCostsExtra } from "./claude-switch.ts";
 import { RailPanelPreference, Subscriptions } from "./contract.ts";
 import { messages } from "./messages.ts";
-import { neverCostsExtra } from "./next-account.ts";
 
 const READ = ["accounts", "autoSwitch"] as const;
 

@@ -3,10 +3,9 @@ import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterEach, beforeEach, it } from "node:test";
-import type { ProviderId } from "@earendil-works/pi-roam/v1/providers";
-import { addCliAccounts, withoutEmptyAccounts } from "../cli-accounts.ts";
-import type { SubscriptionAccount } from "../contract.ts";
-import { createSubscriptionService, type ResolvedSubscriptionAccount } from "../service.ts";
+import { createOwnerAccounts } from "../owner-accounts.ts";
+import { createSubscriptionService } from "../service.ts";
+import { direct, providers } from "./stand-in-providers.ts";
 
 const { PATH } = process.env;
 let folder: string;
@@ -28,11 +27,13 @@ function tool(name: string, script: string): void {
   chmodSync(file, 0o755);
 }
 
-const chatGPT: ResolvedSubscriptionAccount = { providerId: "openai" as ProviderId, accountName: "OpenAI", provider: "openai", status: "signedIn" };
-
-async function read(accounts: readonly ResolvedSubscriptionAccount[] = []): Promise<SubscriptionAccount[]> {
-  return withoutEmptyAccounts(await createSubscriptionService()(async () => addCliAccounts(accounts)));
+/** What an owner's page shows with these accounts signed in to Pi. */
+async function read(signedIn: ReadonlyMap<string, string>) {
+  const { owner, plugins } = providers(signedIn);
+  const service = createSubscriptionService({ fetcher: async () => Response.json({ copilot_plan: "business", quota_snapshots: {} }) });
+  return createOwnerAccounts(service)(owner, plugins());
 }
+const CHATGPT = new Map([[direct, "openai"]]);
 
 const copilotAnswer = {
   copilot_plan: "individual",
@@ -58,7 +59,7 @@ require("node:readline").createInterface({ input: process.stdin }).on("line", (l
 it("reads Copilot and Codex through their own tools, in place of a ChatGPT sign-in without numbers", async () => {
   tool("gh", `if (process.argv.includes("copilot_internal/user")) console.log(${JSON.stringify(JSON.stringify(copilotAnswer))});`);
   tool("codex", codexThatAnswers({ result: codexAnswer }));
-  const accounts = await read([chatGPT]);
+  const accounts = await read(CHATGPT);
   assert.deepEqual(
     accounts.map(({ provider, usage }) => [provider, usage?.windows.map(({ usedPercent, durationSeconds }) => [usedPercent, durationSeconds])]),
     [
@@ -79,15 +80,16 @@ it("shows nothing of a tool that is signed out, and keeps the ChatGPT sign-in", 
   tool("gh", "process.exit(4);");
   tool("codex", codexThatAnswers({ error: { code: -32600, message: "not signed in" } }));
   assert.deepEqual(
-    (await read([chatGPT])).map(({ provider }) => provider),
+    (await read(CHATGPT)).map(({ provider }) => provider),
     ["openai"],
   );
 });
 
-it("leaves a provider that is signed in to Pi to Pi", () => {
-  const own: ResolvedSubscriptionAccount = { providerId: "own" as ProviderId, accountName: "Work", provider: "github-copilot", token: "own" };
+it("leaves a provider that is signed in to Pi to Pi", async () => {
+  tool("gh", `console.log(${JSON.stringify(JSON.stringify(copilotAnswer))});`);
+  tool("codex", codexThatAnswers({ result: codexAnswer }));
   assert.deepEqual(
-    addCliAccounts([own]).map(({ accountName }) => accountName),
-    ["Work", "OpenAI Codex"],
+    (await read(new Map([["copilot", "github-copilot"]]))).map(({ accountName }) => accountName),
+    ["copilot", "OpenAI Codex"],
   );
 });
