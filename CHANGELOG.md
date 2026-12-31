@@ -1,5 +1,49 @@
 # loom
 
+## 3.20.0
+
+### Minor Changes
+
+- 444e057: In Pi Roam, **Loom skills** now has **ADHD mode**: answers that start with the next action, use numbered steps and stay on topic. Turn it on in a chat with the brain beside **Send**, or for every new chat under **Preferences**. In the terminal client, type `/adhd` or `/adhd always`.
+- 804352f: In Pi Roam, **Whiteboard** now has **Agent Graph**, a live map of what your agents and their subagents are doing. Open it from the sidebar, and click a card to open its chat. On a whiteboard, hover over a session to see the same.
+- d4cc3e7: In Pi Roam, **Loom theme** has a ← in the title bar of Home, Plugins and settings that opens your last chat in one click.
+- d4cc3e7: In Pi Roam, the new plugin **Beads** shows the issues you keep with beads_rust (`br`), from all your projects, as a list, a board or a graph. **Start** opens a chat that works on an issue, and each issue shows the chats that work on it. In the terminal client, type `/beads` or `/bead`.
+- d4cc3e7: In Pi Roam, the new plugin **Cite** lets you comment on exact words: select text in a chat, press **Cite** and write your comment. It is a copy of [Cite](https://github.com/dbachelder/pi-roam-cite) by Dan Bachelder. If you have that one too, turn it off.
+- e592a71: **Code view** in Pi Roam: drag over lines to comment on them or to ask about them, tick off the files you have read, see the old lines beside the new ones, and browse all files of the project. Long lines now wrap, and on a phone the buttons are larger and near your thumb.
+- d4cc3e7: In Pi Roam, the new plugin **Code view** lets your agent show code and diffs in the chat: ask "how does the login look?" or "what did you change?". Its pane **Changed files** (⌘O or Ctrl+O) lists what changed in the order your agent would read it, shows which functions changed, explains the lines you pick, shows types and references, and lets you edit an uncommitted file in its diff.
+- d4cc3e7: In Pi Roam, the new plugin **GenUI** lets your agent answer with a card you can use, such as a form, a chart, a checklist or a small calculator. It also draws rich charts that you can click, such as heat maps, treemaps and flows, and shows screenshots with numbered notes. It is based on the plugin **Cards**. If you have that one, turn it off. Your own Pi Roam plugin can add parts to these cards: import `@yassimba/loom/genui`.
+- d4cc3e7: In Pi Roam, **Tags in your Inbox** is now **Inbox tags and notifications**: it notifies you when something new is in your Inbox, or when an agent is done if you press the new bell beside **Send**. For your phone and other computers, turn it on in each browser under **Notifications** in your settings. It replaces **Notifications through Radius** and Pager, so remove Pager if you have it, or you get each notification twice.
+- d4cc3e7: In Pi and Pi Roam, your agent now counts lines of code with [tokei](https://github.com/XAMPPRocky/tokei) instead of guessing, and keeps your own code apart from vendored, generated and lock files. Install tokei first, for example with `brew install tokei` or `winget install XAMPPRocky.tokei`.
+- 5bca160: In Pi Roam, the new plugin **Loom theme** gives Pi a calm look: soft greys, one frame around the sidebar and title bar, and pill tabs. It now includes **Calm sidebar**. To keep Pi's own look, turn it off under **Plugins**.
+- d4cc3e7: In Pi Roam, **Loom theme** has a new model picker under the message box. Star your favorite models, see which account each one uses, and set the thinking level in the same panel. Each model remembers its level. On a phone it opens as a sheet that you swipe away. The button is shorter: it shows the thinking level as signal bars.
+- fe308a5: `/grill-me`, `/grill-with-docs` and `/bdd` ask you one question at a time again.
+- d4cc3e7: In Pi Roam, **Search sessions**, **Shared sessions** and **Private sessions** are now one plugin: **Search and shared sessions**. It is on unless **Shared sessions** was off, and it signs in to the Pi Roams that others share with you. To stop that, turn it off under **Plugins**.
+- d4cc3e7: In the terminal client, a plugin can show another session with `ctx.roam.open(session)`.
+- d4cc3e7: In Pi Roam on a phone, **Loom theme** has a button for the sidebar at the bottom left, under the message box. On an iPhone, a swipe from the edge of a chat opens the sidebar instead of going back a page. The sidebar also opens again after Safari loses the page's history.
+- 6d8394a: `/release` now writes pull and merge requests that also show proof that the change works, and what could go wrong when you merge it.
+- d4cc3e7: In Pi Roam, your agent can now open a message it found in your earlier sessions and read the ones around it, also in archived sessions. Search results no longer repeat the same text.
+- a88932c: In Pi Roam, the new plugin **RTK** shortens the output of your agent's commands with [rtk](https://github.com/rtk-ai/rtk), so that a chat uses fewer tokens. Install rtk first, for example with `brew install rtk`.
+- d4cc3e7: In Pi Roam, **Subscriptions** has a calmer look: rings at the bottom of the sidebar, and a card with a line for each limit.
+- 0f50c73: Subscriptions can show the usage of providers that another Pi Roam plugin reads, such as your company's own gateway.
+- 5bca160: In Pi Roam, **Loom theme** lets you swipe a session in the sidebar to archive it. On your phone, swipe to the right and tap **Archive**. On a trackpad, swipe either way with two fingers. To bring it back, click **Undo** or press Cmd+Z (Ctrl+Z on Windows and Linux) within a few seconds.
+- a2dab7f: In Pi Roam, **Loom theme** shows a small turning orb while an agent works, in place of Pi's running dots. It is the one InNeR shows while it solves a load flow. It has the color of the chat's project in Threads, and outside a project it is white, or black in light mode.
+- 6de9283: In Pi Roam, **Zoom the pane** now works on every page and in a terminal, and fills the whole window.
+
+### Patch Changes
+
+- 30236ce: In Pi Roam, your agent now gets up to the last 30 messages of a session that someone shares with you. Tool calls no longer count toward that number, and what people there say to each other is included.
+- b0064a0: Loom adds less text to each chat, so it uses fewer tokens.
+- d4cc3e7: In Pi Roam, a tag still reaches your Inbox if Pi stops right after the message was saved. A webhook address on your Pi's own address, such as one from Tailscale, no longer says that it only works nearby: it may be open to the whole internet.
+- 974046b: `/code-review` now also reviews uncommitted and new files, and no longer cuts its reports at 400 words. `/tdd` warns about mocks that behave in a way the real dependency never would.
+- d8e61fd: In Pi Roam, the mark of a working session on a closed **Shared sessions** folder is now centred in its row.
+- da6977a: `loom -r` and `loom -c` work in a folder that two projects share.
+- c7e41ab: At a limit, **Subscriptions** no longer moves a chat to a Claude account that is used up for its model, and first asks Anthropic again whether that account can cost extra. An account no longer disappears for a minute when another page that was reading it closes.
+- d4cc3e7: In Pi Roam, **Loom theme** now looks right on your phone. A chat uses the full height, and Search and the Pi mark that takes you Home are back in the sidebar.
+- d4cc3e7: In Pi Roam, **Loom theme** on a phone keeps clear of the notch and the home bar, also with the phone on its side. While you type, there is more room for the chat. More small buttons are easy to tap, and tooltips no longer cover the tabs.
+- d4cc3e7: In Pi Roam, **Loom theme** is easier to use with your thumb. The sidebar opens with a swipe from close to the screen's edge, @ and / lists put the best match at the bottom, chat text is larger, and small buttons and the Apps list are easier to tap. With **Threads**, Search and New are at the bottom of the sidebar.
+- 5fec29c: In Pi Roam, an arrow you bent on a whiteboard now stays neat when your agent moves what it points at.
+- 680cdd1: The whiteboard says when something on it is too big to save.
+
 ## 3.19.0
 
 ### Minor Changes
