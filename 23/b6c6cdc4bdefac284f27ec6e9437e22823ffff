@@ -1,0 +1,14 @@
+extensions/loom-theme/test/orb.test.ts
+  h_f4f8b47c8af6c2 56-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "23b6c6cdc4bdefac284f27ec6e9437e22823ffff",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
