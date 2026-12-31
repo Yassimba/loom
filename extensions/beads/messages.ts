@@ -54,6 +54,7 @@ export const messages = beads.messages({
     startHere: "Start in this chat",
     chat: "Chat",
     takeOff: (name: string) => `Take ${name} off this bead`,
+    andMore: (count: number) => `and ${count} more`,
     chatStopped: "Stopped",
     chatGone: "No chat",
     release: "Release",

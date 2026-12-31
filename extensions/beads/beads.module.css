@@ -485,6 +485,12 @@
   display: none;
 }
 
+.workerWords {
+  display: flex;
+  gap: 0 var(--semantic-dimension-space-gap-small);
+  min-inline-size: 0;
+}
+
 .workerName {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -615,21 +621,36 @@
 }
 
 .subagents {
-  display: flex;
-  flex-basis: 100%;
-  flex-direction: column;
-  gap: var(--semantic-dimension-space-gap-x-small);
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-medium);
   padding-inline-start: calc(1.5rem + var(--semantic-dimension-space-gap-small));
 }
 
 .subagents > span {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--semantic-dimension-space-gap-medium);
+  display: contents;
 }
 
-.detail :is(.worker, .worker > a) {
+.detail .worker {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto;
+  align-items: start;
+}
+
+.detail .worker > a {
+  align-items: start;
+}
+
+/* Centers one line on the marker. A longer name continues below it. */
+.detail .workerWords {
   flex-wrap: wrap;
+  padding-block: var(--semantic-dimension-space-gap-xx-small);
+}
+
+/* The open bead has room for the whole name. */
+.detail .workerName {
+  white-space: normal;
 }
 
 .chatActions {
@@ -831,6 +852,17 @@
 
 .facts > dd {
   margin: 0;
+}
+
+@container beads (width < 36rem) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--semantic-dimension-space-gap-x-small);
+  }
+
+  .facts > dd:not(:last-child) {
+    margin-block-end: var(--semantic-dimension-space-gap-small);
+  }
 }
 
 .links {
@@ -1210,7 +1242,7 @@
 }
 
 @media (pointer: coarse) {
-  :is(.controls, .say) button,
+  :is(.controls, .say, .chatActions) button,
   .link,
   .fold,
   .more {
@@ -1219,6 +1251,17 @@
 
   .controls button {
     min-inline-size: var(--semantic-dimension-size-large);
+  }
+
+  /* More room for a finger, only downwards: the title is right above. */
+  .worker > a {
+    position: relative;
+  }
+
+  .worker > a::after {
+    position: absolute;
+    inset: 0 0 calc(-1 * var(--semantic-dimension-space-padding-medium));
+    content: "";
   }
 }
 

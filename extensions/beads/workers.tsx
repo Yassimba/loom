@@ -57,7 +57,7 @@ export function Workers({ bead, names, onRemove }: Props) {
           <span className={named ? styles.workerName : styles.hidden}>{other}</span>
         </span>
       ) : null}
-      {isShort && count > 1 ? <span className={styles.since}>{`+${count - 1}`}</span> : null}
+      {isShort && count > 1 ? <More count={count - 1} /> : null}
       {isStalled ? <TimeAgo at={Date.parse(bead.updatedAt) as EpochMs} className={styles.since} /> : null}
     </span>
   );
@@ -85,8 +85,10 @@ function Chat({ session, named, onRemove }: ChatProps) {
   const inside = (
     <>
       {showsStatus && !isOpened ? null : <Marker name={data ? name : "?"} state={status} />}
-      {showsStatus && !isOpened ? null : <span className={named ? styles.workerName : styles.hidden}>{name}</span>}
-      {showsStatus ? <ChatStatus session={session as SessionId} status={status} /> : null}
+      <span className={styles.workerWords}>
+        {showsStatus && !isOpened ? null : <span className={named ? styles.workerName : styles.hidden}>{name}</span>}
+        {showsStatus ? <ChatStatus session={session as SessionId} status={status} /> : null}
+      </span>
     </>
   );
   return (
@@ -104,6 +106,16 @@ function Chat({ session, named, onRemove }: ChatProps) {
         </button>
       ) : null}
       {isOpened && data ? <Subagents session={session as SessionId} /> : null}
+    </span>
+  );
+}
+
+function More({ count }: { readonly count: number }) {
+  const { t } = useMessages(messages);
+  return (
+    <span className={styles.since} title={t("andMore", count)}>
+      <span aria-hidden="true">+{count}</span>
+      <span className={styles.hidden}>{t("andMore", count)}</span>
     </span>
   );
 }
