@@ -1,0 +1,82 @@
+.changeset/subscriptions-usage-sources.md
+  h_f4f8b47c8af6c2 5
+CHANGELOG.md
+  h_f4f8b47c8af6c2 3-23
+extensions/autocompact/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/automations/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/beads/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/cite/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/code-view/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/genui/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/line-count/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/loom-claude/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/loom-theme/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/loom/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/person-tags/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/pi-add-dir/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/pipelines/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/rtk/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/shared-pis/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/split-chat/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/subscriptions/README.md
+  h_f4f8b47c8af6c2 7-24
+extensions/subscriptions/account-groups.ts
+  h_f4f8b47c8af6c2 5-6,8
+extensions/subscriptions/contract.server.ts
+  h_f4f8b47c8af6c2 1-27
+extensions/subscriptions/contract.ts
+  h_f4f8b47c8af6c2 30-31,34,108,123
+extensions/subscriptions/plugin-usage.ts
+  h_f4f8b47c8af6c2 1-56
+extensions/subscriptions/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/subscriptions/provider-button.tsx
+  h_f4f8b47c8af6c2 9,88
+extensions/subscriptions/server.ts
+  h_f4f8b47c8af6c2 31,40,173-178,180,182,258-263,267,279-284,295,306,316,326,347,351-354
+extensions/subscriptions/service.ts
+  h_f4f8b47c8af6c2 21,28,36-46,62-63,69-70,111,133-136
+extensions/subscriptions/sidebar.tsx
+  h_f4f8b47c8af6c2 8,53
+extensions/subscriptions/test/resolver.test.ts
+  h_f4f8b47c8af6c2 3-13,20-21,35,253,278-280,348-424
+extensions/subscriptions/test/server.test.ts
+  h_f4f8b47c8af6c2 2,7,9,24,396-447
+extensions/subscriptions/test/subscriptions-view.test.tsx
+  h_f4f8b47c8af6c2 169-197
+extensions/web-search/plugin.json
+  h_f4f8b47c8af6c2 5
+extensions/whiteboard/plugin.json
+  h_f4f8b47c8af6c2 5
+package-lock.json
+  h_f4f8b47c8af6c2 3,9,29,3237-3239,3251-3253,3265-3267,3280-3282,3295-3297,3309-3311,8417-8419,8426-8431
+package.json
+  h_f4f8b47c8af6c2 3,38-42,62,131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c08c51dcc093c020e8048797b68a89f08257522c",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
