@@ -32,6 +32,13 @@
   flex: none;
 }
 
+/* As large as a provider's icon, so nothing moves when it arrives. */
+.unknown {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
 /* Stands on the line of the model's name. */
 .trigger > .bars {
   margin-block-end: 4px;

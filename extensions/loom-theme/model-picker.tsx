@@ -2,9 +2,10 @@
 // (`model-sheet.tsx`). Pi's own picker still draws the other places, such as settings, and the states with nothing to pick.
 
 import { announce, SearchableDropdown, Tooltip } from "@earendil-works/elanor-react";
+import type { ThingId } from "@earendil-works/pi-roam/v1";
 import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
-import type { ProviderRows } from "@earendil-works/pi-roam/v1/providers";
-import { CheckIcon, Popover, useMessages, useNarrowViewport, usePopup, useSheet } from "@earendil-works/pi-roam/v1/web";
+import { CompatibleKind, type ProviderRows } from "@earendil-works/pi-roam/v1/providers";
+import { CheckIcon, Popover, useMessages, useNarrowViewport, usePopup, useSheet, useTargetNames } from "@earendil-works/pi-roam/v1/web";
 import type { ModelPickerProps } from "@earendil-works/pi-roam/v1/web/providers";
 import { type ComponentType, type KeyboardEvent, type ReactNode, type RefObject, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { StarIcon } from "./apps-icons.tsx";
@@ -27,13 +28,18 @@ export const withModels = (BuiltIn: ComponentType<ModelPickerProps>) =>
     return <Picker {...props} models={models} onChange={onChange} />;
   };
 
-function Picker({ models: rows, value, onChange, returnFocus, ref }: PickerProps) {
+function Picker({ models: rows, value, onChange, returnFocus, addProvidersAt, ref }: PickerProps) {
   const { t } = useMessages(messages);
   const popup = usePopup();
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
-  const models = useMemo(() => modelsOf(rows), [rows]);
+  // `at`: a guest may only know a provider through this session. Pi gives the session here for its "Add a model provider".
+  const { things, loading } = useTargetNames({ things: rows.map((row) => row.provider), at: addProvidersAt });
+  const models = useMemo(
+    () => modelsOf(rows, (provider) => things.get(provider as ThingId)?.kind ?? (loading ? undefined : CompatibleKind.name)),
+    [rows, things, loading],
+  );
   const chosen = value === null ? undefined : models.find((model) => model.key === keyOf(value));
   const narrow = useNarrowViewport();
   const sheet = usePhoneSheet();

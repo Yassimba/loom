@@ -9,12 +9,15 @@ const info = (name: string, thinkingLevels = ["low", "medium", "high"]) => ({
   thinkingLevels,
 });
 const row = (provider: string, name: string, models: ReturnType<typeof info>[], providerName = name) => ({ provider, name, providerName, models });
-const MODELS = modelsOf([
-  row("3", "OpenAI", [info("GPT-5.10"), info("GPT-5.2")]),
-  row("2", "Anthropic", [info("Opus 5.6")]),
-  row("1", "Anthropic", [info("Opus 5.6"), info("Fable 5.2")]),
-  row("0", "Empty", []),
-]);
+const MODELS = modelsOf(
+  [
+    row("3", "OpenAI", [info("GPT-5.10"), info("GPT-5.2")]),
+    row("2", "Anthropic", [info("Opus 5.6")]),
+    row("1", "Anthropic", [info("Opus 5.6"), info("Fable 5.2")]),
+    row("0", "Empty", []),
+  ],
+  () => undefined,
+);
 const NONE = { favorites: [], levels: {} };
 
 describe("the model picker's rules", () => {
