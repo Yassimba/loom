@@ -1,0 +1,34 @@
+.beads/issues.jsonl
+  h_f4f8b47c8af6c2 2,4,8
+.changeset/genui.md
+  h_f4f8b47c8af6c2 5
+extensions/genui/README.md
+  h_f4f8b47c8af6c2 35,37-40,46,59,71
+extensions/genui/catalog.ts
+  h_f4f8b47c8af6c2 2
+extensions/genui/contract.worker.ts
+  h_f4f8b47c8af6c2 9,18-20
+extensions/genui/draw-tool.ts
+  h_f4f8b47c8af6c2 13
+extensions/genui/test/gauge/components.ts
+  h_f4f8b47c8af6c2 2
+extensions/genui/test/gauge/web.tsx
+  h_f4f8b47c8af6c2 1
+extensions/genui/test/gauge/worker.ts
+  h_f4f8b47c8af6c2 1
+extensions/genui/test/page.test.ts
+  h_f4f8b47c8af6c2 2,20-26
+package.json
+  h_f4f8b47c8af6c2 30-34,54-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b2b5509e9491bb0c1b6288016130ac5931673025",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
