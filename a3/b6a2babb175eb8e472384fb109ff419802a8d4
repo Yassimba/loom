@@ -1,0 +1,20 @@
+.changeset/shared-models.md
+  h_f4f8b47c8af6c2 1-5
+extensions/shared-pis/other-pis.ts
+  h_f4f8b47c8af6c2 1,6-7,10,13,90
+extensions/shared-pis/route.ts
+  h_f4f8b47c8af6c2 1-74
+extensions/shared-pis/test/route.test.ts
+  h_f4f8b47c8af6c2 1-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a3b6a2babb175eb8e472384fb109ff419802a8d4",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
