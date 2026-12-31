@@ -1,0 +1,36 @@
+.changeset/whiteboard-simpler.md
+  h_f4f8b47c8af6c2 2,5
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 447,471-473
+extensions/whiteboard/board.module.css
+  h_f4f8b47c8af6c2 91,117-120,224-268
+extensions/whiteboard/board.tsx
+  h_f4f8b47c8af6c2 5,23,27,32,89,257-262,275
+extensions/whiteboard/full-screen.tsx
+  h_f4f8b47c8af6c2 1-53
+extensions/whiteboard/look.ts
+  h_f4f8b47c8af6c2 1-7
+extensions/whiteboard/messages.ts
+  h_f4f8b47c8af6c2 24-25,36-39
+extensions/whiteboard/owners.tsx
+  h_f4f8b47c8af6c2 57
+extensions/whiteboard/sessions-layer.module.css
+  h_f4f8b47c8af6c2 251-631
+extensions/whiteboard/sessions-layer.tsx
+  h_f4f8b47c8af6c2 2-3,6,8,45,55-59,66,101,108,114,126,137-138,149-150,152-156,178-213
+extensions/whiteboard/test/keys.test.ts
+  h_f4f8b47c8af6c2 73-92
+extensions/whiteboard/test/sessions.test.ts
+  h_f4f8b47c8af6c2 221-256
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6ac39e90f0cf57c86be7109f36d3bfe239bf9415",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
