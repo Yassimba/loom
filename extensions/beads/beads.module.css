@@ -45,6 +45,10 @@
   gap: var(--semantic-dimension-space-gap-small);
 }
 
+.page > .head {
+  margin-block-end: var(--semantic-dimension-space-gap-small);
+}
+
 .head > :has([data-beads-search]) {
   flex: 1 1 12rem;
   min-inline-size: 0;
@@ -201,8 +205,10 @@
   grid-column: 1 / -1;
 }
 
-.item[data-open]:not(:last-child) {
-  margin-block-end: var(--semantic-dimension-space-gap-small);
+.item[data-open] {
+  margin-block: var(--semantic-dimension-space-gap-small);
+  background: var(--semantic-color-background-surface);
+  box-shadow: 0 0 0 var(--semantic-dimension-border-width-default) var(--semantic-color-border-secondary);
 }
 
 /* The form has the title in a field. */
@@ -287,11 +293,27 @@
   position: relative;
   z-index: 1;
   flex: none;
-  max-inline-size: 13rem;
+  flex-wrap: nowrap;
+  inline-size: 13rem;
 }
 
-.row > .workers[data-named] {
+.row > .freed {
   inline-size: 13rem;
+}
+
+/* The title needs the room more than the columns beside it. */
+@container beads (width < 48rem) {
+  .row {
+    gap: var(--semantic-dimension-space-gap-medium);
+  }
+
+  .row > :is(.workers, .freed) {
+    inline-size: 9rem;
+  }
+
+  .row > .about {
+    inline-size: 5rem;
+  }
 }
 
 @container beads (width < 36rem) {
@@ -311,8 +333,13 @@
     -webkit-line-clamp: 2;
   }
 
-  .row > :is(.about, .workers, .workers[data-named]) {
+  .row > :is(.about, .workers, .freed) {
     inline-size: auto;
+    max-inline-size: 100%;
+  }
+
+  .row > .chatActions {
+    order: 1;
   }
 }
 
@@ -533,8 +560,8 @@
 .status {
   --tone: var(--semantic-color-text-warning);
   display: block;
-  flex: none;
-  max-inline-size: 100%;
+  flex: 0 1 auto;
+  min-inline-size: 0;
   overflow: hidden;
   color: var(--tone);
   font: var(--semantic-typography-ui-secondary);
@@ -1022,13 +1049,25 @@
   outline: none;
 }
 
-.card .workers {
+.cardFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--semantic-dimension-space-gap-medium);
+  max-inline-size: 100%;
+}
+
+.cardFoot:empty {
+  display: none;
+}
+
+.cardFoot > .workers {
   position: relative;
   z-index: 1;
-  flex-direction: column;
-  gap: var(--semantic-dimension-space-gap-small);
+  flex-wrap: nowrap;
+}
+
+.cardFoot > .about {
   max-inline-size: 100%;
-  margin-block-start: var(--semantic-dimension-space-gap-x-small);
 }
 
 .detail .workers {
@@ -1051,10 +1090,10 @@
   pointer-events: auto;
 }
 
-.nodeBox > .workers {
+.nodeBox > :is(.workers, .freed) {
   position: absolute;
-  inset-block-end: var(--semantic-dimension-space-padding-small);
-  inset-inline: var(--semantic-dimension-space-padding-medium);
+  inset-block-end: var(--semantic-dimension-space-padding-medium);
+  inset-inline: calc(var(--semantic-dimension-space-padding-medium) + var(--semantic-dimension-border-width-default));
   flex-wrap: nowrap;
   overflow: hidden;
   pointer-events: none;
@@ -1088,7 +1127,7 @@
 }
 
 /* The line below the title says what the chat does. */
-.nodeBox:has(> .workers) .node {
+.nodeBox:has(> :is(.workers, .freed)) .node {
   padding-block-end: 1.5rem;
 }
 

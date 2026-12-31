@@ -56,15 +56,19 @@ export function LooseChat({ chat, beads, plain, projectName, as, onMakeBead }: P
       {isRow ? (
         <div className={styles.row}>
           {open}
-          <ChatStatus session={session} status={chat.status} />
-          {about}
           {actions}
+          <span className={styles.workers} data-named="">
+            <ChatStatus session={session} status={chat.status} />
+          </span>
+          {about}
         </div>
       ) : (
         <>
           {open}
-          {about}
-          <ChatStatus session={session} status={chat.status} />
+          <div className={styles.cardFoot}>
+            <ChatStatus session={session} status={chat.status} />
+            {about}
+          </div>
           {actions}
         </>
       )}

@@ -76,7 +76,10 @@ export function Board({ beads, allBeads, chats, freed, plain, opened, onOpen, on
             >
               <h2 className={styles.heading}>
                 <Mark group={group} />
-                {t(group)}
+                <span>
+                  {t(group)}
+                  <span className={styles.count}> {cards.length + loose.length}</span>
+                </span>
               </h2>
               {move === "start" ? <p className={styles.hint}>{t("dropStart")}</p> : null}
               <ul className={styles.cards}>
@@ -104,9 +107,11 @@ export function Board({ beads, allBeads, chats, freed, plain, opened, onOpen, on
                       <button aria-pressed={key === opened} className={styles.cardOpen} onClick={() => onOpen(bead)} title={bead.title} type="button">
                         {bead.title}
                       </button>
-                      {projectNameOf(bead) ? <span className={styles.about}>{projectNameOf(bead)}</span> : null}
-                      {freed.has(key) ? <Freed /> : null}
-                      <Workers bead={bead} names="all" />
+                      <div className={styles.cardFoot}>
+                        {freed.has(key) ? <Freed /> : null}
+                        <Workers bead={bead} names="one" />
+                        {projectNameOf(bead) ? <span className={styles.about}>{projectNameOf(bead)}</span> : null}
+                      </div>
                     </li>
                   );
                 })}

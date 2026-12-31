@@ -18,6 +18,7 @@ const FACTS = ["info", "activity"] as const;
 
 type Props = {
   readonly bead: Bead & { readonly section?: Section };
+  /** "one" names the chat that needs the person most, and counts the others. */
   readonly names: "all" | "one" | "none";
   /** Set on an open bead, which also shows the names and subagents of its chats. */
   readonly onRemove?: ((session: string) => void) | undefined;
@@ -32,8 +33,11 @@ export function Workers({ bead, names, onRemove }: Props) {
   if (bead.group === "done") return null;
   const isAsking = bead.group === "you" && names !== "none" && !onRemove;
   if (count === 0 && !isStalled && !isAsking) return null;
-  const named = names === "all" || (names === "one" && count === 1);
-  const urgent = names === "one" && !named ? mostUrgent(bead.sessions.flatMap((session) => live.get(session) ?? [])) : undefined;
+  const named = names !== "none";
+  const isShort = names === "one";
+  const urgent = mostUrgent(bead.sessions.flatMap((session) => live.get(session) ?? []))?.session ?? bead.sessions[0];
+  const sessions = isShort && urgent ? [urgent] : bead.sessions;
+  const showsOther = other !== "" && !(isShort && urgent);
   if (isAsking)
     return (
       <span className={styles.workers} data-named="">
@@ -44,16 +48,16 @@ export function Workers({ bead, names, onRemove }: Props) {
     );
   return (
     <span className={styles.workers} data-named={named ? "" : undefined}>
-      {bead.sessions.map((session) => (
+      {sessions.map((session) => (
         <Chat key={session} named={named} onRemove={onRemove && (() => onRemove(session))} session={session} />
       ))}
-      {other === "" ? null : (
+      {showsOther ? (
         <span className={styles.worker} title={other}>
           <Marker name={other} />
           <span className={named ? styles.workerName : styles.hidden}>{other}</span>
         </span>
-      )}
-      {urgent ? <ChatStatus session={urgent.session as SessionId} status={urgent.status} /> : null}
+      ) : null}
+      {isShort && count > 1 ? <span className={styles.since}>{`+${count - 1}`}</span> : null}
       {isStalled ? <TimeAgo at={Date.parse(bead.updatedAt) as EpochMs} className={styles.since} /> : null}
     </span>
   );

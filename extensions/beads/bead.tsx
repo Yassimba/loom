@@ -347,10 +347,10 @@ function Opened({ bead, plain, here, onOpen, onClose, starting, releasing = fals
             </div>
           </div>
         ) : group === "you" ? (
-          <>
+          <div className={styles.say}>
             {bead.sessions.length === 0 ? <p className={styles.quiet}>{t("noChatToTell")}</p> : null}
             <Say label={t("answer")} onSend={(text, ctx) => say("answer", text, ctx)} />
-          </>
+          </div>
         ) : doing === "comment" ? (
           <Say label={t("comment")} onCancel={() => setDoing(undefined)} onSend={(text, ctx) => say("comment", text, ctx)} />
         ) : null}

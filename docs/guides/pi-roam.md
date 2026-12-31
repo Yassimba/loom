@@ -447,7 +447,8 @@ At the top you can change the view:
 ### Who works on what
 
 Each bead says what its chat does now, such as "Running bash · 2 subagents" or "Failed".
-Select that to open the chat. Open the bead to see all its chats and their subagents.
+Select that to open the chat. With more chats, you see the one that needs you most, and
+"+1" for the others. Open the bead to see all its chats and their subagents.
 
 Pi can't see what a Claude Code or Codex in a terminal does. Such a bead names only who
 has it.
