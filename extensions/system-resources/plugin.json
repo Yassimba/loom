@@ -2,7 +2,7 @@
   "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
   "name": "yassimba.system-resources",
   "title": "System resources",
-  "version": "3.20.0",
+  "version": "3.21.0",
   "description": "Shows under the message field how busy the computer is that Pi runs on: processor, memory, disk, network and programs.",
   "icon": "monitoring",
   "requires": ["pi.transcript"]

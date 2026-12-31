@@ -2,7 +2,7 @@
   "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
   "name": "yassimba.rtk",
   "title": "RTK",
-  "version": "3.20.0",
+  "version": "3.21.0",
   "description": "Shortens the output of your agent's commands with rtk, to use fewer tokens.",
   "icon": "bolt",
   "requires": ["pi.harness"]
