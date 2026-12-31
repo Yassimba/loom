@@ -143,6 +143,16 @@ describe("a shared Pi", { skip: node < 26 && "Roam needs Node 26" }, () => {
     assert.ok(Date.now() - from < 4_000, "its first wait is 5 seconds");
   });
 
+  it("keeps its wait after a lost connection when it was asked before that", async () => {
+    remote.listed(ONLINE, ctx);
+    await online();
+    remote.retry();
+    cut();
+    await becomes(() => remote.state.status === "failed");
+    await new Promise((next) => setTimeout(next, 500));
+    assert.equal(remote.state.status, "failed");
+  });
+
   it("is not online while it signs out of a connection that failed", async (t) => {
     t.mock.method(console, "warn", () => {});
     let left = () => {};

@@ -53,6 +53,7 @@ import { tunnel } from "./tunnel.ts";
 const Switches = plugin.thingValue(SharedPisTools, "switches", switchesValue(SHARED_PIS_SWITCHES));
 const REPOS_AGAIN = 60_000;
 const CONNECT_WAIT = 25_000;
+const LOOK_WAIT = 3_000;
 const SEARCH_MAX = 100;
 
 const Names = plugin.document("names", {
@@ -141,16 +142,21 @@ export default defineFacet((host) => {
     const rows = () => named(undisputed(states.value).pis, names.value);
     const sharedPi = (pi: string) => shared.find(({ state }) => state.pi === pi);
 
-    /** Waits until `looked`, and then for the Pis it found to connect or fail. */
-    const settled = (looked: Promise<void>, ctx: Context) =>
+    /** Waits for the first look, and then for the Pis it found to connect or fail. */
+    const settled = (ctx: Context) =>
       within(
         CONNECT_WAIT,
         async (ctx) => {
-          await looked;
+          await looks.first;
           await until(states, (now) => now.every(({ status }) => status !== "connecting"), ctx);
         },
         ctx,
       );
+    /** Looks again first. If Radius is slow, what is known will do. */
+    const refreshed = async (ctx: Context) => {
+      await within(LOOK_WAIT, () => looks.now(), ctx);
+      await settled(ctx);
+    };
 
     const onProject = async (from: SessionId, project: "this" | undefined, ctx: Context) => {
       if (project === undefined) return () => true;
@@ -173,12 +179,12 @@ export default defineFacet((host) => {
         return null;
       },
       async list({ from, project }, ctx) {
-        await settled(looks.now(), ctx);
+        await refreshed(ctx);
         const wanted = await onProject(from, project, ctx);
         return rows().map((row) => ({ ...row, sessions: row.sessions.filter(wanted) }));
       },
       async search({ from, query, pi, limit = 20, project }, ctx) {
-        await settled(looks.now(), ctx);
+        await refreshed(ctx);
         const wanted = await onProject(from, project, ctx);
         if (pi !== undefined && !sharedPi(pi)) throw unknownPi(pi);
         const { hits, failed }: Static<typeof SearchAnswer> = { hits: [], failed: [] };
@@ -212,13 +218,13 @@ export default defineFacet((host) => {
         return { hits: hits.sort((a, b) => b.at - a.at).slice(0, limit), failed };
       },
       async read({ pi, ...args }, ctx) {
-        await settled(looks.first, ctx);
+        await settled(ctx);
         const remote = sharedPi(pi);
         if (!remote) throw notOnline(pi);
         return remote.read(args, ctx);
       },
       async rename({ pi, name }, ctx) {
-        await settled(looks.first, ctx);
+        await settled(ctx);
         if (!sharedPi(pi)) throw unknownPi(pi);
         await names.change((draft) => {
           draft[pi] = name;

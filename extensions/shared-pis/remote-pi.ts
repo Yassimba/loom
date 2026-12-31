@@ -68,6 +68,7 @@ export class RemotePi {
 
   /** Tries a lost connection again now, instead of at the end of its wait. */
   retry() {
+    if (this.#open) return;
     this.#wait = FIRST_WAIT;
     this.#again.resolve();
   }
