@@ -1,0 +1,32 @@
+.changeset/theme-orb.md
+  h_f4f8b47c8af6c2 5
+extensions/code-view/pane.tsx
+  h_f4f8b47c8af6c2 237-239
+extensions/loom-theme/README.md
+  h_f4f8b47c8af6c2 27,34-35
+extensions/loom-theme/orb-project.tsx
+  h_f4f8b47c8af6c2 1-96
+extensions/loom-theme/orb.ts
+  h_f4f8b47c8af6c2 6-7,33-36,48-50,52,63,68-69,72-75,80,83
+extensions/loom-theme/phone-foot.tsx
+  h_f4f8b47c8af6c2 5,8,12-13,18
+extensions/loom-theme/project-color.ts
+  h_f4f8b47c8af6c2 1-28
+extensions/loom-theme/test/orb-project.test.ts
+  h_f4f8b47c8af6c2 1-116
+extensions/loom-theme/web.tsx
+  h_f4f8b47c8af6c2 31,78
+extensions/shared-pis/rail.tsx
+  h_f4f8b47c8af6c2 133-139,150,167-168,178,185,253
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "97d728a3f13115f033adab9c67ee9355125bca69",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
