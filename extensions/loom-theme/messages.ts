@@ -23,6 +23,10 @@ export const messages = themePlugin.messages({
     favorite: (name: string) => `Favorite ${name}`,
     thinking: "Thinking",
     noThinking: "Not for this model",
+    chatMap: "Chat map",
+    yourMessage: "Your message",
+    picture: "Pictures",
+    card: "Card",
     pickedModel: (name: string) => `Model: ${name}`,
   },
 });

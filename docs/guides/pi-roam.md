@@ -592,6 +592,19 @@ tab. Without one, it opens your chats.
 
 Tap ☰ at the bottom left, under the message box, or swipe to the right in the chat.
 
+### Find your way in a long chat
+
+The strip at the right of a chat is its scroll bar, with a mark for:
+
+- each message you wrote
+- the first time a pull or merge request comes up, in the color of its state if you have Threads
+- pictures
+- cards
+
+Point at a mark to see what it is, and click it to go there. Drag the strip to scroll. A
+mark halfway down the strip is halfway through the chat. Marks that would overlap move apart. Older
+messages join the strip once you scroll up to them. A narrow chat has no strip.
+
 ### Choose a model
 
 Loom theme also changes the model picker under the message box. Its button shows the model

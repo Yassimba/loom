@@ -21,6 +21,7 @@ import "./layout.css";
 import "./threads.css";
 import "./orb.css";
 import "./phone.css";
+import { ChatMap } from "./chat-map.tsx";
 import { trackEdge } from "./edge-swipe.ts";
 import { Icons } from "./icons.tsx";
 import { Launcher, LauncherDoor } from "./launcher.tsx";
@@ -97,6 +98,8 @@ export default defineFacet((host, self) => {
     }),
   ]);
   composerPart(self, { slot: "footer", part: "yassimba.loom-theme.area", component: PhoneFoot });
+  // Pi has no place for a plugin beside the chat. From the message box, this finds the chat above it.
+  composerPart(self, { slot: "below", part: "yassimba.loom-theme.map", component: ChatMap });
   // These draw no section of their own. They are here to get the sidebar's model and to live as long as the sidebar.
   self.contribute(CodingRailSections, [
     // In the header, because Threads leaves out body sections.

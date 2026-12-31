@@ -21,6 +21,7 @@ If you have **Facelift** or **Framelift** from I need to Pi, turn those off firs
 | Swiping the phone's sidebar open from the edge        | `edge-swipe.ts`                                    |
 | The sidebar's button under the message box on a phone | `phone-foot.tsx`                                   |
 | Repairing the page when its sidebar no longer opens   | `sidebar-repair.ts`                                |
+| The strip beside a chat                               | `chat-map.tsx`, `chat-map.module.css`, `spread.ts` |
 | The model picker under the message box                | `model-picker.tsx`, `model-sheet.tsx`, `models.ts` |
 | Switches, checkboxes, choices, text and search fields | `controls.css`, `rows.tsx`                         |
 | The orb that turns while an agent works               | `orb.ts`, `orb.css`                                |

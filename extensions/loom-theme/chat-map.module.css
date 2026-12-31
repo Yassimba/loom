@@ -1,0 +1,116 @@
+/* Only where the chat's column leaves room beside it. Elsewhere the browser's own scroll bar stays. */
+.strip {
+  display: none;
+}
+
+@container (inline-size > 42rem) {
+  :global([data-loom-mapped]) {
+    scrollbar-width: none;
+  }
+
+  .strip {
+    position: absolute;
+    /* Above the fade at the top of the chat. */
+    z-index: 3;
+    inset-block: 12px;
+    inset-inline-end: 4px;
+    display: block;
+    inline-size: 20px;
+    touch-action: none;
+    user-select: none;
+    /* What changes in here can not move anything outside. */
+    contain: layout style;
+  }
+}
+
+/* The line. */
+.strip::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 9px;
+  inline-size: 2px;
+  content: "";
+  background: var(--semantic-color-border-primary);
+  border-radius: 1px;
+}
+
+/* What is on the screen now. */
+.view {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  min-height: 12px;
+  background: var(--semantic-color-background-fill-ghost-active);
+  border-radius: var(--semantic-dimension-radius-small);
+}
+
+.mark {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--semantic-color-text-secondary);
+  background: none;
+  border: 0;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.mark[data-kind="you"]::before {
+  inline-size: 4px;
+  block-size: 100%;
+  content: "";
+  background: var(--frame-link);
+  border-radius: 2px;
+}
+
+.mark:not([data-kind="you"]) {
+  font-size: 12px;
+  background: var(--semantic-color-background-canvas);
+  border: 1px solid var(--semantic-color-border-primary);
+  border-radius: 50%;
+  corner-shape: round;
+}
+
+.mark[data-state="open"] {
+  color: light-dark(#1a7f37, #3fb950);
+}
+
+.mark[data-state="merged"] {
+  color: light-dark(#8250df, #ab9df2);
+}
+
+.mark[data-state="closed"] {
+  color: light-dark(#cf222e, #f85149);
+}
+
+.mark:hover {
+  z-index: 2;
+  color: var(--semantic-color-text-primary);
+}
+
+.mark:not([data-kind="you"]):hover {
+  border-color: var(--semantic-color-text-secondary);
+}
+
+/* Its words, at once: a title would take a second to show. */
+.mark:hover::after {
+  position: absolute;
+  inset-inline-end: calc(100% + 6px);
+  top: 50%;
+  max-inline-size: 280px;
+  padding: 4px 8px;
+  overflow: hidden;
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  content: attr(aria-label);
+  background: var(--semantic-color-background-surface);
+  border: 1px solid var(--semantic-color-border-primary);
+  border-radius: var(--semantic-dimension-radius-small);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
