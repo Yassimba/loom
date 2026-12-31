@@ -53,7 +53,8 @@ it("turns the orb while the agent works", { skip: node < 26 && "Roam needs Node 
 
   // The orb stays in Pi's mark: at the start of the line and level with its words, and in the sidebar above Settings.
   const spot = async (selector: string) => {
-    const { x, y, width, height } = await browser.box(selector);
+    await browser.wait(`window.orbBox = document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect().toJSON()`);
+    const { x, y, width, height } = (await browser.evaluate("window.orbBox")) as DOMRect;
     return { left: x, middle: x + width / 2, level: y + height / 2, size: [width, height] };
   };
   const [orb, words, start, inRow] = [await spot(line), await spot("[data-transcript-working] + *"), await spot("[data-transcript-activity]"), await spot(row)];
