@@ -1,0 +1,50 @@
+.beads/issues.jsonl
+  h_f4f8b47c8af6c2 7
+.changeset/genui.md
+  h_f4f8b47c8af6c2 5
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 478,486-488
+extensions/genui/README.md
+  h_f4f8b47c8af6c2 22-32
+extensions/genui/card.tsx
+  h_f4f8b47c8af6c2 16,53-55
+extensions/genui/chart-options.ts
+  h_f4f8b47c8af6c2 17
+extensions/genui/chart-view.tsx
+  h_f4f8b47c8af6c2 6,93,108
+extensions/genui/check-card.ts
+  h_f4f8b47c8af6c2 36-43
+extensions/genui/draw-tool.ts
+  h_f4f8b47c8af6c2 2,6,9,19,32-38,41-43,46
+extensions/genui/messages.ts
+  h_f4f8b47c8af6c2 21-23
+extensions/genui/own.ts
+  h_f4f8b47c8af6c2 2,7-11
+extensions/genui/pictures.ts
+  h_f4f8b47c8af6c2 1-73
+extensions/genui/plugin.json
+  h_f4f8b47c8af6c2 8
+extensions/genui/screenshot-view.tsx
+  h_f4f8b47c8af6c2 1-193
+extensions/genui/screenshot.module.css
+  h_f4f8b47c8af6c2 1-99
+extensions/genui/screenshot.ts
+  h_f4f8b47c8af6c2 1-29
+extensions/genui/test/page.test.ts
+  h_f4f8b47c8af6c2 2,6-7,68,72-75,261-331
+extensions/genui/web.tsx
+  h_f4f8b47c8af6c2 6-7,10-16,24
+extensions/genui/worker.ts
+  h_f4f8b47c8af6c2 3-4,10,12,14-16,18,23,30,33-45,59-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "07f6366eb69664d7842a0964394a471595ea107a",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
