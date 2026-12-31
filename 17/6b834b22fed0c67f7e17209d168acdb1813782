@@ -1,0 +1,18 @@
+.github/workflows/ci.yml
+  h_f4f8b47c8af6c2 32
+extensions/loom-theme/test/controls.test.ts
+  h_f4f8b47c8af6c2 102-103,106
+extensions/loom-theme/test/swipe.test.ts
+  h_f4f8b47c8af6c2 186,194-196,200,213,234
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "176b834b22fed0c67f7e17209d168acdb1813782",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
