@@ -14,6 +14,8 @@ export const messages = genui.messages({
     tooOld: "Reload this page to see the card.",
     reload: "Reload",
     partFailed: "A part of this card no longer works. Ask for a new one.",
+    sending: "Sending…",
+    sent: (message: string) => `Sent: ${message}`,
     cantWrite: "You can't write in this chat.",
     cantLoad: "Only people who can write in this chat see live data.",
     loading: "Loading…",

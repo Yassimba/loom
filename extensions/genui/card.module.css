@@ -4,6 +4,12 @@
   isolation: isolate;
 }
 
+.said {
+  margin: var(--semantic-dimension-space-gap-small) 0 0;
+  color: var(--semantic-color-text-secondary);
+  font-size: 0.875em;
+}
+
 .place :not(code, pre, pre *, math, math *) {
   font-family: inherit;
 }

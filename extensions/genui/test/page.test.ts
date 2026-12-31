@@ -51,7 +51,7 @@ $b = ""
 items = [{name: "App"}, {name: "Images", value: 40, parent: "App"}, {name: "Code", value: 25, parent: "App"}, {name: "Data"}, {name: "Logs", value: 30, parent: "Data"}, {name: "Cache", value: 12, parent: "Data"}]`,
   `root = Col([Network([{id: "a", label: "Web", group: "Apps"}, {id: "b", label: "API", group: "Apps"}, {id: "c", label: "Database", group: "Storage"}], [{from: "a", to: "b", label: "HTTP"}, {from: "b", to: "c"}], $n, "force", true), Row([Gauge(72, 100, "Load", "%", [{to: 60, color: "success"}, {to: 85, color: "warning"}, {to: 100, color: "danger"}])]), Radar([{p: "Speed", a: 8, b: 5}, {p: "Price", a: 4, b: 9}, {p: "Range", a: 7, b: 6}, {p: "Comfort", a: 6, b: 8}], "p", ["a", "b"], 10)])
 $n = ""`,
-  `root = Col([Boxplot(@Each(@Range(0, 40), "i", {team: i % 2 == 0 ? "North" : "South", ms: i * i % 37 + (i == 7 ? 90 : 0)}), "team", "ms", $t, "ms"), Funnel([{name: "Visit", value: 1200}, {name: "Sign up", value: 300}, {name: "Pay", value: 80}], $f), CalendarHeatmap([{d: "2026-11-03", n: 4}, {d: "2026-11-17", n: 9}, {d: "2026-12-05", n: 2}, {d: "2026-12-24", n: 7}], "d", "n", $d), Chart("line", @Each(@Range(0, 90), "i", {i: "Day " + i, v: i * 7 % 31}), "i", ["v"])])
+  `root = Col([Button("Explain", @ToAssistant("Explain the charts")), Boxplot(@Each(@Range(0, 40), "i", {team: i % 2 == 0 ? "North" : "South", ms: i * i % 37 + (i == 7 ? 90 : 0)}), "team", "ms", $t, "ms"), Funnel([{name: "Visit", value: 1200}, {name: "Sign up", value: 300}, {name: "Pay", value: 80}], $f), CalendarHeatmap([{d: "2026-11-03", n: 4}, {d: "2026-11-17", n: 9}, {d: "2026-12-05", n: 2}, {d: "2026-12-24", n: 7}], "d", "n", $d), Chart("line", @Each(@Range(0, 90), "i", {i: "Day " + i, v: i * 7 % 31}), "i", ["v"])])
 $t = ""
 $f = ""
 $d = ""`,
@@ -115,6 +115,7 @@ describe("cards in a chat", { skip: node < 26 && "Roam's session workers need No
       callAnswer(DRAW_TOOL, { card: BAD }),
       "Drawn at last.",
       ...CHARTS.flatMap((card, at) => [callAnswer(DRAW_TOOL, { card }), `Charts ${at}.`]),
+      "More again.",
     ]);
     await page.open(`/at/w/${session}?app=pi.coding.app`);
     await ask("What if a cable fails?");
@@ -206,7 +207,10 @@ describe("cards in a chat", { skip: node < 26 && "Roam's session workers need No
     const last = `[...document.querySelectorAll("[data-genui-card]")].at(-1)`;
     for (const [at, count] of [4, 4, 3, 4].entries()) {
       await ask(`Charts ${at}`);
-      await see(`document.body.innerText.includes("Charts ${at}.") && ${last}.querySelectorAll("[data-genui-chart] svg").length === ${count}`);
+      await see(`document.body.textContent.includes("Charts ${at}.")`);
+      // A card far below the view is not drawn yet.
+      if (at > 0) await page.browser.evaluate(`${last}.scrollIntoView({ block: "start" })`);
+      await see(`${last}.querySelectorAll("[data-genui-chart] svg").length === ${count}`);
       await see(`[...${last}.querySelectorAll("[data-genui-chart] svg")].every((svg) => svg.querySelectorAll("path").length > 1)`);
       assert.ok(!((await page.browser.evaluate(text)) as string).includes("Chart can't be shown"));
       if (process.env.SHOTS) {
@@ -230,6 +234,17 @@ describe("cards in a chat", { skip: node < 26 && "Roam's session workers need No
       await click(bar);
       await see(`!${last}.innerText.includes("Picked Tue")`);
     }
+  });
+
+  it("says what a click sent, and goes down to the answer", async () => {
+    await press("Explain");
+    await see(`document.querySelector("[data-genui-card] [role=status]")?.innerText === "Sent: Explain the charts"`);
+    await see(`document.body.textContent.includes("More again.")`);
+    await see(
+      `(() => { const list = document.querySelector("[data-transcript-scroller]"); return list.scrollHeight - list.clientHeight - list.scrollTop < 2; })()`,
+    );
+    await page.browser.evaluate(`document.querySelector("[data-genui-card] [role=status]").scrollIntoView({ block: "center" })`);
+    await shot("sent");
   });
 
   it("breaks nothing else on the page", () => {
