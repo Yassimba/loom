@@ -111,8 +111,8 @@ function AddTo({ beads, name, onPick, onMakeBead, pending }: AddToProps) {
             aria-label={t("addTo", name)}
             className={styles.addTo}
             density="compact"
+            disabled={pending}
             hierarchy="tertiary"
-            pending={pending}
             semantic="neutral"
             title={t("addTo", name)}
             type="button"
