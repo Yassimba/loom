@@ -99,11 +99,14 @@ describe("the theme's controls", { skip: node < 26 && "Roam needs Node 26" }, ()
   it("pick from the list by keyboard", async () => {
     await run(`${at("agent")}.querySelector('[role="combobox"]').focus()`);
     await press("ArrowDown", 40);
-    const highlights = (label: string) => page.browser.wait(`document.querySelector('[role="option"][data-highlighted]')?.innerText.includes("${label}")`);
-    await highlights("Ask for risky commands");
+    const highlighted = `document.querySelector('[role="option"][data-highlighted]')`;
+    await page.browser.wait(highlighted);
     await shot("list");
-    await press("ArrowDown", 40);
-    await highlights("Never ask");
+    // Pi's list starts at the top option or at the chosen one.
+    for (let times = 0; times < 4 && !(await run(`${highlighted}?.innerText.includes("Never ask")`)); times++) {
+      await press("ArrowDown", 40);
+      await new Promise((done) => setTimeout(done, 200));
+    }
     await press("Enter", 13);
     await page.browser.wait(`${at("agent")}.querySelector('[role="combobox"]').getAttribute("aria-expanded") === "false"`);
     assert.equal((await state()).agent, "a2");

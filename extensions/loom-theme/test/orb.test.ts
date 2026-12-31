@@ -36,8 +36,15 @@ it("turns the orb while the agent works", { skip: node < 26 && "Roam needs Node 
 
   const line = "[data-transcript-working] [data-loom-orb]";
   const row = `[data-session-mark="working"] [data-loom-orb]`;
-  const pixels = (orb: string) => browser.evaluate(`document.querySelector(${JSON.stringify(orb)}).toDataURL()`);
   // Pi can draw its mark anew at any moment, so find the orb and read it in one step.
+  const pixels = async (orb: string) => {
+    await browser.wait(`(() => {
+      const orb = document.querySelector(${JSON.stringify(orb)});
+      const isDrawn = orb?.getContext("2d").getImageData(0, 0, 20, 20).data.some((each) => each > 0);
+      return isDrawn && (window.orbPixels = orb.toDataURL());
+    })()`);
+    return browser.evaluate("window.orbPixels");
+  };
   for (const orb of [line, row].map((selector) => `document.querySelector(${JSON.stringify(selector)})?.toDataURL()`)) {
     await browser.wait(`window.orbBefore = ${orb}`);
     await browser.wait(`(${orb} ?? window.orbBefore) !== window.orbBefore`);
@@ -87,9 +94,6 @@ it("turns the orb while the agent works", { skip: node < 26 && "Roam needs Node 
   const still = await pixels(line);
   await new Promise((done) => setTimeout(done, 200));
   assert.equal(await pixels(line), still);
-  assert.ok(
-    await browser.evaluate(`document.querySelector(${JSON.stringify(line)}).getContext("2d").getImageData(0, 0, 20, 20).data.some((each) => each > 0)`),
-  );
 
   await browser.click("[data-composer-stop]");
   await browser.wait(`document.querySelector("[data-loom-orb]") === null`);
