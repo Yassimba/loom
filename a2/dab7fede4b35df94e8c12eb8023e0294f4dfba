@@ -1,0 +1,44 @@
+.changeset/theme-orb.md
+  h_f4f8b47c8af6c2 1-5
+extensions/loom-theme/README.md
+  h_f4f8b47c8af6c2 26,33-34,36
+extensions/loom-theme/orb.css
+  h_f4f8b47c8af6c2 1-24
+extensions/loom-theme/orb.ts
+  h_f4f8b47c8af6c2 1-78
+extensions/loom-theme/package.json
+  h_f4f8b47c8af6c2 7-9
+extensions/loom-theme/test/back.test.ts
+  h_f4f8b47c8af6c2 10,28
+extensions/loom-theme/test/controls.test.ts
+  h_f4f8b47c8af6c2 3,5,9,68
+extensions/loom-theme/test/copy.ts
+  h_f4f8b47c8af6c2 1-10
+extensions/loom-theme/test/model-picker.test.ts
+  h_f4f8b47c8af6c2 4,6,12,78
+extensions/loom-theme/test/orb.test.ts
+  h_f4f8b47c8af6c2 1-97
+extensions/loom-theme/test/phone-foot.test.ts
+  h_f4f8b47c8af6c2 11,21
+extensions/loom-theme/test/phone.test.ts
+  h_f4f8b47c8af6c2 3,5,12,27
+extensions/loom-theme/test/swipe.test.ts
+  h_f4f8b47c8af6c2 3,5,13,67
+extensions/loom-theme/web.tsx
+  h_f4f8b47c8af6c2 22,30,84
+extensions/loom/test/loom.test.ts
+  h_f4f8b47c8af6c2 28
+package-lock.json
+  h_f4f8b47c8af6c2 92-96,8302-8310
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a2dab7fede4b35df94e8c12eb8023e0294f4dfba",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
