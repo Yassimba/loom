@@ -1,0 +1,50 @@
+.beads/issues.jsonl
+  h_f4f8b47c8af6c2 3
+.changeset/agents-on-beads.md
+  h_f4f8b47c8af6c2 1-5
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 402-405,407-413,449-453
+extensions/beads/bead.tsx
+  h_f4f8b47c8af6c2 47,350-353
+extensions/beads/board.tsx
+  h_f4f8b47c8af6c2 21,26,109,119
+extensions/beads/contract.ts
+  h_f4f8b47c8af6c2 143
+extensions/beads/graph.tsx
+  h_f4f8b47c8af6c2 17,26,34,39,69,158,184-185
+extensions/beads/list.tsx
+  h_f4f8b47c8af6c2 13,37,50-54,121,126-134,143,159,175,201,208-217,248,287-295,297-298,304-305,308
+extensions/beads/live.ts
+  h_f4f8b47c8af6c2 25
+extensions/beads/loose-chat.tsx
+  h_f4f8b47c8af6c2 22,26,49,56,96
+extensions/beads/messages.ts
+  h_f4f8b47c8af6c2 87
+extensions/beads/server.ts
+  h_f4f8b47c8af6c2 34,206-208,279-281,284-286,320-321
+extensions/beads/src/br.ts
+  h_f4f8b47c8af6c2 67-68,70,92
+extensions/beads/src/graph.ts
+  h_f4f8b47c8af6c2 13,38,55-56,63-64,86
+extensions/beads/src/place.ts
+  h_f4f8b47c8af6c2 17,30,33,38-40
+extensions/beads/test/br.test.ts
+  h_f4f8b47c8af6c2 19
+extensions/beads/test/place.test.ts
+  h_f4f8b47c8af6c2 4,52,61-66
+extensions/beads/test/server.test.ts
+  h_f4f8b47c8af6c2 3,7,13,24,28-29,31,33-34,38,49-50,52,59-62,65-72,74-90,92-119,122,128-130,132-173,176-191,197,199-200,202,211,213-214,216-220,223
+extensions/beads/workers.tsx
+  h_f4f8b47c8af6c2 15,20,26,28-29,36,56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1106c3c2c51b38fa226253d23136485fd0015406",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
