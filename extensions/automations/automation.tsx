@@ -8,7 +8,7 @@ import { DaysAxis, DaysChart, daysText } from "./days.tsx";
 import { EditAutomation } from "./form.tsx";
 import { messages } from "./messages.ts";
 import { hasWebhook, planOf } from "./src/when.ts";
-import { called, RunData, SendExample, useAddress, WebhookSetup } from "./webhook.tsx";
+import { called, REACH, RunData, SendExample, useAddress, WebhookSetup } from "./webhook.tsx";
 import { momentText, planText, useNow } from "./words.ts";
 
 export const READ = ["task", "check", "when", "paused", "nextAt", "runs", "days", "planned"] as const;
@@ -19,7 +19,6 @@ export type AutomationProps = {
   readonly held: Held<typeof AutomationKind.contract, typeof READ>;
 };
 
-/** One automation: when it runs and what you can do with it, what came of it, and what it is told. */
 export function Automation({ workspace, thing, held, name }: AutomationProps & { readonly name: string }) {
   const { t } = useMessages(messages);
   const links = useLinks();
@@ -29,14 +28,11 @@ export function Automation({ workspace, thing, held, name }: AutomationProps & {
   const action = useAction(edit);
   const sheet = useSheet();
   const over = when.kind === "once" && nextAt === 0 && !paused;
-  // "Every day at 8" says when the next one is; "Every 6 hours" doesn't.
   const told = when.kind !== "cron" || planOf(when.cron).kind === "days";
   const state = paused ? t("paused") : over ? t("finished") : told || nextAt === 0 ? undefined : t("next", momentText(nextAt, now));
-  // Nobody called it yet: a hello or a run by hand says nothing of what a call does.
   const webhook = when.kind === "webhook";
   const fresh = webhook && !runs.some(called);
   const { address, error } = useAddress(edit, hasWebhook(when));
-  // The setup says itself that a service said hello.
   const shown = fresh ? runs.filter(({ state }) => state !== "connected") : runs;
   return (
     <article className={styles.automation}>
@@ -62,7 +58,6 @@ export function Automation({ workspace, thing, held, name }: AutomationProps & {
                   {t("runNow")}
                 </Button>
               )}
-              {/* A run without data would show little. Until the first call, the page itself sends an example. */}
               {webhook && !fresh ? (
                 <Button hierarchy="secondary" onClick={() => sheet.open("example")}>
                   {t("send")}
@@ -81,7 +76,7 @@ export function Automation({ workspace, thing, held, name }: AutomationProps & {
             </CopyButton>
           )}
         </div>
-        {address?.public === false && !fresh ? <p className={styles.quiet}>{t("addressLocal")}</p> : null}
+        {address && address.reach !== "internet" && !fresh ? <p className={styles.quiet}>{t(REACH[address.reach])}</p> : null}
         <ErrorLine text={action.error ?? error} />
       </PageHeader.Root>
 
@@ -152,12 +147,10 @@ export function Automation({ workspace, thing, held, name }: AutomationProps & {
   );
 }
 
-/** What agents write. A picture is a link, so that a stranger's words load nothing by themselves. */
 function Text({ text }: { readonly text: string }) {
   return <Markdown breaks components={imageLinks} text={text} />;
 }
 
-/** What came of a run: its report, or in a word why there is none. */
 function RunText({ run }: { readonly run: Static<typeof Run> }) {
   const { t } = useMessages(messages);
   const states = {

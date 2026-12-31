@@ -52,7 +52,6 @@ describe("when", () => {
     assert.equal(newsIn(" \n", ""), undefined);
     assert.equal(newsIn("a\n", "a"), undefined);
     assert.equal(newsIn("b\n", "a"), "b");
-    // Only what was added, in any order; what is gone is no news.
     assert.equal(newsIn("c\nb\na\n", "a\nb"), "c");
     assert.equal(newsIn("a\n", "a\nb"), undefined);
   });

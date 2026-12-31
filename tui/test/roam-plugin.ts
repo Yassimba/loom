@@ -9,7 +9,6 @@ import { ProcessTerminal, stripTerminalSequences } from '@earendil-works/pi-tui'
 import { findRoam } from '../src/roam/install.ts';
 import { findModulesOf } from '../src/roam/modules.ts';
 
-// Before the home folder changes, where the Mac app keeps it.
 const roam = findRoam();
 findModulesOf(roam);
 const windows = process.platform === 'win32';

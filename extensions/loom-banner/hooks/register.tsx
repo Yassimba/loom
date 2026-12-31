@@ -42,7 +42,7 @@ export const register: Register = (on) => {
       const result = await $.process.run(argv, { timeoutMs: 4000 }).catch(() => undefined);
       return result?.exitCode === 0 ? result.stdout : undefined;
     };
-    // Claude Code names an install's folder after the commit it was installed at.
+    // Claude Code names the install folder after the installed commit.
     const installed = $.plugin.root.match(/[\\/]([0-9a-f]{12,40})$/)?.[1];
     if (e.isInteractive)
       void updateAvailable(installed, run).then((available) => {

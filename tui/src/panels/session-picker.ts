@@ -6,27 +6,17 @@ import type { Panel } from './panel.ts';
 import { reason } from '../text.ts';
 
 type Row = Awaited<ReturnType<ConstructorParameters<typeof SessionSelectorComponent>[0]>>[number];
-/** How long to wait for the next key before asking Roam, in milliseconds. */
 const SEARCH_DELAY = 150;
 
-/** What the picker needs of Roam: the sessions, and the two changes it offers. */
 export type Sessions = {
-  /** Every session the person may open, and whether each belongs to the project they are working in. */
   list(): Promise<{ session: Session; here: boolean }[]>;
-  /** The sessions whose messages hold every word of `query`. */
   search(query: string): Promise<SessionId[]>;
   rename(id: SessionId, name: string): Promise<void>;
-  /** Roam archives where Pi deletes: the session comes back from Roam's Archive. */
   archive(id: SessionId): Promise<void>;
 };
 
-/** What ended the picker: a session to open, a wish to leave Loom, or nothing. */
 type Picked = { open: Session } | 'exit' | undefined;
 
-/**
- * Pi's `/resume` over Roam's sessions: this project's first, Tab for all, with Pi's search, sort, named-only filter
- * and rename. Its delete key archives.
- */
 export async function pickSession(
   roam: Sessions,
   show: Panel,
@@ -35,11 +25,11 @@ export async function pickSession(
 ): Promise<Picked> {
   for (;;) {
     let found: { session: Session; here: boolean }[] = [];
-    // Pi keeps the list of this project and the list of all, and shows either without loading it again.
+    // Pi keeps both lists, and shows either without loading it again.
     const lists = new Map<boolean, Row[]>();
     let timer: NodeJS.Timeout | undefined;
-    // Pi searches the text of messages it has read from disk. Roam searches them itself and says only where, so
-    // a session it finds is given the words asked for as its text.
+    // Pi searches message text, but Roam returns only session ids. So add the query to the text of each session
+    // Roam found, which makes Pi match it.
     let said = { query: '', ids: new Set<string>() };
     const tell = () => {
       for (const row of [...lists.values()].flat())
@@ -53,11 +43,11 @@ export async function pickSession(
           path: session.id,
           id: session.id,
           cwd: session.project || 'Global',
-          // Pi's named-only filter leaves out a session without one.
+          // Pi's named-only filter hides sessions without a name.
           ...(session.name && { name: session.name }),
           created: new Date(session.updated),
           modified: new Date(session.updated),
-          // Roam does not say how many messages a session holds, and Pi prints this number: print nothing.
+          // Pi prints this number, but Roam does not send it. Print nothing.
           messageCount: { toString: () => '' } as never as number,
           firstMessage: session.name || 'New session',
           allMessagesText: '',
@@ -75,7 +65,7 @@ export async function pickSession(
         () => finish('exit'),
         () => tui.requestRender(),
         {
-          // Pi does not catch what this throws, so a refusal would end Loom.
+          // Pi does not catch this error, so it would end Loom.
           renameSession: (id, name) =>
             roam.rename(id as SessionId, (name ?? '').trim()).catch((error) => say(reason(error))),
           keybindings: getKeybindings() as KeybindingsManager,
@@ -83,7 +73,7 @@ export async function pickSession(
         current,
       );
       const list = picker.getSessionList();
-      // The list keeps what was typed to itself.
+      // Private in Pi's list.
       const { searchInput, filterSessions } = list as unknown as {
         searchInput: { getValue(): string };
         filterSessions(query: string): void;
@@ -98,7 +88,6 @@ export async function pickSession(
         clearTimeout(timer);
         if (query.length < 2 || query.startsWith('re:')) return;
         timer = setTimeout(async () => {
-          // Without an answer the names are still searched.
           const ids = await roam.search(query.replaceAll('"', ' ')).catch(() => []);
           if (typed() !== query) return;
           said = { query, ids: new Set(ids) };
@@ -107,7 +96,6 @@ export async function pickSession(
           tui.requestRender();
         }, SEARCH_DELAY);
       };
-      // Pi's own delete removes a session file. Roam's sessions are archived instead, then the list is read again.
       list.onDeleteSession = async (id) => {
         try {
           await roam.archive(id as SessionId);

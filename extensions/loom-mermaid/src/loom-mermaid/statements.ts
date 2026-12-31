@@ -1,8 +1,3 @@
-/**
- * The shared statement layer: source text to statements, plus the small
- * string-reading helpers every grammar leans on.
- */
-
 import { asciiLower, srcLines } from './labels.ts'
 
 function flushStatement(cur: string, out: string[]): string {
@@ -11,11 +6,6 @@ function flushStatement(cur: string, out: string[]): string {
   return ''
 }
 
-/**
- * Split one source line into statements on `;`, stopping at a `%%` comment.
- *
- * Quoted spans are opaque, so a label may contain `;` and `%%`.
- */
 function splitStatements(line: string, out: string[]): void {
   const chars = [...line]
   let cur = ''
@@ -39,11 +29,6 @@ function splitStatements(line: string, out: string[]): void {
   flushStatement(cur, out)
 }
 
-/**
- * Index just past a leading YAML frontmatter block (`---` … `---`), or 0 when
- * there is none. While the block is still unterminated everything is
- * frontmatter, so a streamed diagram stays blank until it closes.
- */
 export function frontmatterEnd(lines: string[]): number {
   let i = 0
   while (i < lines.length && lines[i].trim() === '') i++
@@ -53,10 +38,6 @@ export function frontmatterEnd(lines: string[]): number {
   return i + 1
 }
 
-/**
- * All statements in a source block, in order. A leading YAML frontmatter
- * block, part of the mermaid grammar since v10, is skipped.
- */
 export function statementsOf(src: string): string[] {
   const lines = srcLines(src)
   const out: string[] = []
@@ -64,18 +45,12 @@ export function statementsOf(src: string): string[] {
   return out
 }
 
-/**
- * The `title:` of a leading frontmatter block, or null. The one frontmatter
- * key with terminal meaning — `config` and friends style mermaid's own
- * renderers and are deliberately ignored.
- */
 export function frontmatterTitle(src: string): string | null {
   const lines = srcLines(src)
   const end = frontmatterEnd(lines)
   for (const line of lines.slice(0, end)) {
     const kv = splitOnce(line, ':')
-    // Untrimmed on the left: an indented `title:` is nested under some other
-    // key, not the diagram's.
+    // Not trimmed on the left: an indented `title:` belongs to another key.
     if (kv === null || kv[0].trimEnd() !== 'title') continue
     const t = kv[1].trim()
     const quoted =
@@ -87,7 +62,6 @@ export function frontmatterTitle(src: string): string | null {
   return null
 }
 
-/** Per-char flags: 1 where the char lies inside a double-quoted span (quotes included). */
 export function quoteMask(chars: string[]): Uint8Array {
   const mask = new Uint8Array(chars.length)
   let inQuotes = false
@@ -102,11 +76,6 @@ export function quoteMask(chars: string[]): Uint8Array {
   return mask
 }
 
-/**
- * Split on separator chars sitting outside double quotes and parentheses,
- * dropping empty segments — the one splitter every grammar shares, so quote
- * rules cannot drift between them.
- */
 export function splitTop(s: string, isSep: (c: string) => boolean): string[] {
   const out: string[] = []
   let cur = ''
@@ -127,10 +96,6 @@ export function splitTop(s: string, isSep: (c: string) => boolean): string[] {
   return out
 }
 
-/**
- * Split `head : rest` at the first label colon, skipping `:::` tag runs so
- * `A:::hot : desc` keeps its tag with the id. `null` when there is no colon.
- */
 export function splitColon(s: string): [string, string] | null {
   const chars = [...s]
   for (let i = 0; i < chars.length; i++) {
@@ -146,18 +111,12 @@ export function splitColon(s: string): [string, string] | null {
   return null
 }
 
-/** Strip trailing `:::name` tags from an id token: `A:::hot` → id `A`, classes `[hot]`. */
 export function takeTags(token: string): { id: string; classes: string[] } {
   const parts = token.split(':::')
   if (parts.length === 1 || parts[0] === '') return { id: token, classes: [] }
   return { id: parts[0], classes: parts.slice(1).filter((c) => c !== '') }
 }
 
-/**
- * The body of a `class A,B name` statement → `[ids, names]`. The last
- * whitespace-separated token is the name list, everything before it the ids —
- * so a space after a comma (`class A, B warn`) still reads as two ids.
- */
 export function parseClassAssign(rest: string): [string[], string[]] | null {
   const body = rest.trim()
   const ws = body.search(/\s\S*$/)
@@ -170,13 +129,10 @@ export function parseClassAssign(rest: string): [string[], string[]] | null {
   return [split(body.slice(0, ws)), split(body.slice(ws))]
 }
 
-/**
- * `A "url" [tooltip]` / `A href "url" …` → `[id, url]`. The callback forms
- * (`call`/`callback`) return null — their quoted string is a tooltip.
- */
 export function parseHref(rest: string): [string, string] | null {
   const [id, second] = words(rest)
-  if (id === undefined || second === 'call' || second === 'callback') return null
+  const givesAddress = second === 'href' || second?.startsWith('"')
+  if (id === undefined || !givesAddress) return null
   const url = rest.match(/"([^"]+)"/)
   return url === null ? null : [id, url[1]]
 }
@@ -184,7 +140,6 @@ export function parseHref(rest: string): [string, string] | null {
 export const firstWord = (s: string): string => s.split(/\s+/).filter((w) => w !== '')[0] ?? ''
 export const words = (s: string): string[] => s.split(/\s+/).filter((w) => w !== '')
 
-/** Split on the first occurrence of `sep`, Rust's `split_once`. */
 export function splitOnce(s: string, sep: string): [string, string] | null {
   const i = s.indexOf(sep)
   return i === -1 ? null : [s.slice(0, i), s.slice(i + sep.length)]
@@ -192,7 +147,6 @@ export function splitOnce(s: string, sep: string): [string, string] | null {
 
 export const nonEmpty = (s: string): string | null => (s === '' ? null : s)
 
-/** Diagram kind from the header statement, lowercased. */
 export function headerKind(statements: string[]): string | null {
   const header = statements[0]
   if (header === undefined) return null
@@ -200,10 +154,6 @@ export function headerKind(statements: string[]): string | null {
   return kind === '' ? null : asciiLower(kind)
 }
 
-/**
- * Parse the body of a `classDef` statement: `name[,name2] k1:v1,k2:v2`.
- * Values are kept verbatim; malformed pairs are skipped.
- */
 export function parseClassDef(
   rest: string,
 ): { names: string[]; props: Record<string, string> } | null {
@@ -216,7 +166,6 @@ export function parseClassDef(
     .map((s) => s.trim())
     .filter((s) => s !== '')
   const props: Record<string, string> = {}
-  // splitTop keeps `rgb(255,0,0)` whole; a bare comma still separates pairs.
   for (const pair of splitTop(body.slice(ws).trim(), (c) => c === ',')) {
     const kv = splitOnce(pair, ':')
     if (kv === null) continue

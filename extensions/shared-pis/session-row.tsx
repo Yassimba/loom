@@ -8,11 +8,8 @@ import { type RemoteSession, SharedSessionMention } from "./contract.ts";
 import type { SharedRow } from "./repo.ts";
 import styles from "./shared-pis.module.css";
 
-// A session of another Pi as one of Pi's own rows, the way Pi's Pinned section shows sessions from elsewhere.
-
 type SessionRow = RailRow & { readonly kind: "workspace" };
 type Made = { row: SessionRow; owner: string; mention: MentionPart };
-/** Each session's row while the list keeps the session's object, so that a row draws again only for its own change. */
 const rows = new WeakMap<RemoteSession, Made>();
 const made = new WeakMap<RailRow, Made>();
 
@@ -59,14 +56,11 @@ function OwnedLine({ row }: { row: RailRow }) {
 }
 
 type Look = ReturnType<RailModel["look"]>;
-/** Where sessions of several people stand together, so each says whose it is. */
 export const OWNED: Partial<Look> = { mark: OwnedMark, line: OwnedLine };
 
-/** What a menu here may offer: the rest works with this Pi's places and people, or takes the session away from its owner. */
 const OFFERED: ReadonlySet<string> = new Set(["pi.coding.rename", "pi.coding.settings"]);
 const NOT_HERE = { kind: "unavailable", why: undefined } as const;
 
-/** Pi's model of the sidebar, for rows of `railRowOf`. */
 export function sharedModel(model: RailModel, look?: Partial<Look>): RailModel {
   const menus: RailMenus = {
     ...model.menus,
@@ -79,7 +73,6 @@ export function sharedModel(model: RailModel, look?: Partial<Look>): RailModel {
     ...model,
     press: (row, preHold) => {
       model.press(row, preHold);
-      // Its screen finds its agent first and reads it only then. That way is long to another Pi, so find it now.
       preHold(ThingsList, { workspace: row.workspace, kind: AgentKind.name, from: "" }, ["list"]);
     },
     menus,

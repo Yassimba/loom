@@ -4,11 +4,9 @@ import { Files } from '@earendil-works/pi-roam/v1/files';
 import type { Client, Detail, Draft } from '../types.ts';
 import { placeOf, read, valueOnce } from './things.ts';
 
-/** What a file mention names. Its `path` is the machine's own spelling. */
 export type FileSubject = { machine: MachineId; path: string };
 export type Found = { path: string; kind: 'file' | 'directory' };
 
-/** Uses the files of the machine the session works on. */
 export async function onMachine<T>(
   c: Client,
   d: Detail | Draft,
@@ -24,14 +22,12 @@ export async function homeOf(c: Client, files: Reference<typeof Files>) {
   return home.kind === 'found' ? home.home : undefined;
 }
 
-/** `input` as a full path: from the machine's home for `~`, else from the working folder. */
 export function fullPath(input: string, folder: string, home: string | undefined) {
   const path =
     home && /^~(?:[\\/]|$)/.test(input) ? resolvedPath(home, input.slice(2)) : resolvedPath(folder, input);
   return path ?? input;
 }
 
-/** The file or folder at `input`, or nothing when there is none. */
 export function fileAt(c: Client, d: Detail | Draft, input: string): Promise<FileSubject | undefined> {
   return onMachine(c, d, async (files, folder, machine) => {
     const home = input.startsWith('~') ? await homeOf(c, files) : undefined;
@@ -40,14 +36,12 @@ export function fileAt(c: Client, d: Detail | Draft, input: string): Promise<Fil
   }).catch(() => undefined);
 }
 
-/** The files and folders below the working folder that match `query` best. */
 export function searchFiles(c: Client, d: Detail | Draft, query: string): Promise<Found[]> {
   return onMachine(c, d, async (files, folder) =>
     folder ? (await files.search({ folder, query: query.slice(0, 200) }, c.ctx)).files : [],
   );
 }
 
-/** Puts a file in Roam's uploads folder on the session's machine. Answers its path there. */
 export function uploadFile(
   c: Client,
   d: Detail | Draft,
@@ -58,7 +52,7 @@ export function uploadFile(
   return onMachine(c, d, async (files) => {
     const { url, path } = await files.attach({ name }, c.ctx);
     const response = await send(url, body);
-    if (!response.ok) throw Error(`Upload of ${name} refused (${response.status})`);
+    if (!response.ok) throw Error(`Cannot upload ${name} (HTTP ${response.status})`);
     return path;
   });
 }

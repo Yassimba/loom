@@ -9,7 +9,6 @@ export const messages = plugin.messages({
     tickOverview: "Open the list of automations",
     makeInSession: "Ask the agent in a session to set up an automation.",
 
-    // The overview.
     off: "Paused and done",
     noneTitle: "Let work start by itself",
     none: "Start from an example, or ask the agent in any session.",
@@ -21,7 +20,6 @@ export const messages = plugin.messages({
     example3: "Week review",
     example3Task: "Look at this week's commits in my projects and sum up what got done, in five sentences at most.",
 
-    // The form.
     new: "New automation",
     editTitle: "Edit automation",
     edit: "Edit",
@@ -38,7 +36,7 @@ export const messages = plugin.messages({
     repeatCustom: "Custom (cron)",
     weekday: "Day",
     time: "Time",
-    late: "This time has passed.",
+    late: "This time has passed. Pick a later one.",
     cron: "Cron",
     moreOptions: "More options",
     name: "Name",
@@ -46,9 +44,8 @@ export const messages = plugin.messages({
     bell: "Also when its webhook is called",
     project: "Project",
     noProject: "None",
-    mayNotMake: "You may not start chats there. Pick another project.",
+    mayNotMake: "You can't start chats there. Pick another project.",
 
-    // The days.
     today: "Today",
     countDone: (count: number) => `${count} done`,
     countQuiet: (count: number) => `${count} with nothing new`,
@@ -59,7 +56,6 @@ export const messages = plugin.messages({
     threeWeeks: (runs: string) => `Last three weeks: ${runs}`,
     more: "Show more",
 
-    // When it runs.
     everyMinutes: (count: number) => (count === 1 ? "Every minute" : `Every ${count} minutes`),
     everyHours: (count: number, minute: number) => {
       const plan = count === 1 ? "Every hour" : `Every ${count} hours`;
@@ -74,17 +70,16 @@ export const messages = plugin.messages({
     next: (moment: string) => `Next run ${moment}`,
     paused: "Paused",
 
-    // One automation.
     runNow: "Run now",
     pause: "Pause",
     resume: "Resume",
     openChat: "Open chat",
     connected: "Connected",
 
-    // Its webhook.
     address: "Webhook address",
     addressPublic: "Anyone with this address can start it.",
     addressLocal: "Works only on this computer or its network. For the internet, turn on Remote access under Global, Radius.",
+    addressUnknown: "Works wherever this Pi's own address does, which may be the whole internet. Anyone with it can start this automation.",
     copyAddress: "Copy address",
     copyCurl: "Copy as curl",
     example: "Example",
@@ -94,10 +89,10 @@ export const messages = plugin.messages({
     waiting: "Waiting for the first call…",
     waitingConnected: "Connected. Waiting for the first call…",
     data: "Data",
-    dataGone: "No longer kept.",
+    dataGone: "This data was deleted.",
     notJson: "This is not valid JSON.",
     examplePaused: "It is paused. Resume it first.",
-    exampleLarge: "This is over 100 KB, the most a call may bring.",
+    exampleLarge: "This is too large. The limit is 100 KB.",
     exampleBusy: "Too many runs are waiting. Try again when some are done.",
     exampleLost: "The call did not arrive. Check Remote access under Global, Radius, then try again.",
     settings: "Settings",
@@ -113,15 +108,14 @@ export const messages = plugin.messages({
     skipped: "Skipped",
     failed: "Failed",
 
-    // In the chat.
     ranWebhook: "by webhook",
     ranHand: "by hand",
     ranExample: "with an example",
     set: "Set up an automation",
     setting: "Setting up an automation",
     setTimes: (count: number, place: "first" | "later") => `${place === "first" ? "Set" : "set"} up ${count === 1 ? "an automation" : `${count} automations`}`,
-    managed: "Looked after automations",
-    managing: "Looking after automations",
-    managedTimes: (_count: number, place: "first" | "later") => `${place === "first" ? "Looked" : "looked"} after automations`,
+    managed: "Managed automations",
+    managing: "Managing automations",
+    managedTimes: (_count: number, place: "first" | "later") => `${place === "first" ? "Managed" : "managed"} automations`,
   },
 });

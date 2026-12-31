@@ -6,7 +6,6 @@ const words = (content: unknown) =>
     ? content
     : (content as { text?: string }[]).map((part) => part.text ?? '[image]').join('\n');
 
-/** A conversation as rows of text, to compare in a test. */
 export function rows({ said, live, queued, usage }: Conversation) {
   const items = said.flatMap((entry): Row[] => {
     if (entry.type === 'compaction') return [{ kind: 'compaction', text: entry.summary }];

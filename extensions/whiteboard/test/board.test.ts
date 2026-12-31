@@ -1,9 +1,7 @@
-// Two people and the agent on one board, in real browsers.
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context, SIGN_IN_STORAGE } from "@earendil-works/pi-roam/v1";
 import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
 import { SignIns } from "@earendil-works/pi-roam/v1/server/sign-in";
@@ -13,8 +11,8 @@ import { type BoardId, BoardKind } from "../contract.ts";
 import { BoardLive } from "../live.ts";
 import { type Element, type Shown, shown } from "../src/elements.ts";
 import { BoardStore } from "../store.ts";
+import { REPO } from "./copy.ts";
 
-const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const VIEWPORT = { width: 1280, height: 800, phone: false };
 const TOOLS = "tools.yassimba__whiteboard__board__";
 const node = Number(process.versions.node.split(".")[0]);
@@ -28,8 +26,8 @@ describe("a whiteboard", { skip }, () => {
   const shot = (browser: Browser, name: string) => (process.env.SHOTS ? browser.screenshot(join(process.env.SHOTS, `${name}.png`)) : undefined);
 
   before(async () => {
-    page = await openPage({ plugins: [ROOT, TEST_MODEL_PROVIDER], as: owner, viewport: VIEWPORT, ownServer: "two browsers and an agent share it" }, context);
-    agent = await testHarness(page.server, { plugins: [ROOT] }, context);
+    page = await openPage({ plugins: [REPO, TEST_MODEL_PROVIDER], as: owner, viewport: VIEWPORT, ownServer: "two browsers and an agent share it" }, context);
+    agent = await testHarness(page.server, { plugins: [REPO] }, context);
     const bob = await page.server.host.root(async (ctx) => {
       const things = await ctx.get(Things, {});
       const made = await makeThing(
@@ -68,7 +66,6 @@ describe("a whiteboard", { skip }, () => {
     }
   });
 
-  /** The board as the server has it, as the agent reads it. */
   const items = async (): Promise<readonly Shown[]> =>
     page.server.host.root(async (ctx) => {
       const { items } = await (await ctx.get(BoardStore, {})).elements.ofBoard.page({ board }, 1000, ctx);
@@ -91,7 +88,6 @@ describe("a whiteboard", { skip }, () => {
     await mouse(browser, "Released", ...to);
   };
   const pick = (browser: Browser, name: string) => browser.click(`[role=toolbar] [aria-label="${name}"]`);
-  /** Runs `code` as the agent; answers what it returned. */
   const asAgent = async (code: string) => {
     agent.respond([fauxAssistantMessage([fauxToolCall("codemode", { code })], { stopReason: "toolUse" }), fauxAssistantMessage([fauxText("Done.")])]);
     assert.equal((await agent.ask("Go on.", context)).status, "done");
@@ -104,7 +100,6 @@ describe("a whiteboard", { skip }, () => {
     await page.browser.click('[aria-label="Note color"] [aria-label="Green"]');
     await drag(page.browser, [600, 300], [600, 300]);
     await page.browser.wait(`document.activeElement?.tagName === "TEXTAREA"`);
-    // The other page has the note while it is still empty, and must leave it alone.
     await new Promise((next) => setTimeout(next, 400));
     await page.browser.call("Input.insertText", { text: "Ship it" });
     await shot(page.browser, "typing");
@@ -225,6 +220,30 @@ describe("a whiteboard", { skip }, () => {
     await shot(other, "image-seen-by-second");
   });
 
+  it("says that something is too big to save, until it is gone", async () => {
+    const before = await items();
+    const warning = `document.querySelector('[data-whiteboard]').innerText.includes("too big to save")`;
+    assert.equal(await page.browser.evaluate(warning), false);
+    await page.browser.evaluate(`(() => {
+      const points = Array.from({ length: 40_000 }, (_, at) => [at / 100, at % 7]);
+      const line = { id: "huge", type: "freedraw", x: 0, y: 0, width: 400, height: 6, points, pressures: [], simulatePressure: true };
+      const data = new DataTransfer();
+      data.setData("text/plain", JSON.stringify({ type: "excalidraw/clipboard", elements: [line], files: {} }));
+      const target = document.querySelector("[data-whiteboard] canvas.interactive");
+      const { x, y } = target.getBoundingClientRect();
+      const at = { bubbles: true, clientX: x + 300, clientY: y + 300 };
+      target.dispatchEvent(new PointerEvent("pointermove", at));
+      document.dispatchEvent(new MouseEvent("mousemove", at));
+      document.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: data }));
+    })()`);
+    await page.browser.wait(warning);
+    await shot(page.browser, "too-big");
+    assert.deepEqual(await items(), before);
+    for (const type of ["keyDown", "keyUp"])
+      await page.browser.call("Input.dispatchKeyEvent", { type, key: "Delete", code: "Delete", windowsVirtualKeyCode: 46 });
+    await page.browser.wait(`!${warning}`);
+  });
+
   it("shows a person who opens it later the same board", async () => {
     const before = await items();
     await other.open(`${page.origin}/at/w/${agent.workspace}/t/${board}`);
@@ -260,7 +279,6 @@ describe("a whiteboard", { skip }, () => {
     await drag(browser, [x + 250, y + 300], [x + 400, y + 340]);
     await until("the drawing", async () => (await items()).length === before + 1 && (await items()).some(({ kind }) => kind === "drawing"));
     await shot(browser, "beside-drawn");
-    // The board has no edge: scrolled thousands of pixels away, it takes a drawing there.
     for (let turn = 0; turn < 10; turn++)
       await browser.call("Input.dispatchMouseEvent", { type: "mouseWheel", x: x + 300, y: y + 200, deltaX: 500, deltaY: 800 });
     await new Promise((next) => setTimeout(next, 500));

@@ -1,12 +1,8 @@
-/**
- * Track allocation and cross-axis packing for layered graphs.
- */
 import type { Edge, Graph, LineKind } from './graph.ts'
 import { brandesKoepf } from './placement.ts'
 import { edgeText, half, type Placed } from './layout-geom.ts'
 import type { Layered } from './layout-rank.ts'
 
-/** Cross-axis centres for every layered node, real and virtual. */
 export function assignPositions(
   layered: Layered,
   size: number[],
@@ -18,31 +14,16 @@ export function assignPositions(
   const n = size.length
   const all = [...size]
   while (all.length < layered.up.length) all.push(1)
-  // `pad(v)` reserves cells right of `v` for a label: a real node's arrival
-  // labels when a chain follows it, or a chain node's own edge label;
-  // `padLeft(v)` the same on its left.
-  // Two real nodes keep `sep`, or more when a label — the left one's two
-  // cells right of its centre, the right one's ending two cells left of
-  // its centre — would run into the other box or label.
   const sepOf = (left: number, right: number): number => {
     if (left >= n || right >= n) return 1 + pad(left) + padLeft(right)
     const [r, l] = [size[left] - half(size[left]), half(size[right])]
     const [a, b] = [pad(left), padLeft(right)]
-    // Label to label: halves as the compaction measures them, unrounded.
     const both = a > 0 && b > 0 ? a + b + 2 - size[left] / 2 - size[right] / 2 : 0
     return Math.max(sep, a > 0 ? a + 2 - r : 0, b > 0 ? b + 2 - l : 0, both)
   }
   return brandesKoepf(layered, all, sepOf, n, offset)
 }
 
-// ------------------------------------------------------------------- tracks
-
-/**
- * A span competing for a track: the covered coordinate range, the arms
- * that reach it from either side, and its edge. In a band between ranks,
- * `up` arms come from the earlier rank and `down` arms lead on to the
- * later one (in a lane strip both arms are `up`).
- */
 export interface TrackSpan {
   start: number
   end: number
@@ -51,17 +32,11 @@ export interface TrackSpan {
   edge: number
   up: number[]
   down: number[]
-  /** A labelled lane refuses endpoint sharing in `packTracks`: the label
-   * would appear to cover every edge merged onto the row. */
-  /** Edge text; runs share a trunk only when it reads the same on each. */
   label?: string | null
-  /** Spans with one key run as one trunk: every edge between two frames shares a bus. */
   bundle?: string
-  /** Line style; runs of different styles never share a trunk. */
   line?: LineKind
 }
 
-/** Spans merged onto one track because they share an endpoint. */
 interface Hyper {
   members: TrackSpan[]
   start: number
@@ -70,21 +45,10 @@ interface Hyper {
   down: number[]
 }
 
-/**
- * Order spans onto parallel tracks, nearest the earlier rank first, so
- * that arms cross as few other spans' runs as possible (Sander's segment
- * ordering, as in ELK's orthogonal router): spans that share an endpoint
- * merge into one run — edges fanning out of one node draw one `┴` origin
- * rather than a stack of them — then every two runs that overlap are
- * compared both ways, the cheaper order becomes a dependency, cycles are
- * broken greedily, and a run's track is its longest dependency path. Runs
- * two cells apart share a track.
- */
 export function assignTracks(spans: TrackSpan[]): { assigned: [number, number][]; count: number } {
   const hypers = mergeShared(spans)
   const n = hypers.length
   const overlaps = (a: Hyper, b: Hyper): boolean => a.start <= b.end + 1 && b.start <= a.end + 1
-  /** Crossings when `a` runs on the track nearer the earlier rank than `b`. */
   const crossings = (a: Hyper, b: Hyper): number =>
     a.down.filter((x) => b.start < x && x < b.end).length +
     b.up.filter((x) => a.start < x && x < a.end).length
@@ -94,14 +58,9 @@ export function assignTracks(spans: TrackSpan[]): { assigned: [number, number][]
       if (!overlaps(hypers[i], hypers[j])) continue
       const ij = crossings(hypers[i], hypers[j])
       const ji = crossings(hypers[j], hypers[i])
-      // A run arriving on a row where another run leaves goes outside it:
-      // the fork off that row must come before the join, or the joined
-      // edge reads as forking too (`B ─●─●─▶ Y` with A's join first says
-      // A also reaches Z).
       const forkFirst = (fork: Hyper, join: Hyper): boolean => fork.up.some((y) => join.down.includes(y))
       if (forkFirst(hypers[i], hypers[j]) && !forkFirst(hypers[j], hypers[i])) weight[i][j] = 1
       else if (forkFirst(hypers[j], hypers[i]) && !forkFirst(hypers[i], hypers[j])) weight[j][i] = 1
-      // Equal: keep the earlier-starting run nearer, the packing order.
       else if (ij < ji || (ij === ji && hypers[i].start <= hypers[j].start)) weight[i][j] = ji - ij
       else weight[j][i] = ij - ji
     }
@@ -120,17 +79,10 @@ export function assignTracks(spans: TrackSpan[]): { assigned: [number, number][]
   return { assigned, count: n === 0 ? 0 : Math.max(...track) + 1 }
 }
 
-/**
- * Pack lane spans into as few tracks as possible, shortest first: a span
- * contained in another takes the inner track, so exits and entries at rows
- * the inner lane never reaches cross nothing. Lanes trade crossings for
- * height, where `assignTracks`' dependency chains would cost a track each.
- */
 export function packTracks(spans: TrackSpan[], weak: Set<number> = new Set()): { assigned: [number, number][]; count: number } {
   const sorted = [...spans].sort(
     (a, b) =>
       a.end - a.start - (b.end - b.start) ||
-      // Only a tie: a redundant lane put outside a longer one crosses it.
       Number(weak.has(a.edge)) - Number(weak.has(b.edge)) ||
       a.start - b.start ||
       a.end - b.end ||
@@ -163,7 +115,6 @@ function mergeShared(spans: TrackSpan[]): Hyper[] {
   const sorted = [...spans].sort(
     (a, b) => a.start - b.start || a.end - b.end || a.from - b.from || a.to - b.to || a.edge - b.edge,
   )
-  // One arm per coordinate: edges sharing a port share the arm.
   const build = (members: TrackSpan[]): Hyper => ({
     members,
     start: Math.min(...members.map((m) => m.start)),
@@ -177,25 +128,12 @@ function mergeShared(spans: TrackSpan[]): Hyper[] {
       const sameFrom = h.members.every((m) => m.from === span.from && m.up[0] === span.up[0])
       const sameTo = h.members.every((m) => m.to === span.to && m.down[0] === span.down[0])
       const bundled = span.bundle !== undefined && h.members.some((m) => m.bundle === span.bundle)
-      // A fan (one source or one target) shares its trunk across line
-      // styles: each arm keeps its own stroke, and the canvas paints the
-      // shared run solid. Two private edges into one target from the same
-      // side cross unless they share that run (proofs/PrivateFanIn.lean).
-      // A bundle keeps one style: its trunk stands for every pair.
       const sameLine = h.members.every((m) => m.line === span.line)
       return sameFrom || sameTo || (bundled && sameLine)
     })
     if (k === -1) hypers.push(build([span]))
     else hypers[k] = build([...hypers[k].members, span])
   }
-  // A trunk is correct iff every source on it reaches every target on it
-  // (proofs/TrunkCorrect.lean); one-source and one-target fans are the
-  // trivial cases. Two trunks may merge iff every cross pair is an edge
-  // (`merge_iff` there), which `complete` checks. Runs whose members join
-  // every source of the one to every target of the other form one bundle
-  // (Newbery's edge concentration), so a full fan-out-into-fan-in draws
-  // one trunk with one head per target. Labelled edges stay apart, since
-  // a label on the trunk would name every edge.
   const srcs = (h: Hyper): Set<number> => new Set(h.members.map((m) => m.from))
   const dsts = (h: Hyper): Set<number> => new Set(h.members.map((m) => m.to))
   const complete = (a: Hyper, b: Hyper): boolean => {
@@ -206,11 +144,6 @@ function mergeShared(spans: TrackSpan[]): Hyper[] {
     for (const x of S) for (const y of T) if (!have.has(`${x}>${y}`)) return false
     return true
   }
-  // Partial bicliques: two fans that share two or more targets (or
-  // sources) split off the shared part as one trunk, so `a -> {x,y,z}`
-  // and `b -> {x,y}` draw `{a,b} -> {x,y}` plus a lone `a -> z`. The
-  // lone edge would otherwise cost a crossing the trunk avoids.
-  // ponytail: greedy pairwise; a maximal-biclique search if it ever matters.
   for (let i = 0; i < hypers.length; i++) {
     for (let j = hypers.length - 1; j > i; j--) {
       const a = hypers[i]
@@ -221,7 +154,6 @@ function mergeShared(spans: TrackSpan[]): Hyper[] {
         const other = side === 'to' ? 'from' : 'to'
         const key = (m: TrackSpan): number => m[side]
         if (new Set(a.members.map((m) => m[other])).size !== 1 || new Set(b.members.map((m) => m[other])).size !== 1) continue
-        // A member only joins the trunk when its twin has the same style.
         const twin = (m: TrackSpan, list: TrackSpan[]): boolean =>
           list.some((n) => key(n) === key(m) && n.line === m.line && n.label === m.label)
         const shared = new Set(a.members.filter((m) => twin(m, b.members)).map(key))
@@ -238,8 +170,6 @@ function mergeShared(spans: TrackSpan[]): Hyper[] {
       }
     }
   }
-  // Merge complete pairs to a fixpoint: joining two trunks can complete a
-  // third against the union, so one pass leaves needless dots behind.
   let merged = true
   while (merged) {
     merged = false
@@ -255,12 +185,6 @@ function mergeShared(spans: TrackSpan[]): Hyper[] {
   return hypers
 }
 
-/**
- * Eades–Lin–Smyth greedy cycle removal on a weighted dependency matrix:
- * returns a vertex order; dependencies pointing backwards in it are
- * dropped (set to -1). Sinks go last, sources first, else the vertex with
- * the largest outgoing-minus-incoming weight goes first.
- */
 function greedyAcyclic(weight: number[][]): number[] {
   const n = weight.length
   const alive = new Array<boolean>(n).fill(true)
@@ -313,14 +237,6 @@ function greedyAcyclic(weight: number[][]): number[] {
   return order
 }
 
-/**
- * Edges in a complete bipartite subgraph between adjacent ranks, keyed by
- * that biclique, so `{a,b} -> {x,y}` rides one trunk (a confluent bundle:
- * unambiguous, since every source really does reach every target) and a
- * lone `a -> z` beside it takes its own track. Greedy over source pairs:
- * two unlabelled sources of one line style sharing two or more targets
- * form the seed, further sources join while they reach every target.
- */
 export function bicliqueKeys(graph: Graph, ranks: number[]): Map<number, string> {
   const out = new Map<number, string>()
   const plain = (e: Edge): boolean => e.label === null && e.from !== e.to
@@ -358,8 +274,6 @@ export function bicliqueKeys(graph: Graph, ranks: number[]): Map<number, string>
   return out
 }
 
-/** Forward edges crossing the band between rank `r` and `r + 1` that must
- * jog sideways, so need a bus row. */
 export function busSpans(
   graph: Graph,
   ranks: number[],
@@ -394,16 +308,6 @@ export function busSpans(
   return out
 }
 
-/**
- * Edges whose ends are already connected the long way round, so the line
- * states a reachability the drawing shows anyway (`A -> C` beside
- * `A -> B -> C`). The Path Based Framework treats these as the cheapest
- * ink on the page — it bundles them off to the side of a path, and its
- * companion work drops some entirely, because reachability survives
- * without them (Ortali and Tollis, JGAA 2023). Here they keep their line
- * but lose every tie: a redundant run takes the outermost lane, so an
- * informative one never has to reach around it.
- */
 export function transitiveEdges(graph: Graph): Set<number> {
   const out: number[][] = graph.nodes.map(() => [])
   graph.edges.forEach((e, i) => {
@@ -412,8 +316,6 @@ export function transitiveEdges(graph: Graph): Set<number> {
   const weak = new Set<number>()
   graph.edges.forEach((e, i) => {
     if (e.from === e.to) return
-    // Depth-first from the source, never taking this edge: reaching the
-    // target means the drawing already says so.
     const seen = new Set<number>([e.from])
     const stack = [e.from]
     while (stack.length > 0) {
@@ -432,8 +334,6 @@ export function transitiveEdges(graph: Graph): Set<number> {
   return weak
 }
 
-/** Left-to-right edges skipping a rank or running backwards that go around
- * in a lane below the diagram. */
 export function laneSpans(graph: Graph, ranks: number[], ends: (i: number) => [Placed, Placed]): TrackSpan[] {
   const out: TrackSpan[] = []
   graph.edges.forEach((e, i) => {
@@ -455,23 +355,11 @@ export function laneSpans(graph: Graph, ranks: number[], ends: (i: number) => [P
   return out
 }
 
-// ----------------------------------------------------------------- placement
-
-/** One sideways jog of an interior skip route, competing for a bus track. */
 export interface ChainJog extends TrackSpan {
   band: number
-  /** Cross-axis coordinate the edge continues along after the jog. */
   at: number
 }
 
-/**
- * The jogs an interior edge makes following its virtual chain: exit
- * coordinate to the first chain coordinate, between chain nodes where they
- * differ, and from the last one to the entry coordinate. Edges `exit`
- * returns `null` for take no part (they stay on a lane). A back edge walks
- * its bands upward. An edge without a chain jogs in its first band unless
- * `band` names another.
- */
 export function chainJogs(
   graph: Graph,
   ranks: number[],
@@ -505,7 +393,6 @@ export function chainJogs(
   return jogs
 }
 
-/** Per edge, its jogs as route waypoints once bus coordinates are known. */
 export function skipRoutes(
   graph: Graph,
   jogs: ChainJog[],
@@ -516,13 +403,6 @@ export function skipRoutes(
   return routes
 }
 
-/**
- * A chain column that coincides with a port column of the rank above or
- * below would share cells with that port's vertical inside the band (a
- * forward exit at the centre of the box above; a back exit beside centre
- * in the box below, which climbs past the forward tracks). Nudge
- * such a chain node by a cell where the gaps to its neighbours allow.
- */
 export function clearPorts(
   graph: Graph,
   layered: Layered,
@@ -536,7 +416,6 @@ export function clearPorts(
     for (const v of layered.chains[i]) ends.set(v, [...(ends.get(v) ?? []), e.from, e.to])
   })
   layered.layers.forEach((row, r) => {
-    /** Port column → the node owning it; a chain's own endpoints are no conflict. */
     const ports = new Map<number, number[]>()
     const claim = (col: number, u: number): void => {
       const owners = ports.get(col)
@@ -567,4 +446,3 @@ export function clearPorts(
     })
   })
 }
-

@@ -5,7 +5,6 @@ import { Link, type Roam } from '../src/link.ts';
 
 type Client = Awaited<ReturnType<Roam['connect']>>;
 
-/** A Roam that lets everyone in, and what became of each connection. */
 function place(name: string) {
   const made: { closed: boolean; lose(): void }[] = [];
   const roam: Roam & { down?: boolean } = {

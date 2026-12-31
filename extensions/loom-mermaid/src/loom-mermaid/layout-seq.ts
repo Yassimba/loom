@@ -1,12 +1,3 @@
-/**
- * Sequence diagram layout.
- *
- * Participants get one column each, with lifelines running the full height and
- * a box repeated at top and bottom. Column gaps are solved from the widest
- * thing that has to fit between any two columns — a message label, a note, a
- * self-message stub — then items stack down the canvas in source order.
- */
-
 import { Canvas, D, drawTextOverEdges, L, R, U } from './canvas.ts'
 import type { NoteAnchor, SeqItem, Sequence } from './diagrams/sequence.ts'
 import { fitLabel, type Limits } from './labels.ts'
@@ -15,10 +6,8 @@ import { half, MAX_CANVAS_CELLS, PAD, type Placed, sat } from './layout-geom.ts'
 import { drawBox } from './paint.ts'
 import { stringWidth } from './width.ts'
 
-/** Minimum columns between adjacent lifelines. */
 const SEQ_GAP = 5
 
-/** Where a note box sits, given the lifeline positions. */
 function noteGeometry(xs: number[], anchor: NoteAnchor, textW: number): { x: number; w: number } {
   if (anchor.kind === 'over') {
     const center = half(xs[anchor.from] + xs[anchor.to])
@@ -42,13 +31,11 @@ export function layoutSequence(seq: Sequence, limits: Limits): CanvasResult {
     Math.max(SEQ_GAP, Math.ceil(boxW[i] / 2) + Math.ceil(boxW[i + 1] / 2) + 1),
   )
 
-  // Each requirement is "columns l..r together need at least `need` cells".
   const reqs: [number, number, number][] = []
   for (const item of seq.items) {
     if (item.kind === 'message') {
       const tw = itemTextW(item.text)
       if (item.from !== item.to) {
-        // A blank cell each side keeps the text off both lifelines.
         reqs.push([Math.min(item.from, item.to), Math.max(item.from, item.to), Math.max(tw + 3, 4)])
       } else if (item.from + 1 < n) {
         reqs.push([item.from, item.from + 1, 5 + tw + 2])
@@ -69,7 +56,6 @@ export function layoutSequence(seq: Sequence, limits: Limits): CanvasResult {
       }
     }
   }
-  // Narrowest spans first, so a wide requirement absorbs what they already gave.
   reqs.sort((a, b) => a[1] - a[0] - (b[1] - b[0]))
   for (const [l, r, need] of reqs) {
     let cur = 0
@@ -81,9 +67,6 @@ export function layoutSequence(seq: Sequence, limits: Limits): CanvasResult {
   xs[0] = half(boxW[0])
   for (let i = 1; i < n; i++) xs[i] = xs[i - 1] + gaps[i - 1]
 
-  // A note left of the first participant has no gap to grow; shift the whole
-  // diagram right instead so the note box lands beside the lifeline, not on it.
-  // Blocks draw a bracket down the left margin, one column pair per depth.
   const gutter = 2 * Math.max(0, ...seq.items.map((item) => (item.kind === 'divider' ? item.depth + 1 : 0)))
   let leftPad = 0
   for (const item of seq.items) {
@@ -142,7 +125,6 @@ export function layoutSequence(seq: Sequence, limits: Limits): CanvasResult {
     if (item.kind === 'message') drawMessage(canvas, item, xs, r)
     else if (item.kind === 'divider') drawDivider(canvas, item, r, canvasW)
   })
-  // The bracket's upright joins a block's rules; one left open runs to the end.
   const open: number[] = []
   seq.items.forEach((item, k) => {
     if (item.kind !== 'divider') return
@@ -155,11 +137,6 @@ export function layoutSequence(seq: Sequence, limits: Limits): CanvasResult {
     for (let y = from + 1; y < bottomTop; y++) canvas.set(2 * depth, y, '│', 'edge')
   })
 
-  // Activations turn the lifeline into a double line from the activating
-  // message's arrow row to the deactivating one's (to the bottom while still
-  // open) — two rails, echoing mermaid's slim activation rectangle. Setting
-  // the glyph directly leaves the mask bits for `finalizeMask`, whose
-  // double-tee pass resolves message junctions on the run (║ → ╟ ╢ ╫).
   const startRow = (k: number): number => {
     const item = seq.items[k]
     const labeled = item.kind === 'message' && item.from !== item.to && item.text !== null
@@ -167,7 +144,6 @@ export function layoutSequence(seq: Sequence, limits: Limits): CanvasResult {
   }
   const endRow = (k: number): number => {
     const item = seq.items[k]
-    // A self-message stub returns two rows below where it left.
     return item.kind === 'message' && item.from === item.to ? rows[k] + 2 : startRow(k)
   }
   for (const a of seq.activations) {
@@ -189,7 +165,6 @@ function rowHeight(item: SeqItem): number {
   return item.text !== null ? 3 : 2
 }
 
-/** Geometry for a box drawn by position and size; ranks are irrelevant here. */
 const box = (x: number, y: number, w: number, h: number): Placed => ({
   x,
   y,
@@ -209,7 +184,6 @@ function drawMessage(
   const lineCh = item.dashed ? '╌' : '─'
 
   if (item.from === item.to) {
-    // A stub that leaves the lifeline and returns two rows down.
     const x = xs[item.from]
     canvas.junction(x, r, R)
     canvas.set(x + 1, r, lineCh, 'edge')
@@ -226,7 +200,6 @@ function drawMessage(
   const x0 = xs[item.from]
   const x1 = xs[item.to]
   const rightward = x1 > x0
-  // A labelled message writes its text on `r` and draws the arrow below it.
   const arrowRow = item.text !== null ? r + 1 : r
   const lo = Math.min(x0, x1)
   const hi = Math.max(x0, x1)
@@ -237,8 +210,6 @@ function drawMessage(
   canvas.set(rightward ? x1 - 1 : x1 + 1, arrowRow, headCh, 'edge')
 
   if (item.text !== null) {
-    // A message past other lifelines is named in the gap beside its sender
-    // when the text fits there, so no lifeline runs through or against it.
     const near = xs[item.from + (rightward ? 1 : -1)]
     const fitsNear = stringWidth(item.text) + 2 <= Math.abs(near - x0) - 1
     const [a, b] = fitsNear ? [Math.min(x0, near), Math.max(x0, near)] : [lo, hi]
@@ -248,11 +219,6 @@ function drawMessage(
   }
 }
 
-/**
- * A rule at a `loop` / `alt` / `opt` block boundary, starting at the
- * block's bracket in the left margin: `┌` opens it, `├` divides it, `└`
- * closes it, so the bracket shows what the block holds and how blocks nest.
- */
 function drawDivider(canvas: Canvas, item: Extract<SeqItem, { kind: 'divider' }>, r: number, canvasW: number): void {
   const x0 = 2 * item.depth
   canvas.set(x0, r, { open: '┌', mid: '├', close: '└' }[item.role], 'edge')

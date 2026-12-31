@@ -1,24 +1,8 @@
-/**
- * The raw source in a framed box.
- *
- * What to show when `render` returns `null`, or returns art too wide for the
- * space at hand. Both are the caller's call, so this is theirs to invoke — and
- * theirs to caption, since only they know whether some other view of the
- * diagram exists to point the reader at.
- */
-
 import { srcLines, stripControls } from './labels.ts'
 import { sat } from './layout.ts'
 import type { MermaidArt, Span } from './types.ts'
 import { measured, stringWidth } from './width.ts'
 
-/**
- * Frame `src` in a titled box, hard-wrapping its lines to `maxWidth` columns.
- *
- * The result can still exceed `maxWidth`: the body wraps to
- * `max(8, maxWidth - 4)` and the ` mermaid: <kind> ` title is never truncated,
- * so a long first token sets a floor. Check `width` if it matters.
- */
 export function sourceBox(src: string, maxWidth?: number): MermaidArt {
   src = stripControls(src)
   const header = src.split(/\s+/).filter((w) => w !== '')[0] ?? 'diagram'
@@ -37,8 +21,7 @@ export function sourceBox(src: string, maxWidth?: number): MermaidArt {
       { started: false, lines: [] },
     ).lines
 
-  // reduce, not a spread: a spread of stringWidths overflows the arg limit
-  // on very large sources.
+  // Not `Math.max(...)`: that fails on very long sources.
   const contentW = body.reduce((w, l) => Math.max(w, stringWidth(l)), stringWidth(title))
   const inner = contentW + 2
 
@@ -70,10 +53,6 @@ export function sourceBox(src: string, maxWidth?: number): MermaidArt {
   return { plain, styled, width: inner + 2, classDefs: {}, warnings: [] }
 }
 
-/**
- * Expand tabs to 4-column stops. A literal tab measures one column here but
- * whatever the terminal's tab stops say there, so the frame would misalign.
- */
 function expandTabs(line: string): string {
   if (!line.includes('\t')) return line
   let out = ''
@@ -91,7 +70,6 @@ function expandTabs(line: string): string {
   return out
 }
 
-/** Hard-break a line at `limit` columns, never splitting a wide glyph. */
 function chunkLine(line: string, limit: number | undefined): string[] {
   if (limit === undefined || stringWidth(line) <= limit) return [line]
   const out: string[] = []

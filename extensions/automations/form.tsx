@@ -27,7 +27,6 @@ const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 type Saved = { readonly name: string; readonly task: string; readonly check: string; readonly when: Static<typeof When> };
 
-/** Makes one, in a new chat of its own. `start` fills in an example. */
 export function NewAutomation({
   start,
   onClose,
@@ -40,7 +39,6 @@ export function NewAutomation({
   const { t } = useMessages(messages);
   const [project, setProject] = useState<WorkspaceId>(PI_WORKSPACE);
   const [draft, setDraft] = useState<Draft>(() => ({ ...emptyDraft(new Date(), zone()), ...start }));
-  // Kept when making the automation fails, so that a second try makes no second chat.
   const [chat, setChat] = useState<WorkspaceId>();
   const projects = useSelection(Projects, { workspace: PI_WORKSPACE, screen: plugin.id("projects") });
   const place = useWorkspace(project, []);
@@ -65,7 +63,6 @@ export function NewAutomation({
   );
 }
 
-/** Changes one. */
 export function EditAutomation({
   automation,
   workspace,
@@ -84,7 +81,6 @@ export function EditAutomation({
   const [draft, setDraft] = useState(before);
   const place = useWorkspace(workspace, []);
   const save = async ({ name, task, check, when }: Saved, ctx: Context) => {
-    // Another plan, even the same one, starts a finished one-off again: it is only given when it changed.
     const other = JSON.stringify(whenOf(before)) !== JSON.stringify(when);
     await edit.change({ task, check, ...(other ? { when } : {}) }, ctx);
     if (name !== automation.name && place.kind === "ready") await place.held.can.rename?.renameThing({ thing, name }, ctx);
@@ -97,7 +93,6 @@ export function EditAutomation({
   );
 }
 
-/** What it does, then when: that is all most need. The rest is under More options. */
 function Form({
   draft,
   onChange,
@@ -161,7 +156,6 @@ function Form({
           <PickRow
             label={t("weekday")}
             onPick={(value) => set({ weekday: Number(value) })}
-            // Monday first. The first of January 2023 was a Sunday.
             options={[1, 2, 3, 4, 5, 6, 0].map((day) => ({
               value: `${day}`,
               label: new Date(2023, 0, 1 + day).toLocaleDateString(undefined, { weekday: "long" }),

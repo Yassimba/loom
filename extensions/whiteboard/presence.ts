@@ -1,4 +1,3 @@
-// The others on the board: their cursors, selections and laser, and following one of them.
 import { callerKeyOf, uuidv7, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { type Access, useAction, useEvents, useHeld } from "@earendil-works/pi-roam/v1/web";
 import type { Collaborator, ExcalidrawImperativeAPI, SocketId } from "@excalidraw/excalidraw/types";
@@ -7,7 +6,6 @@ import { type BoardId, type BoardKind, type Here, type Move, PER_CALL, type TabI
 import type { Engine } from "./excalidraw.d.ts";
 
 const MOVE_MS = 33;
-/** How long the agent's cursor stays after its last change. */
 const AGENT_MS = 4_000;
 const AGENT = "agent" as SocketId;
 const NOTHING = [] as const;
@@ -71,14 +69,12 @@ export function usePresence(props: {
     const { scrollX, scrollY, zoom, width, height, selectedElementIds } = api.getAppState();
     const view = { x: -scrollX, y: -scrollY, width: width / zoom.value, height: height / zoom.value };
     const move = { ...pointer.current, selected: Object.keys(selectedElementIds).slice(0, PER_CALL), view };
-    // One lost is no loss: the next one says where things are.
     void action.overlap((ctx) => held.move(move, ctx));
   });
   const schedule = useCallback(() => {
     timer.current ??= setTimeout(send, MOVE_MS);
   }, []);
 
-  // Someone came: they learn where this view is from its next move.
   useEffect(() => {
     show();
     schedule();
@@ -109,7 +105,6 @@ export function usePresence(props: {
   return {
     tab,
     follow,
-    /** This page's cursor moved, in the board's coordinates. */
     moved: useCallback(
       (at: { readonly x: number; readonly y: number; readonly tool: "pointer" | "laser" }, button: "down" | "up") => {
         pointer.current = { pointer: { x: at.x, y: at.y }, laser: at.tool === "laser", down: button === "down" };
@@ -117,7 +112,6 @@ export function usePresence(props: {
       },
       [schedule],
     ),
-    /** This page scrolled or zoomed. A follower says nothing: two who follow each other would never come to rest. */
     scrolled: useCallback(() => {
       if (!api?.getAppState().userToFollow) schedule();
     }, [api, schedule]),

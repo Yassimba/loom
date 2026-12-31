@@ -29,11 +29,9 @@ import { agoText, type T } from "./words.ts";
 const READ = ["repos", "changes", "running", "problems", "checkedAt"] as const;
 const INFO = ["info"] as const;
 const POLL_MS = { busy: 12_000, calm: 30_000 };
-/** Older than this, what the page shows is from before Pi or this page was away. */
 const STALE_MS = 3 * 60_000;
 const FRESH_SHOWN = 8;
 const FOUND_SHOWN = 6;
-/** How wide the lines are that stand in for the first ones. */
 const SOON = ["52%", "38%", "61%", "45%"] as const;
 
 function useOwner(): boolean {
@@ -41,7 +39,6 @@ function useOwner(): boolean {
   return me?.kind === "person" && me.owner;
 }
 
-/** In the sidebar: the way to the page, for who may see it. */
 export function PipelinesLink() {
   return useOwner() ? <Link /> : null;
 }
@@ -64,7 +61,7 @@ function Link() {
   );
 }
 
-/** Marks the page's own row among Pi's things, which the link above makes a second one; the styles hide it. */
+/** Marks the row that Pi adds for the page, so the CSS can hide it. The sidebar already has {@link PipelinesLink}. */
 export function OwnRow() {
   return <span data-pipelines-own-row="" />;
 }
@@ -77,7 +74,6 @@ export function PipelinesPage() {
   return owner ? <Overview /> : <p className={styles.quiet}>{t("mayNot")}</p>;
 }
 
-/** The time now, right to half a minute: what counts seconds does so itself. */
 function useNow(): number {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -87,7 +83,6 @@ function useNow(): number {
   return now;
 }
 
-/** Reads again while the page is in view, sooner while something runs. */
 function usePolling(read: (() => void) | undefined, busy: boolean) {
   const again = useEffectEvent(() => {
     if (document.visibilityState !== "hidden") read?.();
@@ -152,10 +147,8 @@ function Board({ repos, changes, running, problems: all, checkedAt, now, plain, 
   const page = useRef<HTMLDivElement>(null);
   useSearchKey(page);
 
-  // The field shows each letter at once; the lists follow when there is time.
   const query = useDeferredValue(typed.trim());
   const names = useMemo(() => namesOf(repos), [repos]);
-  /** Shows all of a list, or folds it again. */
   const showMore = useCallback(
     (part: string) => setMore((before) => new Set(before.has(part) ? [...before].filter((it) => it !== part) : [...before, part])),
     [],
@@ -292,7 +285,6 @@ function Board({ repos, changes, running, problems: all, checkedAt, now, plain, 
   );
 }
 
-/** `/` goes to the search, unless somebody is typing. */
 function useSearchKey(page: React.RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -308,7 +300,6 @@ function useSearchKey(page: React.RefObject<HTMLDivElement | null>) {
   }, [page]);
 }
 
-/** What was not read yet comes here. */
 function Reading({ t }: { readonly t: T }) {
   return (
     <div>
@@ -340,7 +331,6 @@ type UnreadProps = {
   readonly t: T;
 };
 
-/** The sites it could not read, in one line; what can be old now is said at once. */
 function Unread({ problems, plain, t }: UnreadProps) {
   const asked = useAction();
   const stale = problems.filter(({ known }) => known);

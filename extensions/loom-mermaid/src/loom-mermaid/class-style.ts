@@ -1,14 +1,5 @@
-/**
- * Best-effort interpretation of `classDef` styles for a cell grid.
- *
- * A terminal cell can express a foreground, a background and boldness —
- * nothing else. `fill` is the node background, `stroke` its border,
- * `color` its text; every other property is silently ignored.
- */
-
 import { NAMED_COLORS } from './css-colors.ts'
 
-/** The terminal-expressible subset of a classDef; colors as `#rrggbb`. */
 export interface ClassStyle {
   fill?: string
   stroke?: string
@@ -16,7 +7,6 @@ export interface ClassStyle {
   bold?: boolean
 }
 
-/** `#rgb`, `#rrggbb`, `rgb(r,g,b)` or a CSS color name → `#rrggbb`; else null. */
 function normalizeColor(v: string): string | null {
   const s = v.trim().toLowerCase()
   if (/^#[0-9a-f]{6}$/.test(s)) return s
@@ -29,10 +19,6 @@ function normalizeColor(v: string): string | null {
   return NAMED_COLORS[s] ?? null
 }
 
-/**
- * The merged style of a span's classes (later classes win), or null when
- * nothing terminal-expressible was declared.
- */
 export function resolveClassStyle(
   classes: string[] | undefined,
   classDefs: Record<string, Record<string, string>>,
@@ -54,10 +40,6 @@ export function resolveClassStyle(
   return Object.keys(out).length > 0 ? out : null
 }
 
-/**
- * Black or white, whichever reads on the given `#rrggbb` background — the
- * guard that keeps `fill:#eee` legible on a dark terminal theme.
- */
 export function contrastOn(fill: string): '#000000' | '#ffffff' {
   const ch = (i: number) => Number.parseInt(fill.slice(i, i + 2), 16)
   const yiq = (ch(1) * 299 + ch(3) * 587 + ch(5) * 114) / 1000

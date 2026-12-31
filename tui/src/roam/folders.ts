@@ -17,7 +17,6 @@ async function instructions(c: Client, workspace: WorkspaceId, name = FOLDERS_NA
   );
 }
 
-/** The session's extra folders. */
 export async function sessionFolders(c: Client, d: Detail | Draft): Promise<string[]> {
   if (isDraft(d)) return d.folders;
   const workspace = d.session;
@@ -26,12 +25,11 @@ export async function sessionFolders(c: Client, d: Detail | Draft): Promise<stri
   return read(c, InstructionsKind.contract, { workspace, thing: row.thing }, async (ref) => {
     if (!ref.text) throw Error('You cannot read this session’s folders.');
     const paths = parseFolders(await valueOnce(c, ref.text));
-    if (!paths) throw Error(`“${FOLDERS_NAME}” was edited by hand. Fix or remove it in Roam.`);
+    if (!paths) throw Error(`“${FOLDERS_NAME}” was edited by hand. Fix or remove it in Pi Roam.`);
     return paths;
   });
 }
 
-/** Replaces the session's extra folders. */
 export async function saveFolders(c: Client, d: Detail | Draft, paths: string[]) {
   if (isDraft(d)) {
     d.folders = paths;
@@ -54,15 +52,12 @@ async function keep(c: Client, workspace: WorkspaceId, name: string, paths: stri
   });
 }
 
-/** Who has some folders: this session alone, or every session of its project. */
 export type FolderScope = {
   label: string;
   paths: string[];
-  /** Replaces them. Missing when you may not. */
   save?: (paths: string[]) => Promise<void>;
 };
 
-/** The session's own folders, then its project's when it is in one. */
 export async function folderScopes(c: Client, d: Detail | Draft): Promise<[FolderScope, FolderScope?]> {
   const own: FolderScope = {
     label: 'This session',
@@ -90,16 +85,11 @@ export async function folderScopes(c: Client, d: Detail | Draft): Promise<[Folde
         paths: [],
         editable: ref.makeThing !== undefined,
       }));
-  // Edited by hand or not for this person to read: leave it alone.
   if (!paths) return [own];
   const save = (next: string[]) => keep(c, workspace, PROJECT_FOLDERS_NAME, next);
   return [own, { label: `Every session in ${project.name}`, paths, ...(editable && { save }) }];
 }
 
-/**
- * The folders `input` may mean on the session's machine: the one at that path, else those whose name matches, best
- * first.
- */
 export async function findFolders(c: Client, d: Detail | Draft, input: string) {
   return onMachine(c, d, async (ref, folder) => {
     const root = await homeOf(c, ref);
@@ -109,7 +99,6 @@ export async function findFolders(c: Client, d: Detail | Draft, input: string) {
     } catch (error) {
       if (!root || /^[./~]|[\\/]/.test(input)) throw error;
     }
-    // The same places Roam's page looks in.
     const found = await Promise.allSettled(
       [appendedPath(root, 'Projects') ?? root, root].map(async (under) => {
         const { files } = await ref.search({ folder: under, query: input, only: 'folders' }, c.ctx);
@@ -121,7 +110,6 @@ export async function findFolders(c: Client, d: Detail | Draft, input: string) {
   });
 }
 
-/** Where `path` really is on the session's machine. */
 export async function placeFolder(c: Client, d: Detail | Draft, path: string) {
   const found = await findFolders(c, d, path);
   if (!found.path) throw Error(`Folder not found: ${path}`);

@@ -39,13 +39,14 @@ process.env.HOME = home;
 test.after(() => rmSync(home, { recursive: true, force: true }));
 
 const thinkingLevels = ['off', 'low', 'high'];
-function fixture() {
+function fixture(shared: Record<string, string> = {}) {
   const writes: unknown[] = [];
   const folders: Record<string, string> = {
     outer: '/work',
     inner: '/work/app',
     prefix: '/work/application',
     remote: '/work/app/src',
+    ...shared,
   };
   const sessions = [
     ['inner', 'one', 1],
@@ -146,6 +147,14 @@ test('latest uses the deepest local project id, not a duplicate name or remote p
     'without a project, the folder itself counts',
   );
   assert.equal(await latest(c, rows, '/outside/below'), undefined);
+});
+
+test('a folder that two projects share still lets you choose or continue a session', async () => {
+  const { c } = fixture({ outer: '/work/app' });
+  assert.equal((await latest(c, await listSessions(c), '/work/app'))?.id, 'two', 'the last of both projects');
+  await assert.rejects(draftHere(c, '/work/app'), /Several projects use \/work\/app\. Run loom -r/);
+  const draft = await draftHere(c, '/work/app', true);
+  assert.deepEqual([draft.place, draft.project, draft.location?.folder], ['global', '', '/work/app']);
 });
 
 test('creation only writes a session, in the requested folder', async () => {

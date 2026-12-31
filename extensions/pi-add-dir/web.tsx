@@ -51,10 +51,9 @@ export default defineFacet((_host, self) => {
   self.contribute(Components, [componentOf(ComposerFooterView, Footer, { replaces: true })]);
 });
 type Where = ComponentProps<typeof SessionLocation>;
-/** Pi's own footer, with the session's folders beside the icon of where it works. */
 function Footer({ BuiltIn, ...parts }: ComposerFooterViewProps) {
   const { location } = parts;
-  // Pi tells a footer its session only through the location it hands over.
+  // Pi passes the session only inside the `location` element.
   const where = isValidElement<Partial<Where>>(location) ? location.props : undefined;
   const folders = where?.session && <SessionFolders key={where.session} session={where.session} conversation={where.conversation} />;
   return (
@@ -74,7 +73,6 @@ const read = ["text"] as const;
 const homeRead = ["home"] as const;
 const info = ["info"] as const;
 const containers = { containers: true } as const;
-/** The folders kept in the instructions named `name` of `workspace`, and the way to change them, if this person may. */
 function useFolders(workspace: WorkspaceId, name: string) {
   const list = useThings(workspace, { kind: InstructionsKind, from: "here" });
   const row = list.kind === "ready" ? list.rows.find((r) => r.name === name) : undefined;
@@ -82,7 +80,6 @@ function useFolders(workspace: WorkspaceId, name: string) {
   const place = useWorkspace(workspace, info);
   const make = place.kind === "ready" ? place.held.can.make : undefined;
   const edit = instructions.kind === "ready" ? instructions.held.can.edit : undefined;
-  // Adding the first folder makes the row, whose text then loads.
   const saving = row !== undefined && instructions.kind === "loading";
   const known = list.kind === "ready" && (!row || saving || instructions.kind === "ready");
   const save = row
@@ -96,7 +93,6 @@ function useFolders(workspace: WorkspaceId, name: string) {
     save: known ? save : undefined,
   };
 }
-/** Who gets a folder: this session, or every session of its project. */
 type Scope = { label: string; tag: string; paths: string[]; save: ReturnType<typeof useFolders>["save"] };
 function SessionFolders({ session, conversation }: Pick<Where, "session" | "conversation">) {
   const location = useConversationLocation(session, conversation);
@@ -110,23 +106,19 @@ function SessionFolders({ session, conversation }: Pick<Where, "session" | "conv
   const home = hold.kind === "ready" ? hold.held.data.home : undefined;
   const root = home?.kind === "found" ? home.home : undefined;
   const action = useAction();
-  // Without the project, the panel would add to the session unasked.
   if (!machine || !own.paths || own.loading || above.loading) return null;
   const scopes: Scope[] = [{ label: "This session", tag: "This session", paths: own.paths, save: own.save }];
   if (parent && above.info?.kind === Project.name && above.paths)
     scopes.push({ label: `Every session in ${above.info.name}`, tag: "Every session", paths: above.paths, save: above.save });
   const paths = [...new Set(scopes.flatMap((scope) => scope.paths))];
-  // Stay mounted while a change comes back, or the open picker closes.
   if (!paths.length && !own.saving && !above.saving && !scopes.some((scope) => scope.save)) return null;
   const blocked = !files || action.pending || own.saving || above.saving;
-  // Lives here, not in the picker: reopening it while a change is out must not start a second one from old paths.
   async function change(scope: Scope, path: string, remove = false) {
     if (blocked || !files) return false;
     const result = await action.run(async (ctx) => {
       if (remove) return void (await scope.save?.(formatFolders(scope.paths.filter((p) => p !== path)), ctx));
       const placed = await files.folder({ path }, ctx);
       await scope.save?.(formatFolders([...new Set([...scope.paths, placed])]), ctx);
-      // The project's folders reach this session too.
       const [mine] = scopes;
       if (mine && scope !== mine && mine.paths.includes(placed)) await mine.save?.(formatFolders(mine.paths.filter((p) => p !== placed)), ctx);
     });
@@ -145,14 +137,13 @@ function SessionFolders({ session, conversation }: Pick<Where, "session" | "conv
           blocked={blocked}
           error={action.error}
           change={change}
-          // The next call clears the last error.
+          // Running an empty action clears the last error.
           forgetError={() => void action.run(() => {})}
         />
       )}
     </PickerShell>
   );
 }
-/** Looks like Pi's location icon beside it. `rest` is what the picker hands its trigger. */
 function FoldersButton({ paths, ...rest }: { paths: string[] } & Omit<IconButtonProps, "children">) {
   const count = paths.length;
   return (
@@ -173,7 +164,7 @@ function FoldersButton({ paths, ...rest }: { paths: string[] } & Omit<IconButton
     </Tooltip.Root>
   );
 }
-/** Finds the folder a project's sessions start in. Pi keeps it in the project's session defaults. */
+/** Reads a project's folder from its session defaults. A component, because hooks can't run in a loop. */
 function ProjectFolder({
   project,
   machine,
@@ -189,7 +180,6 @@ function ProjectFolder({
   useEffect(() => onFolder(project, folder), [project, folder, onFolder]);
   return null;
 }
-/** What takes the panel's place for one step, with the way back. */
 function Step({ title, path, onBack, children }: { title: string; path?: string; onBack: () => void; children: ReactNode }) {
   return (
     <>
@@ -232,7 +222,6 @@ function FolderChoices({
   const [asking, setAsking] = useState<string>();
   const panel = useRef<HTMLDivElement>(null);
   const stepped = useRef(false);
-  // The pressed control is gone: keep the keyboard in the panel, on the first answer or back in the search.
   useEffect(() => {
     if (asking === undefined && !browse && !stepped.current) return;
     stepped.current = asking !== undefined || browse;
@@ -240,7 +229,6 @@ function FolderChoices({
     (stepped.current ? (find("li button:not(:disabled)") ?? find("button")) : find("input"))?.focus();
   }, [asking, browse]);
   const paths = scopes.flatMap((scope) => scope.paths);
-  // A folder of this session can still go to the whole project.
   const open = (path: string) => scopes.filter((scope, i) => scope.save && !scopes.slice(i).some((wider) => wider.paths.includes(path)));
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<string[]>([]);
@@ -280,7 +268,7 @@ function FolderChoices({
         .flatMap(({ workspace, name }) => {
           const path = folders[workspace];
           const score = path === undefined || path === folder || (!q && paths.includes(path)) ? 0 : !q || results.includes(path) ? 50 : rankLabel(q, name);
-          // 50 is a match on part of the name; less is letters merely in order.
+          // Below 50, the name only has the letters in the right order.
           return path !== undefined && score >= 50 ? [{ key: workspace, name, path, score }] : [];
         })
         .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
@@ -290,7 +278,6 @@ function FolderChoices({
   const choices = [...matching, ...found];
   const first = choices.find(({ path }) => open(path).length);
   const short = (path: string) => (root && fromHome(path, root)) || path;
-  // A name says enough, unless two folders share it or a search finds folders from anywhere.
   const placeOf = ({ name, path }: { name: string; path: string }) =>
     q || choices.some((other) => other.name === name && other.path !== path) ? short(parentPath(path) ?? path) : undefined;
   const added = q ? [] : scopes.flatMap((scope) => scope.paths.map((path) => ({ scope, path })));

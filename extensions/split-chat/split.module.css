@@ -12,7 +12,7 @@
   justify-content: safe center;
 }
 
-/* Native start blocks fill the height they get; here the list follows them. */
+/* Pi's start block would fill the height. Keep it small, so that the session list follows it. */
 .start > * {
   flex: none;
   block-size: auto;
@@ -26,10 +26,6 @@
   padding: var(--semantic-dimension-space-padding-medium);
 }
 
-/*
- * Over an open chat only the top of what shows takes a session, so the rest still takes it as a mention. The pane
- * scrolls as a whole, so the strip sticks; its margin gives its room back.
- */
 .drop {
   position: sticky;
   inset-block-start: 0;

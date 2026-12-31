@@ -26,32 +26,28 @@ import { line, reason } from './text.ts';
 
 const CHANGELOG = 'https://github.com/Yassimba/loom/blob/main/CHANGELOG.md';
 
-/** Pi's commands that have no meaning here, with what to do instead. */
 const ELSEWHERE: Record<string, string> = {
-  share: 'Share a session in Pi Roam.',
+  share: 'Open Pi Roam to share a session.',
   trust: 'Pi Roam decides what an agent may do in a folder.',
-  fork: 'Pi Roam keeps one line of conversation. /tree brings back an earlier message.',
-  clone: 'Pi Roam keeps one line of conversation.',
-  import: 'Pi Roam does not take session files. /export writes one.',
+  fork: 'Pi Roam cannot fork a session. /tree brings back an earlier message.',
+  clone: 'Pi Roam cannot clone a session.',
+  import: 'Pi Roam cannot import session files. /export writes one.',
   bug: 'Report a problem at https://github.com/Yassimba/loom/issues.',
   changelog: `See ${CHANGELOG}.`,
 };
-/** Pi's commands that Loom has its own of. */
 const OWN = ['login', 'logout'];
 for (let i = BUILTIN_SLASH_COMMANDS.length - 1; i >= 0; i--)
   if ([...OWN, ...Object.keys(ELSEWHERE)].includes(BUILTIN_SLASH_COMMANDS[i].name))
     (BUILTIN_SLASH_COMMANDS as unknown[]).splice(i, 1);
 
-/** Where Pi's words say something else than what happens here. */
 const WORDS: Record<string, string> = {
-  tree: 'Browse this conversation and take back an earlier message',
+  tree: 'Browse this conversation and reuse an earlier message',
   quit: 'Leave without stopping the agent',
-  reload: 'Load extensions, themes and keybindings again',
+  reload: 'Reload extensions, themes and keybindings',
 };
 for (const command of BUILTIN_SLASH_COMMANDS as { name: string; description: string }[])
   command.description = WORDS[command.name] ?? command.description;
 
-/** Pi's settings that change this screen. The others change how Pi runs an agent, and here Roam runs it. */
 const OF_SCREEN = [
   'autocompact',
   'show-images',
@@ -75,15 +71,11 @@ const OF_SCREEN = [
   'fullscreen-wheel-scroll-lines',
 ];
 
-/** Pi's screen over Roam's sessions. What is not changed here is Pi's own. */
 export class Screen extends PiScreen {
   readonly #link: Link;
   readonly #sessions: Sessions;
-  /** Shows the picker of sessions. */
   resume: () => void = () => {};
-  /** Hears that the files of extensions were read again. */
   reread: () => void = () => {};
-  /** Hears that Loom is about to end. */
   leaving: () => void = () => {};
 
   constructor(
@@ -101,7 +93,6 @@ export class Screen extends PiScreen {
       reload.call(this.keybindings);
       this.#ownKeys();
     };
-    // Pi adds up what the messages used. Roam also knows what the subagents and tools did.
     const footer = this.footer as unknown as { getSessionStats(): { usageTotals: object } };
     const stats = footer.getSessionStats;
     footer.getSessionStats = () => {
@@ -115,7 +106,7 @@ export class Screen extends PiScreen {
     return this.#sessions.current;
   }
 
-  /** Pi leaves the session picker without a key. */
+  /** Pi has no default key for the session picker. */
   #ownKeys() {
     this.keybindings.setUserBindings({
       'app.session.resume': 'ctrl+r',
@@ -124,13 +115,12 @@ export class Screen extends PiScreen {
   }
 
   #ready: Promise<void> | undefined;
-  /** Settles once Loom takes messages. Pi's own returns at once when it has begun already. */
+  /** Resolves once Loom accepts messages. Pi's own `init` returns too early when it already started. */
   init() {
     this.#ready ??= super.init();
     return this.#ready;
   }
 
-  // ---- What Pi says about itself -------------------------------------------------------------------------------
   updateTerminalTitle() {
     const { name, details } = this.#shown;
     const folder = basename(details.location?.folder || this.sessionManager.getCwd());
@@ -150,14 +140,13 @@ export class Screen extends PiScreen {
   }
   maybeShowInstallChangeWarning() {}
   maybeSuggestBugReport() {}
-  /** Pi keeps its crashes for its own /bug, and would tell of this one at its next start. */
+  /** Pi would save the crash for /bug and mention it at its next start. */
   recordCrash() {
     return false;
   }
   crashReportInstructions() {
     return `Report it at https://github.com/Yassimba/loom/issues.`;
   }
-  /** Where a command comes from says little here: it is Loom's, a plugin's or the person's own. */
   getAutocompleteSourceTag() {}
   shouldShowStartupHeader() {
     return false;
@@ -166,15 +155,12 @@ export class Screen extends PiScreen {
     return false;
   }
 
-  // ---- The line under the footer, and the footer --------------------------------------------------------------
   applyRuntimeSettings() {
     super.applyRuntimeSettings();
-    // A folder elsewhere may have the name of one here.
     if (!this.#shown.directory) this.footerDataProvider.setCwd('/');
     this.showPlace();
   }
 
-  /** Says what matters about where the session is. */
   showPlace(offline?: string) {
     const { details, project, canSend } = this.#shown;
     const { elsewhere, online } = this.#link;
@@ -192,7 +178,7 @@ export class Screen extends PiScreen {
           .filter(Boolean)
           .join(' · ')
       : offline;
-    this.footerDataProvider.setExtensionStatus('loom', line(text ?? 'Reconnecting to Roam…') || undefined);
+    this.footerDataProvider.setExtensionStatus('loom', line(text ?? 'Reconnecting to Pi Roam…') || undefined);
     if (this.isInitialized) this.ui.requestRender();
   }
 
@@ -201,13 +187,12 @@ export class Screen extends PiScreen {
     this.ui.requestRender();
   }
 
-  /** Pi gives every older line the words of the newest when it draws them again. */
+  /** When Pi redraws, it gives older status lines the newest text. Keep each line's own text. */
   showStatus(text: string) {
     super.showStatus(text);
     if (this.lastStatusText) this.lastStatusText.build = () => theme.fg('dim', text);
   }
 
-  /** A newer Loom, told in the conversation as Pi tells of a newer Pi. */
   tellUpdate(version: string) {
     const border = () => new DynamicBorder((text) => theme.fg('warning', text));
     const muted = (text: string) => theme.fg('muted', text);
@@ -224,7 +209,6 @@ export class Screen extends PiScreen {
     this.ui.requestRender();
   }
 
-  // ---- What is typed --------------------------------------------------------------------------------------------
   setupEditorSubmitHandler() {
     super.setupEditorSubmitHandler();
     const { onSubmit } = this.defaultEditor;
@@ -232,7 +216,7 @@ export class Screen extends PiScreen {
       const name = text.trim().match(/^\/(\S+)/)?.[1] ?? '';
       if (OWN.includes(name)) {
         this.editor.setText('');
-        // Pi would run its own before it looks at those of extensions.
+        // Pi would run its own command before Loom's.
         return this.#caught(() => this.session.prompt(text.trim()));
       }
       const instead = Object.hasOwn(ELSEWHERE, name) && ELSEWHERE[name];
@@ -242,7 +226,7 @@ export class Screen extends PiScreen {
     };
   }
 
-  /** Pi takes it that a message to a working agent arrives. Here Roam may be out of reach. */
+  /** Pi assumes that sending always works. Here the connection may be down. */
   #caught(send: () => Promise<void>) {
     return send().catch((error) => this.showError(reason(error)));
   }
@@ -259,14 +243,13 @@ export class Screen extends PiScreen {
     );
   }
 
-  /** Puts text back in front of what is being typed, losing neither. */
   giveBack(text: string) {
     const typed = this.editor.getExpandedText?.() ?? this.editor.getText();
     this.editor.setText([text, typed].filter((each) => each.trim()).join('\n\n'));
     this.ui.requestRender();
   }
 
-  /** Pi clears its queue at once. Roam says which messages were still waiting. */
+  /** Pi clears its queue at once. Here Roam must first say which messages were still waiting. */
   restoreQueuedMessagesToEditor(options?: { abort?: boolean }) {
     if (options?.abort) void this.session.abort();
     else this.handleDequeue();
@@ -274,7 +257,7 @@ export class Screen extends PiScreen {
   }
   handleDequeue() {
     this.#shown.dequeue().then(
-      (any) => any || this.showStatus('No queued messages of yours to take back'),
+      (any) => any || this.showStatus('You have no queued messages'),
       (error) => this.showError(reason(error)),
     );
   }
@@ -293,8 +276,6 @@ export class Screen extends PiScreen {
     }
   }
 
-  // ---- Panels ---------------------------------------------------------------------------------------------------
-  /** Shows a panel in place of the editor until it finishes. */
   readonly show: Panel = (make) =>
     new Promise((resolve) => {
       this.showSelector((done) => {
@@ -312,10 +293,10 @@ export class Screen extends PiScreen {
       const made = create(done);
       const { component } = made;
       if (component instanceof SettingsSelectorComponent) leaveOut(component);
-      // Without a scope Pi's third row says to use /login, which is Roam's here.
+      // Without a scope, Pi's third row suggests /login. Here /login doesn't add models.
       if (component instanceof ModelSelectorComponent && !this.session.scopedModels.length)
         component.children[2] = new Text(
-          theme.fg('warning', 'Showing the models this Roam session may use.'),
+          theme.fg('warning', 'These are the models this session may use.'),
           0,
           0,
         );
@@ -323,7 +304,6 @@ export class Screen extends PiScreen {
     });
   }
 
-  /** Signs in to Radius with the dialog Pi has for it. */
   async signInToRadius(): Promise<void> {
     let done = () => {};
     const dialog = new LoginDialogComponent(
@@ -370,10 +350,9 @@ export class Screen extends PiScreen {
       typeof entry.message.content === 'string'
     )
       this.giveBack(entry.message.content);
-    else this.showStatus('Roam keeps one line of conversation: pick one of your messages to reuse it');
+    else this.showStatus('Pick one of your own messages to reuse it');
   }
 
-  // ---- Beginning and end ----------------------------------------------------------------------------------------
   async handleReloadCommand() {
     if (this.#link.online && !this.session.isStreaming) {
       await this.#sessions.readExtensions();
@@ -385,7 +364,7 @@ export class Screen extends PiScreen {
     this.showPlace();
   }
 
-  /** Pi ends when a session cannot be opened. Here the one on screen is still good. */
+  /** Pi would exit when a session can't be opened. Keep the current one on screen. */
   async handleFatalRuntimeError(prefix: string, error: unknown) {
     this.showError(`${prefix}: ${reason(error)}`);
     return { cancelled: true };
@@ -403,7 +382,6 @@ export class Screen extends PiScreen {
   }
 }
 
-/** Leaves only the settings of the screen in Pi's settings panel. */
 function leaveOut(panel: SettingsSelectorComponent) {
   const list = panel.getSettingsList() as unknown as { items: { id: string }[]; filteredItems: object[] };
   list.items = list.items.filter(({ id }) => OF_SCREEN.includes(id));

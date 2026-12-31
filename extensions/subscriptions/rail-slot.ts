@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
+import styles from "./styles.module.css";
 
-/** A place of ours above a sidebar's foot, and whether that sidebar is folded. */
 type RailSlot = { readonly slot: HTMLElement; readonly collapsed: boolean };
 
 /**
- * A place above the foot of each sidebar on the page: the desktop's, a phone's drawer's. Pi Roam lets a plugin add to a
- * sidebar's top and its list (`CodingRailSections`), but above its foot only by replacing the whole foot.
+ * Adds an element to the bottom row of each sidebar (desktop, and the drawer on a phone). It changes the page directly,
+ * because Pi Roam only lets a plugin replace that whole row, not add to it.
  */
 export function useRailSlots(): readonly RailSlot[] {
   const [slots, setSlots] = useState<readonly RailSlot[]>([]);
@@ -15,9 +15,10 @@ export function useRailSlots(): readonly RailSlot[] {
       const feet = [...document.querySelectorAll("[data-coding-rail-foot]")];
       const next = feet.map((foot) => {
         const slot = owned.get(foot) ?? document.createElement("div");
+        slot.className = styles.slot ?? "";
+        slot.dataset.limits = "";
         owned.set(foot, slot);
-        // Once: insisting on standing next to it would fight whoever else puts something there, without end.
-        if (slot.parentElement !== foot.parentElement) foot.before(slot);
+        if (slot.parentElement !== foot) foot.append(slot);
         return { slot, collapsed: foot.closest("[data-coding-sidebar]")?.hasAttribute("data-collapsed") ?? false };
       });
       for (const [foot, slot] of owned) {

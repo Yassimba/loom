@@ -1,12 +1,3 @@
-/**
- * `graph` / `flowchart`: node chains with inline shapes and labelled links,
- * plus `subgraph` grouping.
- *
- * The grammar is lenient, inherited from upstream and mermaid.js itself:
- * a statement contributes whatever prefix parsed and the rest is dropped,
- * recorded in `graph.warnings`.
- */
-
 import {
   Graph,
   type Head,
@@ -43,8 +34,6 @@ function renderGraph(src: string, limits: Limits, fallbackDown = false) {
   const graph = parseGraph(src, fallbackDown)
   if (graph === null) return null
   if (fallbackDown && graph.groups.length > 0) {
-    // TD attaches cross-scope edges to frames, losing member anchors and
-    // potentially merging distinct edges. Only retry when none need those anchors.
     const scopes = [...graph.nodeGroup]
     const groupNodes = new Set<number>()
     for (const group of graph.groups) {
@@ -72,10 +61,7 @@ function parseGraph(src: string, fallbackDown: boolean): Graph | null {
     graph.dir = 'down'
   }
   const stack: number[] = []
-  /** `class A,B name` assignments, applied after the walk so a statement may
-   * precede the nodes it names. Unknown ids are ignored. */
   const classAssignments: [string[], string[]][] = []
-  /** `click A "url"` link targets, applied after the walk like classes. */
   const hrefs: [string, string][] = []
 
   for (const st of statements.slice(1)) {
@@ -106,14 +92,11 @@ function parseGraph(src: string, fallbackDown: boolean): Graph | null {
         continue
       }
       case 'click': {
-        // `click A "url" [tooltip]` / `click A href "url" …`; the callback
-        // forms carry nothing a terminal can invoke.
         const target = parseHref(st.slice(firstWord(st).length))
         if (target) hrefs.push(target)
         continue
       }
       case 'direction':
-        // Nested directions are not modelled yet; do not reorient an explicit scope.
         if (fallbackDown && stack.length > 0) return null
         continue
       case 'style':
@@ -133,7 +116,6 @@ function parseGraph(src: string, fallbackDown: boolean): Graph | null {
   return graph.nodes.length === 0 ? null : graph
 }
 
-/** `subgraph id[Title]`, `subgraph "Title"`, or a bare title. */
 function parseSubgraphDecl(rest: string): [string, string] {
   if (rest.startsWith('"')) {
     const close = rest.indexOf('"', 1)
@@ -156,20 +138,10 @@ function parseSubgraphDecl(rest: string): [string, string] {
   return [rest, rest]
 }
 
-/**
- * A chain of `node link node link node ...`, each link fanning out over `&`.
- *
- * Parses as far as it can and keeps the prefix, matching upstream and
- * mermaid.js. Whatever it could not read is recorded in `graph.warnings` rather
- * than failing the diagram — see the note on that field.
- */
 function parseStatement(st: string, graph: Graph): void {
   const chars = [...st]
   let i = 0
 
-  // A parse failure after the cap hit is the cap's fault, not the
-  // statement's: the truncation warning already covers it (Graph.drop has
-  // the same rule).
   const head = parseNodeGroup(chars, i, graph)
   if (!head) {
     if (graph.truncated === null)
@@ -197,8 +169,6 @@ function parseStatement(st: string, graph: Graph): void {
     i = target.next
     for (const f of prev) {
       for (const t of target.group) {
-        // `A <-- B` reads right-to-left: swap the endpoints so the arrow that
-        // was written on the left becomes a normal forward head.
         const reversed = link.left === 'arrow' && link.right !== 'arrow'
         const pushed = graph.pushEdge({
           from: reversed ? t : f,
@@ -215,7 +185,6 @@ function parseStatement(st: string, graph: Graph): void {
   }
 }
 
-/** One or more nodes joined by `&`, which fan out into a cross product. */
 function parseNodeGroup(
   chars: string[],
   start: number,
@@ -248,8 +217,6 @@ function parseNode(
 ): { index: number; next: number } | null {
   let i = skipSpaces(chars, start)
   const idStart = i
-  // `-` joins the id only when an id char follows, so kebab-case ids parse
-  // while `-->` / `-.` / `--` still terminate (mermaid lexes ids greedily).
   while (
     i < chars.length &&
     (isIdChar(chars[i]) || (chars[i] === '-' && i + 1 < chars.length && isIdChar(chars[i + 1])))
@@ -266,13 +233,10 @@ function parseNode(
   const index = graph.nodeIndex(id, shaped.label, shaped.shape)
   if (index === null) return null
 
-  // `id:::name` (after any shape) attaches an author class to the node —
-  // upstream drops the rest of the line here.
   let next = shaped.after
   if (chars[next] === ':' && chars[next + 1] === ':' && chars[next + 2] === ':') {
     let k = next + 3
     while (k < chars.length && (isIdChar(chars[k]) || chars[k] === '-')) k++
-    // A name never ends in `-`: back off so `A:::x-->B` keeps its link.
     while (k > next + 3 && chars[k - 1] === '-') k--
     if (k > next + 3) {
       graph.addClass(index, chars.slice(next + 3, k).join(''))
@@ -282,16 +246,13 @@ function parseNode(
   return { index, next }
 }
 
-/** What a shape bracket yielded. `closer` is set when the bracket never closed. */
 interface Shaped {
   shape: Shape
   label: string | null
   after: number
-  /** The closing token that was expected but never found. */
   unclosed?: string
 }
 
-/** Dispatch on the bracket following an id to pick shape and closing token. */
 function readShapeAt(chars: string[], i: number): Shaped {
   const c = chars[i]
   const n = chars[i + 1]
@@ -301,7 +262,6 @@ function readShapeAt(chars: string[], i: number): Shaped {
     return readShape(chars, i + 1, ']', 'rect')
   }
   if (c === '(') {
-    // A circle with no text is a start or end marker, drawn as the state diagram draws `[*]`.
     const marker = (shaped: Shaped, dot: string): Shaped => (shaped.label === '' ? { ...shaped, label: dot } : shaped)
     if (n === '(' && chars[i + 2] === '(') return marker(readShape(chars, i + 3, ')))', 'round'), '◉')
     if (n === '(') return marker(readShape(chars, i + 2, '))', 'round'), '●')
@@ -316,13 +276,6 @@ function readShapeAt(chars: string[], i: number): Shaped {
   return { shape: 'rect', label: null, after: i }
 }
 
-/**
- * Read label text up to `closer`.
- *
- * Quoting is decided by the first non-space character: inside a quoted label
- * the closer is ignored until the quote closes, so `A["a] b"]` is one node.
- * An unquoted label ends at the first closer, so `A[5" pipe]` keeps its quote.
- */
 function readShape(chars: string[], start: number, closer: string, shape: Shape): Shaped {
   let j = start
   while (chars[j] === ' ' || chars[j] === '\t') j++
@@ -345,16 +298,9 @@ function readShape(chars: string[], start: number, closer: string, shape: Shape)
     text += c
     i++
   }
-  // Ran off the end still looking for the closer: everything after the opening
-  // bracket became label text, so any link operator in it was swallowed.
   return { shape, label: cleanLabel(text, true), after: chars.length, unclosed: closer }
 }
 
-/**
- * Flowchart v2 shape names that read as something other than a plain box.
- * The terminal has three silhouettes; every name not listed here means
- * "some kind of box" and maps to `rect`.
- */
 const AT_SHAPES: Record<string, Shape> = {
   rounded: 'round',
   stadium: 'round',
@@ -387,14 +333,6 @@ const AT_SHAPES: Record<string, Shape> = {
   prepare: 'diamond',
 }
 
-/**
- * The v2 node syntax `id@{shape: cyl, label: "..."}`, cursor past the `@{`.
- *
- * The body is `key: value` pairs split on top-level commas; quoted values may
- * contain commas and `}`. Unknown keys are ignored, unknown shapes draw as a
- * plain box. A body that never closes reports itself like any unterminated
- * label bracket.
- */
 function readAtShape(chars: string[], start: number): Shaped {
   let i = start
   let depth = 0
@@ -440,16 +378,9 @@ interface Link {
   next: number
 }
 
-/**
- * Read a link operator and its label.
- *
- * Labels come in two forms: `-->|text|` and the inline `-- text -->`, the
- * latter only when the first operator carried no head.
- */
 function parseLink(chars: string[], start: number): Link | null {
   let i = skipSpaces(chars, start)
   let left: Head = 'none'
-  // A leading `o`/`x` decorates the tail, but only directly before an operator.
   if (
     (chars[i] === 'o' || chars[i] === 'x') &&
     (chars[i + 1] === '-' || chars[i + 1] === '.' || chars[i + 1] === '=')
@@ -477,7 +408,6 @@ function parseLink(chars: string[], start: number): Link | null {
   if (chars[i] === '|') {
     i++
     const lStart = i
-    // A quoted stretch keeps its `|`s as text: `-->|"a|b"|`.
     let inQuotes = false
     while (i < chars.length && (inQuotes || chars[i] !== '|')) {
       if (chars[i] === '"') inQuotes = !inQuotes
@@ -491,9 +421,6 @@ function parseLink(chars: string[], start: number): Link | null {
   if (right === 'none') {
     const textStart = skipSpaces(chars, i)
     let j = textStart
-    // The label runs to the closing operator, which always starts with two
-    // link chars (`--`, `-.`, `==`): a lone `=`/`.`/`-` is label text, and a
-    // quoted stretch is label text throughout (`A --"a=b"--> B`).
     while (j < chars.length) {
       if (chars[j] === '"') {
         j++
@@ -530,7 +457,6 @@ function lineKind(op: string): LineKind {
   return 'solid'
 }
 
-/** A trailing `o`/`x` head, only when followed by a statement boundary. */
 function trailingHead(chars: string[], i: number): { head: Head; next: number } | null {
   const head: Head | null = chars[i] === 'o' ? 'circle' : chars[i] === 'x' ? 'cross' : null
   if (head === null) return null

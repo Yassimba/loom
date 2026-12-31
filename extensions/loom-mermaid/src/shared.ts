@@ -3,7 +3,7 @@ import { render, toAnsi } from "./loom-mermaid/index.ts";
 import type { MermaidArt } from "./loom-mermaid/types.ts";
 import { drawArriving } from "./streaming.ts";
 
-export const GUIDANCE = `Use fenced \`mermaid\` blocks; they render automatically in the user’s session. Always use Mermaid when it is easier to read than prose. Choose by subject: architecture for deployed services, flowchart for dependencies/decisions, sequence for interactions, state for lifecycles, ER/class for models, mindmap for hierarchies, timeline/git graph for history, pie for proportions. Use complementary diagrams when explaining multiple aspects. Keep diagram labels short. Mark changes by appending :::red (removed), :::green (added), or :::orange (changed) after the node, outside its label brackets (A[Added]:::green, never A[Added :::green]); their default colors are automatic—do not add classDef for these diff markers. In general prefer colored outlines to logically group things (if there are no changes involved).`;
+export const GUIDANCE = `Use a fenced \`mermaid\` block wherever a diagram is easier to read than prose. It renders in the user's session. Use several to show several aspects. Choose by subject: architecture for deployed services, flowchart for dependencies and decisions, sequence for interactions, state for lifecycles, ER or class for models, mindmap for hierarchies, timeline or git graph for history, pie for proportions. Keep labels short. Mark a change after the node, outside its brackets, as in A[Added]:::green: :::red is removed, :::green added, :::orange changed. These colors are built in, so write no classDef. Without changes, group things with colored outlines.`;
 
 const diffStrokes = { red: "#9f5555", orange: "#9a7438", green: "#4f8560" };
 

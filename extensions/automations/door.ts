@@ -1,5 +1,5 @@
-// The way in for webhook calls from the internet. Radius gives a port an address of its own, so the internet reaches a
-// server that knows nothing but webhooks, and neither Pi nor its sign-in page.
+// Receives webhook calls from the internet on a separate port. Radius makes only that port public, so nobody outside
+// can reach Pi or its sign-in page.
 import {
   type Context,
   type FacetHost,
@@ -24,7 +24,7 @@ import { automations as plugin } from "./plugin.ts";
 import { type Answer, type Call, listen, webhookServer } from "./src/listener.ts";
 import { AutomationStore } from "./store.ts";
 
-/** Kept, because another port would get another address, which the services that call don't know. */
+/** Reuse the same port. A new port gets a new address, and the services that call would still use the old one. */
 const Ports = plugin.table("door", { version: 1, columns: { door: str(), port: int() }, key: ["door"] });
 const DOOR = { door: "webhooks" };
 const RETRY_MS = 2_000;
@@ -33,11 +33,8 @@ export const Door = plugin.local("door", {
   version: 1,
   params: {},
   members: {
-    /** Puts the webhooks on the internet, if this Pi's Radius can now. */
     open: method(obj({ session: SessionId }), nul()),
-    /** Takes them off it, once no automation has a webhook. */
     tidy: method(obj({}), nul()),
-    /** Where their addresses start on the internet; `null` when they are not on it. */
     origin: method(obj({}), union([str(), nul()])),
   },
 });
@@ -60,8 +57,7 @@ export function serveDoor(host: FacetHost<PiRoamPrincipal>): void {
           taking.resolve(port);
           break;
         } catch (error) {
-          // The version before this one may still be letting go of it.
-          if (tries === 5) reportError(`automations: webhooks can't be taken on port ${kept}`, error, ctx);
+          if (tries === 5) reportError(`automations: can't receive webhooks on port ${kept}`, error, ctx);
           await sleep(RETRY_MS, ctx);
         }
       }
@@ -83,15 +79,14 @@ export function serveDoor(host: FacetHost<PiRoamPrincipal>): void {
     };
     return {
       open: async ({ session }, ctx) => {
-        // Who opened it, as Settings shows it: a session's first conversation is its agent's.
+        // Settings shows who opened the port. Conversation "1" is the session's main agent.
         const opened = { kind: "agent", session, conversation: "1" as ConversationKey } as const;
         try {
           await carrier()?.open(machine(), { port: await taking.promise, name: "Automations: webhooks", public: true, opened }, ctx);
-          // The automation may have been deleted meanwhile.
           await tidy(ctx);
         } catch (error) {
-          // Not signed in to Radius, or remote access is off: the address then says that it only works nearby.
-          if (!isChordError(error, "invalid")) reportError("automations: webhooks can't be put on the internet", error, ctx);
+          // "invalid": not signed in to Radius, or remote access is off. The page then says that the address only works nearby.
+          if (!isChordError(error, "invalid")) reportError("automations: can't make webhooks reachable from the internet", error, ctx);
         }
         return null;
       },
@@ -109,22 +104,17 @@ export function serveDoor(host: FacetHost<PiRoamPrincipal>): void {
 }
 
 const STATUS: Record<string, number> = { connected: 200, accepted: 202, unknown: 404, paused: 409, busy: 429 };
-/** What senders name a call by, so that one sent twice runs once: GitHub, GitLab, Standard Webhooks, and the common header. */
 const DELIVERY = ["x-github-delivery", "x-gitlab-event-uuid", "webhook-id", "idempotency-key"];
 
-/** Marks the call of someone who tries it from Pi. Only a name for the run: a stranger who sends it gets nothing by it. */
 export const EXAMPLE = "x-automation-example";
 
-/** Takes a call from anyone: the address itself is the secret. */
 export async function receive(
   { hook, body, header }: Call,
   called: (args: { hook: string; event: string; from: "webhook" | "example" | "ping"; delivery?: string }) => Promise<{ answer: string }>,
 ): Promise<Answer> {
   const delivery = DELIVERY.map(header).find((value) => value);
   const kind = header("x-github-event") ?? header("x-gitlab-event") ?? "";
-  // GitHub tries a new webhook with a ping, which is about nothing.
   const from = header("x-github-event") === "ping" ? "ping" : header(EXAMPLE) === undefined ? "webhook" : "example";
-  // An empty body is a call too, so the run sees that a webhook started it.
   const { answer } = await called({ hook, event: body || "{}", from, ...(delivery ? { delivery: `${kind}:${delivery}` } : {}) });
   return { status: STATUS[answer] ?? 500, answer };
 }

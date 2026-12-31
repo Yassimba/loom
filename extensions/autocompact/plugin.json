@@ -3,7 +3,7 @@
   "name": "yassimba.autocompact",
   "title": "Auto-compact budget",
   "version": "3.19.0",
-  "description": "Keeps long chats from getting expensive. You choose how long a chat may get before Pi summarises its older messages. Press Cmd+K, or Ctrl+K on Windows and Linux, and type autocompact.",
+  "description": "You choose how long a chat may get before Pi summarises its older messages. This saves tokens. To change it, press Cmd+K (Ctrl+K on Windows and Linux) and type autocompact.",
   "icon": "compress",
   "requires": ["pi.providers", "pi.sessions"]
 }

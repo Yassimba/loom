@@ -13,7 +13,7 @@ export default function (pi: ExtensionAPI) {
   for (const [name, config] of Object.entries(mcp.mcpServers)) pi.registerMcpServer(name, config as McpServerConfig);
   let hookContext = "";
   pi.on("session_start", async (_event, ctx) => {
-    // Pi has no subagent event. A subagent session has no UI; neither do print and JSON mode.
+    // Pi has no subagent event, so a session without UI counts as a subagent. Print and JSON mode do too.
     hookContext = await runHooks(ctx.hasUI ? "SessionStart" : "SubagentStart");
   });
   pi.on("before_agent_start", (event) => {
@@ -36,7 +36,7 @@ export default function (pi: ExtensionAPI) {
         return {
           render: (width: number) => [
             theme.fg("accent", theme.bold("Loom roles")),
-            theme.fg("dim", "Nothing on means every skill. Escape saves."),
+            theme.fg("dim", "None on means all skills on. Escape saves."),
             "",
             ...list.render(width),
           ],

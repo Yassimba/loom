@@ -1,6 +1,4 @@
-// Writes vendor/: the parts of ECharts that the run days use, as one compressed script that server.ts serves when they
-// show. The whole package is 60 MB, which everyone who installs Loom would get.
-// To update it, change VERSION and run `npm run build -w automations`.
+// Writes vendor/ with only the parts of ECharts we use. The whole package is 60 MB, too much for everyone who installs Loom.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -17,7 +15,7 @@ execFileSync("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", `
 const { build } = createRequire(join(temporary, "package.json"))("esbuild");
 const { outputFiles } = await build({
   stdin: {
-    // SVG, because the colours are the theme's CSS variables: a chart follows light and dark by itself.
+    // SVG can use the theme's CSS variables, so charts follow light and dark mode.
     contents: `
       import { CustomChart } from "echarts/charts";
       import { GridComponent, TooltipComponent } from "echarts/components";

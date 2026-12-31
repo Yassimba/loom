@@ -1,6 +1,6 @@
 ---
 name: bdd
-description: Grill the user for the behaviour of a feature, one concrete example at a time, and write their answers as Gherkin. Use when defining behaviour or acceptance criteria, writing or reviewing .feature files, or wiring pytest-bdd or behave.
+description: Grill the user for a feature's behaviour, one concrete example at a time, and write it as Gherkin. Use for acceptance criteria, .feature files, pytest-bdd or behave.
 ---
 
 # BDD
@@ -9,13 +9,13 @@ Grill the user until you share one understanding of the behaviour. Then write th
 
 **You bring the situations. The user decides every outcome.** A `Then` the user did not choose is a guess: ask.
 
-Word every situation, option and scenario with /technical-writing, so the user pictures each one on the first read. The layout of a round stays as /grilling defines it.
+Word every situation, option and scenario with /technical-writing, so the user pictures each one on the first read. Ask one question at a time, as /grilling does.
 
 ## Steps
 
 1. **Check that it deserves Gherkin.** The behaviour is stable, and a sentence about it helps someone picture a real use of the product. For scaffolding, framework glue, or code still finding its shape, say so and propose a plain test. Done when you have told the user which it is, and they have agreed to go on.
 2. **Name the story.** One small story: who, what they can do, why it matters. Read the code and the ticket for it, and ask the user what you can't find. Done when the user has confirmed the story in one sentence.
-3. **Grill the example map.** Call /grilling and follow it as written: its rounds, its format, its recommended answers. **The example map** below only says what the tree holds. Done when:
+3. **Grill the example map.** Call /grilling and follow it as written: one question, its recommended answer, then wait. **The example map** below only says what the tree holds. Done when:
    - every rule has an example it allows and an example it refuses;
    - every example has an outcome the user chose;
    - every unknown is a recorded question.
@@ -32,11 +32,11 @@ The design tree you grill is an **example map**: the story, its rules, the examp
 
 - **Rules first.** Bring the rules you found in the code and the ticket as candidates. The user says which hold, and adds their own.
 - **Then the examples of each rule.** Bring the situations the user has not thought of: the plain case, each boundary (just inside, exactly on, just outside), the empty case, the same action twice, and each way it fails.
-- **Open each round with the map.** Draw the story, its rules and their examples as one diagram. Mark each example settled, open or parked, so the user sees where the round sits.
+- **Show the map when you start a rule.** Draw the story, its rules and their examples as one diagram. Mark each example settled, open or parked, so the user sees where the question sits.
 - **Ask for the outcome.** State the situation with real names, amounts and dates. Draw it when it has a shape, by the **Draw first** rule of technical-writing: a timeline, a sequence between parties, a before and after. Ask what happens. Give the outcomes you can see as options, and always "something else":
 
   ```
-  ❓ **Q3** - **An expired card at checkout**: Priya has a basket of £12 and a
+  ❓ **An expired card at checkout**: Priya has a basket of £12 and a
   card that expired last month. She pays. What happens?
 
   card expires ──── 30 days ──── Priya pays £12

@@ -1,9 +1,7 @@
-// Pi's keys of two steps on a board that has the focus, with Ctrl+Space as the first step.
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context, sessionOf } from "@earendil-works/pi-roam/v1";
 import { makeThing, makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
@@ -11,8 +9,8 @@ import { type OpenedPage, openPage, owner } from "@earendil-works/pi-roam/v1/tes
 import { type BoardId, BoardKind } from "../contract.ts";
 import { type Element, shown } from "../src/elements.ts";
 import { BoardStore } from "../store.ts";
+import { REPO } from "./copy.ts";
 
-const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const CTRL = 2;
 const node = Number(process.versions.node.split(".")[0]);
 const ZOOMED = `document.querySelector("[data-pane-group][data-zoomed] [data-whiteboard]") !== null`;
@@ -31,7 +29,7 @@ describe("keys of two steps", { skip: node < 26 && "Roam's session workers need 
   };
 
   before(async () => {
-    page = await openPage({ plugins: [ROOT], as: owner, viewport: { width: 1400, height: 850, phone: false }, ownServer: "its own keys" }, context);
+    page = await openPage({ plugins: [REPO], as: owner, viewport: { width: 1400, height: 850, phone: false }, ownServer: "its own keys" }, context);
     await writeFile(join(page.server.dataDir, "keybindings.json"), JSON.stringify({ "pi.layout.zoom": { add: ["ctrl+space z"] } }));
     const [session, made] = await page.server.host.root(async (ctx) => {
       const things = await ctx.get(Things, {});

@@ -1,16 +1,14 @@
-// The agent on its session's board without naming it, while a person has only the chat open.
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { builtInPlugin, type OpenedPage, openPage, owner, TEST_MODEL_PROVIDER, type TestHarness, testHarness } from "@earendil-works/pi-roam/v1/testing";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-roam/v1/worker";
 import { SCRIPT_PATH } from "../vendor/address.ts";
+import { REPO } from "./copy.ts";
 
-const ROOT = fileURLToPath(new URL("../", import.meta.url));
 type Working = { id: string; name?: string; status?: string };
 const TOOLS = "tools.yassimba__whiteboard__board__";
 const node = Number(process.versions.node.split(".")[0]);
@@ -32,10 +30,10 @@ describe("the session's board", { skip: node < 26 && "Roam's session workers nee
 
   before(async () => {
     page = await openPage(
-      { plugins: [ROOT, TEST_MODEL_PROVIDER], as: owner, viewport: { width: 1400, height: 850, phone: false }, ownServer: "an agent shares it" },
+      { plugins: [REPO, TEST_MODEL_PROVIDER], as: owner, viewport: { width: 1400, height: 850, phone: false }, ownServer: "an agent shares it" },
       context,
     );
-    agent = await testHarness(page.server, { plugins: [ROOT, builtInPlugin("agent-to-agent")] }, context);
+    agent = await testHarness(page.server, { plugins: [REPO, builtInPlugin("agent-to-agent")] }, context);
   });
   after(async () => {
     try {
@@ -64,9 +62,7 @@ describe("the session's board", { skip: node < 26 && "Roam's session workers nee
     assert.deepEqual(read, { board, kinds: ["triangle", "rectangle", "line"] });
   });
 
-  // The harness's worker is none that a page listens to, so the test opens the board where Pi's own `open` would.
   it("waits for a page that opens it to look, and answers a drawing with its picture", async () => {
-    // The page gets the engine ahead: a slow computer needs longer for that than the agent waits.
     await page.browser.evaluate(`fetch("${SCRIPT_PATH}").then((script) => script.text()).then(() => true)`);
     const drawing = asAgent(
       `

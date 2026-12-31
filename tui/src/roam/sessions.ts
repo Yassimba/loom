@@ -31,9 +31,8 @@ export async function localFolder(c: Client, d: Detail | Draft) {
   if (d.location?.folder && d.location.machine === (await thisDevice(c))) return d.location.folder;
 }
 
-// What Roam calls a session until its first message names it.
+// Roam's name for a session before its first message.
 const UNNAMED = messages('newSession');
-/** A session's name, or an empty one while Roam has not named it. */
 export const sessionName = (name: string) => (name === UNNAMED ? '' : name);
 
 export async function listSessions(c: Client): Promise<Session[]> {
@@ -51,7 +50,6 @@ export async function listSessions(c: Client): Promise<Session[]> {
     .sort((a, b) => b.updated - a.updated);
 }
 
-/** The sessions in whose messages every word of `query` appears. */
 export function searchSessions(c: Client, query: string): Promise<SessionId[]> {
   return read(c, SessionSearch, {}, async (ref) => {
     const hits = await ref.search({ query: query.slice(0, QUERY_MAX), limit: 100 }, c.ctx);
@@ -59,8 +57,7 @@ export function searchSessions(c: Client, query: string): Promise<SessionId[]> {
   });
 }
 
-/** The project whose folder holds this one. */
-async function projectAt(c: Client, at: Location) {
+async function projectsAt(c: Client, at: Location) {
   const projects = await places(c, Project.name);
   const matches = await Promise.all(
     projects.map(async ({ workspace, name }) => {
@@ -76,34 +73,41 @@ async function projectAt(c: Client, at: Location) {
       });
     }),
   );
-  const sorted = matches.filter((m) => m !== undefined).sort((a, b) => b.folder.length - a.folder.length);
-  if (sorted[0] && sorted[0].folder === sorted[1]?.folder)
-    throw Error(`Multiple Roam projects use ${sorted[0].folder}. Choose a session explicitly.`);
-  return sorted[0];
+  const found = matches.filter((m) => m !== undefined);
+  const deepest = Math.max(...found.map(({ folder }) => folder.length));
+  return found.filter(({ folder }) => folder.length === deepest);
+}
+
+async function projectAt(c: Client, at: Location) {
+  const [project, other] = await projectsAt(c, at);
+  if (project && other)
+    throw Error(`Several projects use ${project.folder}. Run loom -r to choose one of their sessions.`);
+  return project;
 }
 
 async function onThisDevice(c: Client, folder: string): Promise<Location> {
   const machine = await thisDevice(c);
-  if (!machine) throw Error('Roam does not offer this computer.');
+  if (!machine) throw Error('Pi Roam cannot work on this computer.');
   return { machine: machine as string as MachineId, folder: folder as Location['folder'] };
 }
 
-/** The newest session of the project `cwd` is in, or without one the newest in Global that works in `cwd` itself. */
 export async function latest(c: Client, rows: Session[], cwd: string): Promise<Session | undefined> {
   if (!(await thisDevice(c))) return;
   const here = await onThisDevice(c, cwd);
-  const project = await projectAt(c, here);
-  if (!project) {
+  const projects = await projectsAt(c, here);
+  if (projects.length === 0) {
     for (const row of rows.filter((s) => !s.project).sort((a, b) => b.updated - a.updated)) {
       const at = await agentOf(c, row.id, (ref) => valueOnce(c, ref.location)).catch(() => null);
       if (at?.machine === here.machine && at.folder === cwd) return row;
     }
     return;
   }
-  const sessions = await places(c, SessionWorkspace.name, project.workspace);
-  const ids = new Set(
-    sessions.filter((s) => s.path.at(-2)?.workspace === project.workspace).map((s) => s.workspace),
+  const inside = await Promise.all(
+    projects.map(async ({ workspace }) =>
+      (await places(c, SessionWorkspace.name, workspace)).filter((s) => s.path.at(-2)?.workspace === workspace),
+    ),
   );
+  const ids = new Set(inside.flat().map((s) => s.workspace));
   return rows.filter((s) => ids.has(s.id)).sort((a, b) => b.updated - a.updated)[0];
 }
 
@@ -122,23 +126,22 @@ async function startsWith(c: Client, workspace: WorkspaceId) {
   };
 }
 
-/** A new session in `cwd`, not made yet. */
-export async function draftHere(c: Client, cwd: string): Promise<Draft> {
+/** With `orGlobal`, a folder that several projects share gets a draft in Global instead of an error. */
+export async function draftHere(c: Client, cwd: string, orGlobal = false): Promise<Draft> {
   const location = await onThisDevice(c, cwd);
-  const project = await projectAt(c, location);
+  const projects = orGlobal ? await projectsAt(c, location) : [await projectAt(c, location)];
+  const project = projects.length === 1 ? projects[0] : undefined;
   const place = project?.workspace ?? (await globalPlace(c));
   return { place, project: project?.name ?? '', location, ...(await startsWith(c, place)) };
 }
 
-/** The folder in which Roam makes scratch folders on the machine of `d`. */
 const scratchRoot = (c: Client, d: Detail | Draft) =>
   onMachine(c, d, async (files) => {
     const home = await valueOnce(c, files.home);
-    if (home.kind !== 'found') throw Error('Roam cannot find where scratch folders go on this computer.');
+    if (home.kind !== 'found') throw Error('Pi Roam cannot find its folder for scratch chats.');
     return home.scratch;
   });
 
-/** Whether the session works in a scratch folder. */
 export async function inScratch(c: Client, d: Detail) {
   return !!d.location && pathBelow(await scratchRoot(c, d), d.location.folder);
 }
@@ -149,17 +152,12 @@ const toScratch = async (c: Client, draft: Draft): Promise<Draft> => ({
   location: draft.location && { ...draft.location, folder: '' as Location['folder'] },
 });
 
-/** A new session in Global that gets a new empty folder, not made yet. */
 export async function draftScratch(c: Client): Promise<Draft> {
   const place = await globalPlace(c);
   const location = await onThisDevice(c, '');
   return toScratch(c, { place, project: '', location, ...(await startsWith(c, place)) });
 }
 
-/**
- * A new session in the same project and folder as session `id`, not made yet. After one in a scratch folder it gets a
- * new scratch folder.
- */
 export async function draftBeside(c: Client, id: SessionId): Promise<Draft> {
   const row = (await places(c, SessionWorkspace.name)).find((r) => r.workspace === id);
   const parent = row?.path.at(-2);
@@ -173,7 +171,6 @@ export async function draftBeside(c: Client, id: SessionId): Promise<Draft> {
   return (await inScratch(c, beside).catch(() => false)) ? toScratch(c, draft) : draft;
 }
 
-/** The project a folder is in. Makes one named `name` when there is none. */
 export async function projectFor(c: Client, location: Location, name: string) {
   const found = await projectAt(c, location);
   if (found) return found;
@@ -184,7 +181,6 @@ export async function projectFor(c: Client, location: Location, name: string) {
   return { workspace: made.workspace, name };
 }
 
-/** Moves a session from Global into a project. */
 export async function moveToProject(c: Client, workspace: SessionId, project: WorkspaceId) {
   await read(c, Workspace, { workspace: PI_WORKSPACE }, async (global) => {
     if (!global.moveWorkspace) throw Error('You cannot move sessions out of Global.');
@@ -192,10 +188,9 @@ export async function moveToProject(c: Client, workspace: SessionId, project: Wo
   });
 }
 
-/** Makes the session a draft describes. */
 export function createSession(c: Client, { place, project, location, picked }: Draft): Promise<Session> {
   return read(c, Workspace, { workspace: place }, async (ref) => {
-    if (!ref.makeWorkspace) throw Error(`Cannot create a session in ${project || 'Global'}.`);
+    if (!ref.makeWorkspace) throw Error(`You cannot create a session in ${project || 'Global'}.`);
     const result = await ref.makeWorkspace(
       {
         kind: SessionWorkspace.name,
@@ -216,13 +211,11 @@ export function createSession(c: Client, { place, project, location, picked }: D
   });
 }
 
-/** A conversation of a session: the subagent's asked for, or its main one. */
 export async function detail(c: Client, session: SessionId, subagent?: ConversationKey): Promise<Detail> {
   return agentOf(c, session, async (ref) => {
     const conversation = subagent ?? (await until(ref.main, (key) => key !== null, c.ctx));
     if (!conversation) throw Error('Session has no main conversation.');
     const own = (await valueOnce(c, ref.settings)).rows.find((s) => s.conversation === conversation);
-    // What a subagent took over from the agent that started it, which is not always what the session starts with.
     const used =
       subagent && (await valueOnce(c, ref.conversations)).rows.find((row) => row.conversation === subagent);
     const choice = own?.model ?? used?.model ?? (await valueOnce(c, ref.model));
@@ -239,7 +232,6 @@ export async function detail(c: Client, session: SessionId, subagent?: Conversat
   });
 }
 
-/** Turns automatic compaction on or off for the session, keeping its own limits. */
 export async function setAutoCompact(c: Client, d: Detail | Draft, enabled: boolean): Promise<void> {
   if (!isDraft(d))
     await agentOf(c, d.session, async (ref) => {

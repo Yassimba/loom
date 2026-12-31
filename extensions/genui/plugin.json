@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "yassimba.genui",
+  "title": "GenUI",
+  "version": "3.19.0",
+  "description": "Your agent answers with something you can use: options to pick, a form, a table, a chart or a small calculator. Other plugins can add more.",
+  "icon": "view_agenda",
+  "requires": ["pi.environments", "pi.files", "pi.harness", "pi.sessions", "pi.transcript"]
+}

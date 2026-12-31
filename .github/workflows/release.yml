@@ -26,8 +26,6 @@ jobs:
           github-token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           version-script: npm run version-packages
           publish-script: npx changeset publish
-      # The terminal client is no workspace, so that installing Loom does not install it. It takes Loom's version.
-      # It also runs when another package could not be published.
       - name: Publish the terminal client
         if: ${{ !cancelled() && steps.changesets.outputs.has-changesets == 'false' }}
         working-directory: tui

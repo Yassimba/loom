@@ -1,10 +1,10 @@
 // The accounts of model providers that Loom has no reader for, and another plugin does.
 import { BACKGROUND_CONTEXT, checkValue, type Host, type PiRoamPrincipal, withAbortSignal } from "@earendil-works/pi-roam/v1";
 import type { ProviderId } from "@earendil-works/pi-roam/v1/providers";
+import { SubscriptionUsageError } from "./adapters.ts";
 import type { UsageFailure, UsageSource } from "./contract.server.ts";
 import { type SubscriptionUsage, SubscriptionUsageSchema } from "./contract.ts";
-import type { AccountIdentity, PluginAccount } from "./service.ts";
-import { SubscriptionUsageError } from "./window-math.ts";
+import type { AccountIdentity, MeteredAccount } from "./service.ts";
 
 const READ_TIMEOUT_MS = 15_000;
 
@@ -15,13 +15,14 @@ export type PluginUsage = {
 };
 
 /** The account that other plugins may read; `null` where none reads its kind of provider. */
-export function pluginAccount(identity: AccountIdentity, { sources, host }: PluginUsage): PluginAccount | null {
+export function pluginAccount(identity: Omit<AccountIdentity, "provider">, { sources, host }: PluginUsage): MeteredAccount | null {
   const ofKind = sources.filter(({ kind }) => kind === identity.thingKind);
   if (ofKind.length === 0) return null;
   return {
     ...identity,
     provider: "other",
-    token: "",
+    // The key is the plugin's, so nobody here can tell when it changes.
+    signIn: "",
     readUsage: async () => {
       const answer = await firstAnswer(identity.providerId, ofKind, host);
       return answer === null ? null : checkedUsage(answer);

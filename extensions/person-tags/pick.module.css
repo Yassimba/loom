@@ -1,4 +1,4 @@
-/* The composer draws the rows and lets a source give each only its icon. */
+/* The composer draws the rows and lets us set only the icon, so this finds our rows by it. */
 [role="option"]:has(> .icon) {
   background: var(--semantic-color-background-fill-secondary-warning);
 

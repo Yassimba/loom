@@ -1,0 +1,32 @@
+.mark {
+  --tone: var(--semantic-color-text-secondary);
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1lh;
+  fill: none;
+  stroke: var(--tone);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.mark [data-filled] {
+  fill: var(--tone);
+  stroke: none;
+}
+
+.mark[data-group="you"] {
+  --tone: var(--semantic-color-text-warning);
+}
+
+.mark[data-group="working"] {
+  --tone: var(--semantic-color-text-information);
+}
+
+.mark[data-group="ready"] {
+  --tone: var(--semantic-color-text-positive);
+}
+
+.mark[data-group="later"] circle {
+  stroke-dasharray: 2 2.9;
+}

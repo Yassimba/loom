@@ -1,8 +1,8 @@
-// The sessions that work on the board's items, drawn over it: Excalidraw draws only its own shapes.
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { LockIcon, useLinks, useMessages, usePageSlot, useWorkspace } from "@earendil-works/pi-roam/v1/web";
 import { type CSSProperties, useEffect, useRef } from "react";
-import { useAsking, type Why } from "./asking.ts";
+import { useAgents, workWords } from "./agents.ts";
+import { statusOf, useAsking, type Why, WORDS } from "./asking.ts";
 import { BOARDS, Workers } from "./look.ts";
 import { messages } from "./messages.ts";
 import { colorOf, numberOf, type Owner, type Owners } from "./owners.tsx";
@@ -15,7 +15,6 @@ const FACTS = ["info", "activity"] as const;
 export function SessionsLayer(props: {
   readonly items: readonly Worked[];
   readonly owners: Owners;
-  /** The item a dragged session would go on. */
   readonly target: Box | undefined;
   readonly onDetach: ((item: string, session: string) => void) | undefined;
 }) {
@@ -23,7 +22,7 @@ export function SessionsLayer(props: {
   const layer = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = layer.current;
-    // A turn of the wheel on a session moves the board, as beside it. Not React's: that one can't keep the page from zooming.
+    // Pass the wheel on to the board. React's own wheel events can't stop the page from zooming.
     const wheel = (event: WheelEvent) => {
       event.preventDefault();
       element?.parentElement?.querySelector("canvas.interactive")?.dispatchEvent(new WheelEvent("wheel", event));
@@ -41,7 +40,6 @@ export function SessionsLayer(props: {
   );
 }
 
-/** Apart, so that a board without sessions follows nobody's. */
 function Items({ items, owners, onDetach }: Pick<Parameters<typeof SessionsLayer>[0], "items" | "owners" | "onDetach">) {
   const asking = useAsking();
   const [workers] = usePageSlot(Workers, BOARDS);
@@ -75,7 +73,6 @@ function Items({ items, owners, onDetach }: Pick<Parameters<typeof SessionsLayer
   ));
 }
 
-/** Where a session would come, once a person starts it. */
 function Ready() {
   const { t } = useMessages(messages);
   return (
@@ -101,13 +98,9 @@ function Name({ session }: { readonly session: SessionId }) {
   return <span className={styles.name}>{held.kind === "ready" ? held.held.data.info.name || t("kind") : t("privateSession")}</span>;
 }
 
-export const WORDS = { "needs-you": "needsYou", failed: "failedRun", working: "working", "new-answer": "newAnswer" } as const;
-/** What a little worker says of it. */
 const SAYS = { "needs-you": "sayNeedsYou", failed: "sayFailed", "new-answer": "sayNewAnswer" } as const;
-/** Closer to the top of the board than this, a marker's words go under it. */
 const ROOM_ABOVE = 60;
 
-/** A session as a round marker, with what it is doing on its edge, or as a little worker, who says it. */
 function Marker({
   session,
   owner,
@@ -125,14 +118,11 @@ function Marker({
   const links = useLinks();
   const held = useWorkspace(session, FACTS);
   if (held.kind === "loading") return null;
-  // Gone, or not this person's to see: one answer for both.
   const data = held.kind === "ready" ? held.held.data : undefined;
   const name = data ? data.info.name || t("kind") : t("privateSession");
   const attention = data?.activity.attention;
-  // What asks most of the person comes first.
-  const status = why === "needs-you" ? why : attention === "failed" || attention === "working" ? attention : why === "new-answer" ? why : "quiet";
+  const status = statusOf(attention, why);
   const words = data && status !== "quiet" ? t(WORDS[status]) : undefined;
-  // The robot is made anew with each `status`: a leap it made for the last one would count as made for this one.
   const says = data && worker && status !== "quiet" && status !== "working" ? t(SAYS[status]) : undefined;
   const place = (marker: HTMLElement) => {
     const above = marker.getBoundingClientRect().top - (marker.closest("[data-whiteboard]")?.getBoundingClientRect().top ?? 0);
@@ -144,7 +134,8 @@ function Marker({
       className={styles.marker}
       data-board-session={session}
       data-status={data ? status : "private"}
-      style={{ ...colorOf(owner), "--beat-offset": numberOf(session) } as CSSProperties}
+      // Keeps the robots on a board out of step.
+      style={{ ...colorOf(owner), "--late": `${numberOf(session) * -11}ms` } as CSSProperties}
       onPointerEnter={(event) => place(event.currentTarget)}
       onFocus={(event) => place(event.currentTarget)}
     >
@@ -155,6 +146,7 @@ function Marker({
         disabled={!data}
         onClick={() => links.open({ kind: "workspace", workspace: session })}
       >
+        {/* The key makes a new robot for each status, so that its animation starts from the beginning. */}
         {worker ? <Worker key={status} mood={MOODS[data ? status : "quiet"]} /> : data ? initials(name) : <LockIcon />}
       </button>
       {says && (
@@ -166,7 +158,7 @@ function Marker({
         <span className={styles.about}>
           <span className={styles.name}>{name}</span>
           {data && owner?.name && <span className={styles.owner}>{owner.name}</span>}
-          {words && <span className={styles.words}>{words}</span>}
+          {words && <span className={styles.words}>{status === "working" ? <Work session={session} /> : words}</span>}
           {onDetach && (
             <button type="button" className={styles.detach} aria-label={t("detach", name)} title={t("detach", name)} onClick={onDetach}>
               ×
@@ -178,6 +170,11 @@ function Marker({
   );
 }
 
+function Work({ session }: { readonly session: SessionId }) {
+  const { t } = useMessages(messages);
+  return workWords(useAgents(session), t);
+}
+
 const EYES = {
   awake: "M18 22v4M26 22v4",
   asleep: "M15.500 24.500h5M23.500 24.500h5",
@@ -186,7 +183,6 @@ const EYES = {
 } as const;
 const MOODS = { "needs-you": "awake", working: "awake", failed: "hurt", "new-answer": "happy", quiet: "asleep" } as const;
 
-/** A little robot: each part apart, so that each can move. Its feet are on the lower edge. */
 export function Worker({ mood }: { readonly mood: keyof typeof EYES }) {
   return (
     <svg viewBox="0 0 44 48" className={styles.worker} aria-hidden="true">
@@ -215,7 +211,6 @@ export function Worker({ mood }: { readonly mood: keyof typeof EYES }) {
   );
 }
 
-/** The first letters of its first two words, or the first two of its only one. */
 export function initials(name: string): string {
   const words = name.match(/[\p{L}\p{N}]+/gu) ?? [];
   const letters = words.length > 1 ? words.slice(0, 2).map((word) => [...word][0]) : [...(words[0] ?? name)].slice(0, 2);

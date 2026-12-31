@@ -3,9 +3,6 @@ import { useLocate } from "@earendil-works/pi-roam/v1/web";
 import { useLayoutEffect } from "react";
 import { useTaggedSessions } from "./follow.ts";
 
-// Pi and Threads draw the sidebar's rows, and neither lets another plugin add to a session's: a tag shows on them by style.
-
-/** Highlights the sessions someone tagged you in, and each folder that is closed over one. */
 export function TagMarks() {
   const sessions = [...useTaggedSessions()];
   useStyle(FOLD_STYLE + sessions.map((session) => rowStyle(session) + threadStyle(session)).join(""));
@@ -18,10 +15,8 @@ function FoldersOf({ session }: { session: SessionId }) {
   return null;
 }
 
-/** For the button of a fold another plugin draws, the name in it marked `data-tag-name`: highlights it while it is closed. */
 export const tagFold = (tagged: boolean) => (tagged ? { "data-tag-fold": "" } : {});
 
-/** Highlights each of `folders`, rows of Pi's own, while it is closed. */
 export function useFolderMarks(folders: readonly WorkspaceId[]) {
   useStyle(folders.map((folder) => `[data-coding-item="${CSS.escape(folder)}"]:not(:has([data-coding-level])) { ${rowStyle(folder)} }`).join(""));
 }
@@ -38,22 +33,21 @@ const FOLD_STYLE = `nav [data-tag-fold][aria-expanded="false"] {
   [data-tag-name] { ${NAME} }
 }`;
 
-/** Another Pi chooses the ids of its sessions, so they are escaped. */
 const rowStyle = (place: WorkspaceId) => `:has(> [data-coding-row="${CSS.escape(place)}"]) {
   ${FILL}
   > span { ${TEXT} }
   [data-coding-row-name] { ${NAME} }
 }`;
 
-/** Threads draws two lines around Pi's one, so the fill is theirs. A tagged session is the first of its group there. */
+/** Threads wraps Pi's row in a bigger one, so color that one instead. */
 const threadStyle = (session: SessionId) => `li:has(> [data-threads-row="${CSS.escape(session)}"]) {
   order: -1;
   > [data-threads-row] { ${FILL} }
   :has(> [data-coding-row]) { background: none; }
 }`;
 
-/** Roam's page allows no `<style>`. */
-function useStyle(css: string) {
+/** Pi Roam's page blocks `<style>`. */
+export function useStyle(css: string) {
   useLayoutEffect(() => {
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(css);

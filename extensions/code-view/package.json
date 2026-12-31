@@ -1,0 +1,24 @@
+{
+  "name": "code-view",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=60000 --test-force-exit test/*.test.ts"
+  },
+  "dependencies": {
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-css": "6.3.1",
+    "@codemirror/lang-html": "6.4.12",
+    "@codemirror/lang-javascript": "6.2.5",
+    "@codemirror/lang-markdown": "6.5.3",
+    "@codemirror/lang-python": "6.2.1",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/merge": "6.13.0",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.3",
+    "@lezer/highlight": "1.2.5",
+    "@lezer/javascript": "1.5.8",
+    "diff": "8.0.4",
+    "vscode-jsonrpc": "10.0.2"
+  }
+}

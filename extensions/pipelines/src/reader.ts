@@ -1,4 +1,3 @@
-// Keeps what the page shows: reads the sites again when a page asks, no more often than each part changes.
 import type { Change, Day, Problem, Repo, Running, Snapshot, StageShown } from "../contract.ts";
 import type { Clone } from "./folders.ts";
 import { each, type Forge, type ForgeChange, type Pipeline, type RepoInfo, type Run } from "./forge.ts";
@@ -10,40 +9,31 @@ export const DAYS = 28;
 const DAY_MS = 86_400_000;
 const MONTH = 30 * DAY_MS;
 const MINUTE = 60_000;
-/** How old each part may get: your own changes and what runs, everybody's open changes, and which repositories there are. */
 const FRESH = { now: 10_000, open: 5 * MINUTE, repos: 15 * MINUTE };
 const RUNNING_SHOWN = 12;
 const READ_AHEAD = 12;
-/** One pipeline of a big project has a hundred jobs. */
 const LOGS_AHEAD = 30;
 const LOGS_AT_ONCE = 6;
 const LOGS_KEPT = 1000;
-/** After this long, what changed is read as history: it can be more than one answer holds. */
-const GAP = 30 * MINUTE;
-/** A run can end this long after it was made. */
+const REREAD_HISTORY_AFTER = 30 * MINUTE;
 const LONGEST_RUN = 6 * 60 * MINUTE;
 const TOLD_EVERY = 100;
 const SAVED_EVERY = MINUTE;
 
 type Site = {
   readonly host: string;
-  /** What the remotes of the projects name there. */
   readonly paths: readonly string[];
   readonly forge: Forge;
   login: string;
   repos: Map<string, RepoInfo>;
   readonly runs: Map<string, Map<string, Run>>;
-  /** The repositories whose runs of all days are read. */
   readonly whole: Set<string>;
   authored: ForgeChange[];
   review: ForgeChange[];
   open: ForgeChange[];
   running: Running[];
-  /** The job that broke a main branch, by pipeline. */
   readonly broken: Map<string, string>;
-  /** When each part was last asked for. */
   readonly asked: Record<keyof typeof FRESH, number>;
-  /** Up to when the runs are known, and when everything was last read. */
   runsAt: number;
   readAt: number;
 };
@@ -52,7 +42,6 @@ type JobLog = { readonly job: string; readonly log: string };
 type Options = {
   readonly forgeOf: (host: string) => Forge;
   readonly now?: () => number;
-  /** Keeps what was read, so that the page has something to show right after a start. */
   readonly cache?: { load(): Promise<string>; save(text: string): Promise<void> };
 };
 type Clones = () => Promise<readonly Clone[]>;
@@ -61,7 +50,6 @@ const hasEnded = (state: Run["state"] | undefined) => state === "passed" || stat
 const active = ({ state }: Run) => state === "running" || state === "waiting";
 const keyOf = (host: string, path: string) => `${host}/${path}`;
 
-/** The day of a time, here: "2027-01-05". */
 export function dayOf(at: number): string {
   const date = new Date(at);
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, "0")).join("-");
@@ -82,7 +70,6 @@ export function daysOf(runs: Iterable<Run>, now: number): Day[] {
   return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
 }
 
-/** How the newest pipeline of a branch ended: one that still runs says nothing yet. */
 export function lastOf(runs: Iterable<Run>, ref: string): { state: "passed" | "failed" | "none"; pipeline: string; at: number } {
   const ended = [...runs].filter((run) => run.ref === ref && (run.state === "passed" || run.state === "failed")).sort((a, b) => b.at - a.at);
   const newest = ended[0];
@@ -91,7 +78,6 @@ export function lastOf(runs: Iterable<Run>, ref: string): { state: "passed" | "f
   return { state: failed ? "failed" : "passed", pipeline: newest.pipeline, at: newest.at };
 }
 
-/** What is kept between starts. The runs are lists, as there are thousands. */
 type Kept = Pick<Site, "host" | "paths" | "login" | "authored" | "review" | "open" | "runsAt" | "readAt"> & {
   readonly repos: RepoInfo[];
   readonly whole: string[];
@@ -110,7 +96,6 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
   const stages = new Map<string, Promise<Pipeline>>();
   const answers = new Map<string, Promise<Answer>>();
   const listeners = new Set<(snapshot: Snapshot) => void>();
-  /** The sites being read now, and when one that has no answer was last asked. */
   const reading = new Map<string, Promise<void>>();
   const failed = new Map<string, number>();
   let loading: Promise<void> | undefined;
@@ -125,12 +110,11 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
       try {
         tell(snapshot);
       } catch {
-        // It is gone, as when the plugin was loaded anew: this is often a timer, where nobody would catch it.
+        // The listener is gone, for example after a plugin reload. Catch it here, because nothing catches errors in a timer.
         listeners.delete(tell);
       }
     }
   };
-  /** Soon: what comes in together is told together. */
   const publishSoon = () => {
     telling ??= setTimeout(publish, TOLD_EVERY);
   };
@@ -198,7 +182,6 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
   }
   const whyOf = (error: unknown) => (error instanceof SiteError ? error.why : "unreachable");
 
-  /** Reads one site: each part as soon as it can. A new one is in `sites` once it told its projects. */
   async function readSite(host: string, paths: readonly string[], manual: boolean) {
     const isNew = !sites.has(host);
     if (isNew && !manual && now() - (failed.get(host) ?? Number.NEGATIVE_INFINITY) < FRESH.repos) return;
@@ -211,7 +194,6 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
     if (!due("now")) return;
     try {
       const repos = due("repos") ? readRepos(it) : undefined;
-      // With projects to go on with, nothing waits for the list of them.
       const known = it.repos.size > 0 ? undefined : repos;
       const mine = readMine(it, known);
       const others = due("open");
@@ -232,11 +214,9 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
     } catch (error) {
       const why = whyOf(error);
       if (sites.has(host)) {
-        // The page keeps what it had, and says so.
         report({ host, why, repos: it.repos.size, known: true });
       } else {
         failed.set(host, now());
-        // A site that is no GitLab or GitHub has a git remote too.
         if (why !== "refused" && /git(lab|hub)/.test(host)) report({ host, why, repos: paths.length, known: false });
       }
       publishSoon();
@@ -269,10 +249,9 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
     publishSoon();
   }
 
-  /** The site tells of all your changes: those outside the projects of Pi are left out. */
   async function readMine(site: Site, known: Promise<void> | undefined) {
     const [{ authored, review }] = await Promise.all([site.forge.mine(site.paths), known]);
-    // By the name it has there too: the remote can have an older one.
+    // Check both names, because the remote can still have the old name of a renamed repository.
     const inProject = ({ repo }: ForgeChange) => site.repos.has(repo) || folderOf(site.host, repo) !== "";
     site.authored = authored.filter(inProject);
     site.review = review.filter(inProject);
@@ -284,19 +263,18 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
     publishSoon();
   }
 
-  /** What changed in the runs since the last time, and all runs of repositories that are new. */
   async function readRuns(site: Site) {
     const started = now();
     const known = [...site.repos.values()].filter(({ path }) => site.whole.has(path));
     const change = async () => {
       if (known.length === 0) return;
-      if (started - site.runsAt > GAP)
+      if (started - site.runsAt > REREAD_HISTORY_AFTER)
         return site.forge.history(
           known.map(({ path }) => path),
           site.runsAt - LONGEST_RUN,
           (repo, runs) => took(site, repo, runs),
         );
-      // A little earlier than the last time: their clock is another one.
+      // Go back two minutes more, because the site's clock can differ.
       for (const [repo, runs] of await site.forge.recent(known, site.runsAt - 2 * MINUTE)) keep(site, repo, runs);
       publishSoon();
     };
@@ -338,7 +316,6 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
       }
       snapshot = shown();
     } catch {
-      // Only what was read before: it is read again.
       sites.clear();
     }
   }
@@ -380,7 +357,6 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
     answers.delete(`${keyOf(site.host, repo)} ${pipeline}`);
   };
 
-  /** The jobs of a pipeline; kept once it has ended. */
   function answerOf(site: Site, repo: string, pipeline: string): Promise<Answer> {
     const key = `${keyOf(site.host, repo)} ${pipeline}`;
     const known = answers.get(key);
@@ -398,26 +374,25 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
     return asked;
   }
 
-  /** The jobs a page can ask the log of, with their state: so that a log need not wait for its pipeline. */
-  const seen = new Map<string, Run["state"]>();
+  const jobStates = new Map<string, Run["state"]>();
   const logs = new Map<string, Promise<string>>();
   const jobKey = (site: Site, repo: string, pipeline: string, job: string) => `${keyOf(site.host, repo)} ${pipeline} ${job}`;
 
   function see(site: Site, repo: string, pipeline: string, jobs: readonly { readonly id: string; readonly state: Run["state"] }[]) {
     for (const { id, state } of jobs) {
       const key = jobKey(site, repo, pipeline, id);
-      seen.delete(key);
-      seen.set(key, state);
+      jobStates.delete(key);
+      jobStates.set(key, state);
     }
-    while (seen.size > 5000) seen.delete(seen.keys().next().value as string);
+    while (jobStates.size > 5000) jobStates.delete(jobStates.keys().next().value as string);
   }
 
-  /** The end of a log. That of a job that ended never changes: a job that runs again gets another id. */
+  /** Keeps the logs of jobs that ended. They never change, because a rerun gets a new id. */
   function logOf(site: Site, repo: string, pipeline: string, job: string): Promise<string> {
     const key = `${keyOf(site.host, repo)} ${job}`;
     const known = logs.get(key);
     if (known) return known;
-    const ended = hasEnded(seen.get(jobKey(site, repo, pipeline, job)));
+    const ended = hasEnded(jobStates.get(jobKey(site, repo, pipeline, job)));
     const asked = site.forge.log(repo, job).then(endOfLog);
     logs.set(key, asked);
     const drop = () => logs.delete(key);
@@ -426,7 +401,6 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
     return asked;
   }
 
-  /** Has ready what a person will most likely open: what is theirs or waits for them, and what broke. */
   function readAhead(site: Site) {
     const since = now() - MONTH;
     const changes = [...site.authored, ...site.review].filter(({ pipeline, updatedAt }) => pipeline !== "" && updatedAt > since);
@@ -452,7 +426,6 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
       const pipeline = await site.forge.pipeline(repo, run.pipeline).catch(() => undefined);
       const jobs = pipeline?.stages.flatMap((stage) => stage.jobs);
       if (!pipeline || !jobs?.some(({ state }) => state === "running" || state === "waiting")) {
-        // It ended, and nobody told: a run is not always among what changed last.
         const state = jobs?.some(({ state }) => state === "failed") ? "failed" : "passed";
         if (pipeline)
           keep(
@@ -491,7 +464,6 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
     });
   }
 
-  /** How long each job took the last time that everything passed: on the same branch, else on a branch of the same kind. */
   async function usualOf(site: Site, repo: string, { ref }: Run): Promise<Map<string, number>> {
     const passed = [...(site.runs.get(repo)?.values() ?? [])].filter(({ state }) => state === "passed").sort((a, b) => b.at - a.at);
     const kind = (name: string) => mergeRequestOf(name) > 0;
@@ -513,7 +485,6 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
     );
     for (const { host, paths } of sites.values()) {
       if (pathsOf.get(host)?.join() === paths.join()) continue;
-      // Its projects are others now: it starts anew, so that nothing stays of one that left.
       sites.delete(host);
       publishSoon();
     }
@@ -533,8 +504,7 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
     await save();
   }
 
-  /** Where something the page names is, from what was read: nothing a page sends ends up in a request. */
-  function placeOf(repo: string) {
+  function knownRepo(repo: string) {
     for (const site of sites.values()) {
       const path = repo.startsWith(`${site.host}/`) ? repo.slice(site.host.length + 1) : undefined;
       if (path && (site.repos.has(path) || [...site.authored, ...site.review].some((it) => it.repo === path))) return { site, path };
@@ -543,7 +513,7 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
   }
   function pipelineAt(repo: string, pipeline: string) {
     if (!/^\w+$/.test(pipeline)) throw new Error("Pipelines: no such pipeline");
-    return placeOf(repo);
+    return knownRepo(repo);
   }
   function changeOf(id: string) {
     for (const site of sites.values())
@@ -555,7 +525,6 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
     get snapshot() {
       return snapshot;
     },
-    /** Reads what is due. `tell` hears first what is known, then of each part as it comes in. */
     async refresh(manual: boolean, tell: (snapshot: Snapshot) => void, clones: Clones): Promise<void> {
       const own = (snapshot: Snapshot) => tell(snapshot);
       listeners.add(own);
@@ -568,22 +537,19 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
         listeners.delete(own);
       }
     },
-    /** The jobs of a pipeline, with the log of the first that failed: that is what opens. */
     async pipeline(repo: string, pipeline: string): Promise<Answer & { readonly logs: JobLog[] }> {
       const { site, path } = pipelineAt(repo, pipeline);
       const { url, stages } = await answerOf(site, path, pipeline);
       const failed = stages.flatMap(({ jobs }) => jobs).find(({ state }) => state === "failed");
       return { url, stages, logs: failed ? [{ job: failed.id, log: await logOf(site, path, pipeline, failed.id).catch(() => "") }] : [] };
     },
-    /** The end of the log of one job. */
     async log(repo: string, pipeline: string, job: string): Promise<string> {
       const { site, path } = pipelineAt(repo, pipeline);
-      const known = () => seen.has(jobKey(site, path, pipeline, job));
+      const known = () => jobStates.has(jobKey(site, path, pipeline, job));
       if (!known()) await answerOf(site, path, pipeline);
       if (!known()) throw new Error("Pipelines: no such job");
       return logOf(site, path, pipeline, job).catch(() => "");
     },
-    /** The logs of all jobs that ended, for a page that shows them: the next press is on one of these. */
     async logs(repo: string, pipeline: string): Promise<JobLog[]> {
       const { site, path } = pipelineAt(repo, pipeline);
       const { stages } = await answerOf(site, path, pipeline);
@@ -594,9 +560,8 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
       });
       return read.flat();
     },
-    /** The runs of one day, the newest first. */
     day(repo: string, day: string) {
-      const { site, path } = placeOf(repo);
+      const { site, path } = knownRepo(repo);
       return [...(site.runs.get(path)?.values() ?? [])]
         .filter(({ at }) => dayOf(at) === day)
         .sort((a, b) => b.at - a.at)
@@ -611,9 +576,8 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
       site.open = without(site.open);
       publish();
     },
-    /** Merges the updates of bots that passed, one after the other; how many it could. */
     async mergeBots(repo: string): Promise<{ merged: number; left: number }> {
-      const { site, path } = placeOf(repo);
+      const { site, path } = knownRepo(repo);
       const ready = site.open.filter((it) => it.repo === path && it.bot && !it.draft && it.state === "passed" && it.merge !== "conflict");
       let merged = 0;
       for (const change of ready) {
@@ -631,13 +595,12 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
       site.asked.now = Number.NEGATIVE_INFINITY;
     },
     async retry(repo: string, pipeline: string) {
-      const { site, path } = placeOf(repo);
+      const { site, path } = knownRepo(repo);
       if (!/^\w+$/.test(pipeline)) throw new Error("Pipelines: no such pipeline");
       await site.forge.retry(path, pipeline);
       forget(site, path, pipeline);
       site.asked.now = Number.NEGATIVE_INFINITY;
     },
-    /** Somebody just signed in there: what is known of it is due again. */
     signedIn(host: string) {
       failed.delete(host);
       solve(host);
@@ -645,9 +608,8 @@ export function createReader({ forgeOf, now = Date.now, cache }: Options) {
       if (site) for (const part of ["now", "open", "repos"] as const) site.asked[part] = Number.NEGATIVE_INFINITY;
       publish();
     },
-    /** What an agent needs to work on a change: where its code is on this computer, and the change itself. */
     work(repo: string, id: string) {
-      const { site, path } = placeOf(repo);
+      const { site, path } = knownRepo(repo);
       const folder = folderOf(site.host, path);
       const { change } = id === "" ? { change: undefined } : changeOf(id);
       return { folder, name: path.slice(path.lastIndexOf("/") + 1), main: site.repos.get(path)?.main ?? "main", change };

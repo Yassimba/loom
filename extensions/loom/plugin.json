@@ -3,7 +3,7 @@
   "name": "yassimba.loom",
   "title": "Loom skills",
   "version": "3.19.0",
-  "description": "Gives your agent ready-made instructions for common tasks, such as reviewing code or finding a bug. Type @ in a message to pick one.",
+  "description": "Gives your agent instructions for common tasks, such as reviewing code or finding a bug. Type @ in a message to pick one. Also adds ADHD mode, which shapes answers for a reader with ADHD.",
   "icon": "auto_awesome",
-  "requires": ["pi.prompt"]
+  "requires": ["pi.harness", "pi.preferences", "pi.prompt"]
 }

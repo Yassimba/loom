@@ -1,11 +1,3 @@
-/**
- * `xychart-beta`. Bars alone are horizontal, a row per category, on one
- * shared value scale. A chart with a `line` series is a plot: values up the
- * left axis, a column per category, bars as blocks and each line as braille
- * dots joined point to point. Lenient: an unreadable statement is dropped
- * and recorded in `warnings`.
- */
-
 import type { Diagram } from '../registry.ts'
 import { headerKind, nonEmpty, statementsOf, words } from '../statements.ts'
 import { Canvas, drawText } from '../canvas.ts'
@@ -16,7 +8,6 @@ const BAR_W = 30
 const FILLS = ['█', '▓', '▒']
 
 const PLOT_H = 10
-/** Braille dot bits by sub-cell: two columns of four rows. */
 const DOTS = [
   [0x01, 0x02, 0x04, 0x40],
   [0x08, 0x10, 0x20, 0x80],
@@ -27,7 +18,6 @@ interface Series {
   values: number[]
 }
 
-/** The plot a chart with a line series draws: axis, bars, lines, labels. */
 function drawPlot(title: string | null, labels: string[], series: Series[], lo: number, hi: number): Canvas {
   const ticks = [hi, (lo + hi) / 2, lo].map((v) => String(Math.round(v * 100) / 100))
   const axisX = Math.max(...ticks.map(stringWidth)) + 1
@@ -38,7 +28,6 @@ function drawPlot(title: string | null, labels: string[], series: Series[], lo: 
   const width = Math.max(axisX + 1 + plotW, stringWidth(title ?? ''), stringWidth(legend))
   const canvas = new Canvas(width, top + PLOT_H + 3)
   if (title !== null) drawText(canvas, title, Math.floor((width - stringWidth(title)) / 2), 0, 'title')
-  // Height above the axis in quarter rows, the braille grid's resolution.
   const level = (v: number): number => Math.round(((Math.min(hi, Math.max(lo, v)) - lo) / Math.max(hi - lo, Number.EPSILON)) * (PLOT_H * 4 - 1))
   for (let y = 0; y < PLOT_H; y++) drawText(canvas, '│', axisX, top + y, 'border')
   ticks.forEach((tick, k) => {
@@ -59,7 +48,6 @@ function drawPlot(title: string | null, labels: string[], series: Series[], lo: 
       for (let k = 0; k < rows; k++) drawText(canvas, '██', centre(c) - 1, top + PLOT_H - 1 - k, 'edge')
     })
   }
-  // Lines go over the bars: dots on a 2-by-4 grid inside each cell.
   const dots = new Map<number, number>()
   const dot = (px: number, py: number): void => {
     const [x, y] = [px >> 1, top + PLOT_H - 1 - (py >> 2)]
@@ -76,7 +64,6 @@ function drawPlot(title: string | null, labels: string[], series: Series[], lo: 
   return canvas
 }
 
-/** The `[a, b, c]` list in a statement, quotes peeled, or null. */
 function listOf(st: string): string[] | null {
   const match = /\[(.*)\]/.exec(st)
   return match === null ? null : match[1].split(',').map((item) => item.trim().replace(/^"(.*)"$/, '$1'))
@@ -127,7 +114,6 @@ export const xychart: Diagram = {
         rows.push({ label: k === 0 ? (categories?.[c] ?? String(c + 1)) : '', bar, suffix: String(s.values[c]) })
       })
     }
-    // More than one series: say which fill is which.
     if (series.length > 1) rows.push({ label: series.map((s, k) => `${FILLS[k % FILLS.length]} ${s.name}`).join('  '), section: true })
     return { canvas: drawRows(title, rows), warnings, classDefs: {} }
   },

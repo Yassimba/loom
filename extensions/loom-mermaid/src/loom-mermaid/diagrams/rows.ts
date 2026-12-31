@@ -1,22 +1,13 @@
-/**
- * The list layout the chart-like diagrams share: an optional title, then
- * rows of label, bar and trailing text in aligned columns, with section
- * headers on rows of their own.
- */
-
 import { Canvas, drawText } from '../canvas.ts'
 import { stringWidth } from '../width.ts'
 
 export interface ListRow {
   label: string
-  /** Fill and track glyphs; a track cell (`░`, blank) paints as border. */
   bar?: string
   suffix?: string
-  /** A section header: the label alone, flush left. */
   section?: boolean
 }
 
-/** A bar of `width` cells: `fill` from `from` for `length`, track elsewhere. */
 export function barOf(width: number, from: number, length: number, fill = '█'): string {
   const start = Math.max(0, Math.min(width - 1, from))
   const len = Math.max(1, Math.min(width - start, length))
@@ -54,7 +45,6 @@ export function drawRows(title: string | null, rows: ListRow[]): Canvas {
   return canvas
 }
 
-/** The text after a leading keyword, quotes peeled: `title "Sales"` is `Sales`. */
 export const afterKeyword = (st: string): string =>
   st
     .trim()

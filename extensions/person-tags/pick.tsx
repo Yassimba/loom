@@ -7,7 +7,6 @@ import { type TaggedSession, TaggedSessionMention, taggedItems } from "./mention
 import { messages } from "./messages.ts";
 import styles from "./pick.module.css";
 
-/** The sessions someone tagged you in, at the top of the composer's `@` list. */
 export function taggedSessionPage(self: FacetSelf) {
   const page: MentionTypePage<TaggedSession> = {
     title: messages.message("sessions"),
@@ -16,7 +15,7 @@ export function taggedSessionPage(self: FacetSelf) {
     open: ({ session }) => ({ kind: "target", target: { kind: "workspace", workspace: session } }),
     describe: () => messages.message("session"),
   };
-  // `mentionType` gives a plugin only a group below Pi's. Pi's first group is the one of people.
+  // Not `mentionType`: it puts a plugin below Pi's groups. "people" is the first group.
   collect(self, MentionTypes, [{ type: TaggedSessionMention, page, group: "people" } as unknown as MentionTypeEntry]);
 }
 

@@ -1,8 +1,8 @@
 # How to add your own skill
 
-Add a skill to your own copy of Loom, and every agent that Loom supports gets it. You wire nothing else.
+Add a skill to your own copy of Loom, and every agent that Loom supports gets it.
 
-Before you start, you need a fork of [Yassimba/loom](https://github.com/Yassimba/loom) on your machine, and Node.js with `npm`.
+You need a fork of [Yassimba/loom](https://github.com/Yassimba/loom) on your machine, and Node.js with `npm`.
 
 ## Write the skill
 
@@ -12,13 +12,13 @@ Before you start, you need a fork of [Yassimba/loom](https://github.com/Yassimba
 	npm install
 	```
 
-2. Make a folder in `skills/` with the name of the skill, and a `SKILL.md` in it:
+2. Make a folder with the name of the skill:
 
 	```bash
 	mkdir skills/standup
 	```
 
-3. Start `skills/standup/SKILL.md` with the name and a description. The name must match the folder.
+3. Write `skills/standup/SKILL.md`. The `name` must match the folder.
 
 	```markdown
 	---
@@ -29,7 +29,7 @@ Before you start, you need a fork of [Yassimba/loom](https://github.com/Yassimba
 	List the commits of the last working day and group them by feature.
 	```
 
-	The agent reads the description to decide when to start the skill by itself. Everything under the second `---` is the instruction it follows.
+	The agent reads the description to decide when to start the skill by itself. The text under the second `---` is what it then does.
 
 4. If only you should start the skill, add this line between the two `---` lines:
 
@@ -37,11 +37,11 @@ Before you start, you need a fork of [Yassimba/loom](https://github.com/Yassimba
 	disable-model-invocation: true
 	```
 
-The `writing-for-agents` skill helps with the wording. Type `/writing-for-agents` and say what the skill must do.
+For help with the wording, type `/writing-for-agents` and say what the skill must do.
 
 ## Try it
 
-Start your agent with your copy of Loom. An edit applies on the next session.
+Start your agent with your copy of Loom. After an edit, start a new session.
 
 **Claude Code**
 
@@ -55,32 +55,30 @@ claude --plugin-dir .
 pi install .
 ```
 
-Type `/standup` and check that the agent follows your instructions.
+Type `/standup`, or `/skill:standup` in Pi, and check that the agent follows your instructions.
 
 ## Check it
 
-Run the checks that the pull request will run:
+Run the same checks as the pull request:
 
 ```bash
 npm run check
 ```
 
-The check fails when the `name` does not match the folder, or when the description is missing.
-
 ## Put it in a role
 
-Every skill is in `loom` automatically. If a [role](../roles.md) needs the skill, list its folder under the role's `skills` in `.claude-plugin/marketplace.json`.
+Every skill is in `loom` automatically. If a [role](../roles.md) needs yours too, add its folder to that role's `skills` in `.claude-plugin/marketplace.json`. Put a skill in one role at most.
 
-A skill belongs in one role at most. If your skill calls another skill, the role must list both.
+If your skill calls another skill, the role must list both.
 
 ## Add someone else's skill
 
-If the skill already exists in another repository, install it instead of copying it. Loom then records where the skill came from and can update it.
+Install the skill instead of copying it, so that Loom can update it later:
 
 ```bash
 npx skills@1.9.0 add <owner>/<repo> --skill <name> -a openclaw --copy -y
 ```
 
-Commit the new folder together with `skills-lock.json`. Leave an installed skill as it is, because the next update overwrites your edits.
+Commit the new folder together with `skills-lock.json`. Do not edit an installed skill, because the next update overwrites your edits.
 
-[`AGENTS.md`](https://github.com/Yassimba/loom/blob/main/AGENTS.md) has the rules for the other parts: subagents, MCP servers, hooks and extensions.
+To add a subagent, MCP server, hook or extension, follow [`AGENTS.md`](https://github.com/Yassimba/loom/blob/main/AGENTS.md).

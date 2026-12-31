@@ -1,6 +1,6 @@
 ---
 name: glab
-description: Use when creating, reading, updating, or closing GitLab issues and merge requests with the glab CLI.
+description: Read and change GitLab issues and merge requests with the glab CLI.
 version: "0.1.0"
 metadata:
   platform: gitlab

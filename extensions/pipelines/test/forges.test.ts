@@ -1,4 +1,3 @@
-// What GitLab and GitHub answer, in the words of the page.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
@@ -12,7 +11,6 @@ import { gitlab } from "../src/gitlab.ts";
 import { endOfLog, linesOf } from "../src/log.ts";
 import { addressOf, errorOfAnswer, SiteError, siteRequest } from "../src/request.ts";
 
-/** Answers each call with the first of `answers` whose words are all in it, and keeps the calls. */
 function standIn(...answers: [string, unknown][]) {
   const calls: string[] = [];
   const run = async (...asked: unknown[]) => {
@@ -231,7 +229,6 @@ describe("your computer", () => {
       ["app", "example.com", "me/app"],
       ["app", "example.org", "you/app"],
     ]);
-    // A folder in a repository, and a worktree.
     assert.deepEqual(await found("app/inner/src", "tree"), [
       ["app/inner/src", "example.com", "me/app-inner"],
       ["tree", "example.com", "me/beside"],
@@ -257,7 +254,6 @@ it("tells a refusal of a site from a page that something before it sends", async
   assert.equal(why(403, '{"message":"403 Forbidden"}'), "refused");
   assert.equal(why(403, "<!DOCTYPE html>"), "unreachable");
   assert.equal(why(503, '{"message":"busy"}'), "unreachable");
-  // Not a refusal: a project would look as if it had no runs.
   assert.equal(why(403, '{"message":"API rate limit exceeded for user ID 1."}'), "unreachable");
   assert.deepEqual(
     ["gitlab.example.com", "github.com", "github.example.com"].map((host) => [addressOf(host, "user"), addressOf(host, "graphql")]),
@@ -267,7 +263,6 @@ it("tells a refusal of a site from a page that something before it sends", async
       ["https://github.example.com/api/v3/user", "https://github.example.com/api/graphql"],
     ],
   );
-  // Without a token nothing is asked at all.
   const ask = siteRequest(
     "gitlab.example.com",
     () => "",
@@ -289,7 +284,6 @@ it("shows the part of a log that says what is wrong", () => {
     lines.filter(({ bad }) => bad).map(({ text }) => text),
     ["utils ERROR The group is not found"],
   );
-  // Not what was set up before the command that failed.
   assert.deepEqual(
     linesOf("$ cd .\n$ ruff check .\ntests/conftest.py\nFound 1 error.").map(({ text }) => text),
     ["$ ruff check .", "tests/conftest.py", "Found 1 error."],

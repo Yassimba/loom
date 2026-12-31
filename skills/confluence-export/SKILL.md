@@ -1,6 +1,6 @@
 ---
 name: confluence-export
-description: Search Confluence through its REST API, then export or refresh a page, subtree, space, or organisation as Markdown with cme. Use for finding Confluence pages, backups, migrations, local mirrors, or staging source pages in an Obsidian vault.
+description: Search Confluence, and export or refresh its pages, subtrees or spaces as Markdown.
 requires_bin: cme
 command: cme
 ---

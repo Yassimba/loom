@@ -1,6 +1,6 @@
 ---
 name: code-naming-design
-description: Renames variables, parameters, functions, methods, classes and modules so that each name passes the first read. Use when the person asks to rename, or to make the names of some code clear.
+description: Rename code so that each name is clear on the first read. Use when asked to rename, or to make names clear.
 ---
 
 # Code Naming Design

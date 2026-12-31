@@ -1,9 +1,3 @@
-/**
- * `timeline`: periods and their events as a vertical list — one row per
- * event, the period named on its first row. Lenient: an unreadable statement
- * is dropped and recorded in `warnings`.
- */
-
 import { Canvas, drawText } from '../canvas.ts'
 import { MAX_EDGES } from '../graph.ts'
 import { decodeHtmlEntities, fitLabel, type Limits } from '../labels.ts'
@@ -11,11 +5,9 @@ import type { Diagram } from '../registry.ts'
 import { headerKind, nonEmpty, statementsOf, words } from '../statements.ts'
 import { stringWidth } from '../width.ts'
 
-/** One output row: a period cell (blank on continuations) and an event. */
 interface Row {
   period: string
   event: string
-  /** Section headers occupy a row of their own. */
   section?: boolean
 }
 
@@ -86,15 +78,12 @@ function parseTimeline(
       lastPeriod = false
       continue
     }
-    // `period : event : event`; a statement of only `: event`s continues the
-    // previous period (the `;`-split form of mermaid's multi-line events).
     const parts = st.split(':').map((p) => clean(p, limits.label))
     const period = parts.shift() ?? ''
     if (period === '' && parts.length > 0 && lastPeriod) {
       for (const event of parts) rows.push({ period: '', event })
       continue
     }
-    // A bare period renders event-less, as mermaid draws it.
     if (period !== '' && parts.length === 0) {
       rows.push({ period, event: '' })
       lastPeriod = true

@@ -1,0 +1,24 @@
+/* The orb in Pi's working mark, see orb.ts. An animation that shows nothing tells orb.ts that a mark started. */
+
+:root span[aria-hidden][data-working][data-working] {
+  position: relative;
+  background: none;
+  animation: loom-orb-start 1ms;
+}
+
+[data-loom-orb] {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+span:not([data-working]) > [data-loom-orb] {
+  display: none;
+}
+
+@keyframes loom-orb-start {
+  to {
+    visibility: visible;
+  }
+}

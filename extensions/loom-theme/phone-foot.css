@@ -1,0 +1,6 @@
+/* In line with the model's name, and with the + in the message box above. */
+[data-composer-footer] > :has(> [data-loom-sidebar]) {
+  display: flex;
+  align-self: center;
+  margin-inline-start: 8px;
+}

@@ -60,17 +60,15 @@ writeFileSync(
 
 Loom has ${skills.length} skills. Start one by typing its name after a slash, such as \`/commit\`.
 
-This page lists them by name. For the order to use them in, see [How to build a feature with Loom](../guides/build-a-feature.md).
+For the order to use them in, see [How to build a feature with Loom](../guides/build-a-feature.md).
 
-The columns mean the following:
+The columns mean:
 
-- **Starts** says who starts the skill. The agent starts some skills by itself when the task fits. Loom loads a few in every session.
-- **Role** names the [role](../roles.md) that holds the skill. Every skill is also in \`loom\`.
-- **From** names the repository that Loom installs the skill from. Loom means that the skill is kept in the Loom repo itself.
+- **Starts** says who starts the skill. The agent can start some by itself when the task fits. Loom loads a few in every session.
+- **Role** names the [role](../roles.md) that has the skill. Every skill is also in \`loom\`.
+- **From** names the repository the skill comes from. "Loom" is Loom's own.
 
 ${table(["Skill", "What it does", "Starts", "Role", "From"], skills)}
-
-This page is built from each skill's own description. Regenerate it with \`npm run docs\`.
 `,
 );
 
@@ -78,28 +76,26 @@ writeFileSync(
   "docs/reference/parts.md",
   `# Subagents, MCP servers and hooks
 
-Loom also brings the parts below. You get all of them with \`loom\` and with every [role](../roles.md). [What works where](../about-one-repo.md#what-works-where) says which agent supports which part.
+You get all of these with \`loom\` and with every [role](../roles.md). [What works where](../about-one-repo.md#what-works-where) says which agent supports which part.
 
 ## Subagents
 
-A subagent is a helper agent that the main agent hands a task to. A skill starts each of these. You do not start them yourself.
+A subagent is a helper that the main agent gives a task to. Skills start these, not you.
 
 ${table(["Subagent", "What it does"], subagents)}
 
 ## MCP servers
 
-An MCP server is a connection that lets the agent use an outside tool or service.
+An MCP server lets the agent use an outside tool or service.
 
 ${table(["Server", "Where it runs"], servers)}
 
 ## Hooks
 
-A hook is a script that runs by itself at a set moment. Each hook below loads one skill, so that the skill is on without you typing its name.
+A hook is a script that runs by itself at a set moment. Each hook below loads one skill, so you don't have to type its name.
 
 ${table(["Moment", "Skills it loads"], hookRows)}
 
 \`SessionStart\` runs when a session starts. \`SubagentStart\` runs when the agent starts a subagent. [Skills that are always on](../extras.md#skills-that-are-always-on) says how to turn one off.
-
-This page is built from \`agents/\`, \`.mcp.json\` and \`hooks/hooks.json\`. Regenerate it with \`npm run docs\`.
 `,
 );

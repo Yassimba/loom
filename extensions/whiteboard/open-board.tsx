@@ -1,4 +1,3 @@
-// The ways to a whiteboard: a button in the top bar of every session, a key, Cmd+K, and a list in the sidebar.
 import { Button, SideNavigation } from "@earendil-works/elanor-react";
 import { type FacetSelf, idOf, mayMake, PI_WORKSPACE, type SelectionRow, type SessionId, type ThingId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
@@ -34,6 +33,7 @@ import { CodingRailSections, type RailModel, type RailRow, RailRowView } from "@
 import { useRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { SessionParts, type SideCommandsProps, sidePart, useSessionSide } from "@earendil-works/pi-roam/v1/web/transcript";
 import { memo, useEffect, useMemo } from "react";
+import { GraphLink } from "./agent-graph/agent-graph.tsx";
 import { type BoardId, BoardKind, RecentBoards } from "./contract.ts";
 import { LastBoard } from "./last-board.ts";
 import { messages } from "./messages.ts";
@@ -57,8 +57,8 @@ export function openingBoards(self: FacetSelf): void {
   command(self, OpenBoard);
   command(self, NewBoard);
   pageHold(self, NewBoardCommand);
-  // Pi's own page has no place for a plugin's button in a session. A side view's commands are mounted there, so the
-  // button comes from them; the view itself is never opened.
+  // Pi has no slot for a plugin's button in a session, but it mounts a side view's commands there. This view exists
+  // only to show the button and never opens.
   self.contribute(SessionParts, [
     sidePart({
       token: web.sidePart<undefined>("opener"),
@@ -69,8 +69,10 @@ export function openingBoards(self: FacetSelf): void {
       commands: BoardButton,
     }),
   ]);
-  // In the header, so that it shows above the Threads plugin's tabs as well as above Pi's own projects.
-  self.contribute(CodingRailSections, [{ slot: "header", part: whiteboard.id("boards"), order: 20, component: Boards }]);
+  self.contribute(CodingRailSections, [
+    { slot: "header", part: whiteboard.id("agent-graph"), order: 5, component: GraphLink },
+    { slot: "header", part: whiteboard.id("boards"), order: 20, component: Boards },
+  ]);
 }
 
 const FROM_HERE = { from: "here", kind: BoardKind } as const;
@@ -79,7 +81,6 @@ const INFO = ["info"] as const;
 const MAKES = ["makes"] as const;
 const HERE = ["here"] as const;
 
-/** Opens the session's whiteboard beside the chat, making it the first time; pressed again, closes it. */
 function BoardButton({ session }: SideCommandsProps<undefined>) {
   const { t } = useMessages(messages);
   const side = useSessionSide();
@@ -123,7 +124,7 @@ function BoardButton({ session }: SideCommandsProps<undefined>) {
   );
 }
 
-/** Pi's message box drops Cmd+B, also with Shift: the board's key goes to Pi before the box has it. */
+/** Pi's message box blocks Cmd+B, also with Shift, so this sends the whiteboard's key to Pi first. */
 function useKeyInMessage() {
   const matches = useKeyMatch(OpenBoard);
   useEffect(() => {
@@ -131,7 +132,6 @@ function useKeyInMessage() {
       if (!(event.target instanceof HTMLElement && event.target.isContentEditable) || !matches(event)) return;
       event.preventDefault();
       event.stopPropagation();
-      // Pi listens on the window, and this listener leaves a press there alone.
       window.dispatchEvent(new KeyboardEvent("keydown", event));
     };
     window.addEventListener("keydown", pressed, true);
@@ -139,7 +139,7 @@ function useKeyInMessage() {
   }, [matches]);
 }
 
-/** Closes the pane that shows `board`, as its × does; `false` when none shows it. Pi gives plugins no call for this. */
+/** Clicks the × of the pane that shows `board`, because Pi has no API to close it. Returns `false` when no pane shows it. */
 function closed(board: BoardId): boolean {
   const shown = document.querySelector(`[data-whiteboard="${CSS.escape(board)}"]`);
   const close = document.querySelector<HTMLElement>(`[data-pane-close="${CSS.escape(`thing:${board}`)}"]`);
@@ -148,7 +148,6 @@ function closed(board: BoardId): boolean {
   return true;
 }
 
-/** A dot while someone else has the board open. */
 function Others({ session, board }: { readonly session: SessionId; readonly board: BoardId }) {
   const { t } = useMessages(messages);
   const me = useMe();
@@ -158,7 +157,6 @@ function Others({ session, board }: { readonly session: SessionId; readonly boar
   return others.size === 0 ? null : <span className={styles.dot} role="img" aria-label={t("othersHere", others.size)} title={t("othersHere", others.size)} />;
 }
 
-/** Makes a whiteboard with a chat of its own, in the project shown, and opens both. */
 function useNewBoard() {
   const { t } = useMessages(messages);
   const route = useRoute();
@@ -194,7 +192,6 @@ function NewBoardCommand() {
   return null;
 }
 
-/** The boards of every session, the last one worked on first, one press away: a list here would push the sessions down. */
 function Boards({ root, model }: { readonly root: WorkspaceId; readonly model: RailModel }) {
   const { t } = useMessages(messages);
   const popup = usePopup();
@@ -252,7 +249,6 @@ function List({
   return (
     <SideNavigation.Root
       aria-label={t("boards")}
-      // A press on a row follows its link; its menu's items are drawn elsewhere.
       onClick={(event) => {
         if (event.target instanceof Element && event.target.closest("a[href]")) onOpen();
       }}
@@ -272,7 +268,6 @@ function List({
   );
 }
 
-/** A row as Pi's own sidebar draws a thing, with its menu; the name of its session beside it where that says more. */
 const BoardRow = memo(function BoardRow({
   row,
   model,

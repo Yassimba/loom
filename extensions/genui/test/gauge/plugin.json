@@ -1,0 +1,8 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "test.gauge",
+  "title": "Gauge",
+  "version": "1.0.0",
+  "description": "A plugin that adds components, for GenUI's tests.",
+  "requires": ["yassimba.genui"]
+}

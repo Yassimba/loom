@@ -1,17 +1,15 @@
-// The ways to a whiteboard, in a real browser.
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context, type SessionId, sessionOf } from "@earendil-works/pi-roam/v1";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { type OpenedPage, openPage, owner } from "@earendil-works/pi-roam/v1/testing";
 import type { BoardId } from "../contract.ts";
-import { drawn } from "../src/elements.ts";
+import { drawn } from "../src/drawing.ts";
 import { BoardStore } from "../store.ts";
+import { REPO } from "./copy.ts";
 
-const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const mac = process.platform === "darwin";
 const node = Number(process.versions.node.split(".")[0]);
 const BUTTON = `[data-title-bar-item] button`;
@@ -36,7 +34,7 @@ describe("opening a whiteboard", { skip: node < 26 && "Roam's session workers ne
   };
 
   before(async () => {
-    page = await openPage({ plugins: [ROOT], as: owner, viewport: { width: 1400, height: 850, phone: false } }, context);
+    page = await openPage({ plugins: [REPO], as: owner, viewport: { width: 1400, height: 850, phone: false } }, context);
     session = await page.server.host.root(async (ctx) => {
       const things = await ctx.get(Things, {});
       const by = { kind: "person", person: page.as.person } as const;

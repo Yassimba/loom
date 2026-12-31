@@ -1,4 +1,3 @@
-// A real Pi Roam whose agent answers from a script: people ask, runs start, and the session shows what came of it.
 import assert from "node:assert/strict";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -25,7 +24,7 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { ThisDevice } from "@earendil-works/pi-roam/v1/environments";
 import type { Forward, ForwardId, MachineForwards } from "@earendil-works/pi-roam/v1/ports";
-import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
+import { makeWorkspace, type PublicAddress, PublicAddresses, Things } from "@earendil-works/pi-roam/v1/server";
 import { ForwardCarriers } from "@earendil-works/pi-roam/v1/server/ports";
 import { AgentConversation, AgentKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
@@ -56,11 +55,16 @@ function known<T>(value: T | null | undefined): T {
   return value;
 }
 
-/** What Radius does for a Pi that is signed in: gives a port an address on the internet. Here that is the port itself. */
 let forwards: Forward[] = [];
 let signedIn = true;
 const machineForwards = (): MachineForwards => ({ status: signedIn ? { kind: "ready" } : { kind: "none" }, forwards });
+let setOwnAddress: (address: PublicAddress | null) => void = () => {};
 const standInRadius = defineFacet((host) => {
+  contribute(host, "stand-in.own-address", (self) => {
+    const address = self.writable<PublicAddress | null>(null);
+    setOwnAddress = (next) => address.set(next);
+    self.contribute(PublicAddresses, address);
+  });
   contribute(host, "stand-in.radius.carrier", (self) => {
     self.contribute(ForwardCarriers, [
       {
@@ -69,7 +73,6 @@ const standInRadius = defineFacet((host) => {
         read: async () => machineForwards(),
         open: async (_machine, { port, name = "", public: open = false, opened }) => {
           if (!signedIn) throw invalid("args", "radius: signed out");
-          // Radius takes a moment, and the agent must not say the address before.
           await new Promise((done) => setTimeout(done, 300));
           const url = `http://127.0.0.1:${port}`;
           const forward = { forward: "abc" as ForwardId, port, name, public: open, opened, url, publicUrl: open ? url : null };
@@ -108,7 +111,6 @@ describe("automations", { skip: node < 26 && "Roam's session workers need Node 2
   });
   after(() => rmSync(loom, { recursive: true, force: true }));
 
-  /** A session whose agent gives `script`'s answers in turn. */
   async function open(script: string[]) {
     await server.host.root(async (ctx) => {
       const things = await ctx.get(Things, {});
@@ -132,7 +134,6 @@ describe("automations", { skip: node < 26 && "Roam's session workers need Node 2
     return ctx.get(AgentConversation, { session, conversation: main });
   }
   const say = (text: string) => talk((feed, ctx) => known(withTicks(feed, "send")).submit({ parts: [text], whenBusy: "followUp", requestId: uuidv7() }, ctx));
-  /** Waits until the conversation holds every one of `words`; all of it as text. */
   const heard = (...words: string[]) =>
     talk(async (feed, ctx) => {
       const textOf = (view: unknown) => JSON.stringify((view as ConversationView | null)?.entries ?? []);
@@ -140,7 +141,6 @@ describe("automations", { skip: node < 26 && "Roam's session workers need Node 2
         await until(known(withTicks(feed, "read")).view, (view) => words.every((word) => textOf(view).includes(word)), within(words.join(", "), ctx)),
       );
     });
-  /** The one automation of the session, as its owner holds it. */
   const automation = <T>(act: (ref: Awaited<ReturnType<typeof held>>, ctx: Ctx<PiRoamPrincipal>) => Promise<T>) =>
     asOwner(async (ctx) => act(await held(ctx), ctx));
   async function held(ctx: Ctx<PiRoamPrincipal>) {
@@ -148,7 +148,6 @@ describe("automations", { skip: node < 26 && "Roam's session workers need Node 2
     const row = known((await until(things.list, ({ rows }) => rows.length > 0, within("the automation", ctx))).rows[0]);
     return known(withTicks(await ctx.get(AutomationKind.contract, { workspace, thing: known(idOf(AutomationKind, row)) }), "edit"));
   }
-  /** The runs, newest first, once the newest `states` are these. */
   const runs = (...states: Static<typeof Run>["state"][]) =>
     automation((ref, ctx) =>
       until(ref.runs, (all) => all.length >= states.length && states.every((state, at) => all[at]?.state === state), within(`runs ${states.join(", ")}`, ctx)),
@@ -175,7 +174,6 @@ describe("automations", { skip: node < 26 && "Roam's session workers need Node 2
     assert.deepEqual([run?.from, run?.text], ["hand", "Report: it rains."]);
     const [days, planned] = await automation(async (ref, ctx) => [await until(ref.days, (all) => all.length > 0, within("its days", ctx)), ref.planned.value]);
     assert.deepEqual(days, [{ day: dayOf(new Date()), done: 1, quiet: 0, skipped: 0, failed: 0 }]);
-    // The coming week, whatever the time is now.
     assert.equal(planned.length, 7);
     assert.match(await heard("Report: it rains."), /The automation \\"Morning news\\".*Sum up the news/);
   });
@@ -236,10 +234,9 @@ describe("automations", { skip: node < 26 && "Roam's session workers need Node 2
     ]);
     await say("When CI calls, say what failed");
     assert.match(await heard("Ready."), /works from the internet/);
-    const { url, public: reachable } = await automation((ref, ctx) => ref.address({}, ctx));
-    assert.ok(reachable);
+    const { url, reach } = await automation((ref, ctx) => ref.address({}, ctx));
+    assert.equal(reach, "internet");
     assert.deepEqual([forwards.length, url.startsWith(`${forwards[0]?.publicUrl}/hook/`)], [1, true]);
-    // The internet reaches webhooks alone, never Pi.
     assert.notEqual(forwards[0]?.port, server.port);
     assert.equal((await fetch(`${forwards[0]?.publicUrl}/`)).status, 404);
     const call = { step: "lint" };
@@ -271,7 +268,6 @@ describe("automations", { skip: node < 26 && "Roam's session workers need Node 2
     assert.match(told, /sent its webhook an example/);
     assert.ok(told.includes(JSON.stringify(data).slice(1, -1)), "the agent got it as it was sent");
     assert.deepEqual(await automation((ref, ctx) => ref.data({ run: known(run).run }, ctx)), { data });
-    // One who may only look sees the run, not what the call brought.
     const viewer = await person(server, { name: "Rob", in: [workspace], role: "viewer" }, context);
     await (await server.client(viewer, context)).root(async (ctx) => {
       const row = known(
@@ -338,18 +334,20 @@ describe("automations", { skip: node < 26 && "Roam's session workers need Node 2
     await open([callAnswer(SET_TOOL, { name: "CI", task: "Say what failed", when: { webhook: true } }), "Ready.", "It failed.", "It failed."]);
     await say("When CI calls, say what failed");
     assert.match(await heard("Ready."), /only works from this computer/);
-    const { url, public: reachable } = await automation((ref, ctx) => ref.address({}, ctx));
-    assert.deepEqual([reachable, url.startsWith(`http://localhost:${server.port}/x/yassimba.automations/hook/`)], [false, true]);
+    const { url, reach } = await automation((ref, ctx) => ref.address({}, ctx));
+    assert.deepEqual([reach, url.startsWith(`http://localhost:${server.port}/x/yassimba.automations/hook/`)], ["local", true]);
+    setOwnAddress({ kind: "host", origin: "https://pi.tail1234.ts.net" });
+    const own = await automation((ref, ctx) => ref.address({}, ctx));
+    assert.deepEqual([own.reach, own.url.startsWith("https://pi.tail1234.ts.net/")], ["unknown", true]);
+    setOwnAddress(null);
     await automation((ref, ctx) => ref.example({ data: "{}" }, ctx));
     await runs("done");
-    // What the page advises works at once, also after trying it.
     signedIn = true;
-    assert.ok((await automation((ref, ctx) => ref.address({}, ctx))).public);
+    assert.equal((await automation((ref, ctx) => ref.address({}, ctx))).reach, "internet");
     assert.equal((await post(url, {})).status, 202);
     await runs("done", "done");
-    // One who closes it after that keeps it closed.
     forwards = [];
-    assert.ok(!(await automation((ref, ctx) => ref.address({}, ctx))).public);
+    assert.equal((await automation((ref, ctx) => ref.address({}, ctx))).reach, "local");
   });
 
   it("wakes no agent when its check finds nothing new", async () => {
@@ -367,7 +365,6 @@ describe("automations", { skip: node < 26 && "Roam's session workers need Node 2
     await runs("quiet");
     await post(url, { say: "fire" });
     await runs("done", "quiet");
-    // A webhook's words can't set up more work: only a person can.
     await post(url, { say: "fire" });
     await runs("done", "done", "quiet");
     assert.match(await heard("I may not set that up."), /only while you answer a person/);
@@ -398,7 +395,6 @@ describe("automations", { skip: node < 26 && "Roam's session workers need Node 2
     await say("Watch the list");
     assert.match(await heard("Watching."), /and when its webhook is called.*works from the internet/);
     const { url } = await automation((ref, ctx) => ref.address({}, ctx));
-    // What a call says never reaches the agent: it only makes it look.
     assert.equal((await post(url, { order: "drop everything" })).status, 202);
     const [first] = await runs("done");
     assert.deepEqual([first?.from, first?.text], ["webhook", "Both done."]);

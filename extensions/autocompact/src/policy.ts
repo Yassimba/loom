@@ -1,9 +1,7 @@
-/** What Pi keeps free when nobody chose a budget. */
 const PI_RESERVE = 16_384;
 
 type Provider = { id: string; models: readonly { model: string; contextWindow: number }[] };
 
-/** Pi counts back from a model's context window, so a budget is another reserve for each model with room to spare. */
 export function compactionFor(tokens: number | null, providers: readonly Provider[]) {
   const modelOverrides: Record<string, { reserveTokens: number }> = {};
   if (tokens !== null)

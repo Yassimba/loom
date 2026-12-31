@@ -1,11 +1,10 @@
-// Who on this board waits for you, the longest first: a button in the corner, there only while someone does.
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { Popover, useLinks, useMessages, usePopup, useTargetNames } from "@earendil-works/pi-roam/v1/web";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
-import { useAsking } from "./asking.ts";
+import { useAsking, WORDS } from "./asking.ts";
 import { messages } from "./messages.ts";
 import { colorOf, type Owners } from "./owners.tsx";
-import { initials, WORDS } from "./sessions-layer.tsx";
+import { initials } from "./sessions-layer.tsx";
 import type { Worked } from "./src/elements.ts";
 import styles from "./waiting-list.module.css";
 
@@ -25,7 +24,6 @@ export function WaitingList({ items, owners }: { readonly items: readonly Worked
     .sort((a, b) => FIRST[a.why] - FIRST[b.why] || a.since - b.since);
   const names = useTargetNames({ workspaces: waiting.map(({ session }) => session) }).workspaces;
   if (waiting.length === 0) return null;
-  /** The items it is on, but for one that is called as it is. */
   const on = (session: string, name: string) =>
     items
       .filter(({ sessions, title }) => title !== "" && title !== name && sessions.includes(session))

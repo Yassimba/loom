@@ -31,7 +31,6 @@ function replay(said: Outline[] = [], live: object = {}) {
   let all = said;
   const queued = { steer: [] as string[], followUp: [] as string[] };
   return {
-    /** Roam's next value: what is new in it, and what the agent does. Answers the events. */
     async change(live: object, ...more: Outline[]) {
       all = [...all, ...more];
       told.length = 0;

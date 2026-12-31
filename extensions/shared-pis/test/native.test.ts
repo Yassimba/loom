@@ -1,4 +1,3 @@
-// A session of one Pi in the page of another: two real Pis, with only Radius between them made up.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -32,6 +31,7 @@ import {
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-roam/v1/worker";
 import { done, inbox, say as sayAs, tag } from "../../person-tags/test/people.ts";
 import { BoardKind } from "../../whiteboard/contract.ts";
+import { REACT_FLOW } from "../../whiteboard/test/react-flow.ts";
 
 const node = Number(process.versions.node.split(".")[0]);
 describe("another Pi's session in this one's page", { skip: node < 26 && "Roam's session workers need Node 26" }, () => {
@@ -40,11 +40,9 @@ describe("another Pi's session in this one's page", { skip: node < 26 && "Roam's
   let mine: OpenedPage;
   let session: WorkspaceId;
   let orson: PagePerson;
-  /** The owner of this Pi, as the other one knows them. */
   let me: PagePerson;
   let token: string;
   const lines = new Set<Socket>();
-  /** What the other Pi says instead of an id, once it lies. */
   let lie: { id: string; instead: string } | undefined;
 
   const radius = createServer((request, response) => {
@@ -75,7 +73,6 @@ describe("another Pi's session in this one's page", { skip: node < 26 && "Roam's
     lines.clear();
   };
 
-  /** A checkout of `remote`, as one person has it. */
   const checkout = (name: string, remote: string) => {
     const folder = join(home, name);
     execFileSync("git", ["init", "-q", folder]);
@@ -110,15 +107,16 @@ describe("another Pi's session in this one's page", { skip: node < 26 && "Roam's
       mkdirSync(join(loom, "extensions", name), { recursive: true });
       for (const file of readdirSync(join(root, "..", name)).filter(isSource)) cpSync(join(root, "..", name, file), join(loom, "extensions", name, file));
     }
+    cpSync(join(root, "../person-tags/notifications"), join(loom, "extensions/person-tags/notifications"), { recursive: true });
     cpSync(join(root, "../whiteboard"), join(loom, "extensions/whiteboard"), { recursive: true, filter: (file) => !/\/(node_modules|test)$/.test(file) });
+    for (const name of REACT_FLOW) cpSync(resolve(root, "../../node_modules", name), join(loom, "node_modules", name), { recursive: true });
     cpSync(resolve(root, "../../hosts/asker.ts"), join(loom, "hosts/asker.ts"));
     const plugins = ["shared-pis", "person-tags", "whiteboard"].map((name) => `extensions/${name}`);
-    writeFileSync(join(loom, "package.json"), JSON.stringify({ type: "module", chord: { plugins } }));
+    writeFileSync(join(loom, "package.json"), JSON.stringify({ type: "module", workspaces: ["extensions/*"], chord: { plugins } }));
     const tags = join(home, "tags");
     cpSync(join(loom, "extensions/person-tags"), tags, { recursive: true });
 
     theirs = await testServer({ plugins: [tags, TEST_MODEL_PROVIDER] }, ctx);
-    // Both owners have this computer's name.
     orson = { ...(await owner(theirs, ctx)), name: "Orson" };
     await (await thingsStore(theirs.host, ctx)).renamePerson({ person: orson.person, name: orson.name }, ctx);
     const shop = checkout("theirs", "ssh://git@example.com:2240/team/shop.git");
@@ -196,7 +194,6 @@ export default defineFacet((host) => {
     await shows("The viewer is dark now.");
     const sidebar = await evaluate<string>("document.querySelector('[data-coding-sidebar]').innerText");
     assert.match(sidebar, /Functions[\s\S]*my-poc/);
-    // What is on no repository of yours stays with its owner.
     assert.match(sidebar, /Shared sessions\s+1/);
     assert.doesNotMatch(sidebar, /Nothing here yet[\s\S]*Functions/);
     assert.doesNotMatch(await evaluate("document.body.innerText"), /Not available|no access/);
@@ -205,13 +202,11 @@ export default defineFacet((host) => {
   it("highlights a session someone tagged you in, or the closed fold it is in, until you open it", async () => {
     await mine.browser.call("Emulation.setFocusEmulationEnabled", { enabled: true });
     await mine.open("/-/?app=pi.coding.app");
-    // It was left open.
     await mine.browser.wait(level("my-app"));
     await sayAs(theirs, sessionOf(session), orson, "people", [tag(me.person, "Yassin"), " is the viewer done?"]);
     const [item] = await inbox(mine.server, mine.as, 1);
     assert.match(item.why, / tagged you in Functions\.$/);
     assert.equal(item.description, "@Yassin is the viewer done?");
-    // What the `@` list shows of it.
     assert.deepEqual((item.input as { from?: object }).from, { pi: "pi-1", name: "Functions", by: orson.name });
     const mark = `getComputedStyle(document.querySelector('[data-coding-row="${session}"] [data-coding-row-name]'), '::before').content`;
     await mine.browser.wait(`document.querySelector('[data-coding-row="${session}"]') && ${mark}.includes('@')`);
@@ -237,7 +232,6 @@ export default defineFacet((host) => {
     await done(mine.server, mine.as, item.request);
     await inbox(theirs, me, 0);
     await inbox(mine.server, mine.as, 0);
-    // The rest of the tests go on in it.
     await press("a", "Functions");
     await shows("one more");
   });
@@ -263,7 +257,6 @@ export default defineFacet((host) => {
     const offered = await evaluate<string[]>(
       `[...document.querySelectorAll('[data-coding-menu] [data-coding-action]')].map((each) => each.dataset.codingAction)`,
     );
-    // A participant can't rename it.
     assert.deepEqual(offered, ["pi.coding.settings"]);
     await mine.browser.escape();
   });
@@ -326,7 +319,6 @@ export default defineFacet((host) => {
 
   it("goes on after a lost connection, and after the page loads again", async () => {
     cut();
-    // The first new attempt comes after a second, and the other Pi's list after five.
     await delay(6_500);
     await say("And a switch");
     await shows("The switch is there too.");

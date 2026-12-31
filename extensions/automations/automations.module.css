@@ -1,10 +1,5 @@
-/* The overview and one automation. Elanor's tokens only. The page follows its own width, not the window's: the sidebar
- * and a chat beside it take their part. Space sets the groups apart; a line only stands between rows of one list. */
-
 .page {
-  /* The name and its plan, and the days. */
   --columns: minmax(0, 1fr) 24rem;
-  /* Between two days, as in days.tsx. */
   --gap: 4px;
   container: automations / inline-size;
   display: flex;
@@ -16,11 +11,9 @@
   min-inline-size: 0;
   margin-inline: auto;
   padding-block: var(--semantic-dimension-space-padding-xx-large) var(--semantic-dimension-space-padding-xxxx-large);
-  /* Room for the fill of a row, which reaches past its words. */
   padding-inline: var(--semantic-dimension-space-padding-x-large);
 }
 
-/* On a phone the title bar says it. */
 @media (width < 48rem) {
   .said {
     position: absolute;
@@ -68,7 +61,6 @@
   border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
 }
 
-/* A row: its name and plan, and its days. */
 .open {
   display: grid;
   grid-template-columns: var(--columns);
@@ -76,7 +68,6 @@
   row-gap: var(--semantic-dimension-space-gap-xx-small);
   column-gap: var(--semantic-dimension-space-gap-x-large);
   box-sizing: border-box;
-  /* The words line up with the title; the fill reaches past them. */
   inline-size: calc(100% + 2 * var(--semantic-dimension-space-padding-large));
   margin-inline: calc(-1 * var(--semantic-dimension-space-padding-large));
   padding-block: var(--semantic-dimension-space-padding-x-large);
@@ -125,7 +116,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Told apart from the plan by the space, and a fault by its colour too. */
 .line > span {
   margin-inline-start: var(--semantic-dimension-space-gap-small);
 }
@@ -135,7 +125,6 @@
   color: var(--semantic-color-text-negative);
 }
 
-/* The mark of a run is its day's colour, which says what the cells mean. */
 .run .when {
   display: inline-flex;
   align-items: center;
@@ -160,7 +149,6 @@
   opacity: 1;
 }
 
-/* The days. */
 .columns {
   display: grid;
   grid-template-columns: var(--columns);
@@ -203,7 +191,6 @@
   block-size: 1.25rem;
 }
 
-/* A fold, as Pi's Archive: its words, then its chevron. */
 .off {
   margin-block-start: var(--semantic-dimension-space-gap-large);
 }
@@ -242,7 +229,6 @@
   }
 }
 
-/* One automation: what came of it, and beside that what it is told. */
 .back {
   align-self: flex-start;
   margin-block-end: calc(-1 * var(--semantic-dimension-space-gap-medium));
@@ -261,7 +247,6 @@
   flex-wrap: wrap;
   align-items: center;
   column-gap: var(--semantic-dimension-space-gap-small);
-  /* As high with the button as without. */
   min-block-size: var(--semantic-dimension-size-medium);
 }
 
@@ -275,7 +260,6 @@
 
 .sides {
   display: grid;
-  /* What it is told starts under today, the 21st of the 28 days. */
   grid-template-columns: calc((100% + var(--gap)) * 20 / 28) minmax(0, 1fr);
   align-items: start;
   margin-block-start: var(--semantic-dimension-space-gap-small);
@@ -312,7 +296,6 @@
   overflow-wrap: anywhere;
 }
 
-/* An error, as its command wrote it. */
 .report[data-state] {
   white-space: pre-line;
 }
@@ -326,7 +309,6 @@
   margin-block-start: var(--semantic-dimension-space-gap-x-small);
 }
 
-/* Markdown is set as an article; here it is part of the page. */
 .report {
   --semantic-typography-prose-primary-font-family: var(--semantic-typography-ui-primary-font-family);
   --semantic-typography-prose-primary-font-size: var(--semantic-typography-ui-primary-font-size);
@@ -335,7 +317,6 @@
   --semantic-typography-prose-primary-line-height: var(--semantic-typography-ui-primary-line-height);
 }
 
-/* The task supports the reports: quieter, and small. */
 .prose {
   --semantic-typography-prose-primary-font-family: var(--semantic-typography-ui-secondary-font-family);
   --semantic-typography-prose-primary-font-size: var(--semantic-typography-ui-secondary-font-size);
@@ -364,7 +345,6 @@
   white-space: pre-wrap;
 }
 
-/* A webhook: where it is called, and an example to call it with. */
 .setup,
 .example {
   display: flex;
@@ -425,7 +405,6 @@
   text-decoration: underline;
 }
 
-/* The form. */
 .form {
   display: flex;
   flex-direction: column;
@@ -467,7 +446,6 @@
   gap: var(--semantic-dimension-space-gap-small);
 }
 
-/* The page shows: the sidebar's link says so, as its rows do. */
 .link[aria-current="page"] {
   background: var(--semantic-color-background-fill-ghost-neutral-active);
   font-weight: var(--semantic-font-weight-ui-selected);
@@ -477,9 +455,7 @@
   display: none;
 }
 
-/* What a finger presses. */
 @media (width < 48rem) {
-  /* Pi's own margin stands around the page already. */
   .page {
     padding-block-start: var(--semantic-dimension-space-padding-medium);
     padding-inline: 0;
@@ -501,7 +477,6 @@
   }
 }
 
-/* Narrow: the days go under the plan, over the full width, and what it is told goes under what came of it. */
 @container automations (width < 50rem) {
   .open {
     grid-template-columns: minmax(0, 1fr);

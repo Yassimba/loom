@@ -1,11 +1,8 @@
 import {
-  allow,
   arr,
   type Context,
   type Ctx,
-  constant,
   defineFacet,
-  deny,
   forbidden,
   map,
   method,
@@ -42,6 +39,7 @@ import {
   Tunnel,
 } from "./contract.ts";
 import { followOwnRepos, OwnProjects, repoOfSession } from "./own-repos.ts";
+import { agentsOnly, serveOwnSearch } from "./own-search.ts";
 import { sharedPis as plugin } from "./plugin.ts";
 import { dial, enter, type ListedPi, listShared } from "./radius.ts";
 import { notOnline, type PiState, RemotePi } from "./remote-pi.ts";
@@ -51,22 +49,17 @@ import { tunnel } from "./tunnel.ts";
 
 const Switches = plugin.thingValue(SharedPisTools, "switches", switchesValue(SHARED_PIS_SWITCHES));
 const LOOK_AGAIN = 60_000;
-/** How long an agent waits for the Pis to connect. */
 const CONNECT_WAIT = 25_000;
-/** The most a Pi answers to one search: what is not on the asked repository is left out only after it. */
 const SEARCH_MAX = 100;
 
-/** What this Pi's owner calls the people behind the shared Pis: there they often go by a computer's account name. */
 const Names = plugin.document("names", {
   schema: map(str()),
   version: 1,
   initial: () => ({}),
   persist: true,
-  // One small value: a checkpoint each time keeps it a single row.
   checkpointWhen: () => true,
 });
 
-/** The connections to the shared Pis. A local object without params lives as long as the server, and so do they. */
 const Connections = plugin.local("connections", {
   version: 1,
   params: {},
@@ -74,9 +67,7 @@ const Connections = plugin.local("connections", {
     pis: arr(SharedPi),
     places: map(Id),
     repos: map(str()),
-    /** A way in for one more connection: only the plugin's own server code asks. */
     way: method(obj({ pi: Id }), union([obj({ origin: str(), cookie: str(), token: str(), root: str(), person: str() }), nul()])),
-    /** `from`: the session that asks, whose repository `project` means. */
     list: method(obj({ from: SessionId, ...ListArgs }), arr(SharedPi)),
     search: method(obj({ from: SessionId, ...SearchArgs }), SearchAnswer),
     read: method(obj(ReadArgs), ReadAnswer),
@@ -87,6 +78,7 @@ const Connections = plugin.local("connections", {
 export default defineFacet((host) => {
   serveToolSwitches(host, SharedPisTools, SHARED_PIS_SWITCHES, Switches);
   serveSelections(host, [OwnProjects]);
+  serveOwnSearch(host);
 
   host.serve(Connections, (_params, self) => {
     const commands = self.registry(ServerCommands);
@@ -96,7 +88,6 @@ export default defineFacet((host) => {
     const machines = self.registry(MachineConnections);
     const own = () => ({ host: runtime.value.host, machines: machines.value });
     const repos = self.writable<Readonly<Record<string, string>>>({});
-    /** Every Pi that was shared since the server started, and those shared now, in Radius's order. */
     const remotes = new Map<string, RemotePi>();
     let shared: RemotePi[] = [];
     const states = self.writable<readonly PiState[]>([]);
@@ -110,7 +101,6 @@ export default defineFacet((host) => {
     const remoteOf = (listed: ListedPi) =>
       new RemotePi(listed, {
         enter: (pi, ctx) => enter(commands.value, pi, ctx),
-        // A Pi that says it has a place of this one would get what the owner writes there.
         here: async (places, ctx) => new Set((await things.archivedOf({ workspaces: places as WorkspaceId[] }, ctx)).map(({ workspace }) => workspace)),
         connected: (host, ctx) => bringTags(runtime.value.host, host, listed.server, places, ctx),
         changed,
@@ -141,7 +131,7 @@ export default defineFacet((host) => {
     self.onLive(async (ctx) => {
       for (;;) {
         await followOwnRepos(own, (now) => JSON.stringify(now) !== JSON.stringify(repos.value) && repos.set(now), ctx).catch((error) => {
-          if (!ctx.abortSignal?.aborted) reportError("shared-pis: can't read the repositories of the projects here", error, ctx);
+          if (!ctx.abortSignal?.aborted) reportError("shared-pis: can't read your projects' repositories", error, ctx);
         });
         await sleep(LOOK_AGAIN, ctx);
       }
@@ -150,20 +140,17 @@ export default defineFacet((host) => {
     const rows = () => named(undisputed(states.value).pis, names.value);
     const sharedPi = (pi: string) => shared.find(({ state }) => state.pi === pi);
 
-    /** Waits until no Pi is still connecting. */
     const settled = async (ctx: Context) => {
       const from = Date.now();
       while ((!looked || shared.some(({ state }) => state.status === "connecting")) && Date.now() - from < CONNECT_WAIT) await sleep(100, ctx);
     };
 
-    /** Whether a session is on the repository `from` works in; everyone's are when `project` is not asked. */
     const onProject = async (from: SessionId, project: "this" | undefined, ctx: Context) => {
       if (project === undefined) return () => true;
       const repo = await repoOfSession(own(), from, ctx).catch(() => {
-        throw forbidden("Can't read the git remote of this session's folder now. Try again later, or leave out `project` to get all.");
+        throw forbidden("Can't read this folder's git remote. Try again, or leave out `project`.");
       });
-      if (!repo)
-        throw forbidden("This session's folder has no git remote named origin, so no shared session can be matched to it. Leave out `project` to get all.");
+      if (!repo) throw forbidden("This folder has no git remote named `origin`. Leave out `project`.");
       await Promise.race([Promise.all(shared.map(({ reposAsked }) => reposAsked)), sleep(CONNECT_WAIT, ctx)]);
       return (row: RemoteSession | undefined) => row?.repo === repo;
     };
@@ -190,7 +177,7 @@ export default defineFacet((host) => {
               try {
                 const matches = (await sharedPi(pi)?.search(query, project ? SEARCH_MAX : limit, ctx)) ?? [];
                 if (project && matches.length === SEARCH_MAX)
-                  failed.push({ owner, why: `Only the first ${SEARCH_MAX} matches in all projects were checked. Search for more specific words.` });
+                  failed.push({ owner, why: `Only the first ${SEARCH_MAX} matches were checked. Use more specific words.` });
                 for (const hit of matches) {
                   if (!wanted(sessions.find(({ session }) => session === hit.session))) continue;
                   hits.push({
@@ -210,7 +197,6 @@ export default defineFacet((host) => {
               }
             }),
         );
-        // Every Pi ranks its own matches, so only their time compares.
         return { hits: hits.sort((a, b) => b.at - a.at).slice(0, limit), failed };
       },
       async read({ pi, ...args }, ctx) {
@@ -247,7 +233,6 @@ export default defineFacet((host) => {
       return tunnel(self, async (ctx) => {
         const way = await connections.way({ pi }, ctx);
         if (!way) return null;
-        // Their top place becomes this Pi's, so the page shows their projects under its own; the owner is the same person there.
         const names: [string, string][] = [[way.root, await things.pi({}, ctx)]];
         if (principal.kind === "person") names.push([way.person, principal.person]);
         return { socket: dial(way, way.token), names };
@@ -260,7 +245,6 @@ export default defineFacet((host) => {
     AgentSharedPis,
     (_params, _principal, { session: from }, self) => {
       const connections = self.get(Connections, {});
-      // The shared Pis open with the owner's sign-in, so nobody else may have them read.
       const ownersOnly = async (person: PersonId, ctx: Ctx<PiRoamPrincipal>) => {
         const access = await ctx.get(OwnerAccess, { callerKey: callerKey({ kind: "person", person, name: "" }) });
         if (!access.owner.value) throw forbidden("Only this Pi's owner can use shared sessions.");
@@ -284,12 +268,9 @@ export default defineFacet((host) => {
         },
       };
     },
-    {
-      admit: (_params: object, principal: PiRoamPrincipal) =>
-        constant(principal.kind === "worker" ? allow({ session: principal.session }) : deny("Only agents can use this.")),
-    },
+    { admit: agentsOnly },
   );
 });
 
-const unknownPi = (pi: string) => forbidden(`No shared Pi has the id "${pi}". Call the list tool to see the ids.`);
+const unknownPi = (pi: string) => forbidden(`No shared Pi has the id "${pi}". Use the list tool to see the ids.`);
 const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));

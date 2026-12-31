@@ -1,5 +1,4 @@
-// Upstream subscription and credit usage adapters (see `KINTSUGI-LICENSE.txt`),
-// validated with Pi Roam's built-in `@earendil-works/pi-roam/v1` schemas.
+// Reads the usage from each provider. License: `KINTSUGI-LICENSE.txt`.
 
 import {
   arr,
@@ -19,7 +18,46 @@ import {
   unknown,
 } from "@earendil-works/pi-roam/v1";
 import type { ReportedAllowance, SubscriptionUsage, UsageWindow } from "./contract.ts";
-import { EXTRA_USAGE_OFF, EXTRA_USAGE_ON, monthlyDurationSeconds, parseSubscriptionUsageDate, SubscriptionUsageError } from "./window-math.ts";
+
+/** Expected provider or authentication failures safe to surface in the Subscriptions UI. */
+export class SubscriptionUsageError extends Error {
+  readonly retryAfterSeconds: number | null;
+  /** The provider's HTTP status, when it answered with a refusal. */
+  readonly status: number | null;
+  constructor(message: string, retryAfterSeconds: number | null = null, status: number | null = null) {
+    super(message);
+    this.retryAfterSeconds = retryAfterSeconds;
+    this.status = status;
+  }
+}
+
+/** Parses external ISO-8601 reset timestamps without local-time or rolled-calendar guesses. */
+function parseSubscriptionUsageDate(value: string | undefined | null, invalidMessage: string): Date | null {
+  if (value == null) return null;
+  if (!/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))?$/.test(value)) {
+    throw new SubscriptionUsageError(invalidMessage);
+  }
+  const calendarDate = value.slice(0, 10);
+  const day = new Date(`${calendarDate}T00:00:00Z`);
+  if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== calendarDate) {
+    throw new SubscriptionUsageError(invalidMessage);
+  }
+  const reset = new Date(value);
+  if (!Number.isFinite(reset.getTime())) throw new SubscriptionUsageError(invalidMessage);
+  return reset;
+}
+
+/** Infers the preceding calendar-month length for monthly resets without an explicit start timestamp. */
+function monthlyDurationSeconds(reset: Date | null): number | null {
+  if (!reset) return null;
+  const start = new Date(reset);
+  start.setUTCDate(1);
+  start.setUTCMonth(start.getUTCMonth() - 1);
+  const lastDay = new Date(start);
+  lastDay.setUTCMonth(lastDay.getUTCMonth() + 1, 0);
+  start.setUTCDate(Math.min(reset.getUTCDate(), lastDay.getUTCDate()));
+  return (reset.getTime() - start.getTime()) / 1000;
+}
 
 const openSchemaCache = new WeakMap<object, Schema<unknown>>();
 
@@ -34,7 +72,6 @@ function toOpenSchema<T>(s: T): T {
   return out as T;
 }
 
-/** Validates external API payloads against `schema` while ignoring extra undocumented vendor fields. */
 export function checkValue<T>(schema: Schema<T>, value: unknown): string | undefined {
   let opened = openSchemaCache.get(schema as unknown as object);
   if (opened === undefined) {
@@ -66,7 +103,6 @@ function subscriptionUsageMessages(provider: string, reconnect = provider): Subs
   };
 }
 
-/** Wraps `fetcher` with a strict `256 KiB` response body cap. */
 export function boundedUsageFetcher(fetcher: Fetcher): Fetcher {
   return async (url, init) => {
     const response = await fetcher(url, init);
@@ -138,10 +174,6 @@ async function fetchSubscriptionUsageJson<S extends Schema<unknown>>(
   if (!response.ok) throw new SubscriptionUsageError(msgs.unavailable(response.status), usageRetryAfter(response), response.status);
   return readSubscriptionUsageJson(response, schema, msgs);
 }
-
-// ---------------------------------------------------------------------------
-// 1. Anthropic (`https://api.anthropic.com/api/oauth/usage`)
-// ---------------------------------------------------------------------------
 
 const anthropicWindowSchema = obj({
   utilization: opt(union([num({ min: 0 }), nul()])),
@@ -253,6 +285,7 @@ export async function fetchAnthropicSubscriptionUsage(accessToken: string, fetch
   const combined = [...named, ...scoped].map((w) => ({
     limitName: w.label ?? (w.feature ? (FEATURE_NAMES.get(w.feature) ?? w.feature.replaceAll("_", " ").replace(/^./, (ch) => ch.toUpperCase())) : "Claude"),
     meteredFeature: w.feature ?? null,
+    ...(w.feature === undefined ? { wholePlan: true } : {}),
     usedPercent: w.usedPercent,
     durationSeconds: w.count * UNIT_SECONDS.get(w.unit)!,
     resetsAt: w.resetsAt,
@@ -280,10 +313,7 @@ export async function fetchAnthropicSubscriptionUsage(accessToken: string, fetch
     });
 
   const extra = payload.extra_usage;
-  const details =
-    extra !== null && typeof extra === "object" && "is_enabled" in extra && typeof extra.is_enabled === "boolean"
-      ? [extra.is_enabled ? EXTRA_USAGE_ON : EXTRA_USAGE_OFF]
-      : undefined;
+  const isExtraKnown = extra !== null && typeof extra === "object" && "is_enabled" in extra && typeof extra.is_enabled === "boolean";
 
   return {
     plan: null,
@@ -291,13 +321,9 @@ export async function fetchAnthropicSubscriptionUsage(accessToken: string, fetch
     allowed: null,
     limitReached: null,
     windows: unique,
-    ...(details ? { details } : {}),
+    ...(isExtraKnown ? { extraUsage: extra.is_enabled === true } : {}),
   };
 }
-
-// ---------------------------------------------------------------------------
-// 2. OpenAI Codex (`https://chatgpt.com/backend-api/wham/usage`)
-// ---------------------------------------------------------------------------
 
 const codexWindowSchema = obj({
   used_percent: num({ min: 0 }),
@@ -390,6 +416,7 @@ function normalizeCodexWindow(
   return {
     limitName,
     meteredFeature,
+    ...(limitName === "Codex" ? { wholePlan: true } : {}),
     kind,
     usedPercent: w.used_percent,
     durationSeconds: w.limit_window_seconds || null,
@@ -537,10 +564,6 @@ export async function fetchCodexSubscriptionUsage(accessToken: string, fetcher: 
   }
   return usage;
 }
-
-// ---------------------------------------------------------------------------
-// 3. GitHub Copilot (`https://api.github.com/copilot_internal/user`)
-// ---------------------------------------------------------------------------
 
 const copilotCountSchema = union([num(), str({ pattern: "^-?\\d+(?:\\.\\d+)?$" })]);
 const copilotQuotaSchema = obj({
@@ -783,10 +806,6 @@ export async function fetchGitHubCopilotSubscriptionUsage(githubToken: string, f
   };
 }
 
-// ---------------------------------------------------------------------------
-// 4. OpenCode Go (`https://opencode.ai/zen/go/v1/usage`)
-// ---------------------------------------------------------------------------
-
 const openCodeWindowSchema = obj({
   status: union([lit("ok"), lit("rate-limited")]),
   percent: num({ min: 0, max: 100 }),
@@ -826,6 +845,7 @@ export async function fetchOpenCodeGoSubscriptionUsage(apiKey: string, fetcher: 
     return {
       limitName,
       meteredFeature: null,
+      wholePlan: true,
       kind: key === "rolling" ? "primary" : "secondary",
       usedPercent: w.percent,
       durationSeconds,
@@ -836,10 +856,6 @@ export async function fetchOpenCodeGoSubscriptionUsage(apiKey: string, fetcher: 
   const limitReached = Object.values(usage).some((w) => w.status === "rate-limited");
   return { plan: null, checkedAt: new Date().toISOString(), allowed: !limitReached, limitReached, windows };
 }
-
-// ---------------------------------------------------------------------------
-// 5. Radius (`https://radius.pi.dev/v1/billing`)
-// ---------------------------------------------------------------------------
 
 const radiusPayloadSchema = obj({
   currency: str({ pattern: "^[A-Za-z]{3}$" }),
@@ -852,9 +868,8 @@ function normalizeGatewayOrigin(raw?: string | undefined): string {
   if (!trimmed) return "https://radius.pi.dev";
   const url = trimmed.includes("://") ? trimmed : `https://${trimmed}`;
   const parsed = URL.parse(url);
-  // Never forward a custom gateway's credentials to a fallback service on parse failure.
   if (!parsed || parsed.protocol !== "https:" || parsed.username || parsed.password) {
-    throw new SubscriptionUsageError("The Radius address must start with https:// and hold no password.");
+    throw new SubscriptionUsageError("The Radius address must start with https:// and contain no user name or password.");
   }
   return parsed.origin;
 }
@@ -873,14 +888,13 @@ const radiusMembershipSchema = obj({
 const RADIUS_MESSAGES: SubscriptionUsageMessages = {
   unreachable: "Couldn't reach Radius. Check your internet connection, then refresh.",
   rejected: "Your Radius sign-in no longer works. Sign in again under Global.",
-  unavailable: (status) => `Radius credits are unavailable (HTTP ${status}). Try again later.`,
+  unavailable: (status) => `Radius can't show your usage right now (error ${status}). Try again later.`,
   invalid: "Radius sent usage data that Loom can't read. Try again later.",
   unrecognized: "Radius sent usage data that Loom can't read. Try again later.",
 };
 
 type RadiusPlan = Pick<SubscriptionUsage, "plan" | "windows" | "details">;
 
-/** The monthly credit of the signed-in person's own seat: Radius counts it apart from the balance they topped up. */
 async function fetchRadiusPlan(origin: string, init: RequestInit, currency: string, fetcher: Fetcher): Promise<RadiusPlan | undefined> {
   const read = <S extends Schema<unknown>>(path: string, schema: S) =>
     fetchSubscriptionUsageJson(`${origin}/v1/${path}`, init, schema, RADIUS_MESSAGES, fetcher);
@@ -913,7 +927,6 @@ export async function fetchRadiusUsage(accessToken: string, fetcher: Fetcher = f
   const init = { headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" } };
   const billing = await fetchSubscriptionUsageJson(`${origin}/v1/billing`, init, radiusPayloadSchema, RADIUS_MESSAGES, fetcher);
   const plan = await fetchRadiusPlan(origin, init, billing.currency, fetcher).catch((error: unknown) => {
-    // A credential that may not read plans still has its balance. Any other failure must not pass for "no plan".
     if (error instanceof SubscriptionUsageError && (error.status === 403 || error.status === 404)) return undefined;
     throw error;
   });
@@ -931,10 +944,6 @@ export async function fetchRadiusUsage(accessToken: string, fetcher: Fetcher = f
     },
   };
 }
-
-// ---------------------------------------------------------------------------
-// 6. xAI (`https://cli-chat-proxy.grok.com/v1/billing?format=credits`)
-// ---------------------------------------------------------------------------
 
 const xaiNumberSchema = union([num(), str({ pattern: "^-?\\d+(?:\\.\\d+)?$" })]);
 const xaiAmountSchema = opt(union([obj({ val: opt(xaiNumberSchema) }), nul()]));
@@ -1004,6 +1013,7 @@ export async function fetchXaiSubscriptionUsage(accessToken: string, fetcher: Fe
             {
               limitName: "Grok",
               meteredFeature: null,
+              wholePlan: true,
               kind: "primary",
               usedPercent,
               durationSeconds: duration !== null && duration > 0 ? duration : null,
@@ -1016,10 +1026,6 @@ export async function fetchXaiSubscriptionUsage(accessToken: string, fetcher: Fe
   }
   return usage;
 }
-
-// ---------------------------------------------------------------------------
-// 7. OpenRouter (`https://openrouter.ai/api/v1/key`)
-// ---------------------------------------------------------------------------
 
 const openRouterDataSchema = obj({
   label: opt(union([str(), nul()])),
@@ -1077,10 +1083,6 @@ export async function fetchOpenRouterUsage(apiKey: string, fetcher: Fetcher = fe
   };
 }
 
-// ---------------------------------------------------------------------------
-// 8. DeepSeek (`https://api.deepseek.com/user/balance`)
-// ---------------------------------------------------------------------------
-
 const deepSeekBalanceInfoSchema = obj({
   currency: str(),
   total_balance: str(),
@@ -1128,10 +1130,6 @@ export async function fetchDeepSeekUsage(apiKey: string, fetcher: Fetcher = fetc
     ...(details.length > 0 ? { details } : {}),
   };
 }
-
-// ---------------------------------------------------------------------------
-// 9. Moonshot AI / Kimi (`https://api.moonshot.ai/v1/users/me/balance` & `.cn`)
-// ---------------------------------------------------------------------------
 
 const moonshotPayloadSchema = obj({
   data: obj({

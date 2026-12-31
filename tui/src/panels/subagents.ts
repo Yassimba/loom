@@ -13,10 +13,8 @@ import { theme } from '../pi.ts';
 import { line } from '../text.ts';
 
 const SPINNER = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
-/** How many rows the list shows at once, and how many lines the tree may take. */
 const LIST_ROWS = 5;
 const TREE_LINES = 12;
-/** How long one that has ended stays, in milliseconds. */
 const LINGER = 4000;
 const TICK = 100;
 
@@ -45,7 +43,6 @@ function tokensOf({ usage }: Subagent) {
   return count >= 1000 ? `${(count / 1000).toFixed(1)}k` : String(count);
 }
 
-/** How long it ran. Empty for one that was not seen running. */
 function elapsed({ state, startedAt, endedAt }: Subagent) {
   if (state !== 'running' && endedAt === undefined) return '';
   const seconds = Math.max(0, Math.round(((endedAt ?? Date.now()) - startedAt) / 1000));
@@ -57,7 +54,6 @@ function mark(state: Subagent['state']) {
   return state === 'failed' ? theme.fg('error', '✗') : theme.fg('dim', '■');
 }
 
-/** What a subagent sent back when it ended: its first line, or all of it. */
 export function report(name: string, outcome: Subagent['state'], text: string, whole: boolean) {
   const lines = text.trim().split('\n').map(line);
   const shown = whole ? lines : [lines[0], ...(lines.length > 1 ? [`… ${lines.length - 1} more`] : [])];
@@ -67,7 +63,6 @@ export function report(name: string, outcome: Subagent['state'], text: string, w
   ].join('\n');
 }
 
-/** `right` at the edge; `left` is what a narrow screen cuts. */
 function aligned(left: string, right: string, width: number) {
   const cut = truncateToWidth(left, Math.max(0, width - visibleWidth(right) - 1));
   const gap = Math.max(1, width - visibleWidth(cut) - visibleWidth(right));
@@ -75,25 +70,17 @@ function aligned(left: string, right: string, width: number) {
 }
 
 type Actions = {
-  /** Shows a subagent's conversation, or the main one. */
   open(conversation?: ConversationKey): void;
   stop(subagent: Subagent): void;
   requestRender(): void;
 };
 
-/**
- * The subagents of the session on screen, as the pi-subagents package shows them in Pi: above the editor a tree of
- * what each is doing, and below it a list to open or stop one. Here a subagent opens as the conversation on screen.
- */
 export class Subagents {
   readonly #actions: Actions;
   #all: Subagent[] = [];
-  /** The conversation on screen, when it is not the main one. */
   #viewed: ConversationKey | undefined;
-  /** What the keys are on in the list. Undefined while keys go to the editor. */
   #selected: ConversationKey | 'main' | undefined;
-  /** The one `x` was pressed on once. */
-  #stopping: ConversationKey | undefined;
+  #confirmingStop: ConversationKey | undefined;
   #ticking: NodeJS.Timeout | undefined;
   #rowAtLine: (number | undefined)[] = [];
 
@@ -113,7 +100,6 @@ export class Subagents {
     this.#ticking = undefined;
   }
 
-  /** Redraws while a clock or a spinner moves, or one that ended is about to go. */
   #tick() {
     const moving = this.#all.some((one) => one.state === 'running' || this.#lingers(one));
     if (!moving) this.close();
@@ -134,7 +120,6 @@ export class Subagents {
     );
   }
 
-  /** Takes the keys that move in the list. They reach it from an empty editor. Answers whether it took this one. */
   handleKey(data: string, editorIsEmpty: boolean): boolean {
     const listed = this.#listed;
     const pressed = (binding: Keybinding) => getKeybindings().matches(data, binding);
@@ -148,13 +133,12 @@ export class Subagents {
       this.#select('main');
       return true;
     }
-    // One that left the list takes the selection back to `main`.
     const at = listed.findIndex((one) => one.conversation === this.#selected);
     const subagent = listed[at];
     const to = (index: number) => this.#select(listed[index]?.conversation ?? 'main');
     if (data === 'x' && subagent?.state === 'running') {
-      if (this.#stopping === subagent.conversation) this.#actions.stop(subagent);
-      this.#stopping = this.#stopping === subagent.conversation ? undefined : subagent.conversation;
+      if (this.#confirmingStop === subagent.conversation) this.#actions.stop(subagent);
+      this.#confirmingStop = this.#confirmingStop === subagent.conversation ? undefined : subagent.conversation;
       this.#actions.requestRender();
       return true;
     }
@@ -171,7 +155,7 @@ export class Subagents {
 
   #select(selected: ConversationKey | 'main' | undefined) {
     this.#selected = selected;
-    this.#stopping = undefined;
+    this.#confirmingStop = undefined;
     this.#actions.requestRender();
   }
 
@@ -180,7 +164,6 @@ export class Subagents {
     if (subagent?.conversation !== this.#viewed) this.#actions.open(subagent?.conversation);
   }
 
-  /** What each is doing. One that ended stays while others still work. */
   readonly tree: Component = {
     render: (width) => {
       const running = this.#all.filter((one) => one.state === 'running');
@@ -222,7 +205,6 @@ export class Subagents {
     invalidate() {},
   };
 
-  /** `main` and the subagents to open. */
   readonly list: Component & { handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined } = {
     render: (width) => {
       const listed = this.#listed;
@@ -230,7 +212,7 @@ export class Subagents {
       if (!listed.length) return [];
       const at = listed.findIndex((one) => one.conversation === this.#selected);
       const hint =
-        this.#stopping !== undefined
+        this.#confirmingStop !== undefined
           ? 'x again to stop it'
           : this.#selected !== undefined
             ? '↑↓ select · enter view · x stop · esc back'

@@ -51,7 +51,6 @@ test('@ and a path that exists becomes a file mention, keeping the words as type
   assert.ok(asked.length <= 100, 'pasted code does not ask for every @');
 });
 
-/** Pi's own completion, which knows the files of this computer and the commands. */
 const pi: AutocompleteProvider = {
   applyCompletion: () => ({ lines: [], cursorLine: 0, cursorCol: 0 }),
   getSuggestions: async ([line]) =>

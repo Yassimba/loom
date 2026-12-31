@@ -1,4 +1,3 @@
-/* Lines on the rail's own grid: `--rail-row-*` and the ghost fills are the coding app's. */
 .fold,
 .more {
   display: flex;
@@ -19,7 +18,6 @@
   padding-inline: calc(var(--rail-row-start) + var(--rail-depth, 0) * var(--rail-step)) var(--rail-row-end);
 }
 
-/* What is in a fold stands one step deeper than the fold, wherever that is, as in Pi's own tree. */
 .group {
   --fold-inside: calc(var(--rail-depth, 0) + 1);
 }
@@ -28,7 +26,6 @@
   --rail-depth: var(--fold-inside);
 }
 
-/* As Settled and Archived beside it. */
 .fold[data-place="threads"] {
   gap: var(--semantic-dimension-space-gap-x-small);
   color: color-mix(in oklab, var(--semantic-color-text-secondary), var(--semantic-color-text-primary));
@@ -65,7 +62,6 @@
   rotate: -90deg;
 }
 
-/* Their Pi can't be reached now: what is known of it stays, without looking current. */
 .lastKnown {
   opacity: 0.75;
 }
@@ -81,7 +77,12 @@
   font: var(--semantic-typography-ui-tertiary);
 }
 
-/* As the tree's own: no gap between rows. */
+/* As a flex item the mark is centred in the row, not on the text's baseline. */
+.working {
+  display: flex;
+  flex: none;
+}
+
 .sessions {
   gap: 0;
 }
@@ -95,12 +96,10 @@
   margin-inline-end: var(--semantic-dimension-space-gap-x-small);
 }
 
-/* "Nothing here yet" is not so with a colleague's session below it. */
 :global([data-coding-level]):has(+ .box) :global([data-coding-empty-note]) {
   display: none;
 }
 
-/* A finger's size, as the rows around it. */
 @media (width < 48rem) {
   .fold,
   .more {

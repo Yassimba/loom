@@ -1,10 +1,9 @@
 {
   "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
   "name": "yassimba.shared-pis",
-  "title": "Shared sessions",
+  "title": "Search and shared sessions",
   "version": "3.19.0",
-  "description": "Shows sessions that people share with you through Radius. Open them from the sidebar, or let your agent read them.",
+  "description": "Your agent can search your past sessions. You also see the sessions that others share with you, and can make your own private.",
   "icon": "group",
-  "default": "off",
   "requires": ["pi.coding", "pi.commands", "pi.environments", "pi.files", "pi.harness", "pi.mentions", "pi.radius", "pi.search", "pi.sessions", "pi.transcript"]
 }

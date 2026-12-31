@@ -1,0 +1,11 @@
+{
+  "name": "loom-theme",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=90000 --test-force-exit test/*.test.ts"
+  },
+  "dependencies": {
+    "thinking-orbs": "0.3.2"
+  }
+}

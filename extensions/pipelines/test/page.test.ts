@@ -1,4 +1,3 @@
-// The page in a real Pi Roam, with stand-ins for GitLab and GitHub: it connects, shows, merges, and gives work to Pi.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -32,10 +31,8 @@ cpSync(join(root, "extensions/pipelines"), join(loom, "extensions/pipelines"), {
 writeFileSync(join(loom, "package.json"), JSON.stringify({ type: "module", chord: { plugins: ["extensions/pipelines"] } }));
 
 const HOST = "gitlab.example.com";
-/** A project comes from there too, but at first nobody connects it. */
 const OTHER = "github.com";
 const OTHER_TOKEN = "ghp_example";
-/** Where GitHub keeps its logs. */
 const LOGS = "logs.example.com";
 const TOKEN = "glpat-example";
 const did: string[] = [];
@@ -98,7 +95,6 @@ const runs = [...Array(40)]
   .map((_, n) => past(100 + n, n % 7 === 3 ? "FAILED" : "SUCCESS", n % 7 === 3 ? "branch-1" : "main", 30 + n * 900))
   .concat(past(3, "RUNNING", "refs/merge-requests/3/head", 1), past(1, "FAILED", "refs/merge-requests/1/head", 60));
 
-/** Plays GitLab: one project with a failed, a mergeable and a running merge request. It keeps what it is asked to do. */
 function answer(method: string, path: string, body: string, token: string): [number, unknown] {
   const merged = did.some((it) => it.includes("merge_requests/2/merge"));
   const mine = [
@@ -143,7 +139,6 @@ function answer(method: string, path: string, body: string, token: string): [num
   return [404, { message: `no stand-in for ${path} ${body}` }];
 }
 
-/** Plays GitHub: one project with a failed pull request. */
 function answerOfGitHub(path: string, body: string, token: string): [number, unknown, Record<string, string>?] {
   const scopes = { ghp_example: "repo, workflow", ghp_narrow: "gist, read:org" }[token];
   if (scopes === undefined) return [401, { message: "Bad credentials" }];
@@ -180,7 +175,6 @@ describe("the page", { skip: node < 26 && "Roam's session workers need Node 26" 
   let gitlab: ReturnType<typeof createServer>;
 
   before(async () => {
-    // Sites with a certificate of their own, which only answer through the proxy that the login shell names.
     const [key, cert] = [join(home, "key.pem"), join(home, "cert.pem")];
     const about = ["-subj", `/CN=${HOST}`, "-addext", `subjectAltName=${[HOST, `api.${OTHER}`, LOGS].map((name) => `DNS:${name}`)}`, "-days", "2"];
     execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key, "-out", cert, ...about], { stdio: "ignore" });
@@ -198,7 +192,6 @@ describe("the page", { skip: node < 26 && "Roam's session workers need Node 26" 
       };
       const [status, it, headers = {}] = answers();
       const text = typeof it === "string" ? it : JSON.stringify(it);
-      // Small, as both sites send it.
       if (request.headers["accept-encoding"] !== "gzip") return response.writeHead(400).end("asks for all of it");
       response.writeHead(status, { ...headers, "content-encoding": "gzip" }).end(gzipSync(text));
     });
@@ -244,7 +237,6 @@ describe("the page", { skip: node < 26 && "Roam's session workers need Node 26" 
   const asServer = <T>(act: (ctx: Ctx<PiRoamPrincipal>) => Promise<T>) => page.server.host.root(act, context);
   const sees = (words: string) => page.browser.wait(`document.body.innerText.includes(${JSON.stringify(words)})`);
   const run = (expression: string) => page.browser.call("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
-  /** The element of this kind that says `words`, in the first line that says `line`. */
   const found = (kind: string, words: string, line = "") =>
     `[...document.querySelectorAll(${JSON.stringify(kind)})].find((it) => it.innerText.trim() === ${JSON.stringify(words)} && (${JSON.stringify(line)} === "" || it.closest("li")?.innerText.includes(${JSON.stringify(line)})))`;
   const click = async (kind: string, words: string, line?: string) => {
@@ -256,14 +248,12 @@ describe("the page", { skip: node < 26 && "Roam's session workers need Node 26" 
   };
 
   it("helps to connect a site, one question at a time", async () => {
-    // Nothing to search yet: only the question.
     await sees("Connect a site");
     await page.browser.wait(`!document.querySelector("[data-pipelines-search]")`);
     await shot("connect-which");
     await run(`[...document.querySelectorAll("li button")].find((it) => it.innerText.includes("${HOST}")).click()`);
     await sees(`Connect ${HOST}`);
     await page.browser.wait(`document.querySelector('a[href^="https://${HOST}/-/user_settings/personal_access_tokens"][href*="scopes=api"]')`);
-    // The focus goes along, for who uses the keyboard or hears the page.
     await page.browser.wait(`document.activeElement?.innerText === "Connect ${HOST}"`);
     await shot("connect-make");
     await click("button", "I have a token");
@@ -278,7 +268,6 @@ describe("the page", { skip: node < 26 && "Roam's session workers need Node 26" 
     await sees("This token doesn’t work");
     await page.browser.wait(`document.querySelector("input[type=password]").getAttribute("aria-invalid") === "true"`);
     await shot("connect-wrong");
-    // A new try is not wrong yet.
     await page.browser.call("Input.insertText", { text: "x" });
     await page.browser.wait(`!document.body.innerText.includes("This token doesn’t work")`);
     await paste(TOKEN);
@@ -301,12 +290,10 @@ describe("the page", { skip: node < 26 && "Roam's session workers need Node 26" 
 
   it("says what failed, what can merge and how long the rest takes", async () => {
     for (const words of ["unit tests", "Show the time of the last sync", "4 min", "app"]) await sees(words);
-    // What the icons say is also there in words.
     for (const words of ["unit tests failed", "Ready to merge"]) await page.browser.wait(`document.body.textContent.includes(${JSON.stringify(words)})`);
     await run(`[...document.querySelectorAll("button[aria-expanded]")].find((it) => it.innerText.includes("Load the map"))?.click()`);
     await sees("deploy");
     await shot("running");
-    // Its project is below its title.
     await page.browser.call("Emulation.setDeviceMetricsOverride", { width: 1000, height: 800, deviceScaleFactor: 1, mobile: false });
     await page.browser.wait(
       `(() => { const [name, title] = ["app", "Load the map in parts"].map((words) => [...document.querySelectorAll("li span")].find((it) => it.innerText === words && it.closest("li").innerText.includes("Load the map"))?.getBoundingClientRect()); return name && title && name.top >= title.bottom - 1; })()`,
@@ -316,7 +303,6 @@ describe("the page", { skip: node < 26 && "Roam's session workers need Node 26" 
     await run(`[...document.querySelectorAll("button[aria-expanded]")].find((it) => it.innerText.includes("Read the settings"))?.click()`);
     await sees("AssertionError: expected 1 read of the settings, got 3");
     await shot("failed");
-    // Its stages are beside each other, with lines between them, and what failed is on the first line.
     const block = (name: string) => `document.querySelector("li[data-open] ol button[aria-label^='${name}']")`;
     const left = (name: string) => `${block(name)}.getBoundingClientRect().left`;
     await page.browser.wait(`${left("lint")} === ${left("unit tests")} && ${left("unit tests")} < ${left("image")} && ${left("image")} < ${left("report")}`);
@@ -325,7 +311,6 @@ describe("the page", { skip: node < 26 && "Roam's session workers need Node 26" 
       type: "string",
       value: "ahead,ahead,ahead,ahead,ahead",
     });
-    // One log at a time: another job's comes in its place, and pressing that again closes it.
     const log = `document.querySelector("li[data-open] section")?.getAttribute("aria-label")`;
     await page.browser.wait(`${log} === "unit tests" && ${block("unit tests")}.getAttribute("aria-pressed") === "true"`);
     await run(`${block("lint")}.click()`);
@@ -400,7 +385,6 @@ describe("the page", { skip: node < 26 && "Roam's session workers need Node 26" 
 
   it("keeps what it had when a token ends, and says that it can be old", async () => {
     revoked = true;
-    // It reads again when it comes into view, though not within ten seconds.
     await page.browser.wait(
       `(document.dispatchEvent(new Event("visibilitychange")), document.body.innerText.includes("${HOST} is not connected. This may be outdated."))`,
     );
@@ -444,7 +428,6 @@ describe("the page", { skip: node < 26 && "Roam's session workers need Node 26" 
     await sees("Find the cause, fix it on the branch");
     await sees("AssertionError: expected 1 read of the settings, got 3");
     await shot("asked");
-    // Its line in the sidebar has the chat's id.
     const link = `[...document.querySelectorAll("a")].find((it) => it.innerText.startsWith("Fix: Read the settings"))?.getAttribute("href")`;
     await page.browser.wait(link);
     const { result } = (await run(link)) as { result: { value: string } };

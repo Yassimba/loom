@@ -1,6 +1,6 @@
 ---
 name: technical-writing
-description: Technical writing standard. Use when writing or reviewing docs, READMEs, docstrings, code comments, RFCs, PR descriptions or commit messages.
+description: Technical writing standard. Use when writing or reviewing docs, READMEs, docstrings, comments, RFCs, PR descriptions or commit messages.
 ---
 
 # Technical writing

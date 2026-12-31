@@ -7,13 +7,12 @@ import { line } from '../text.ts';
 import type { Client, Detail, Draft, ModelEntry } from '../types.ts';
 import { agentOf, isDraft, placeOf, read, valueOnce } from './things.ts';
 
-// Roam offers clients no public list of a provider's models, so use the one its own picker reads. Loaded when
-// needed: a Roam that moves it costs the model list, not the client.
+// Roam has no public list of a provider's models, so use the one its own picker reads. Load it when needed: if
+// Roam moves this file, only the model list breaks.
 const providerModels = async () =>
   (await import('../../node_modules/@earendil-works/pi-roam/dist/plugins/providers/own.js'))
     .ModelProviderModels;
 
-/** The models this session may use. */
 export async function models(c: Client, d: Detail | Draft): Promise<ModelEntry[]> {
   const ModelProviderModels = await providerModels();
   return read(
@@ -28,7 +27,7 @@ export async function models(c: Client, d: Detail | Draft): Promise<ModelEntry[]
           read(c, ModelProviderModels, { provider }, async (source) => {
             const providerName = await valueOnce(c, source.providerName);
             const { rows } = await valueOnce(c, source.models);
-            // An older Roam says no levels.
+            // Older Roam versions send no levels.
             return rows.map(({ model, name, thinkingLevels = ['off'], contextWindow }) => ({
               key: `${provider}/${model}`,
               provider,
@@ -46,7 +45,6 @@ export async function models(c: Client, d: Detail | Draft): Promise<ModelEntry[]
   );
 }
 
-/** What Pi calls the providers of these models, by Roam's ids for them. */
 export function piProviders(entries: ModelEntry[]) {
   const names = new Map<string, string>();
   for (const { provider, providerName } of entries) {
@@ -66,10 +64,8 @@ export function piProviders(entries: ModelEntry[]) {
   return names;
 }
 
-/** A model as Pi's pickers, footer and extensions read one. Roam keeps the rest, such as its address, to itself. */
 export type LoomModel = Model<Api> & { key: string; levels: ModelEntry['thinkingLevels'] };
 
-/** The models this session may use, as Pi's own. */
 export async function piModels(c: Client, d: Detail | Draft): Promise<LoomModel[]> {
   const entries = await models(c, d);
   const names = piProviders(entries);
@@ -89,24 +85,21 @@ export async function piModels(c: Client, d: Detail | Draft): Promise<LoomModel[
   }));
 }
 
-/** The models scoped in Pi's own settings: Loom's scope until one is saved in Loom. */
 export function piScope(
   models: LoomModel[],
   patterns = SettingsManager.create(process.cwd()).getEnabledModels() ?? [],
 ): LoomModel[] {
-  // Pi signs in to ChatGPT as `openai-codex`; in Roam that may be a sign-in of the OpenAI provider instead.
+  // Pi calls ChatGPT `openai-codex`. In Roam it may be part of the OpenAI provider.
   const codex = models.some((model) => model.provider === 'openai-codex');
   const known = codex ? patterns : patterns.map((pattern) => pattern.replace(/^openai-codex\//, 'openai/'));
   return resolveModelScopeFromModels(known, models).scopedModels.map(({ model }) => model as LoomModel);
 }
 
-/** The level Roam runs a choice of `level` at: the next higher one the model has, else its highest. */
 export function runsAt(level: string, levels: ModelEntry['thinkingLevels']): ThinkingLevel {
   const asked = THINKING_LEVELS.findIndex((each) => each === level);
   return levels.find((each) => THINKING_LEVELS.indexOf(each) >= asked) ?? levels.at(-1) ?? 'off';
 }
 
-/** The level a session runs at now. */
 export const thinkingOf = (d: Detail | Draft, model: LoomModel | undefined) =>
   runsAt(d.thinking, model?.levels ?? ['off']);
 
@@ -126,7 +119,6 @@ async function select(
   entry: Pick<ModelEntry, 'key' | 'provider' | 'model'>,
   requested: string,
 ) {
-  // Kept as chosen, for the next model that has it. Roam runs this one at the nearest level.
   const thinking = THINKING_LEVELS.find((level) => level === requested) ?? 'off';
   if (isDraft(d)) {
     d.picked = { provider: entry.provider, model: entry.model, thinking };

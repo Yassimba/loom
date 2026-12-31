@@ -1,4 +1,3 @@
-// Who has a board open and what moves on it, on the server. Nothing here is stored.
 import {
   type Admission,
   type Admit,
@@ -20,7 +19,6 @@ import { callerKey, callerOfPrincipal, Gives } from "@earendil-works/pi-roam/v1/
 import { BoardId, BoardKind, Here, Live, Looking, type Move, Region, type TabId, Viewer } from "./contract.ts";
 import { whiteboard } from "./plugin.ts";
 
-/** One board in one workspace: a board shown in two of them shows each one's people only to that one. */
 export const BoardLive = whiteboard.local("live", {
   version: 1,
   params: { workspace: WorkspaceId, board: BoardId },
@@ -34,9 +32,7 @@ export const BoardLive = whiteboard.local("live", {
   },
 });
 
-/** How long a page gets to draw a picture. */
 const PICTURE_MS = 8_000;
-/** A page sends about 30 a second; more than this is dropped, so that nobody floods the others. */
 const MOVES_PER_SECOND = 60;
 
 export function serveLive(host: FacetHost<PiRoamPrincipal>): void {
@@ -44,7 +40,6 @@ export function serveLive(host: FacetHost<PiRoamPrincipal>): void {
     const live = self.events<Live>();
     const views = host.references(Viewer);
     const waiting = new Map<string, (data: string | null) => void>();
-    /** The last move of each view, the latest at the end. */
     const moved = new Map<TabId, Move>();
     let last: Here[] = [];
     const here = self.derive([views], ([held]) => {
@@ -53,7 +48,6 @@ export function serveLive(host: FacetHost<PiRoamPrincipal>): void {
           ? [{ tab: params.tab, by: callerOfPrincipal(principal), name: principal.name }]
           : [],
       );
-      // The same list as before when only another board's views changed: its holders then hear nothing.
       if (next.length !== last.length || next.some((one, at) => one.tab !== last[at]!.tab || one.name !== last[at]!.name)) last = next;
       return last;
     });
@@ -61,7 +55,6 @@ export function serveLive(host: FacetHost<PiRoamPrincipal>): void {
       here,
       live,
       send: async (value) => {
-        // A page also sends when it only drew what someone else did: that is no move of its own.
         if (value.kind === "move" && JSON.stringify(moved.get(value.tab)) !== JSON.stringify(value.move)) {
           moved.delete(value.tab);
           moved.set(value.tab, value.move);
@@ -75,7 +68,6 @@ export function serveLive(host: FacetHost<PiRoamPrincipal>): void {
         return [...moved].reverse().map(([tab, { view, selected }]): Looking => ({ name: names.get(tab)!, view, selected }));
       },
       picture: async ({ region }) => {
-        // The view opened last is the likeliest to be on screen: a browser draws nothing in a hidden tab.
         const view = here.value.at(-1);
         if (!view) return null;
         const request = uuidv7();
@@ -118,7 +110,6 @@ export function serveLive(host: FacetHost<PiRoamPrincipal>): void {
 const OPEN: Admission<Record<string, never>> = allow({});
 const CLOSED: Admission<never> = deny("whiteboard: no access to this board");
 
-/** Lets in whoever may look at the board, for as long as they may. */
 const looker: Admit<typeof Viewer, PiRoamPrincipal> = ({ workspace, board }, principal, self) => {
   if (principal.kind === "server") return constant(CLOSED);
   const { answers } = self.get(Gives, { workspace, callerKey: callerKey(principal) });

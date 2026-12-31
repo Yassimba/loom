@@ -29,10 +29,12 @@ Done when someone who has never seen the repo can read the message and say what 
 
 ## Pull or merge request
 
-Write the body in two parts, in this order:
+Write the body in these parts, in this order:
 
 1. **What changed.** Say in a sentence or two what this is for. Then write bullets under whichever of `Breaking`, `Added`, `Changed`, `Fixed`, `Removed` apply. In a `Breaking` bullet, say what to do instead.
 2. **How it works.** Draw one or more Mermaid diagrams of the path through the system. Then walk each diagram in numbered steps, one sentence each.
+3. **Proof.** Show the same thing before and after the change, as you observed it: screenshots when it is visible, otherwise the output of a command, or the test that failed and now passes. With no before, show the new thing working. Say what you could not try.
+4. **Risk.** Say in one line each what could break and for whom, and how to undo the merge. Start with **Cannot be undone** when a revert does not bring everything back, such as deleted data, a sent message or a published version. Leave this part out when a revert undoes everything and nobody would notice a failure.
 
 - Use the user's words in the bullets, the box labels and the steps alike.
 - Write what most readers need to understand the change and review it, in under a minute. Leave out edge cases.
@@ -41,4 +43,4 @@ Write the body in two parts, in this order:
 - Take each claim about a test from its assertions, not from its name.
 - Leave out that the checks pass: the request shows it.
 
-Done when someone who has never seen the repo can read the body, say what changed for them, and say how it works.
+Done when someone who has never seen the repo can read the body, say what changed for them, how it works, why to believe it, and what a merge puts at risk.

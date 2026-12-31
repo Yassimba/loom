@@ -1,9 +1,7 @@
-// The tokens for GitLab sites. Pi's vault keeps them, encrypted; here is only which one belongs to which site.
 import { type FacetHost, method, nullable, obj, type PiRoamPrincipal, query, str, ThingId } from "@earendil-works/pi-roam/v1";
 import { Secrets, valueUnavailable, withSecret } from "@earendil-works/pi-roam/v1/server/secrets";
 import { pipelines as plugin } from "./plugin.ts";
 
-/** For the server alone. `thing` is the page: the tokens go when it goes. */
 export const SiteTokens = plugin.local("site-tokens", {
   version: 1,
   params: {},
@@ -26,7 +24,7 @@ export function serveSiteTokens(host: FacetHost<PiRoamPrincipal>): void {
         try {
           return await withSecret(secrets, { thing, token: row.secret }, (bytes) => new TextDecoder().decode(bytes), ctx);
         } catch (error) {
-          // As after a restore without its key: ask for a new one.
+          // For example after a restore without the vault's key. The page then asks for a new token.
           if (valueUnavailable(error)) return null;
           throw error;
         }

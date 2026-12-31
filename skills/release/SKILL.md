@@ -1,6 +1,6 @@
 ---
 name: release
-description: Commit, push, open the pull/merge request with a plain overview of what changed, then babysit it until it is ready to merge. Use when the user wants to ship, release, push a branch, open a PR/MR, or follow one that is already open.
+description: Commit, push, open a pull or merge request, and follow it until it is ready to merge. Use to ship or push a branch, or to follow an open request.
 ---
 
 # Release

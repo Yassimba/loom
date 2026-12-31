@@ -4,12 +4,10 @@ import { SCRIPT_PATH } from "./vendor/address.ts";
 
 let loading: Promise<ECharts> | undefined;
 
-/** Loads ECharts with the first chart: it is too big for every page to load. */
 function load(): Promise<ECharts> {
   if (globalThis.loomECharts) return Promise.resolve(globalThis.loomECharts);
   loading ??= new Promise<ECharts>((resolve, reject) => {
     const failed = () => {
-      // The next chart tries again.
       loading = undefined;
       reject(new Error("automations: ECharts did not load"));
     };
@@ -21,7 +19,6 @@ function load(): Promise<ECharts> {
   return loading;
 }
 
-/** A picture as wide as its place. Say the same in words beside it, for who doesn't see it. */
 export function Chart({ option, className }: { readonly option: object; readonly className: string | undefined }) {
   const host = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -37,7 +34,6 @@ export function Chart({ option, className }: { readonly option: object; readonly
         chart.setOption({ animation: false, textStyle: { fontFamily: getComputedStyle(element).fontFamily }, ...option });
         observer.observe(element);
       },
-      // The words beside it still say it.
       () => {},
     );
     return () => {

@@ -1,6 +1,6 @@
 ---
 name: never-again
-description: Turn a correction into a guardrail that fails the build. Use when the user says they dislike something the agent wrote, gives the same correction a second time, or picks a mechanical finding from a retro.
+description: Turn a correction into a guardrail that fails the build. Use when the user dislikes something you wrote, repeats a correction, or picks a mechanical finding from a retro.
 ---
 
 # Never again

@@ -1,8 +1,7 @@
 # loom-mermaid
 
-Draws the Mermaid diagrams in a reply as colored character art, in the
-terminal. It also tells the agent to use a diagram when one is clearer than
-text. It works in Pi, the Loom terminal client, Claude Code and OpenCode 2.
+Draws the Mermaid diagrams in a reply in your terminal. It also tells the
+agent to use a diagram where one is clearer than text.
 
 ```
 ┌─────┐    ┌─────┐    ╔═══════╗
@@ -14,7 +13,8 @@ text. It works in Pi, the Loom terminal client, Claude Code and OpenCode 2.
 
 ### Loom terminal client
 
-Built in. The [Loom terminal client](../../tui/README.md) draws diagrams in streamed replies and history without changing the Roam agent prompt.
+Built into the [Loom terminal client](../../tui/README.md). Here the agent is
+not told to use diagrams, so ask for them.
 
 ### Pi
 
@@ -26,8 +26,7 @@ Requires Node.js 22.6 or newer.
    pi install npm:@yassimba/pi-loom-mermaid
    ```
 
-2. Turn off Pi's own Mermaid drawing, so that this one can draw. Set
-   `markdown.mermaid` to `"off"` in `~/.pi/agent/settings.json`:
+2. Turn off Pi's own Mermaid drawing in `~/.pi/agent/settings.json`:
 
    ```json
    { "markdown": { "mermaid": "off" } }
@@ -35,8 +34,8 @@ Requires Node.js 22.6 or newer.
 
 3. Run `/reload` in Pi.
 
-If you installed [Loom](https://github.com/Yassimba/loom) in Pi, you already
-have it. Do steps 2 and 3 only.
+[Loom](https://github.com/Yassimba/loom) already includes it. If you have Loom
+in Pi, skip step 1.
 
 ### Claude Code
 
@@ -45,8 +44,8 @@ claude plugin marketplace add Yassimba/loom
 claude plugin install loom-mermaid@loom
 ```
 
-While a reply streams, the diagram grows in a band above the prompt. It moves
-into the transcript when its block closes.
+While a reply streams, its diagram grows above the prompt. When the diagram is
+finished, it moves into the reply.
 
 ### OpenCode 2
 
@@ -54,15 +53,13 @@ into the transcript when its block closes.
 opencode plugin add @yassimba/pi-loom-mermaid
 ```
 
-It replaces OpenCode's own Mermaid drawing. If you installed
-[Loom](https://github.com/Yassimba/loom) in OpenCode 2, you already have it.
+[Loom](https://github.com/Yassimba/loom) already includes it.
 
-OpenCode 1 has no way for a plugin to draw in a reply, so it shows the code.
+OpenCode 1 can't draw diagrams and shows their code.
 
 ## Use
 
-Ask for a diagram: "Explain this code with a Mermaid diagram." You can also
-paste a Mermaid block yourself.
+Ask for a diagram: "Explain this code with a Mermaid diagram."
 
 To show changes, add a marker after a box:
 
@@ -72,15 +69,15 @@ To show changes, add a marker after a box:
 | `:::orange` | Changed |
 | `:::green`  | Added   |
 
-A `classDef` line sets your own border color. Text and backgrounds keep the
-colors of your terminal theme.
+For another border color, use `classDef`. Text and backgrounds keep the colors
+of your terminal theme.
 
-A diagram that is too wide for the terminal shows as its code. Widen the
-terminal, or ask for smaller diagrams.
+A diagram that is too wide shows as its code. Widen the terminal, or ask for a
+smaller diagram.
 
 ## Supported diagrams
 
-Any other kind shows as its code.
+Other diagrams show as their code.
 
 | Diagram                   | Opening line                                                           |
 | ------------------------- | ---------------------------------------------------------------------- |

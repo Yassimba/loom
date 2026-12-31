@@ -2,22 +2,34 @@ import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { CheckRow, GroupIcon, pageHold } from "@earendil-works/pi-roam/v1/web";
 import { CodingRailSections } from "@earendil-works/pi-roam/v1/web/coding";
 import { switchesPage } from "@earendil-works/pi-roam/v1/web/harness";
-import { SHARED_PIS_SWITCHES, SharedPisTools } from "./contract.ts";
+import { toolCard } from "@earendil-works/pi-roam/v1/web/transcript";
+import { OWN_READ_TOOL, OWN_SEARCH_TOOL, SHARED_PIS_SWITCHES, SharedPisTools } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { OtherPis } from "./other-pis.ts";
 import { sharedSessionPage } from "./pick.tsx";
 import { sharedPis as plugin } from "./plugin.ts";
+import { NewPrivate, privateSessions } from "./private.tsx";
 import { InProjects, InThreads } from "./rail.tsx";
 
 export default defineFacet((_host, self) => {
   self.contribute(Translations, messages.translations);
   self.contribute(CodingRailSections, [
+    { slot: "header", part: plugin.id("new-private"), order: 10, component: NewPrivate },
     { slot: "header", part: plugin.id("threads"), order: 90, component: InThreads },
-    // Between the projects (50) and the Archive (90).
+    // Between Projects (50) and Archive (90).
     { slot: "body", part: plugin.id("projects"), order: 80, component: InProjects },
   ]);
   pageHold(self, OtherPis);
   sharedSessionPage(self);
+  privateSessions(self);
+  toolCard(self, OWN_SEARCH_TOOL, {
+    describe: () => ({ kind: "search", verb: messages.message("searched") }),
+    running: () => ({ kind: "search", verb: messages.message("searching") }),
+  });
+  toolCard(self, OWN_READ_TOOL, {
+    describe: () => ({ kind: "read", verb: messages.message("readSession") }),
+    running: () => ({ kind: "read", verb: messages.message("readingSession") }),
+  });
   switchesPage(self, SharedPisTools, {
     makeRow: CheckRow,
     title: messages.message("title"),

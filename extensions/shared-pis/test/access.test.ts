@@ -26,7 +26,6 @@ mkdirSync(radius);
 for (const file of readdirSync(root).filter((name) => /\.(tsx?|css)$|^plugin\.json$/.test(name))) cpSync(join(root, file), join(plugin, file));
 writeFileSync(join(loom, "package.json"), JSON.stringify({ type: "module", chord: { plugins: ["extensions/shared-pis"] } }));
 writeFileSync(join(radius, "package.json"), JSON.stringify({ type: "module" }));
-// Lets you sign in, but takes no connection, and can't end a sign-in the first time.
 const asked: string[] = [];
 const broken = createServer((request, response) => {
   asked.push(`${request.method} ${request.url}`);
@@ -35,11 +34,9 @@ const broken = createServer((request, response) => {
   else response.writeHead(asked.filter((line) => line.includes("sign-out")).length === 1 ? 503 : 200).end();
 });
 await new Promise<void>((ready) => broken.listen(0, "127.0.0.1", ready));
-// Skipped tests must not keep this process alive.
 broken.unref();
 const grant = `http://127.0.0.1:${(broken.address() as AddressInfo).port}/grant`;
 
-// In Radius's place, a shared Pi that is off and one that is broken. Its name comes before Radius's, so its commands win.
 writeFileSync(join(radius, "plugin.json"), JSON.stringify({ name: "acme.radius", version: "0.0.0", title: "Radius", description: "Test" }));
 writeFileSync(
   join(radius, "server.ts"),

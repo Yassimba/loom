@@ -1,4 +1,3 @@
-// When an automation runs, as people say it, in the reader's language and time zone.
 import type { MessagesOf, Static, Translator } from "@earendil-works/pi-roam/v1";
 import { useEffect, useState } from "react";
 import type { When } from "./contract.ts";
@@ -24,14 +23,12 @@ function cronText(cron: string, t: T): string {
   const time = new Date(Date.UTC(2023, 0, 1, plan.hour, plan.minute)).toLocaleTimeString(undefined, { timeStyle: "short", timeZone: "UTC" });
   if (plan.days.length === 7) return t("everyDay", time);
   if (plan.days.join() === "1,2,3,4,5") return t("weekdays", time);
-  // The first of January 2023 was a Sunday.
   const names = plan.days.map((day) => new Date(Date.UTC(2023, 0, 1 + day)).toLocaleDateString(undefined, { weekday: "long", timeZone: "UTC" }));
   return t("onDays", new Intl.ListFormat(undefined, { type: "conjunction" }).format(names), time);
 }
 
 const HOUR = 3_600_000;
 
-/** A time as it is said now: "in 12 minutes", "tomorrow, 8:00", "2 Jan, 8:00". */
 export function momentText(at: number, now: number): string {
   const relative = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
   if (Math.abs(at - now) < 60_000) return relative.format(0, "second");
@@ -46,7 +43,6 @@ export function momentText(at: number, now: number): string {
   return `${day}, ${time}`;
 }
 
-/** The time now, kept right to the half minute. */
 export function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {

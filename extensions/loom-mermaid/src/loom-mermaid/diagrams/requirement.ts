@@ -1,11 +1,3 @@
-/**
- * `requirementDiagram`: requirements and elements as boxes naming their
- * kind over their fields, relations as labelled dotted arrows. It is a
- * class diagram in other words, so the source is rewritten as one and
- * drawn by that renderer. Lenient: an unreadable statement is dropped and
- * recorded in `warnings`.
- */
-
 import type { Diagram } from '../registry.ts'
 import { headerKind, statementsOf } from '../statements.ts'
 import { classDiagram } from './class.ts'
@@ -21,7 +13,6 @@ export const requirement: Diagram = {
     if (headerKind(statements) !== 'requirementdiagram') return null
     const out = ['classDiagram']
     const dropped: string[] = []
-    // Names may be quoted and spaced; class ids may not.
     const ids = new Map<string, string>()
     const idOf = (name: string): string => {
       const key = name.trim().replace(/^"(.*)"$/, '$1')
@@ -37,7 +28,6 @@ export const requirement: Diagram = {
         continue
       }
       const declared = KINDS.exec(st)
-      // `a - satisfies -> b`, or the same read backwards: `b <- satisfies - a`.
       const forward = /^(.+?)\s+-\s+(\w+)\s+->\s+(.+)$/.exec(st)
       const backward = /^(.+?)\s+<-\s+(\w+)\s+-\s+(.+)$/.exec(st)
       if (declared !== null) {

@@ -2,7 +2,6 @@
   position: relative;
   display: inline-flex;
 }
-/* A phone's bar needs the room for the session's name. */
 @media (width < 48rem) {
   .button > button {
     gap: 0;
@@ -35,7 +34,7 @@
   overflow-y: auto;
   padding: 6px;
 
-  /* The rows are the sidebar's, whose own measures stay there. */
+  /* These rows come from the sidebar, which sets these sizes only for itself. */
   --rail-row-start: 10px;
   --rail-row-end: 10px;
 }

@@ -15,10 +15,10 @@ export class SignInRequired extends Error {
   }
 }
 
-/** Pi Roam's route that answers 401 once a token signs nobody in. Its API leaves out the name. */
+/** This route answers 401 when a token is no longer valid. Roam's API does not export its name. */
 const SIGNED_IN_PATH = SIGN_OUT_PATH.replace(/sign-out$/, 'signed-in');
 
-/** Whether Pi Roam refuses `token`. A socket does not tell: it closes the same way when nobody answers. */
+/** Whether Roam refuses `token`. The socket can't tell: it closes the same way when Roam is down. */
 async function refuses(origin: string, token: string, headers?: Record<string, string>) {
   const answer = await fetch(origin + SIGNED_IN_PATH, {
     headers: { ...headers, authorization: `Bearer ${token}` },
@@ -28,7 +28,6 @@ async function refuses(origin: string, token: string, headers?: Record<string, s
   return answer?.status === 401;
 }
 
-/** `headers` are what a way through Radius asks for. */
 export async function connect(
   origin: string,
   token: string,
@@ -36,10 +35,9 @@ export async function connect(
   headers?: Record<string, string>,
 ) {
   if (!token) throw new SignInRequired();
-  // The way through Radius is longer.
-  const patience = headers ? 20_000 : 8000;
-  const host = createHost<PiRoamPrincipal>({ readyTimeout: patience, onError: () => {} });
-  // Node takes headers here, which its types leave out.
+  const timeoutMs = headers ? 20_000 : 8000;
+  const host = createHost<PiRoamPrincipal>({ readyTimeout: timeoutMs, onError: () => {} });
+  // Node accepts `headers` here, but its types don't.
   const socket = new WebSocket(origin.replace(/^http/, 'ws') + '/chord', {
     protocols: [LINK_PROTOCOL, TOKEN_PROTOCOL + token],
     ...(headers && { headers }),
@@ -55,15 +53,15 @@ export async function connect(
   };
   try {
     await new Promise<void>((ok, fail) => {
-      const timer = setTimeout(() => fail(Error('Roam did not respond')), patience);
+      const timer = setTimeout(() => fail(Error('Pi Roam did not respond')), timeoutMs);
       socket.onopen = () => {
         clearTimeout(timer);
         ok();
       };
-      // Unlike the error event, which is empty, the close event says something: its code.
+      // The close event has an error code. The error event has nothing.
       socket.onclose = ({ code, reason }) => {
         clearTimeout(timer);
-        fail(Error(`Chord connection to ${socket.url} closed with code ${code}. ${reason}`.trim()));
+        fail(Error(`Connection to ${socket.url} closed with code ${code}. ${reason}`.trim()));
       };
     });
     host.connect(webSocketLink(socket), { principal: { kind: 'server' } }, ctx);

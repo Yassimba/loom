@@ -1,0 +1,18 @@
+.place {
+  min-width: 0;
+  min-height: var(--semantic-dimension-size-large);
+  isolation: isolate;
+}
+
+.said {
+  margin: var(--semantic-dimension-space-gap-small) 0 0;
+  color: var(--semantic-color-text-secondary);
+  font-size: 0.875em;
+}
+
+.place :not(code, pre, pre *, math, math *) {
+  font-family: inherit;
+}
+.place :global(.openui-button:not([aria-label])) {
+  border-radius: var(--semantic-dimension-radius-medium);
+}

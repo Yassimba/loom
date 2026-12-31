@@ -1,7 +1,5 @@
-// All of Loom's plugins in one Pi Roam, as people install them: a part may work alone and still break beside another.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -10,50 +8,44 @@ import { McpServerKind } from "@earendil-works/pi-roam/v1/mcp";
 import { makeWorkspace, ServerRuntime, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { DESKTOP, owner as machineOwner, type OpenedPage, openPage, TEST_MODEL_PROVIDER, within } from "@earendil-works/pi-roam/v1/testing";
+import { CODEMIRROR } from "../../code-view/test/codemirror.ts";
+import { REACT_FLOW } from "../../whiteboard/test/react-flow.ts";
+import { COMMUNITY, temporaryHome } from "./home.ts";
 
 const root = resolve(import.meta.dirname, "../../..");
 const { chord } = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { chord: { plugins: string[] } };
 // Roam builds no plugin whose folder holds the running Roam, as this repo's node_modules does: test a copy.
 const loom = mkdtempSync(join(tmpdir(), "loom-all-"));
 const TUI = ["tui/src/roam/autocompact-kind.ts"];
-const PACKAGES = ["@gotgenes/pi-anthropic-auth", "cron-parser", "luxon", "openworkflow", "pi-web-access"].map((name) => `node_modules/${name}`);
-for (const path of ["package.json", "agents", "hosts", "skills/cleanup", ...TUI, ...PACKAGES, ...chord.plugins])
+const PACKAGES = [
+  "@dagrejs",
+  "@gotgenes/pi-anthropic-auth",
+  "cron-parser",
+  "diff",
+  "luxon",
+  "openworkflow",
+  "pi-web-access",
+  "thinking-orbs",
+  "vscode-jsonrpc",
+  ...CODEMIRROR,
+  ...REACT_FLOW,
+].map((name) => `node_modules/${name}`);
+for (const path of ["package.json", "agents", "hosts", "skills/cleanup", "skills/i-have-adhd", ...TUI, ...PACKAGES, ...chord.plugins])
   cpSync(join(root, path), join(loom, path), { recursive: true });
-
-const COMMUNITY = { "dbachelder.threads": "dbachelder/pi-roam-threads", "aisroilov.pager": "IsroilovA/pi-roam-pager" };
-
-/** Has git in `home` fetch stand-ins for the plugins of others, so that no test needs the network. */
-function standInForCommunity(home: string) {
-  for (const [name, path] of Object.entries(COMMUNITY)) {
-    const repository = join(home, "github", path);
-    mkdirSync(repository, { recursive: true });
-    writeFileSync(join(repository, "plugin.json"), JSON.stringify({ name, version: "1.0.0", title: name, description: "A stand-in." }));
-    writeFileSync(join(repository, "server.ts"), 'import { defineFacet } from "@earendil-works/pi-roam/v1";\nexport default defineFacet(() => {});\n');
-    const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: repository });
-    git("init", "-q");
-    git("add", ".");
-    git("commit", "-qm", name);
-  }
-  writeFileSync(join(home, ".gitconfig"), `[url "file://${home}/github/"]\n  insteadOf = https://github.com/\n[protocol "file"]\n  allow = always\n`);
-}
 
 const node = Number(process.versions.node.split(".")[0]);
 describe("all of Loom", { skip: node < 26 && "Roam's session workers need Node 26" }, () => {
   let page: OpenedPage;
-  const { HOME } = process.env;
-  const home = mkdtempSync(join(tmpdir(), "loom-all-home-"));
+  const { home, remove } = temporaryHome();
 
   before(async () => {
-    // Loom links its skills into the home folder: never the one of whoever runs this.
-    process.env.HOME = process.env.USERPROFILE = home;
-    standInForCommunity(home);
     page = await openPage({ plugins: [loom, TEST_MODEL_PROVIDER], as: machineOwner, viewport: DESKTOP }, context);
   });
 
   after(async () => {
     await page?.close(context);
-    if (HOME) process.env.HOME = HOME;
-    for (const dir of [loom, home]) rmSync(dir, { recursive: true, force: true });
+    remove();
+    rmSync(loom, { recursive: true, force: true });
   });
 
   it("puts skills, agent prompts and web search in place", async () => {
@@ -70,7 +62,7 @@ describe("all of Loom", { skip: node < 26 && "Roam's session workers need Node 2
     assert.ok(linked("loom-web-access.js"));
   });
 
-  it("installs Threads and Pager", async () => {
+  it("installs Threads", async () => {
     const { plugins } = (await page.server.host.registry(ServerRuntime, context)).value;
     const missing = () => Object.keys(COMMUNITY).filter((name) => plugins.rows().byName(name as PluginName) === undefined);
     for (let tries = 0; tries < 150 && missing().length > 0; tries++) await new Promise((done) => setTimeout(done, 200));

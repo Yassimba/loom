@@ -4,7 +4,6 @@ import { AutocompactKind, autocompact, Budget } from "../../tui/src/roam/autocom
 
 const Kept = autocompact.thingValue(AutocompactKind, "tokens", { version: 1, schema: obj({ tokens: Budget }), empty: { tokens: null } });
 
-// Keeps the auto-compact budget.
 export default defineFacet((host) => {
   thingServer(host, AutocompactKind, {
     values: [Kept],

@@ -1,9 +1,9 @@
 {
   "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
   "name": "yassimba.person-tags",
-  "title": "Tags in your Inbox",
+  "title": "Inbox tags and notifications",
   "version": "3.19.0",
-  "description": "Puts a message in your Inbox and highlights its session in the sidebar when someone tags you in it with @.",
+  "description": "Puts messages that tag you with @ in your Inbox and highlights their sessions. Notifies you on your computer and phone of new Inbox items and finished agents.",
   "icon": "person",
-  "requires": ["pi.coding", "pi.mentions", "pi.sessions", "pi.transcript"]
+  "requires": ["pi.coding", "pi.mentions", "pi.preferences", "pi.sessions", "pi.sign-in", "pi.transcript"]
 }

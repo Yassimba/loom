@@ -1,4 +1,3 @@
-// Whose message a Pi Roam agent works on: what it may read for that person depends on it.
 import type { Context, PersonId } from "@earendil-works/pi-roam/v1";
 import { inputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import type { ConversationId, EntryRecord } from "@earendil-works/pi-roam/v1/worker";
@@ -8,7 +7,6 @@ type Scan = {
   scanEntries(query: { conversationId: ConversationId; maxEntryId?: EntryRecord["id"] }, limit: number): Promise<{ items: readonly EntryRecord[] }>;
 };
 
-/** The person whose message the agent works on; `null` when it works on none. */
 export function asker(api: ConversationApi, context: Context): Promise<PersonId | null> {
   return api.commit(async (tx) => {
     let maxEntryId: EntryRecord["id"] | undefined;
@@ -23,10 +21,6 @@ export function asker(api: ConversationApi, context: Context): Promise<PersonId 
   }, context);
 }
 
-/**
- * The person whose input is the newest in `entries` (newest first): `null` for an agent or a plugin, `undefined` without
- * an input. A subagent counts as an agent too, as anyone in the session can tell one what to say.
- */
 export function askerIn(entries: readonly EntryRecord[]): PersonId | null | undefined {
   const author = entries.map(inputAuthor).find((found) => found !== undefined);
   return author?.kind === "person" ? author.person : author && null;

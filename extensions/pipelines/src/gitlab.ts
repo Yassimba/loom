@@ -37,7 +37,6 @@ type ChangeAnswer = {
 type Nodes<T> = { nodes: T[] };
 type RunAnswer = { id: string; status: string; ref: string | null; createdAt: string };
 
-/** Of a hundred runs each. */
 const MOST_PAGES = 25;
 const numberOf = (gid: string) => gid.slice(gid.lastIndexOf("/") + 1);
 const BOT = /renovate|dependabot|\bbot\b|_bot_/i;
@@ -71,7 +70,6 @@ const runOf = (it: RunAnswer): Run => ({
   at: time(it.createdAt),
 });
 
-/** The number of the merge request a pipeline ran for. */
 export const mergeRequestOf = (ref: string) => Number(/^refs\/merge-requests\/(\d+)\//.exec(ref)?.[1] ?? 0);
 
 export function gitlab(host: string, site: AskSite): Forge {
@@ -149,13 +147,13 @@ export function gitlab(host: string, site: AskSite): Forge {
     },
     mine: async (paths) => {
       type Answer = { currentUser: { authoredMergeRequests: Nodes<ChangeAnswer>; reviewRequestedMergeRequests: Nodes<ChangeAnswer> } };
-      // Asked for each project: together they are more than GitLab takes in one question.
+      // One request per project, because GitLab refuses all of them in one query.
       const answers = await each(paths, 8, (path) => {
         const which = `projectPath:${JSON.stringify(path)},state:opened,first:50,sort:UPDATED_DESC`;
         return ask<Answer>(`query{currentUser{authoredMergeRequests(${which}){${CHANGE}} reviewRequestedMergeRequests(${which}){${CHANGE}}}}`);
       });
       const authored = answers.flatMap(({ currentUser }) => currentUser.authoredMergeRequests.nodes.map(changeOf));
-      // GitLab only looks whether a quiet merge request can merge when somebody asks for it.
+      // GitLab checks an old merge request only when asked. This request starts the check.
       if (authored.some(({ merge }) => merge === "checking") && Date.now() - recheckedAt > 600_000) {
         recheckedAt = Date.now();
         void rest("merge_requests?scope=created_by_me&state=opened&with_merge_status_recheck=true&per_page=100").catch(() => {});
@@ -210,7 +208,7 @@ export function gitlab(host: string, site: AskSite): Forge {
     },
     log: (repo, job) => site(`projects/${id(repo)}/jobs/${Number(job)}/trace`),
     merge: async ({ repo, number, head }) => {
-      // With the commit the page showed, so that nothing newer gets merged unseen.
+      // Send the commit the page showed, so GitLab refuses if someone pushed since.
       await rest(`projects/${id(repo)}/merge_requests/${number}/merge`, { method: "PUT", body: { sha: head } });
     },
     rebase: async ({ repo, number }) => {

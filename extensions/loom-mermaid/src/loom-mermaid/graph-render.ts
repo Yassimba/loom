@@ -1,9 +1,3 @@
-/**
- * Entry points for the layered diagrams (flowchart, state, class, ER):
- * choose what each node box holds, lay the graph out, paint it, orient it.
- * Subgraphs recurse: each becomes a framed box holding its own canvas.
- */
-
 import { Canvas } from './canvas.ts'
 import type { Anchor, Edge, Node } from './graph.ts'
 import { Graph } from './graph.ts'
@@ -11,22 +5,14 @@ import { type Limits, wrapLabel } from './labels.ts'
 import { type Layout, layout, type NodeExtra } from './layout.ts'
 import { frameOrigin, orient, paint } from './paint.ts'
 
-/** A laid-out canvas, or `null` when the diagram is empty or over the cell cap. */
 export type CanvasResult = Canvas | null
 
-/** Flowchart and state diagrams: plain boxes, no extra content. */
 export function layoutFlowchart(graph: Graph, limits: Limits): CanvasResult {
   const extras: NodeExtra[] = graph.nodes.map(() => ({ kind: 'plain' }))
   const canvas = layoutCanvas(graph, extras, limits)
   return canvas && orient(canvas, graph)
 }
 
-/**
- * Class and ER diagrams: boxes divided into title / attribute / method
- * rows. A member longer than twice the label wrap (a signature with many
- * parameters) wraps at word boundaries, so one wide member stops
- * widening its whole rank's column.
- */
 export function layoutClass(graph: Graph, limits: Limits): CanvasResult {
   const extras: NodeExtra[] = graph.nodes.map((node) => ({
     kind: 'compartments',
@@ -38,15 +24,6 @@ export function layoutClass(graph: Graph, limits: Limits): CanvasResult {
   return canvas && orient(canvas, graph)
 }
 
-// -------------------------------------------------------------------- groups
-
-/**
- * The overview of a grouped diagram: every top-level subgraph becomes one
- * node labelled with its title and member count in parentheses, edges between two
- * subgraphs (or a subgraph and a loose node) merge into one, and edges
- * inside a subgraph disappear. Multilevel drawing's coarsest level
- * (Walshaw), used when the full diagram is too wide for the space.
- */
 function collapseGroups(graph: Graph): Graph {
   const out = new Graph(graph.dir)
   out.classDefs = graph.classDefs
@@ -81,7 +58,6 @@ function collapseGroups(graph: Graph): Graph {
     }
     nodeAt.set(v, gn)
   })
-  // A node whose id names a subgraph stands for it.
   graph.groups.forEach((g, gi) => {
     const v = graph.index.get(g.id)
     const t = topOf(gi)
@@ -100,22 +76,13 @@ function collapseGroups(graph: Graph): Graph {
   return out
 }
 
-/** An endpoint inside a scope: a plain node or a (proxied) subgraph. */
 interface ScopeItem {
   group: boolean
   i: number
 }
 
-/**
- * Lay out a flowchart that uses `subgraph`.
- *
- * Each subgraph becomes a framed box holding its own independently laid-out
- * canvas. An edge is drawn in the innermost scope containing both endpoints;
- * one crossing a subgraph boundary attaches to the frame instead of the node.
- */
 export function layoutGrouped(graph: Graph, limits: Limits): CanvasResult {
   if (limits.collapse) return layoutFlowchart(collapseGroups(graph), limits)
-  // A node whose id matches a subgraph id stands in for that subgraph.
   const proxy = new Map<number, number>()
   graph.groups.forEach((g, gi) => {
     const ni = graph.index.get(g.id)
@@ -138,7 +105,6 @@ export function layoutGrouped(graph: Graph, limits: Limits): CanvasResult {
       : { item: { group: true, i: gi }, chain: groupChain(graph.groups[gi].parent) }
   }
 
-  /** Edges bucketed by the scope that draws them; `null` is the top level. */
   const scopeEdges = new Map<number | null, [ScopeItem, ScopeItem, number][]>()
   const referenced = new Array<boolean>(graph.groups.length).fill(false)
   graph.edges.forEach((e, ei) => {
@@ -165,9 +131,6 @@ export function layoutGrouped(graph: Graph, limits: Limits): CanvasResult {
     else directNodes.set(g, [ni])
   })
 
-  // Drop empty subgraphs, but keep any that an edge attaches to. Walked by
-  // the actual child relation: state `--` regions reparent earlier groups
-  // under later ones, so index order says nothing about depth.
   const childGroups: number[][] = graph.groups.map(() => [])
   graph.groups.forEach((g, gi) => {
     if (g.parent !== null) childGroups[g.parent].push(gi)
@@ -187,7 +150,6 @@ export function layoutGrouped(graph: Graph, limits: Limits): CanvasResult {
   return scope && orient(scope.canvas, graph)
 }
 
-/** A laid-out scope: its canvas and where every node inside it (at any depth) landed. */
 interface Scope {
   canvas: Canvas
   anchors: Map<number, Anchor>
@@ -200,7 +162,6 @@ function buildScope(
   directNodes: Map<number | null, number[]>,
   keep: boolean[],
   limits: Limits,
-  /** Rows (frame-local, left-to-right) nodes in earlier sibling frames landed on. */
   wants: Map<number, number> = new Map(),
 ): Scope | null {
   const items: ScopeItem[] = (directNodes.get(scope) ?? []).map((i) => ({ group: false, i }))
@@ -208,8 +169,6 @@ function buildScope(
     .map((_, gi) => gi)
     .filter((gi) => graph.groups[gi].parent === scope && keep[gi])
   items.push(...childGroups.map((i) => ({ group: true, i })))
-  // In declaration order, a frame standing where its first member was
-  // named: ranking breaks cycles from the first item, the author's entry.
   const firstIn = (gi: number): number => {
     let first = graph.nodes.length
     graph.nodeGroup.forEach((g, ni) => {
@@ -219,13 +178,6 @@ function buildScope(
     })
     return first
   }
-  // A member whose edges reach nodes declared before this scope follows
-  // those peers' order (their mean index) instead of its own: the frame
-  // laid out on its own would otherwise keep declaration order and cross
-  // every edge the peers fan into it. Peers declared later are not yet
-  // ordered, so the first scope named stays the reference.
-  // Only a member with no edge inside the scope follows its peers: the
-  // inner layout already orders and aligns the others by their own edges.
   const outside = (ni: number): boolean => {
     for (let g = graph.nodeGroup[ni]; g !== null; g = graph.groups[g].parent) if (g === scope) return false
     return true
@@ -247,14 +199,8 @@ function buildScope(
   const nodes: Node[] = []
   const extras: NodeExtra[] = []
   const subScopes = new Map<number, Scope>()
-  // A member's peers in sibling frames, once laid out, say which row it
-  // should sit on; the mean of their rows is the want.
-  // Rows only match when every loose member faces the same sibling frame;
-  // peers spread over several frames sit on rows of different frames.
   const framed = (p: number): boolean => graph.nodeGroup[p] !== null
   const facing = new Set(items.filter((it) => !it.group && loose(it.i)).flatMap((it) => peersOf(it.i).filter(framed).map((p) => graph.nodeGroup[p])))
-  // Only a pair that have each other alone can share a row: a fan's
-  // mean row would move on every pass and the frames chase each other down.
   const peerRow = (ni: number): number | undefined => {
     if (!loose(ni) || facing.size !== 1) return undefined
     const peers = peersOf(ni).filter(framed)
@@ -277,9 +223,6 @@ function buildScope(
       extras.push({ kind: 'frame', sub: new Canvas(1, 1) })
     }
   }
-  // Frames are built until their rows settle: the first pass lays each
-  // out on its own, later ones move boxes down to the rows their peers
-  // took, and a box only ever moves down, so three passes suffice.
   for (let pass = 0; pass < 3; pass++) {
     const before = new Map(wants)
     for (const item of items) {
@@ -296,7 +239,6 @@ function buildScope(
     if (!item.group) extras[nodeAt.get(item.i) as number] = { kind: 'plain', row: peerRow(item.i) }
   })
 
-  // An end standing for a frame remembers the inner node it really joins.
   const anchorOf = (item: ScopeItem, node: number): Anchor | undefined =>
     item.group ? subScopes.get(groupAt.get(item.i) as number)?.anchors.get(node) : undefined
   const edges: Edge[] = []
@@ -315,9 +257,6 @@ function buildScope(
       fromAnchor: anchorOf(f, e.from),
       toAnchor: anchorOf(t, e.to),
     }
-    // Repeats of one inner-node pair ride the same cells; draw them once.
-    // Top-down layout ports arrivals only (every edge leaves a frame at
-    // its centre), so there the box an edge leaves makes no difference.
     const ported = graph.dir === 'right' || graph.dir === 'left'
     const twin = (a: Edge, b: Edge): boolean =>
       a.from === b.from &&
@@ -332,7 +271,6 @@ function buildScope(
     edges.push(collapsed)
   }
 
-  // Layout only reads nodes/edges/dir, so a bare Graph carrying those is enough.
   const synth = new Graph(graph.dir)
   synth.nodes = nodes
   synth.edges = edges
@@ -356,17 +294,13 @@ function buildScope(
   return { canvas, anchors }
 }
 
-/** Lay out and paint one scope. */
 function layoutCanvas(graph: Graph, extras: NodeExtra[], limits: Limits): CanvasResult {
   return drawBest(graph, extras, limits)?.canvas ?? null
 }
 
-/** Other starting orders tried when the author's order draws a crossing. */
 const VARIANTS = 8
-/** Free sources tried on the far side, two layouts each. */
 const MAX_TURNS = 8
 
-/** Boxes a route runs through on its way between two others. */
 function pierced(graph: Graph, lay: Layout): number {
   let count = 0
   graph.edges.forEach((e, i) => {
@@ -386,7 +320,6 @@ function pierced(graph: Graph, lay: Layout): number {
   return count
 }
 
-/** Corners the routes turn. */
 function bends(lay: Layout): number {
   let count = 0
   for (const route of lay.routes) {
@@ -398,13 +331,6 @@ function bends(lay: Layout): number {
   return count
 }
 
-/**
- * Places where one edge's line runs straight across another's. Counted
- * from the routes, not the glyphs: where a line crosses a trunk that a
- * third edge joins, the canvas shows one `┼` and cannot tell the crossing
- * from the join. Edges that ride one trunk run along each other and cross
- * nothing.
- */
 function crossed(lay: Layout): number {
   type Run = [number, number, number]
   const runs = lay.routes.map((route) => {
@@ -428,13 +354,6 @@ function crossed(lay: Layout): number {
   return cells.size
 }
 
-/**
- * Pairs of edges between the same two ranks whose ends are in opposite
- * order, where at least one carries a label. Such a pair must cross, or
- * else merge into lines that hide the crossing; merged, the reader cannot
- * tell which line a label names. Unlabelled pairs are left out: they either
- * share a trunk honestly or show a crossing the canvas already counts.
- */
 function tangled(graph: Graph, lay: Layout): number {
   const axis = graph.dir === 'down' || graph.dir === 'up' ? 0 : 1
   const ends = graph.edges.map((e, i) => {
@@ -453,12 +372,6 @@ function tangled(graph: Graph, lay: Layout): number {
   return count
 }
 
-/**
- * Sources that may sit on either side of what they point at. Flow runs
- * from step to step, and a box nothing leaves has no onward flow: the far
- * side of it is free, and a source that feeds only such boxes can stand
- * there with its arrows still pointing at them.
- */
 function freeSources(graph: Graph): number[] {
   const leaves = (v: number): boolean => graph.edges.some((e) => e.from === v && e.to !== v)
   return graph.nodes
@@ -466,7 +379,6 @@ function freeSources(graph: Graph): number[] {
     .filter((v) => leaves(v) && graph.edges.every((e) => e.to !== v && (e.from !== v || !leaves(e.to))))
 }
 
-/** Turn every edge of `v` round, heads and all: `v` then ranks on the other side of its neighbours. */
 function turn(graph: Graph, v: number): void {
   for (const e of graph.edges) {
     if (e.from !== v && e.to !== v) continue
@@ -477,14 +389,6 @@ function turn(graph: Graph, v: number): void {
   }
 }
 
-/**
- * Lay out and paint, keeping the drawing that reads best. The ordering
- * counts crossings in the layered model; ports, bus rows and lanes add
- * ones only the drawing shows, so the drawing is what is scored: a line
- * lost behind a box costs most (it cannot be followed at all), a crossing
- * next, a bend last. The author's order wins ties, and a drawing with no
- * crossing is never second-guessed.
- */
 function drawBest(graph: Graph, extras: NodeExtra[], limits: Limits): { lay: Layout; canvas: Canvas } | null {
   const draw = (variant: number, split = false): { lay: Layout; canvas: Canvas; cost: number; bends: number } | null => {
     const lay = layout(graph, extras, limits, variant, split)
@@ -494,11 +398,7 @@ function drawBest(graph: Graph, extras: NodeExtra[], limits: Limits): { lay: Lay
     for (let i = 0; i < canvas.ch.length; i++) if (canvas.mask[i] !== 0 && canvas.ch[i] === '╫') crossings++
     return { lay, canvas, cost: 1000 * pierced(graph, lay) + Math.max(crossings, crossed(lay)) + tangled(graph, lay), bends: bends(lay) }
   }
-  // A free source moves to the far side when the drawing then crosses less.
-  // The author's side wins ties.
-  // shortcut: greedy, one source at a time in source order; try sets of sources if a diagram needs two moved together.
   const free = freeSources(graph)
-  // Last declared first: the first source keeps the side the reader starts on.
   for (const v of free.reverse().slice(0, MAX_TURNS)) {
     const here = draw(0)
     if (here === null || here.cost === 0) break
@@ -507,15 +407,9 @@ function drawBest(graph: Graph, extras: NodeExtra[], limits: Limits): { lay: Lay
     if (there === null || there.cost >= here.cost) turn(graph, v)
   }
   let best = draw(0)
-  // Each order is drawn twice: lanes on the side their direction names,
-  // then split across both sides where that parts two that must cross.
-  // The second drawing of the first order is always tried: it costs one
-  // layout and may bend less. The other orders only when lines cross.
   for (let k = 1; best !== null && (k === 1 || best.cost > 0) && k <= 2 * VARIANTS + 1; k++) {
     const other = draw(k >> 1, k % 2 === 1)
     if (other !== null && (other.cost < best.cost || (other.cost === best.cost && other.bends < best.bends))) best = other
   }
   return best
 }
-
-// ------------------------------------------------------------------- drawing

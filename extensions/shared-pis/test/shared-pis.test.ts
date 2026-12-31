@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkValue } from "@earendil-works/pi-roam/v1";
+import { BACKGROUND_CONTEXT, checkValue } from "@earendil-works/pi-roam/v1";
 import { INPUT_ENTRY } from "@earendil-works/pi-roam/v1/harness";
 import type { EntryRecord } from "@earendil-works/pi-roam/v1/worker";
 import { askerIn } from "../../../hosts/asker.ts";
 import { type SharedPi, SharedSession } from "../contract.ts";
-import { quoted, READ_BUDGET, sessionsOf } from "../remote.ts";
+import { quoted, READ_BUDGET, readSession, sessionsOf } from "../remote.ts";
 import { folderEnd, matching, piIn, placesNow, undisputed } from "../shared-session.ts";
 import { renamed } from "../tunnel.ts";
 import { sharedSessionMention } from "../worker.ts";
@@ -31,21 +31,64 @@ test("an agent never counts as a person, as others can tell it what to say", () 
 });
 
 test("a read is oldest first and says where the entries above it start", () => {
-  const page = quoted([said(7, "c"), said(5, "b"), said(3, "a")], true);
+  const page = quoted([said(7, "c"), said(5, "b"), said(3, "a")], true, 30);
   assert.deepEqual(
     page.entries.map(({ entry }) => entry),
     [3, 5, 7],
   );
   assert.equal(page.before, 3);
-  assert.equal(quoted([said(3, "a")], false).before, undefined);
+  assert.equal(quoted([said(3, "a")], false, 30).before, undefined);
 });
 
 test("a read past the budget goes on where it stopped", () => {
   const long = "x".repeat(READ_BUDGET - 1);
-  const page = quoted([said(7, long), said(5, "bb"), said(3, "a")], false);
+  const page = quoted([said(7, long), said(5, "bb"), said(3, "a")], false, 30);
   assert.deepEqual([page.entries.length, page.before, page.truncated], [1, 7, true]);
-  const one = quoted([said(7, "x".repeat(READ_BUDGET + 1))], false);
+  const one = quoted([said(7, "x".repeat(READ_BUDGET + 1))], false, 30);
   assert.deepEqual([one.entries[0]?.text.length, one.truncated], [READ_BUDGET, true]);
+});
+
+test("a read counts only messages with text", () => {
+  const call = (id: number) => ({ id, model: [{ role: "assistant", content: [{ type: "toolCall", name: "bash" }] }] }) as never;
+  const result = (id: number) => ({ id, model: [{ role: "toolResult", content: [] }] }) as never;
+  const page = quoted([said(9, "c"), result(8), call(7), said(5, "b"), said(3, "a")], false, 2);
+  assert.deepEqual([page.entries.map(({ entry }) => entry), page.before, page.truncated], [[5, 7, 9], 5, false]);
+});
+
+test("a read goes on past tool calls until it has its messages, but not for ever", async () => {
+  const read = async (last: number, every: number) => {
+    let pages = 0;
+    const entries = async ({ maxEntry = last, limit }: { maxEntry?: number; limit: number }) => {
+      pages++;
+      const ids = Array.from({ length: Math.min(limit, maxEntry) }, (_, i) => maxEntry - i).reverse();
+      return { items: ids.map((id) => (id % every ? { id, model: [{ role: "toolResult", content: [] }] } : said(id, "hi"))), more: maxEntry > limit };
+    };
+    const host = { get: async () => ({ entries, release() {} }) } as never;
+    const answer = await readSession(host, { session: "s", conversation: "c", limit: 5 } as never, new Map(), BACKGROUND_CONTEXT);
+    return { found: answer.entries.map(({ entry }) => entry), before: answer.before, pages };
+  };
+  assert.deepEqual(await read(1000, 40), { found: [840, 880, 920, 960, 1000], before: 840, pages: 2 });
+  assert.deepEqual(await read(1000, 1001), { found: [], before: 701, pages: 3 });
+  assert.deepEqual(await read(50, 40), { found: [40], before: undefined, pages: 1 });
+});
+
+test("a session stays open for a minute after a read, so the next one need not open it again", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let held = 0;
+  let opened = 0;
+  const get = async () => {
+    if (held++ === 0) opened++;
+    return { entries: async () => ({ items: [said(1, "hi")], more: false }), release: () => held-- };
+  };
+  const read = () => readSession({ get } as never, { session: "s", conversation: "c" } as never, new Map(), BACKGROUND_CONTEXT);
+  await read();
+  t.mock.timers.tick(59_000);
+  await read();
+  assert.equal(opened, 1);
+  t.mock.timers.tick(59_000);
+  assert.equal(held, 1, "a read starts the minute again");
+  t.mock.timers.tick(1_000);
+  assert.equal(held, 0);
 });
 
 test("sessions name their project, the newest first", () => {

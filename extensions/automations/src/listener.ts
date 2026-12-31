@@ -1,4 +1,3 @@
-// A server for webhook calls only, on a port of its own. It can be on the internet while Pi itself is not.
 import { createServer, type Server } from "node:http";
 import { BODY_MAX } from "./payload.ts";
 
@@ -21,7 +20,6 @@ export function webhookServer(take: (call: Call) => Promise<Answer>): Server {
       for await (const chunk of request as AsyncIterable<Buffer>) {
         size += chunk.length;
         if (size <= BODY_MAX) chunks.push(chunk);
-        // Read a little past the limit so the caller gets its answer; far past it, hang up.
         else if (size > 20 * BODY_MAX) return void request.destroy();
       }
       if (size > BODY_MAX) return say({ status: 413, answer: "too large" });
@@ -38,7 +36,6 @@ export function webhookServer(take: (call: Call) => Promise<Answer>): Server {
   return server;
 }
 
-/** Listens on `port` of this computer alone, or on a free one for 0; the port. */
 export function listen(server: Server, port: number): Promise<number> {
   return new Promise((resolve, reject) => {
     server.once("error", reject);

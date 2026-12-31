@@ -1,0 +1,195 @@
+/* Our own parts: the launcher, the title bar buttons and the account. Changes to Pi's parts are in `layout.css`. */
+
+.launcher {
+  display: flex;
+  flex: 1;
+  padding: var(--semantic-dimension-space-padding-x-large);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-large);
+  inline-size: min(100%, 18rem);
+  margin: auto;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-xx-small, 2px);
+}
+
+.label,
+.hint {
+  margin: 0;
+  padding-inline: var(--semantic-dimension-space-padding-small);
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.label {
+  padding-block-end: var(--semantic-dimension-space-padding-x-small);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--semantic-dimension-space-gap-x-small);
+  border-radius: var(--semantic-dimension-radius-medium);
+}
+
+.row .open {
+  flex: 1;
+  justify-content: flex-start;
+  gap: var(--semantic-dimension-space-gap-medium);
+  min-inline-size: 0;
+  block-size: auto;
+  padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-small);
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-primary);
+  text-align: start;
+  /* In a narrow panel a long name takes two lines, instead of running over the pin. */
+  white-space: normal;
+}
+
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: var(--semantic-dimension-radius-small);
+  background: var(--semantic-color-background-fill-secondary);
+  color: var(--semantic-color-icon-secondary);
+}
+
+.tile > svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+/* The pin is faint until the row has the pointer, the pin has the focus, or the app is pinned. */
+.row .pin {
+  flex: none;
+  color: var(--semantic-color-icon-secondary);
+  opacity: 0.45;
+}
+
+.row .pin > svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.row:hover .pin,
+.row .pin:focus-visible,
+.row .pin[aria-pressed="true"] {
+  opacity: 1;
+}
+
+.row .pin[aria-pressed="true"] {
+  color: var(--semantic-color-text-primary);
+}
+
+@media (width < 48rem) {
+  /* At the bottom, where a thumb reaches. */
+  .list {
+    inline-size: 100%;
+    margin-block-end: 0;
+  }
+
+  .row .open {
+    min-block-size: 48px;
+  }
+
+  .row .pin {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+}
+
+/* `layout.css` sizes the button; this gives its icon the size of Pi's. */
+header [data-frame-bar-button] > svg {
+  inline-size: var(--semantic-dimension-size-icon);
+  block-size: var(--semantic-dimension-size-icon);
+}
+
+/* Places the sidebar's button above the content area's left edge (`--frame-content-start`, set in `bar.tsx`). If that edge is
+ * left of the bar's start, the button stops at the start, clear of the host's controls. This must be padding, not a margin: the
+ * bar's tabs keep out of this box, so it has to include the room. Clicks pass through the room. */
+.railPlace {
+  display: flex;
+  flex: none;
+  align-items: center;
+  /* Where the bar starts: after its padding or the host's controls, whichever is wider. */
+  --bar-start: max(var(--bar-padding, 0px), var(--titlebar-area-x, 0px));
+  padding-inline-start: max(0px, var(--frame-content-start, 0px) - var(--bar-start));
+  pointer-events: none;
+}
+
+/* Beside the Pi mark on Home and Plugins, as close as the sidebar's button and the way back are to each other. */
+header > [data-title-bar-home] + .railPlace {
+  margin-inline-start: calc(4px - var(--bar-gap));
+}
+
+.railPlace > * {
+  pointer-events: auto;
+}
+
+.railPlace:empty {
+  display: none;
+}
+
+/* In a row shared with the app, the bar has no padding and aligns its items to the end. This keeps the button at the start. */
+header[data-top-bar="row"] > .railPlace {
+  --bar-start: var(--titlebar-area-x, 0px);
+  margin-inline-end: auto;
+  padding-inline-start: max(var(--semantic-dimension-space-padding-small), var(--frame-content-start, 0px) - var(--bar-start));
+}
+
+/* The account: only the circle with the initial. */
+.account.account {
+  flex: none;
+  justify-content: center;
+  inline-size: var(--frame-control);
+  block-size: var(--frame-control);
+  min-inline-size: 0;
+  padding: 0;
+  border-radius: 50%;
+  text-decoration: none;
+  --person-initial-size: 24px;
+}
+
+/* `layout.css` changes every other corner. */
+.account.account,
+.account [data-person-initial] {
+  /* biome-ignore lint/correctness/noUnknownProperty: corner-shape is newer than the linter's list. */
+  corner-shape: round;
+}
+
+.account [data-person-initial] {
+  background: color-mix(in oklab, var(--semantic-color-text-primary) 14%, transparent);
+  color: var(--semantic-color-text-primary);
+}
+
+/* The way back is a link, but it looks like the bar's buttons. */
+header a[data-frame-back][data-frame-back] {
+  justify-content: center;
+  padding: 0;
+  color: var(--semantic-color-icon-primary);
+}
+
+/* As big as the other buttons in a host's phone bar. */
+header[data-shared-phone-bar] a[data-frame-back][data-frame-back][data-frame-back] {
+  inline-size: var(--phone-button);
+  block-size: var(--phone-button);
+}
+
+/* In a host's phone bar, next to the menu instead of alone in the middle. */
+header[data-shared-phone-bar] > [data-title-bar-slot="items"]:has([data-frame-back]) {
+  margin-inline-start: auto;
+
+  & ~ [data-title-bar-slot="end"] {
+    margin-inline-start: 0;
+  }
+}

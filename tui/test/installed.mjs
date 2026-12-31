@@ -1,5 +1,3 @@
-// Installs Loom as people do, from the package npm would get, then lets it sign in to a Pi Roam of its own.
-// Give it a folder that has, or gets, both packages: `npm run installed`.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -50,11 +48,9 @@ install('@earendil-works/pi-roam@latest');
 try {
   run('pi-roam', ['start', '--port', '0'], env);
   assert.match(loom('--version'), /loom 0\.0\.0 · Pi Roam terminal/);
-  // Nobody has to sign in to the Pi Roam of their own computer.
   assert.match(loom('doctor'), /Connected to the Pi Roam on this computer as /);
   loom('logout');
   assert.match(loom('sessions') + loom('doctor'), /Connected to the Pi Roam/);
-  // A sign-in that Pi Roam no longer knows is made again.
   const kept = join(home, '.config', 'pir');
   const tokens = readdirSync(kept).filter((name) => /^local-\d+\.token$/.test(name));
   assert.equal(tokens.length, 1);

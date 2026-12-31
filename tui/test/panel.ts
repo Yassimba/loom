@@ -23,7 +23,6 @@ export function panel() {
 }
 export const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 
-/** What a terminal sends for the keys the tests press. */
 export const press = {
   enter: '\r',
   escape: '\x1b',

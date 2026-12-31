@@ -22,7 +22,6 @@ import { whiteboard } from "./plugin.ts";
 export const ELEMENTS_MAX = 10_000;
 const BYTES_MAX = 30_000_000;
 const FILE_BYTES_MAX = 200_000_000;
-/** How many erased elements a board keeps, so that undo can bring them back on every page. */
 export const ERASED_MAX = 1_000;
 
 export const BoardStore = whiteboard.local("store", {
@@ -56,7 +55,6 @@ const Boards = whiteboard.table("boards", {
 
 type Parsed = Row & { readonly erased: boolean };
 
-/** An element as a page sent it, checked for what the store relies on. */
 function parsed(data: string): Parsed {
   let element: unknown;
   try {
@@ -92,7 +90,7 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
           const won: string[] = [];
           for (const { erased, ...one } of all) {
             const old = await tx.get(elements, { board, id: one.id });
-            // Excalidraw's own rule, which every page applies too: so all of them end with the same board.
+            // Excalidraw's own rule. Every page applies it too, so all of them end with the same board.
             if (old && (old.version > one.version || (old.version === one.version && old.nonce <= one.nonce))) continue;
             tx.put(elements, { board, ...one, erasedAt: erased ? old?.erasedAt || Date.now() : 0 });
             counts.elements += old ? 0 : 1;
@@ -126,7 +124,7 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
       putFile: ({ board, file }, ctx) =>
         self.tx(async (tx) => {
           const { id, part } = file;
-          // An image never changes under its id: the first one stays.
+          // An image never changes under its id, so keep the first copy.
           if (await tx.get(files, { board, id, part })) return null;
           const counts = await boardIn(tx, board);
           counts.fileBytes += file.data.length;

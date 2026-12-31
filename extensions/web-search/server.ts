@@ -13,8 +13,8 @@ export default defineFacet((host) => {
     self.onLive(async (ctx) => {
       const release = linkWebAccess(resolve(pluginFile("."), "../.."), homedir());
       try {
-        // Its tools are `mcp__web__…`. The key makes every later start find this server instead of adding another. It
-        // names the plugin that Loom was before it became several: with another key, people would get a second server.
+        // The tools are named `mcp__web__…`. The key makes later starts find this server instead of adding another. It
+        // holds the plugin's old name, because a new key would give people a second server.
         await makeThing(
           things,
           McpServerKind,
@@ -26,7 +26,7 @@ export default defineFacet((host) => {
             key: "yassimba.loom.web",
           },
           ctx,
-        ).catch((error) => reportError("web-search: the web search server was not added", error, ctx));
+        ).catch((error) => reportError("web-search: can't add the web search server", error, ctx));
         await untilAborted(ctx);
       } finally {
         release();

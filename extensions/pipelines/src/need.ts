@@ -1,4 +1,3 @@
-// What a change needs next, and from whom.
 import type { Change, Repo } from "../contract.ts";
 
 export type Act = "fix" | "solve" | "rebase" | "threads" | "review" | "merge";
@@ -36,7 +35,6 @@ export function needOf(change: Change): Need {
   return { group: "others", reason, rank: 4 };
 }
 
-/** Whether every word of `query` is in one of `texts`. */
 export function matches(query: string, ...texts: readonly string[]): boolean {
   const all = texts.join(" ").toLowerCase();
   return query
@@ -45,13 +43,11 @@ export function matches(query: string, ...texts: readonly string[]): boolean {
     .every((word) => all.includes(word));
 }
 
-/** Fresh before old, then by how much it asks, then the newest first. */
 export function byNeed(now: number) {
   return (a: { need: Need; at: number }, b: { need: Need; at: number }) =>
     Number(isOld(a.at, now)) - Number(isOld(b.at, now)) || a.need.rank - b.need.rank || b.at - a.at;
 }
 
-/** What asks for a look first: what runs, a broken main branch, then the last day with runs, and the busiest. */
 export function byLife(running: ReadonlySet<string>) {
   const last = ({ days }: Repo) => days.at(-1)?.day ?? "";
   const runs = ({ days }: Repo) => days.reduce((sum, day) => sum + day.runs, 0);
@@ -62,7 +58,6 @@ export function byLife(running: ReadonlySet<string>) {
     runs(b) - runs(a);
 }
 
-/** How a project is called: as short as tells it from the others. */
 export function namesOf(repos: readonly Repo[]): Map<string, string> {
   const ways: ((repo: Repo) => string)[] = [
     ({ name }) => name,
@@ -84,5 +79,4 @@ export function namesOf(repos: readonly Repo[]): Map<string, string> {
   }
   return names;
 }
-/** Some number their groups: "12-tools" is "tools". */
 const topOf = (group: string) => (group.split("/")[0] ?? "").replace(/^\d+-/, "");

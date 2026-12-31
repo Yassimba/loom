@@ -1,8 +1,8 @@
 # @yassimba/pi-fast
 
-Use `/fast` in Pi to request priority responses from OpenAI, Codex, and xAI. The extension sends `service_tier: "priority"` and shows `fast` in Pi's status line while it is on.
+Use `/fast` in Pi to ask OpenAI, Codex and xAI for priority responses. Each request then has `service_tier: "priority"`, and Pi's status line shows `fast`.
 
-Priority may cost more. The provider decides whether to accept the request and how to bill it. The `fast` label means you requested priority; it does not confirm faster service.
+Priority may cost more. The provider decides whether to accept the request and how to bill it. `fast` means you asked for priority, not that you got it.
 
 ## Install and use
 
@@ -16,19 +16,19 @@ Run `/fast` to turn Fast Mode on or off. To start a session with it on:
 pi --fast
 ```
 
-Your choice is saved in the session, so it comes back when you resume that session. A new session starts off unless you pass `--fast`.
+Your choice is saved in the session and comes back when you resume it. New sessions start with Fast Mode off.
 
 ## Which models use it
 
-Fast Mode requests priority for every model from the Pi providers `openai`, `openai-codex` and `xai`, including models released later. The provider may still reject or ignore the request for a particular model or account.
+All models from the Pi providers `openai`, `openai-codex` and `xai`. The provider may still reject or ignore the request for some models or accounts.
 
-With a model from another provider, Fast Mode pauses and keeps your choice. It resumes when you select a model from one of the three.
+With another provider's model, Fast Mode pauses. It resumes when you switch back.
 
 ## Subagents
 
-When you toggle `/fast`, the extension sets `PI_FAST_DESIRED` to `1` for on or `0` for off. Pi subagents started afterwards inherit that value. Subagents already running keep their own choice.
+`/fast` also applies to Pi subagents you start afterwards, not to ones already running. It passes your choice on in `PI_FAST_DESIRED`: `1` for on, `0` for off.
 
-At startup, `--fast` turns Fast Mode on. Otherwise the extension uses `PI_FAST_DESIRED` if it is set, then the choice saved in the session. With none of these, it starts off.
+At startup, `--fast` comes first, then `PI_FAST_DESIRED`, then the choice saved in the session.
 
 ## Upgrade from version 2
 

@@ -1,4 +1,4 @@
-// Pi Roam reads the version of each of Loom's plugins from its plugin.json. Changesets writes only package.json.
+// Copies the version to each plugin.json, where Pi Roam reads it. Changesets updates only package.json.
 import { readFileSync, writeFileSync } from "node:fs";
 import pkg from "../package.json" with { type: "json" };
 

@@ -1,4 +1,3 @@
-// The button that gives the board the whole window: Pi's own zoom of a pane, which also has a key.
 import { type Command, useCommandKeys, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { commandsAt, runCommand } from "@earendil-works/pi-roam/v1/web/kit";
 import { type RefObject, useCallback, useSyncExternalStore } from "react";
@@ -7,7 +6,7 @@ import { messages } from "./messages.ts";
 
 const ZoomPane: Command = { id: "pi.layout.zoom", title: messages.message("fullScreen") };
 
-/** Draws nothing where the board is in no pane: on a phone, and on a page of its own. */
+/** Shows nothing when the board is not in a pane: on a phone, or on a page of its own. */
 export function FullScreen({ board }: { readonly board: RefObject<HTMLElement | null> }) {
   const { t } = useMessages(messages);
   const keys = useCommandKeys(ZoomPane);
@@ -35,7 +34,7 @@ export function FullScreen({ board }: { readonly board: RefObject<HTMLElement | 
   );
 }
 
-/** Pi's command acts on the pane in focus, and a press on a button gives its pane none: a press on the board does, a moment later. */
+/** Pi zooms the pane that has the focus, and clicking a button does not focus its pane. So press the board first. */
 async function toggle(board: HTMLElement) {
   const focused = () => board.closest("[data-pane-group]")?.hasAttribute("data-focused");
   if (!focused()) board.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));

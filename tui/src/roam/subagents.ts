@@ -6,7 +6,6 @@ import { type Chat, openChat } from './conversation.ts';
 import { failure } from './failure.ts';
 import { agentOf, follow } from './things.ts';
 
-/** Tells `update` whether a session's main conversation is at work, now and at every change, until it is called off. */
 export function followWork(c: Client, session: SessionId, update: (busy: boolean) => void) {
   const { promise: stopped, resolve: stop } = Promise.withResolvers<void>();
   agentOf(c, session, async (ref) => {
@@ -22,10 +21,6 @@ export function followWork(c: Client, session: SessionId, update: (busy: boolean
   return stop;
 }
 
-/**
- * Follows the subagents of a session. `update` gets them all, in the order they started, at every change. Each one that
- * runs has its conversation open here, for its task and what it used; Roam's list of them says neither.
- */
 export function followSubagents(
   c: Client,
   session: SessionId,
@@ -78,7 +73,7 @@ export function followSubagents(
             ).catch(() => undefined),
           );
       } else {
-        // Roam also lists one as idle between making it and its first run, which is no end to show.
+        // A new subagent is idle before its first run. That is not an end.
         const ended = before?.state === 'running' ? now : before?.endedAt;
         known.set(conversation, {
           ...(before ?? { task: '', rounds: 0, startedAt: lastActivityAt }),
@@ -91,7 +86,7 @@ export function followSubagents(
         });
       }
     }
-    // One started for a single answer is archived as soon as it gave it.
+    // A subagent started for a single answer is archived right after it.
     for (const [conversation, subagent] of known)
       if (!listed.has(conversation) && subagent.state === 'running')
         known.set(conversation, { ...subagent, state: 'answered', step: undefined, endedAt: now });

@@ -6,11 +6,10 @@ import type { Tagged } from "./contract.ts";
 
 type TagFormProps = RequestFormProps<Static<typeof Tagged.input>, Static<typeof Tagged.answer>> & { session: SessionId };
 
-/** A tag in the Inbox: the way to its message, and Done. */
 export function TagForm({ session, input, canAnswer, pending, failed, answer }: TagFormProps) {
   return (
     <Stack align="end" gap="small">
-      <ErrorLine text={failed ? "That didn't work. Try again." : undefined} />
+      <ErrorLine text={failed ? "Couldn't mark this as done. Try again." : undefined} />
       <Stack align="center" direction="row" gap="small" wrap="wrap">
         <TranscriptEntryLink session={session} conversation={input.conversation} entry={input.entry}>
           {(href) => (

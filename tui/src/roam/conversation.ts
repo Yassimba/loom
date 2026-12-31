@@ -21,14 +21,13 @@ function words(content: UserInput, entry?: Pick<EntryRecord, 'kind' | 'data'>) {
 
 const imageRef = (part: object) => ('ref' in part ? (part.ref as ImageRef) : undefined);
 
-/** A compaction's summary without the words Durable wraps it in for the model. */
+/** The summary of a compaction, without the text that Durable adds around it for the model. */
 function summary(entry: EntryRecord) {
   const [message] = entry.model ?? [];
   const text = message?.role === 'user' ? words(message.content) : '';
   return text.match(/<summary>\n?([\s\S]*?)\n?<\/summary>/)?.[1] ?? text;
 }
 
-/** Roam's documents about a conversation, which its view leaves untyped. */
 function docsOf(view: TranscriptView | undefined) {
   const docs = view?.docs ?? {};
   return {
@@ -38,7 +37,6 @@ function docsOf(view: TranscriptView | undefined) {
   };
 }
 
-/** The messages that wait for the agent, those it takes first in front. */
 function queued(inbox: InboxState['items']): Conversation['queued'] {
   const of = (mode: 'steer' | 'followUp') =>
     inbox.flatMap((item) => (item.mode === mode ? [words(item.content, item.entry)] : []));
@@ -47,7 +45,7 @@ function queued(inbox: InboxState['items']): Conversation['queued'] {
 
 function contextUsage(entry: EntryRecord, before: Usage | undefined): Usage | undefined {
   if (entry.kind === 'pi.compaction' || entry.kind === 'pi.reset') return undefined;
-  // A reply cut short reports no size of its own.
+  // An interrupted or failed reply does not report its size.
   const reply = entry.model?.findLast(
     (m) => m.role === 'assistant' && m.stopReason !== 'aborted' && m.stopReason !== 'error',
   );
@@ -66,7 +64,6 @@ function used(ledger: UsageState | undefined): Usage {
   return total;
 }
 
-/** Entries in the shape of Pi's own session entries. */
 export function outline(entries: readonly EntryRecord[]): Outline[] {
   const nodes: Outline[] = [];
   let last: Usage | undefined;
@@ -101,35 +98,25 @@ export function outline(entries: readonly EntryRecord[]): Outline[] {
   return nodes;
 }
 
-/** An open conversation: what a person can do in it. */
 export type Chat = {
   submit(
     text: string,
     id: string,
     known?: Known,
     whenBusy?: 'steer' | 'followUp',
-    /** Goes first, as it is: an `@` in it names nothing. */
     commandOutput?: string,
   ): Promise<void>;
-  /** The whole conversation, with the pictures tools read, straight from Roam. */
   whole(): Promise<Outline[]>;
-  /** A tool result with its pictures, which Roam sends apart. */
   pictured(message: ToolResult): Promise<ToolResult>;
-  /** Takes the caller's own queued messages back out of the queue and returns their text. */
   dequeue(): Promise<string>;
-  /** Stops the agent. Answers the text of the caller's queued messages, which Roam then takes out of the queue. */
   abort(): Promise<string>;
-  /** Settles once the summary is made. `instructions` says what it should keep. */
   compact(instructions?: string): Promise<void>;
-  /** What the caller said in the loaded conversation, oldest first. */
   said(): string[];
   close(): void;
 };
 
-/** How much of a long conversation is loaded when it opens. */
 const LOADED = 600;
 
-/** Opens a conversation. `update` hears all of it, now and at every change, without gaps. */
 export async function openChat(
   { host, ctx, person }: Client,
   { session, conversation }: Target,
@@ -139,7 +126,7 @@ export async function openChat(
   const feed = await host.get(AgentConversation, { session, conversation }, ctx);
   const transcript = new ConversationTranscript(
     async (query, limit, context) => {
-      if (!feed.entries) throw new Error('Cannot read conversation history');
+      if (!feed.entries) throw new Error('You cannot read this conversation.');
       const order = query.order ?? 'descending';
       const page = await feed.entries(
         {
@@ -168,7 +155,6 @@ export async function openChat(
   let closed = false;
   let current: TranscriptView | undefined;
 
-  /** The newest value Roam sent, while the messages before it are still being fetched. */
   let latest: unknown;
   let filling = false;
   const entries = () => (current?.items ?? []).flatMap((row) => (row.kind === 'entry' ? [row.entry] : []));
@@ -184,7 +170,6 @@ export async function openChat(
     if (filling) return;
     filling = true;
     try {
-      // After a lost connection messages may be missing. They are told in their order, so the rest waits.
       for (let gap; (gap = current?.items.findLast((row) => row.kind === 'gap'));) {
         await transcript.fillGap(gap, ctx);
         current = transcript.merge(latest as ConversationView);
@@ -218,9 +203,8 @@ export async function openChat(
   }
 
   try {
-    if (!feed.view) throw new Error('Cannot read this conversation');
+    if (!feed.view) throw new Error('You cannot read this conversation.');
     const watch = await feed.view.watch(ctx);
-    // Null for someone who may not read it.
     if (watch.value) current = transcript.merge(watch.value as unknown as ConversationView);
     for (let had = -1; current && feed.entries && entries().length !== had;) {
       had = entries().length;
@@ -245,7 +229,7 @@ export async function openChat(
     void watch.closed.then((end) => {
       if (!closed) fail('error' in end ? end.error : new Error('Conversation disconnected'));
     });
-    /** Messages a Stop pulled out of the queue wait in Roam until a composer takes them. */
+    /** Takes the queued messages that a stop removed. Roam keeps them until someone takes them. */
     async function takeStopped(taken: Map<number, string>) {
       if (!feed.returned || !feed.take) return;
       const returned = await feed.returned.watch(ctx);
@@ -257,7 +241,6 @@ export async function openChat(
         await returned.stop();
       }
     }
-    /** The text of the messages `take` takes out of Roam. Those are nowhere else, so a failure after one keeps it. */
     async function textTaken(take: (taken: Map<number, string>) => Promise<void>) {
       const taken = new Map<number, string>();
       try {
@@ -269,13 +252,13 @@ export async function openChat(
     }
     return {
       async submit(text, requestId, known = { skills: [] }, whenBusy = 'steer', commandOutput = '') {
-        if (!feed.submit) throw new Error('Cannot send messages');
+        if (!feed.submit) throw new Error('You cannot send messages in this session.');
         const said = await parts(text, known);
         if (commandOutput) said.unshift(commandOutput + '\n\n');
         await feed.submit({ parts: said, whenBusy, requestId }, ctx);
       },
       async whole() {
-        if (!feed.entries) throw new Error('Cannot read conversation history');
+        if (!feed.entries) throw new Error('You cannot read this conversation.');
         const all: EntryRecord[] = [];
         for (let more = true; more;) {
           const last = all.at(-1);
@@ -294,9 +277,9 @@ export async function openChat(
       },
       pictured: (message) => withBytes(message).catch(() => message),
       async dequeue() {
-        if (!feed.withdraw) throw new Error('Cannot edit queued messages');
+        if (!feed.withdraw) throw new Error('You cannot take back queued messages.');
         return textTaken(async (taken) => {
-          // Roam refuses to withdraw another person's message, so ask only for our own.
+          // Roam lets you withdraw only your own messages.
           for (const mode of ['steer', 'followUp'] as const)
             for (const item of docsOf(current).inbox) {
               if (item.mode !== mode || !isMine(item.entry)) continue;
@@ -308,7 +291,7 @@ export async function openChat(
         });
       },
       async abort() {
-        if (!feed.abort) throw new Error('Cannot stop this run');
+        if (!feed.abort) throw new Error('You cannot stop this agent.');
         const { live } = docsOf(current);
         if (!live.run && live.compactions?.length && feed.cancelCompaction)
           for (const { taskId } of live.compactions)
@@ -326,7 +309,7 @@ export async function openChat(
         });
       },
       async compact(instructions) {
-        if (!feed.compact) throw new Error('Cannot compact this conversation');
+        if (!feed.compact) throw new Error('You cannot compact this conversation.');
         await feed.compact(instructions ? { instructions } : {}, ctx);
       },
       close() {

@@ -1,10 +1,3 @@
-/**
- * `pie`: proportions as a labelled bar list. A terminal has no circle worth
- * drawing; bars carry the same information in less space and align with how
- * every TUI shows usage. Lenient: an unreadable statement is dropped and
- * recorded in `warnings`.
- */
-
 import { Canvas, drawText } from '../canvas.ts'
 import { MAX_NODES } from '../graph.ts'
 import { cleanLabel, fitLabel } from '../labels.ts'
@@ -12,7 +5,6 @@ import type { Diagram } from '../registry.ts'
 import { headerKind, nonEmpty, quoteMask, statementsOf, words } from '../statements.ts'
 import { stringWidth } from '../width.ts'
 
-/** Columns of the full-scale bar; eighth blocks refine below one cell. */
 const BAR_W = 20
 const EIGHTHS = ['', '▏', '▎', '▍', '▌', '▋', '▊', '▉']
 
@@ -47,10 +39,8 @@ export const pie: Diagram = {
       drawText(canvas, r.label, 0, y, 'text')
       const eighths = Math.round(r.share * BAR_W * 8)
       let bar = '█'.repeat(Math.floor(eighths / 8)) + EIGHTHS[eighths % 8]
-      // A nonzero slice always shows at least a sliver.
       if (bar === '' && r.value > 0) bar = '▏'
       drawText(canvas, bar, barX, y, 'edge')
-      // The unfilled remainder is a track, so every bar shows its full scale.
       drawText(canvas, '░'.repeat(BAR_W - stringWidth(bar)), barX + stringWidth(bar), y, 'border')
       drawText(canvas, r.suffix, suffixX, y, 'edgeLabel')
     })
@@ -72,7 +62,6 @@ function parsePie(src: string): {
   const statements = statementsOf(src)
   if (headerKind(statements) !== 'pie') return null
 
-  // The header line may carry `showData` and an inline `title ...`.
   const head = words(statements[0])
   const showData = head.some((w) => w.toLowerCase() === 'showdata')
   const inlineTitle = head.findIndex((w) => w.toLowerCase() === 'title')
@@ -103,7 +92,6 @@ function parsePie(src: string): {
   return slices.length === 0 ? null : { title, slices, showData, warnings }
 }
 
-/** `"Label" : 42.5` — the label may be unquoted as long as it has no colon. */
 function parseSlice(st: string): PieSlice | null {
   const chars = [...st]
   const quoted = quoteMask(chars)

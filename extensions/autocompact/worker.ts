@@ -4,7 +4,6 @@ import { HarnessSettings, type RunSettings, thingHarness } from "@earendil-works
 import { AutocompactKind, autocompact, type Budget } from "../../tui/src/roam/autocompact-kind.ts";
 import { compactionFor } from "./src/policy.ts";
 
-// Makes every conversation of the session, subagents included, compact at the budget.
 export default defineFacet((host) => {
   contribute(host, autocompact.id("worker"), (self) => {
     const settings = self.writable<RunSettings>({});
@@ -32,7 +31,6 @@ export default defineFacet((host) => {
   });
 });
 
-/** A part that tells `update` what `members` hold, now and at every change. The agent's first request waits for it. */
 function follow<T>(members: readonly Watchable<T>[], update: (values: (T | undefined)[]) => void) {
   const { context, cancel } = withCancel(BACKGROUND_CONTEXT);
   const values: (T | undefined)[] = members.map(() => undefined);
@@ -52,7 +50,7 @@ function follow<T>(members: readonly Watchable<T>[], update: (values: (T | undef
             if (call.kind === "value") take(call.value);
           });
         } catch (error) {
-          if (!context.abortSignal?.aborted) reportError("autocompact: the auto-compact budget is not followed", error, context);
+          if (!context.abortSignal?.aborted) reportError("autocompact: can't read the budget", error, context);
         }
       }),
     );

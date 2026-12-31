@@ -16,7 +16,6 @@ import { ThisDevice } from '@earendil-works/pi-roam/v1/environments';
 import { AgentKind, SessionWorkspace } from '@earendil-works/pi-roam/v1/sessions';
 import type { Client, Detail, Draft } from '../types.ts';
 
-/** Uses an object of Roam's, then lets go of it. */
 export async function read<C extends Contract, T>(
   c: Client,
   contract: C,
@@ -31,10 +30,8 @@ export async function read<C extends Contract, T>(
   }
 }
 
-/** What a member of an object of Roam's holds now. */
 export const valueOnce = <T>(c: Client, member: Watchable<T>) => until(member, () => true, c.ctx);
 
-/** Tells `update` a member's value, now and at every change, until `stopped`. */
 export async function follow<T>(
   c: Client,
   member: Watchable<T>,
@@ -58,7 +55,10 @@ export async function follow<T>(
 export const isDraft = (d: Detail | Draft): d is Draft => 'place' in d;
 export const placeOf = (d: Detail | Draft): WorkspaceId => (isDraft(d) ? d.place : d.session);
 
-/** Global's own id. `PI_WORKSPACE` stands for it only where Roam reads places and things, not where it offers models or files. */
+/**
+ * The real id of Global. Roam accepts `PI_WORKSPACE` for reading places and things, but not for models or
+ * files.
+ */
 export const globalPlace = (c: Client) =>
   read(c, Workspace, { workspace: PI_WORKSPACE }, async (ref) => (await valueOnce(c, ref.info)).workspace);
 
@@ -81,19 +81,17 @@ function findThing(c: Client, workspace: WorkspaceId, kind: KindName, from: 'her
 export const thingHere = (c: Client, workspace: WorkspaceId, kind: KindName) =>
   findThing(c, workspace, kind, 'here');
 
-/** The thing of `kind` in effect at a place: its own, else the nearest one above it. */
 export const nearestThing = (c: Client, workspace: WorkspaceId, kind: KindName) =>
   findThing(c, workspace, kind, '');
 
 export const thisDevice = (c: Client) => thingHere(c, PI_WORKSPACE, ThisDevice.name);
 
-/** Uses the agent of a session. */
 export async function agentOf<T>(
   c: Client,
   workspace: SessionId,
   use: (ref: Reference<typeof AgentKind.contract>) => Promise<T>,
 ) {
   const thing = await thingHere(c, workspace, AgentKind.name);
-  if (!thing) throw Error('No accessible agent in this session.');
+  if (!thing) throw Error('You have no access to the agent of this session.');
   return read(c, AgentKind.contract, { workspace, thing }, use);
 }

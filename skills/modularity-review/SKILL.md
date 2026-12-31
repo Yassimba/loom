@@ -1,10 +1,6 @@
 ---
 name: modularity-review
-description: >
-  Analyzes a codebase's modularity imbalances using the Balanced Coupling model and produces
-  a review of design issues. Use when reviewing existing code for coupling problems, assessing
-  architecture quality, identifying distributed monolith risks, or finding areas where changes
-  are unexpectedly expensive.
+description: Review a codebase's modularity with the Balanced Coupling model. Use for coupling problems, distributed monolith risks, or changes that cost more than expected.
 license: CC-BY-NC-SA-4.0
 ---
 

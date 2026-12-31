@@ -20,7 +20,6 @@ function spanStyle(span: Span, art: Drawn["art"]): TextProps {
   const cls = resolveClassStyle(span.classes, art.classDefs);
   const bold = cls?.bold === true;
   const stroke = span.role === "border" ? cls?.stroke : undefined;
-  // It is never drawn dim: `dimColor` replaces a Text's color with the theme's grey.
   if (stroke !== undefined) return { color: stroke, bold };
   return { ...THEME[span.role], ...(bold ? { bold } : {}) };
 }
@@ -75,8 +74,7 @@ const drawsCharacterArt = (surfaces: readonly string[]) => surfaces.every((surfa
 const arrivingFence = atom({ plugin: "loom-mermaid", key: "arriving" } as const, null);
 
 export const register: Register = (on) => {
-  // The streaming event carries no width, so it draws at the last one a site was drawn at.
-  let columns = DEFAULT_COLUMNS;
+  let lastDrawnColumns = DEFAULT_COLUMNS;
   const arriving = new Map<string, string>();
 
   on("classic.MessageDisplay", async ($, e, next) => {
@@ -87,17 +85,17 @@ export const register: Register = (on) => {
     if (e.final) arriving.delete(e.message_id);
     else rememberArriving(arriving, e.message_id, text);
 
-    const last = drawMessage(text, columns, { arriving: true }).at(-1);
+    const last = drawMessage(text, lastDrawnColumns, { arriving: true }).at(-1);
     const open = !e.final && last?.fence === "open" ? last.raw : null;
     if ((await read($, arrivingFence)) !== open) await update($, arrivingFence, () => open);
 
-    const displayContent = appendedTranscriptText(before, text, columns - BULLET_COLUMNS);
+    const displayContent = appendedTranscriptText(before, text, lastDrawnColumns - BULLET_COLUMNS);
     return displayContent === e.delta ? result : { ...result, displayContent };
   });
 
   on("ui.render", { component: "AbovePrompt" }, async ($, e, next) => {
     if (e.surface !== "terminal") return next(e);
-    columns = e.viewport?.columns ?? columns;
+    lastDrawnColumns = e.viewport?.columns ?? lastDrawnColumns;
     const fence = await read($, arrivingFence);
     if (fence === null || e.props.hasSurvey) return next(e);
     const drawing = drawMessage(fence, e.props.bodyColumns, { arriving: true })[0]?.drawing ?? null;
@@ -115,9 +113,8 @@ export const register: Register = (on) => {
 
   on("ui.render", { component: "AssistantMessage" }, ($, e, next) => {
     if (e.surface !== "terminal") return next(e);
-    // The site carries no streaming flag, so an unclosed fence is one still arriving.
-    columns = e.viewport?.columns ?? DEFAULT_COLUMNS;
-    const parts = drawMessage(e.props.text, columns - BULLET_COLUMNS, { arriving: true });
+    lastDrawnColumns = e.viewport?.columns ?? DEFAULT_COLUMNS;
+    const parts = drawMessage(e.props.text, lastDrawnColumns - BULLET_COLUMNS, { arriving: true });
     if (parts.every((part) => part.drawing === null)) return next(e);
 
     const ui = $.ui.resolve(e);

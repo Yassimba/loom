@@ -33,7 +33,6 @@ export type RowProps = {
   readonly plain: Doing;
   readonly opened: string;
   readonly onOpen: (id: string) => void;
-  /** Inside its project: that need not be said again. */
   readonly inProject?: boolean;
 };
 
@@ -51,32 +50,25 @@ const ICONS: Record<Need["reason"], [ReactNode, string]> = {
   asksReview: [<VisibilityIcon key="i" />, "quiet"],
 };
 
-/** Passing over a line is not yet resting on it. */
 const REST_MS = 60;
 
 type LineProps = {
   readonly id: string;
   readonly repo: string;
-  /** To read ahead; empty when it is there already. */
   readonly pipeline: string;
   readonly icon: ReactNode;
   readonly tone: string;
   readonly title: string;
-  /** What is wrong, or what it waits for: what the button doesn't say. */
   readonly news: string;
-  /** All of that, for who can't see the icon and the button, and under the pointer. */
   readonly why: string;
-  /** Whose it is, and how long ago or how long still. */
   readonly more: readonly string[];
   readonly end: ReactNode;
-  /** Beside that when it is open. */
   readonly ways?: ReactNode;
   readonly row: RowProps;
   readonly error?: string | undefined;
   readonly children: ReactNode;
 };
 
-/** Reads a pipeline when somebody is about to open it: the pointer rests on it, or the focus comes to it. */
 function useAhead(plain: Doing, repo: string, pipeline: string) {
   const { overlap } = useAction();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -94,9 +86,7 @@ function useAhead(plain: Doing, repo: string, pipeline: string) {
   };
 }
 
-/** One thing: its title, and below that where it is and how it stands. Open, the rest is in the same panel. */
 function Line({ id, repo, pipeline, icon, tone, title, news, why, more, end, ways, row, error, children }: LineProps) {
-  // The same change can be in its project too: only the one that was pressed opens.
   const key = row.inProject ? `${id} in project` : id;
   const open = row.opened === key;
   const ahead = useAhead(row.plain, repo, pipeline);
@@ -205,7 +195,6 @@ export function ChangeRow({ change, ...row }: RowProps & { readonly change: Chan
   );
 }
 
-/** A main branch that fails. */
 export function BrokenRow({ repo, ...row }: RowProps & { readonly repo: Repo }) {
   const { t } = useMessages(messages);
   const act = useActs(row.plain);
@@ -232,7 +221,6 @@ export function BrokenRow({ repo, ...row }: RowProps & { readonly repo: Repo }) 
 }
 
 type Acts = ReturnType<typeof useActs>;
-/** What a row can do. Pi's own chat opens when it has started. */
 function useActs(plain: Doing) {
   const action = useAction();
   const links = useLinks();
@@ -302,11 +290,9 @@ type DetailProps = {
   readonly pipeline: string;
 };
 
-/** Its pipeline. */
 function Detail({ row, repo, pipeline }: DetailProps) {
   const { t } = useMessages(messages);
   const { overlap, error } = useAction();
-  // What was read before shows at once, and is replaced when it changed.
   const [read, setRead] = useState(() => pipelineKept(repo, pipeline));
   const ahead = useAction();
   const load = useEffectEvent(async () => {
@@ -330,7 +316,6 @@ function Detail({ row, repo, pipeline }: DetailProps) {
   );
 }
 
-/** The time now, right to a second. */
 function useSeconds(): number {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {

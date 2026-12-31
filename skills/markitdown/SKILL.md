@@ -1,6 +1,6 @@
 ---
 name: markitdown
-description: Convert local documents, media, archives, and URLs to Markdown in a Wiki Vault. Use when importing PDF, DOCX, PPTX, XLSX, images, audio, EPUB, ZIP, YouTube, or web content into wiki notes.
+description: Convert PDF, Office, EPUB, image, audio, ZIP, YouTube or web sources to Markdown notes in a Wiki Vault.
 license: MIT
 compatibility: Requires uv. Loom installs this skill only in the selected Wiki Vault.
 requires_bin: uvx

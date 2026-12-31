@@ -1,164 +1,228 @@
-/* Pi Roam's own parts do the drawing; this lays them out. */
+/* The look comes from Limits, in I need to Pi. */
+.slot {
+  flex: 0 1 auto;
+  order: -1;
+  min-inline-size: 0;
+  margin-inline-end: auto;
+}
 
-/* On the foot's own inset, so that the marks stand in line with it. */
+[data-coding-sidebar]:not([data-collapsed]) .slot {
+  order: 1;
+}
+
+[data-coding-sidebar]:not([data-collapsed]) [data-coding-rail-collapse] ~ :not(.slot) {
+  order: 2;
+}
+
+[data-coding-sidebar][data-collapsed] .slot {
+  margin-inline-end: 0;
+}
+
 .marks {
   display: flex;
-  flex: none;
   flex-wrap: wrap;
-  gap: var(--semantic-dimension-space-gap-x-small);
-  padding-inline: var(--semantic-dimension-space-padding-medium);
-  padding-block-end: var(--semantic-dimension-space-padding-x-small);
+  gap: 8px;
 }
 
-.marks[data-collapsed] {
-  justify-content: center;
-  padding-inline: 0;
-}
-
-/* A plain button in the look of the composer's figures: Elanor has no neutral one that holds more than an icon. */
 .mark {
-  --tone: var(--semantic-color-text-primary);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--semantic-dimension-space-gap-xx-small);
-  min-block-size: var(--semantic-dimension-size-medium);
-  padding-inline: var(--semantic-dimension-space-padding-xx-small);
+  --tone: var(--semantic-color-text-secondary);
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  margin: -2px 0;
+  padding: 0;
   border: 0;
-  border-radius: var(--semantic-dimension-radius-small);
-  background: var(--semantic-color-background-fill-ghost-neutral);
-  color: var(--tone);
-  font: var(--semantic-typography-ui-tertiary);
-  font-variant-numeric: tabular-nums;
+  border-radius: 50%;
+  corner-shape: round;
+  background: none;
+  color: var(--semantic-color-text-primary);
   cursor: pointer;
 }
 
-.mark[data-tone="warning"],
-.limit[data-tone="warning"] {
-  --tone: var(--semantic-color-text-warning);
+.marks[data-collapsed] .mark {
+  margin: 0 -2px;
 }
 
-.mark[data-tone="reached"],
-.limit[data-tone="reached"] {
-  --tone: var(--semantic-color-text-negative);
+.mark > * {
+  grid-area: 1 / 1;
+}
+
+:is(.mark, .limit)[data-tone="warning"] {
+  --tone: #f59e0b;
+}
+
+:is(.mark, .limit)[data-tone="reached"] {
+  --tone: #ef4444;
 }
 
 .mark[data-stale] {
   opacity: var(--semantic-number-opacity-disabled);
 }
 
-@media (hover: hover) {
-  .mark:hover {
-    background: var(--semantic-color-background-fill-ghost-neutral-hover);
-  }
-}
-
-.mark[data-popup-open] {
-  background: var(--semantic-color-background-fill-ghost-neutral-active);
-}
-
 .mark:focus-visible {
   outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+  outline-offset: 1px;
 }
 
 @media (pointer: coarse) {
-  .mark {
-    min-block-size: 44px;
-    min-inline-size: 44px;
-    justify-content: center;
+  .mark::after {
+    position: absolute;
+    inset: -8px -4px;
+    content: "";
   }
 }
 
 .ring {
-  position: relative;
-  display: grid;
-  place-items: center;
-  inline-size: 1.625rem;
-  block-size: 1.625rem;
-}
-
-.ring > svg:first-child:not(:only-child) {
-  position: absolute;
-  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
   rotate: -90deg;
+  stroke: color-mix(in oklab, currentColor 15%, transparent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
 }
 
-.disc {
-  fill: currentColor;
-  fill-opacity: 0.14;
+.ring > :nth-child(2) {
+  stroke: color-mix(in oklab, var(--tone) 45%, transparent);
+  transition: stroke 120ms;
+}
+
+.mark:is(:hover, :focus-visible, [data-popup-open], [data-tone="warning"], [data-tone="reached"]) .ring > :nth-child(2) {
+  stroke: var(--tone);
 }
 
 .popup {
-  gap: var(--semantic-dimension-space-gap-medium);
-  inline-size: 20rem;
+  gap: 0;
+  inline-size: 320px;
+  max-inline-size: calc(100vw - 16px);
+  padding: 0;
   overflow-y: auto;
+  border-radius: var(--semantic-dimension-radius-large);
+  font: var(--semantic-typography-ui-secondary);
 }
 
-.provider,
-.account {
-  display: flex;
-  flex-direction: column;
-  gap: var(--semantic-dimension-space-gap-medium);
-}
-
-/* A line between accounts, and between providers. */
-.provider + .provider,
-.account + .account {
-  padding-block-start: var(--semantic-dimension-space-padding-medium);
-  border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+.provider + .provider {
+  border-block-start: 1px solid var(--semantic-color-border-secondary);
 }
 
 .heading {
   display: flex;
   align-items: center;
-  gap: var(--semantic-dimension-space-gap-small);
+  gap: 8px;
 }
 
-.heading > :is(h3, h4) {
-  flex: 1;
+.provider > .heading {
+  padding: 10px 12px;
+  border-block-end: 1px solid var(--semantic-color-border-secondary);
+}
+
+.heading > :is(h3, h4),
+.email {
   min-inline-size: 0;
   margin: 0;
   overflow: hidden;
-  font: var(--semantic-typography-ui-label);
+  font: inherit;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.note {
-  margin: 0;
-  color: var(--semantic-color-text-secondary);
-  font: var(--semantic-typography-ui-secondary);
+.heading > h4 {
+  flex: 1;
 }
 
-.inUse {
-  color: var(--semantic-color-text-information);
-  font: var(--semantic-typography-ui-secondary);
+.heading > h3 {
+  flex: none;
+  max-inline-size: 70%;
+  font-size: 13px;
+}
+
+.email,
+.note,
+.foot {
+  margin: 0;
+  color: var(--semantic-color-text-secondary);
+}
+
+.badge {
+  flex: none;
+  margin-inline-start: auto;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: var(--semantic-color-background-fill-secondary);
+  color: var(--semantic-color-text-secondary);
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 6px;
 }
 
 .limit {
+  --tone: var(--semantic-color-text-primary);
   display: grid;
-  grid-template-columns: 1fr auto auto;
-  align-items: baseline;
-  gap: var(--semantic-dimension-space-gap-xx-small) var(--semantic-dimension-space-gap-small);
+  grid-template-columns: minmax(0, 7rem) minmax(0, 1fr) 2.25rem 4.25rem;
+  gap: 2px 10px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
 }
 
-.limit strong {
-  color: var(--tone, var(--semantic-color-text-primary));
+.limit > * {
+  font: inherit;
 }
 
 .limit > :first-child {
   overflow: hidden;
+  color: var(--semantic-color-text-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* The track, and the warning under it. */
-.limit > :nth-child(n + 4) {
-  grid-column: 1 / -1;
+.limit > :nth-child(2) {
+  block-size: 4px;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--semantic-color-text-primary) 12%, transparent);
 }
 
-.forecast {
-  color: var(--tone);
-  font: var(--semantic-typography-ui-secondary);
+.limit > :nth-child(2) > * {
+  border-radius: inherit;
+  background: var(--tone);
+}
+
+.limit > :nth-child(3) {
+  color: var(--semantic-color-text-primary);
+  text-align: end;
+}
+
+.limit > :nth-child(4) {
+  color: var(--semantic-color-text-secondary);
+  text-align: end;
+}
+
+.limit > .forecast {
+  grid-column: 1 / -1;
+  color: var(--semantic-color-text-warning);
+}
+
+.foot {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 0 8px 6px 12px;
+  font-size: 11px;
+}
+
+.foot > button {
+  --semantic-dimension-size-icon: 14px;
+  margin-inline-start: auto;
+  color: inherit;
 }
 
 .facts {
@@ -166,7 +230,6 @@
   flex-direction: column;
   gap: var(--semantic-dimension-space-gap-xx-small);
   margin: 0;
-  font: var(--semantic-typography-ui-secondary);
 }
 
 .facts > div {
@@ -186,9 +249,9 @@
 
 .action {
   align-self: flex-start;
+  margin: 0 4px 6px;
 }
 
-/* A line in a chat. */
 .switched {
   margin: 0;
   color: var(--semantic-color-text-secondary);

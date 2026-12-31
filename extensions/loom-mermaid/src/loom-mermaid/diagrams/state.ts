@@ -1,14 +1,3 @@
-/**
- * `stateDiagram` / `stateDiagram-v2`: states, transitions, descriptions and
- * composite states. Lenient: an unreadable statement is dropped and recorded
- * in `warnings`.
- *
- * A composite (`state X { ... }`) becomes a `Group`, drawn as a titled frame
- * by the same machinery flowchart subgraphs use; `--` splits a composite into
- * unlabelled sibling region groups. `[*]` is scoped per group, so an inner
- * start dot is a different node from the outer one.
- */
-
 import { Graph, MAX_GROUP_DEPTH, MAX_GROUPS, parseDir, type Shape } from '../graph.ts'
 import { asciiLower, decodeHtmlEntities } from '../labels.ts'
 import { layoutFlowchart, layoutGrouped } from '../graph-render.ts'
@@ -45,12 +34,9 @@ function parseState(src: string): Graph | null {
 
   const graph = new Graph()
   let inNote = false
-  /** `class A,B name` assignments, applied after the walk. */
   const classAssignments: [string[], string[]][] = []
-  /** Open composites: the group itself and its current `--` region, if any. */
   const stack: { base: number; region: number | null }[] = []
 
-  /** New group under the current scope, or `null` once a cap is hit. */
   const newGroup = (id: string, label: string): number | null => {
     if (graph.groups.length >= MAX_GROUPS || stack.length >= MAX_GROUP_DEPTH) {
       graph.truncated ??= `subgraph cap (${MAX_GROUPS} groups, depth ${MAX_GROUP_DEPTH}) reached`
@@ -73,7 +59,7 @@ function parseState(src: string): Graph | null {
     if (first === 'direction') {
       graph.dir = parseDir(words(st)[1] ?? '')
     } else if (first === 'note') {
-      // A single-line `note ... : text` needs no terminator.
+      // A one-line `note … : text` has no `end note`.
       if (!st.includes(':')) inNote = true
     } else if (first === 'state') {
       const rest = st.slice(firstWord(st).length).trim()
@@ -82,8 +68,6 @@ function parseState(src: string): Graph | null {
       if (!open) {
         if (parseStateDecl(body, graph) === null) graph.drop(st)
       } else {
-        // A composite. An unreadable declaration still opens an anonymous
-        // frame: the `{` was consumed, so the `}` balance must hold.
         const named = compositeName(body)
         if (named === null) graph.drop(st)
         const gi = newGroup(named?.id ?? `anon ${graph.groups.length}`, named?.label ?? '')
@@ -96,8 +80,6 @@ function parseState(src: string): Graph | null {
       stack.pop()
       graph.curGroup = scopeOf()
     } else if (first === '--') {
-      // Region divider: members so far move into region 1 on the first `--`;
-      // each divider opens the next unlabelled sibling region.
       const top = stack.at(-1)
       if (top !== undefined) {
         if (top.region === null) {
@@ -123,7 +105,6 @@ function parseState(src: string): Graph | null {
       const assign = parseClassAssign(st.slice(firstWord(st).length))
       if (assign) classAssignments.push(assign)
     } else if (['hide', 'scale'].includes(first)) {
-      // Styling directives carry no layout meaning.
     } else if (st.includes('-->')) {
       if (parseTransition(st, graph) === null) graph.drop(st)
     } else if (parseStateDesc(st, graph) === null) {
@@ -140,23 +121,19 @@ function parseState(src: string): Graph | null {
   return graph.nodes.length === 0 ? null : graph
 }
 
-/** The id and label of a composite declaration body, or `null`. */
 function compositeName(body: string): { id: string; label: string } | null {
   if (body.startsWith('"')) {
     const close = body.indexOf('"', 1)
     if (close === -1) return null
     const label = decodeHtmlEntities(body.slice(1, close))
     const after = body.slice(close + 1).trim()
-    // A `:::` tag on a composite is dropped: groups paint no classed cells.
     const id = takeTags(after.startsWith('as') ? after.slice(2).trim() : label).id
     return id === '' ? null : { id, label }
   }
-  // A stereotype on a composite carries no drawing of its own; keep the name.
   const id = takeTags(body.split('<<')[0].trim()).id
   return id === '' || /\s/.test(id) ? null : { id, label: id }
 }
 
-/** `state "Label" as id` or `state id <<choice>>` — the non-composite forms. */
 function parseStateDecl(rest: string, graph: Graph): true | null {
   if (rest === '') return true
 
@@ -193,7 +170,6 @@ function parseStateDecl(rest: string, graph: Graph): true | null {
   return true
 }
 
-/** `A --> B: label`, including chains `A --> B --> C`. */
 function parseTransition(st: string, graph: Graph): true | null {
   let rest = st
   let prev: number | null = null
@@ -206,7 +182,6 @@ function parseTransition(st: string, graph: Graph): true | null {
     const fromTok = takeTags(lhs.trimEnd().replace(/-+$/, '').trim())
     let from: number
     if (prev !== null) {
-      // Mid-chain: the source is the previous target, so nothing may precede.
       if (fromTok.id !== '') return null
       from = prev
     } else {
@@ -217,8 +192,6 @@ function parseTransition(st: string, graph: Graph): true | null {
       from = f
     }
 
-    // After the label colon it is all label — mermaid never chains past a
-    // label, so an arrow inside one (`: go "x --> y"`) is text, not a link.
     const nextArrow = rhs.indexOf('-->')
     const colon = splitColon(rhs)
     const labelFirst = colon !== null && (nextArrow === -1 || colon[0].length < nextArrow)
@@ -243,10 +216,6 @@ function parseTransition(st: string, graph: Graph): true | null {
   return true
 }
 
-/**
- * `[*]` is start or end depending on which side of the arrow it sits, and is
- * scoped to the enclosing composite — each frame has its own start and end.
- */
 function stateEndpoint(graph: Graph, id: string, isSource: boolean): number | null {
   if (id === '[*]') {
     const scope = graph.curGroup === null ? '' : ` g${graph.curGroup}`
@@ -255,7 +224,6 @@ function stateEndpoint(graph: Graph, id: string, isSource: boolean): number | nu
   return graph.nodeIndex(id, null, 'round')
 }
 
-/** `id: description`, or a bare state name; either may carry `:::` tags. */
 function parseStateDesc(st: string, graph: Graph): true | null {
   const split = splitColon(st)
   const { id, classes } = takeTags((split ? split[0] : st).trim())
@@ -263,8 +231,6 @@ function parseStateDesc(st: string, graph: Graph): true | null {
   if (split) {
     const desc = split[1].trim()
     if (id === '' || /\s/.test(id) || desc === '') return null
-    // Repeated descriptions accumulate (mermaid stacks them as lines; here
-    // they join and wrap). A bare node's label is its id — that one replaces.
     const prev = graph.index.get(id)
     const before = prev === undefined ? null : graph.nodes[prev].label
     const text = decodeHtmlEntities(desc)

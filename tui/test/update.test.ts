@@ -44,7 +44,7 @@ test('loom update says why it cannot: no answer from npm, or a checkout', async 
   npmSays(t, () => {
     throw Object.assign(Error('fetch failed'), { cause: Object.assign(Error(), { code: 'ENOTFOUND' }) });
   });
-  await assert.rejects(update(), /Could not determine the latest loom version: fetch failed \(ENOTFOUND\)/);
+  await assert.rejects(update(), /Cannot find the newest Loom version: fetch failed \(ENOTFOUND\)/);
   npmSays(t, () => Response.json({ version: '3.10.0' }));
   await assert.rejects(update(), /Cannot update this installation[^]*source checkout/);
 });

@@ -1,18 +1,9 @@
-/**
- * `gantt`: tasks as bars on one shared time axis, a row each under its
- * section, with the dates written after the bar. Reads dates in the
- * diagram's `dateFormat` (year, month, day, hour, minute, second tokens),
- * `after` references and durations. Lenient: an unreadable statement is
- * dropped and recorded in `warnings`.
- */
-
 import { MAX_EDGES } from '../graph.ts'
 import { decodeHtmlEntities, fitLabel } from '../labels.ts'
 import type { Diagram } from '../registry.ts'
 import { headerKind, nonEmpty, statementsOf, words } from '../statements.ts'
 import { afterKeyword, barOf, drawRows, type ListRow } from './rows.ts'
 
-/** Columns of the time axis. */
 const AXIS_W = 40
 const UNIT_MS: Record<string, number> = {
   ms: 1,
@@ -25,7 +16,6 @@ const UNIT_MS: Record<string, number> = {
   y: 31_536_000_000,
 }
 const TAGS = ['active', 'done', 'crit', 'milestone']
-/** Statements that style mermaid's own axis and mean nothing here. */
 const IGNORED = ['excludes', 'includes', 'todaymarker', 'axisformat', 'tickinterval', 'weekday', 'weekend', 'acctitle', 'accdescr', 'inclusiveenddates', 'toplabelposition', 'click']
 
 interface Task {
@@ -110,11 +100,6 @@ export const gantt: Diagram = {
   },
 }
 
-/**
- * `Name : [tags,] [id,] [start,] end`. One field is the end or a duration
- * (the task starts where the last one ended), two are start and end, three
- * lead with the task's id.
- */
 function parseTask(
   st: string,
   format: string,

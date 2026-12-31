@@ -1,69 +1,40 @@
 import type { Role, Span } from './types.ts'
 import { measured } from './width.ts'
 
-/**
- * Sentinel occupying the trailing column of a wide glyph. Never emitted: the
- * line builder skips it so a CJK character claims two cells of layout but
- * contributes one character of output.
- */
 export const CONT = String.fromCharCode(0)
 
-/** Connection direction bits, combined into a box-drawing glyph by `maskChar`. */
 export const U = 1
 export const D = 2
 export const L = 4
 export const R = 8
 
-/** Line styles, tracked per cell so crossing edges keep their own stroke. */
 export const STY_DOT = 1
 export const STY_THICK = 2
 export const STY_SOLID = 4
 
-/**
- * A grid of cells. Edges accumulate as direction bits rather than glyphs so
- * that crossings and junctions resolve correctly whatever order they are drawn
- * in; `finalizeMask` turns the accumulated bits into characters at the end.
- *
- * `occupied` marks cells claimed by a box, which edge bits must not overwrite.
- *
- * `pass` remembers how each cell was reached: a vertical run passing
- * through, a horizontal run passing through, or a turn, end or junction.
- * A cell crossed by one vertical and one horizontal run and nothing else
- * is two edges crossing, drawn as a hop (`╫`) rather than a junction
- * (`┼`), so an edge can be followed through a dense band.
- */
 const PASS_V = 1
 const PASS_H = 2
 const JOINED = 4
 const HOP = '╫'
+
 export class Canvas {
   readonly w: number
   readonly h: number
   ch: string[]
   role: Role[]
-  /** Space-joined author classes per cell, or undefined; see `Span.classes`. */
   tag: (string | undefined)[]
-  /** Link target per cell, or undefined; see `Span.href`. */
   href: (string | undefined)[]
   mask: Uint8Array
   style: Uint8Array
   occupied: Uint8Array
   pass: Uint8Array
-  /** Direction each edge cell's flow travels in (drawing order), so a
-   * junction can point a head at the arm that feeds it. */
   flow: Uint8Array
-  /** Edge labels queued by the layout, written after every line. */
   labels: { label: string; row: number; x: number; edge: number; alts?: { row: number; x: number }[] }[] = []
-  /** The edge being drawn, or -1: stamped on its cells in `owners`. */
   curEdge = -1
-  /** Edges whose line or head runs through a cell, by cell index. */
   owners = new Map<number, Set<number>>()
-  /** Where each edge label ended up, for checks that it names its own edge. */
   written: { row: number; x: number; w: number; edge: number; cut: boolean }[] = []
   curStyle: number = STY_SOLID
-  /** Author classes stamped on cells painted while set, like `curStyle`. */
   curTag: string | undefined
-  /** Link target stamped on cells painted while set, like `curTag`. */
   curHref: string | undefined
 
   constructor(w: number, h: number) {
@@ -95,9 +66,7 @@ export class Canvas {
   set(x: number, y: number, c: string, role: Role): void {
     if (x >= this.w || y >= this.h) return
     const i = this.idx(x, y)
-    // A literal tab measures one cell here but jumps to the terminal's tab
-    // stop there, desyncing every column after it (the source box expands
-    // tabs for the same reason). Same width, safe glyph.
+    // A terminal would jump to its next tab stop and shift the rest of the row.
     this.ch[i] = c === '\t' ? ' ' : c
     this.role[i] = role
     if (role === 'edge') this.own(i)
@@ -105,12 +74,6 @@ export class Canvas {
     if (this.curHref !== undefined) this.href[i] = this.curHref
   }
 
-  /**
-   * Accumulate direction bits on a free cell.
-   *
-   * `role` is the role to claim the cell for; `border` cells are never
-   * reclassified, so a connector meeting a box keeps the box's styling.
-   */
   addBits(x: number, y: number, bits: number, role: Role = 'edge'): void {
     if (x >= this.w || y >= this.h) return
     const i = this.idx(x, y)
@@ -124,7 +87,6 @@ export class Canvas {
     if (this.curHref !== undefined) this.href[i] = this.curHref
   }
 
-  /** Stamp a finished sub-canvas (a subgraph frame's contents) at an offset. */
   blit(sub: Canvas, ox: number, oy: number): void {
     for (let sy = 0; sy < sub.h; sy++) {
       for (let sx = 0; sx < sub.w; sx++) {
@@ -139,19 +101,14 @@ export class Canvas {
         this.href[di] = sub.href[si]
         this.style[di] = sub.style[si]
         this.pass[di] = sub.pass[si]
-        // Blank padding inside the frame stays free: a cross-frame route
-        // may run a stub through it to the inner node it joins.
         this.occupied[di] = sub.occupied[si] || sub.ch[si] !== ' ' ? 1 : 0
       }
     }
   }
 
-  /** Add direction bits even to an occupied cell, so an edge can meet a border. */
   junction(x: number, y: number, bits: number): void {
     if (x >= this.w || y >= this.h) return
     const i = this.idx(x, y)
-    // A plain border glyph stamped from a sub-canvas goes back to bits so
-    // the tee resolves with the rest.
     if (this.ch[i] === '│' || this.ch[i] === '─') {
       this.mask[i] |= this.ch[i] === '│' ? U | D : L | R
       this.ch[i] = ' '
@@ -185,7 +142,6 @@ export class Canvas {
     }
   }
 
-  /** Resolve accumulated direction bits into glyphs, honouring line style. */
   finalizeMask(): void {
     for (let i = 0; i < this.ch.length; i++) {
       if (this.mask[i] === 0) continue
@@ -199,10 +155,6 @@ export class Canvas {
     }
   }
 
-  /**
-   * Mirror top-to-bottom for `BT`. Rows reorder but within-row text does not,
-   * so labels stay readable; box-drawing glyphs flip to match.
-   */
   flipVertical(): void {
     for (let y = 0; y < Math.floor(this.h / 2); y++) {
       const y2 = this.h - 1 - y
@@ -220,10 +172,6 @@ export class Canvas {
     }
   }
 
-  /**
-   * Mirror left-to-right for `RL`. Mirroring reverses each row, so after
-   * flipping glyphs each text/label run is reversed back to reading order.
-   */
   flipHorizontal(): void {
     for (let y = 0; y < this.h; y++) {
       for (let x = 0; x < Math.floor(this.w / 2); x++) {
@@ -255,14 +203,11 @@ export class Canvas {
     }
   }
 
-  /** Group each row into runs of one role and tag, dropping continuations. */
   toLines(): { plain: string[]; styled: Span[][]; width: number } {
     const plain: string[] = []
     const styled: Span[][] = []
     let width = 0
     for (let y = 0; y < this.h; y++) {
-      // A trailing CONT counts as painted: it is the second cell of a wide
-      // glyph, so the row really does reach that column.
       let last = 0
       for (let x = this.w - 1; x >= 0; x--) {
         if (this.ch[this.idx(x, y)] !== ' ') {
@@ -303,10 +248,8 @@ export class Canvas {
       }
       push(run, runRole, runTag, runHref)
       styled.push(spans)
-      // Only ASCII spaces, which is all a blank cell ever holds. Trimming `\s`
-      // would eat a trailing NBSP that `styled` keeps, desyncing the two.
-      // (A ` +$` regex backtracks quadratically on a row of mostly spaces:
-      // it was more than half the render time of a 500-edge diagram.)
+      // Trim only plain spaces. `\s` would also remove a non-breaking space that `styled` keeps.
+      // A loop, because the regex ` +$` is very slow on rows of mostly spaces.
       let cut = plainRow.length
       while (cut > 0 && plainRow[cut - 1] === ' ') cut--
       plain.push(plainRow.slice(0, cut))
@@ -325,12 +268,6 @@ function reverseSlice(arr: string[], start: number, end: number): void {
   }
 }
 
-/**
- * Paint `text` at `x, y`, one grapheme cluster per cell.
- *
- * A wide cluster claims a second cell, marked with `CONT` so the line builder
- * emits one character for it rather than a stray space.
- */
 export function drawText(canvas: Canvas, text: string, x: number, y: number, role: Role): void {
   let cur = x
   for (const [cluster, cw] of measured(text)) {
@@ -341,12 +278,6 @@ export function drawText(canvas: Canvas, text: string, x: number, y: number, rol
   }
 }
 
-/**
- * Paint `text` at `x, y`, clearing any edge bits underneath first.
- *
- * Used where text sits on top of a drawn line (sequence messages, dividers,
- * compartment rows) and must win over it.
- */
 export function drawTextOverEdges(
   canvas: Canvas,
   text: string,
@@ -398,7 +329,6 @@ function maskChar(mask: number): string {
   }
 }
 
-/** An edge teeing into a double-line border: the mixed single/double glyphs. */
 function doubleTee(c: string, mask: number): string {
   if (c === '═') {
     if (mask & U && mask & D) return '╪'
@@ -491,5 +421,4 @@ const thickChar = (c: string): string => THICK[c] ?? c
 const flipGlyphV = (c: string): string => FLIP_V[c] ?? c
 const flipGlyphH = (c: string): string => FLIP_H[c] ?? c
 
-/** User-authored cells: flips reorder them but must not remap their glyphs. */
 const textRole = (r: Role): boolean => r === 'text' || r === 'edgeLabel' || r === 'title'

@@ -1,11 +1,3 @@
-/**
- * `classDiagram`: classes with member compartments and UML relations.
- * Lenient: an unreadable statement is dropped and recorded in `warnings`.
- *
- * Compartments live on `Node.sections`: `[title, attrs, methods]`, where the
- * title is the optional `«annotation»` line followed by the class name.
- */
-
 import { Graph, type Head, type LineKind, MAX_MEMBERS, type Node, parseDir } from '../graph.ts'
 import { asciiLower, cleanLabel, decodeHtmlEntities, displayGenerics, isIdChar } from '../labels.ts'
 import { layoutClass } from '../graph-render.ts'
@@ -37,7 +29,6 @@ export const classDiagram: Diagram = {
   },
 }
 
-/** Relation operators, longest-first so `--|>` wins over `--`. */
 const CLASS_OPS: [string, Head, Head, LineKind][] = [
   ['<|--', 'triangle', 'none', 'solid'],
   ['--|>', 'none', 'triangle', 'solid'],
@@ -63,7 +54,6 @@ function parseClass(src: string): Graph | null {
   if (kind === null || !classDiagram.headers.includes(kind)) return null
 
   const graph = new Graph()
-  /** Declare a class from an id token, attaching any `:::` tags it carries. */
   const declare = (token: string): number | null => {
     const { id, classes } = takeTags(token)
     const idx = graph.nodeIndex(id, null, 'rect')
@@ -73,15 +63,10 @@ function parseClass(src: string): Graph | null {
     }
     return idx
   }
-  /** The open `{` body: a class index, `'skip'` for a dropped class, or none. */
   let curClass: number | 'skip' | null = null
-  /** `class A,B name` / `cssClass "A,B" name` assignments, applied post-walk. */
   const classAssignments: [string[], string[]][] = []
-  /** `link A "url"` / `click A href "url"` targets, applied post-walk. */
   const hrefs: [string, string][] = []
 
-  // `class A { +x() +y }` on one line reads as the block form: the body's
-  // members split where a visibility marker starts the next one.
   const lines = statements.slice(1).flatMap((st) => {
     const inline = /^(class\s[^{]*\{)\s*(\S.*?)\s*\}$/i.exec(st)
     return inline ? [inline[1], ...inline[2].split(/\s+(?=[+\-#~]\S)/), '}'] : [st]
@@ -121,8 +106,6 @@ function parseClass(src: string): Graph | null {
       const rest = st.slice('class'.length).trim()
       const open = rest.endsWith('{')
       let name = open ? rest.slice(0, -1).trim() : rest
-      // `class A["Label"]` (mermaid ≥10.1): the label titles the box, the id
-      // keys relations. Peel it before the space test — labels carry spaces.
       let label: string | null = null
       const labeled = /^(\S+?)\[(.+)\](:::\S+)?$/.exec(name)
       if (labeled) {
@@ -130,14 +113,10 @@ function parseClass(src: string): Graph | null {
         label = nonEmpty(cleanLabel(labeled[2]))
       }
       if (!open && /\s/.test(name)) {
-        // Class names carry no spaces, so `class Agent focus` is the
-        // assignment form, as in flowcharts.
         const assign = parseClassAssign(name)
         if (assign) classAssignments.push(assign)
         else graph.drop(st)
       } else if (name === '' || /\s/.test(name)) {
-        // A bad declaration that opened a body swallows it whole; reading the
-        // members as top-level statements would misparse everything inside.
         graph.drop(st)
         if (open) curClass = 'skip'
       } else {
@@ -146,7 +125,6 @@ function parseClass(src: string): Graph | null {
         if (idx !== null && marked.text !== null) {
           const node = graph.nodes[idx]
           node.label = marked.text
-          // The name is the last title line (an annotation may precede it).
           const title = node.sections?.[0]
           if (title) title[title.length - 1] = marked.text
           if (marked.name !== null) graph.addClass(idx, marked.name)
@@ -203,12 +181,10 @@ function parseClass(src: string): Graph | null {
   return graph.nodes.length === 0 ? null : graph
 }
 
-/** Rewrite the title compartment as `«annotation»` over the class name. */
 function setAnnotation(node: Node, annotation: string): void {
   ;(node.sections as string[][])[0] = [`«${annotation}»`, displayGenerics(node.label)]
 }
 
-/** Add a member to the attribute or method compartment, eliding past the cap. */
 function pushMember(node: Node, raw: string): void {
   const sections = node.sections as string[][]
   if (raw.startsWith('<<')) {
@@ -235,8 +211,6 @@ interface ClassRelation {
 
 function parseClassRelation(st: string): ClassRelation | null {
   const chars = [...st]
-  // Skip quoted spans, or the `..` inside a cardinality like `"0..*"` would
-  // match the dotted-link operator.
   const quoted = quoteMask(chars)
   let found: { pos: number; op: string; headFrom: Head; headTo: Head; line: LineKind } | null = null
 
@@ -245,7 +219,6 @@ function parseClassRelation(st: string): ClassRelation | null {
     const tail = chars.slice(pos, pos + MAX_CLASS_OP).join('')
     for (const [op, headFrom, headTo, line] of CLASS_OPS) {
       if (!tail.startsWith(op)) continue
-      // `o` is also an identifier character: skip a match glued to a name.
       if (op.startsWith('o') && pos > 0 && isIdChar(chars[pos - 1])) continue
       const after = chars[pos + [...op].length]
       if (op.endsWith('o') && after !== undefined && isIdChar(after)) continue
@@ -282,7 +255,6 @@ function parseClassRelation(st: string): ClassRelation | null {
   }
 }
 
-/** `Class "1"` — a quoted cardinality trailing the left-hand name. */
 function stripCardinalitySuffix(s: string): [string, string] {
   const t = s.trimEnd()
   if (t.endsWith('"')) {
@@ -293,7 +265,6 @@ function stripCardinalitySuffix(s: string): [string, string] {
   return [t, '']
 }
 
-/** `"0..*" Class` — a quoted cardinality leading the right-hand name. */
 function stripCardinalityPrefix(s: string): [string, string] {
   const t = s.trimStart()
   if (t.startsWith('"')) {

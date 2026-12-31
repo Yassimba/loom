@@ -186,7 +186,6 @@ test(
       assert.equal(gone.project, '');
       await restoreSession(a, gone);
 
-      // The project takes its first session from Global.
       const made = await projectFor(a, loose.location!, 'Home');
       await moveToProject(a, first.id, made.workspace);
       first.project = made.name;
@@ -243,7 +242,6 @@ test(
       assert.deepEqual(await sessionFolders(b, target), [extra], 'every client sees the folder');
       await saveFolders(b, target, []);
       assert.deepEqual(await sessionFolders(a, target), []);
-      // Kept in the project by one session, for the one whose agent is asked below.
       const [, project] = await folderScopes(a, await detail(a, first.id));
       assert.equal(project?.label, `Every session in ${first.project}`);
       assert.deepEqual(project?.paths, []);
@@ -363,7 +361,6 @@ test(
       await until('the stop', () => !view.busy);
       assert.equal(queue.said()[0], '@example Round trip');
 
-      // Files: found by name, mentioned with their contents, copied over, and drawn when a tool reads a picture.
       const png =
         'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
       writeFileSync(join(nested, 'my notes.md'), 'Notes marker');
@@ -401,7 +398,6 @@ test(
       const drawn = await pictures.pictured(seenResult);
       assert.ok(drawn.content.some((part) => part.type === 'image' && part.data?.length > 20));
       await until('the end of the picture run', () => !view.busy);
-      // A subagent: followed from its start to its report, and opened like any conversation.
       const states = new Set<string>();
       let subagents: Subagent[] = [];
       const follower = followSubagents(
@@ -451,7 +447,6 @@ test(
       assert.equal((await detail(b, row.id)).autoCompact, true);
       pictures.close();
 
-      // A model that says its 64k context is nearly full makes Roam compact without being asked.
       const doing = new Set<string | undefined>();
       const auto = await openChat(
         b,

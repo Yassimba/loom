@@ -3,7 +3,6 @@ import { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import type { EntryId } from "@earendil-works/pi-roam/v1/worker";
 import { personTags } from "./plugin.ts";
 
-/** The most of a message an Inbox item shows. */
 export const TEXT_MAX = 200;
 export const NAME_MAX = 200;
 
@@ -17,18 +16,17 @@ const item = {
   describe: ({ text }: { text: string }) => text,
 } as const;
 
-/** The Inbox item of someone a message tags. The session is the place it is raised at; the message's author raises it. */
 export const Tagged = personTags.request("tagged", { ...item, input: obj(message), raisedBy: "people" });
 
-/** What this Pi can't look up of a session on another: that Pi's id, the session's name, and who tagged. */
 const from = opt(obj({ pi: str({ min: 1, max: 100 }), name: str({ max: NAME_MAX }), by: str({ max: NAME_MAX }) }));
-/** The same for a session on another Pi, which is no place here. Shared sessions raises it. */
-export const TaggedElsewhere = personTags.request("tagged-elsewhere", { ...item, input: obj({ ...message, session: SessionId, from }) });
+const elsewhere = obj({ ...message, session: SessionId, from });
+export const TaggedElsewhere = personTags.request("tagged-elsewhere", {
+  ...item,
+  input: elsewhere,
+  version: 2,
+  migrate: { input: (old) => old as Static<typeof elsewhere>, answer: () => ({}) },
+});
 
-/**
- * Puts a tag from a session on another Pi in the owner's Inbox, for server code of this Pi. `key` finds one raised
- * before, whatever became of it. While this plugin is off nobody serves it, and whoever asks for it waits.
- */
 export const TagsElsewhere = personTags.local("tags-elsewhere", {
   version: 1,
   params: {},
@@ -36,10 +34,8 @@ export const TagsElsewhere = personTags.local("tags-elsewhere", {
 });
 
 const Tags = obj({ ...message, by: PersonId, to: arr(PersonId, { min: 1, max: 100 }) });
-/** A message of person `by` that tags the people `to`. */
 export type Tags = Static<typeof Tags>;
 
-/** Where a session's worker reports the tags in its own messages. */
 export const TagFeed = personTags.remote("tags", {
   version: 1,
   params: {},

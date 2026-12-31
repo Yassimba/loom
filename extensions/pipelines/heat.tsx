@@ -1,4 +1,3 @@
-// A line for each project and a cell for each day: what came of its pipelines.
 import { Button } from "@earendil-works/elanor-react";
 import { ConfirmPopover, ErrorLine, useAction, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { type KeyboardEvent, type MouseEvent, memo, useEffect, useEffectEvent, useMemo, useState } from "react";
@@ -13,7 +12,6 @@ import { clockText, dayText, type T } from "./words.ts";
 const DAYS = 28;
 const CHANGES_SHOWN = 6;
 
-/** The project that is open, and the day whose runs show. */
 export type Shown = { readonly repo: string; readonly day: string | undefined } | undefined;
 
 function daysUntil(now: number): string[] {
@@ -27,7 +25,6 @@ function daysUntil(now: number): string[] {
 type HeatMapProps = {
   readonly repos: readonly Repo[];
   readonly changes: readonly Change[];
-  /** The ids of the projects where something runs, in one text. */
   readonly running: string;
   readonly names: ReadonlyMap<string, string>;
   readonly shown: Shown;
@@ -45,7 +42,6 @@ export const HeatMap = memo(function HeatMap({ repos, changes, running, names, s
   const byRepo = useMemo(() => Map.groupBy(changes, ({ repo }) => repo), [changes]);
   const busy = useMemo(() => new Set(running.split(" ")), [running]);
   const lines = useMemo(() => repos.toSorted(byLife(busy)), [repos, busy]);
-  /** The day under the pointer. One listener for thousands of cells, and their words are only made when asked for. */
   const cellAt = (event: MouseEvent) => {
     const cell = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>("[data-day]") : null;
     const id = cell?.closest<HTMLElement>("[data-project]")?.dataset.project;
@@ -116,7 +112,6 @@ function dayWords(repo: Repo, day: string, now: number, t: T): string {
 
 const dateText = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
-/** What passed stays pale, so that what failed stands out: a little, or most of it. */
 const lookOf = ({ passed, failed }: Day) => (passed + failed === 0 ? "none" : failed === 0 ? "passed" : failed < passed ? "some" : "most");
 
 type ProjectProps = {
@@ -127,7 +122,6 @@ type ProjectProps = {
   readonly running: boolean;
   readonly day: string | undefined;
   readonly onShow: (shown: Shown) => void;
-  /** Only for the open one: it changes with the time. */
   readonly row: RowProps | undefined;
 };
 
@@ -206,7 +200,6 @@ function DayRuns({ repo, day, title, plain }: { readonly repo: string; readonly 
     const answer = await overlap((ctx) => plain.day({ repo, day: asked }, ctx));
     if (answer.kind === "done") setRead({ day: asked, runs: answer.value.runs });
   });
-  // The title counts the runs: read again when it changes.
   useEffect(() => void load(day), [day, title]);
   const runs = read?.day === day ? read.runs : [];
   return (

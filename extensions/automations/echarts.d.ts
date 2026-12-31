@@ -1,4 +1,3 @@
-// What we use of the script that build-echarts.mjs makes. ECharts' own types are in a package we don't install.
 export type Shape = {
   readonly type: "rect" | "line" | "group";
   readonly shape?: Readonly<Record<string, number>>;

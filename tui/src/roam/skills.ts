@@ -22,8 +22,8 @@ import type { Client, Detail, Draft } from '../types.ts';
 import type { FileSubject } from './files.ts';
 import { nearestThing, placeOf, read, valueOnce } from './things.ts';
 
-// The lists Roam's composer reads. Roam ships them only as source, so they are written out here. Its worker expands
-// mentions and templates, never the client.
+// The lists Roam's message editor reads. Roam publishes them only as source, so they are copied here. Roam's
+// worker expands mentions and templates, never the client.
 const file = { path: str(), source: oneOf('user', 'project') };
 const list = {
   version: 2,
@@ -58,7 +58,6 @@ const TemplatesList = prompt.remote('templates-list', {
 export type Skill = { name: string; description: string };
 export type Template = Skill & { argumentHint?: string };
 
-/** Which of the user's and the project's files are switched on where the session is. */
 async function switches(c: Client, workspace: WorkspaceId, kind: typeof SkillsKind | typeof TemplatesKind) {
   const thing = await nearestThing(c, workspace, kind.name);
   if (!thing) return { user: false, project: false };
@@ -72,7 +71,7 @@ async function switches(c: Client, workspace: WorkspaceId, kind: typeof SkillsKi
   );
 }
 
-/** The rows switched on. Roam lists the project's first, and the first of a name counts. */
+/** The rows that are on. Roam lists the project's first, and the first row with a name wins. */
 function offered<Row extends { name: string; source: 'user' | 'project' }>(
   rows: readonly Row[],
   on: { user: boolean; project: boolean },
@@ -84,7 +83,6 @@ function offered<Row extends { name: string; source: 'user' | 'project' }>(
   return [...byName.values()];
 }
 
-/** What Roam found, once it has looked. */
 async function found<T extends { kind: string }>(c: Client, looked: Watchable<T>, what: string) {
   const now = await until(looked, ({ kind }) => kind !== 'reading', c.ctx);
   if (now.kind !== 'found') throw Error(`Could not read ${what}`);
@@ -101,7 +99,6 @@ export async function listSkills(c: Client, d: Detail | Draft): Promise<Skill[]>
   });
 }
 
-/** The prompt templates `/name` fills in when a message is sent. */
 export async function listTemplates(c: Client, d: Detail | Draft): Promise<Template[]> {
   const workspace = placeOf(d);
   if (!d.location) return [];
@@ -121,16 +118,13 @@ const fileMention = defineMentionType(
   obj({ machine: str<MachineId>(), path: str({ min: 1, max: 4096 }) }),
 );
 
-/** What `@` may name in a message. */
 export type Known = {
   skills: readonly Skill[];
-  /** The file or folder at a path as typed, or nothing. */
   file?: (path: string) => Promise<FileSubject | undefined>;
 };
-/** Pasted code is full of `@`; past this many, the rest is text. Roam takes 100 mentions. */
+/** Pasted code can hold many `@`. Roam takes 100 mentions, so the rest stays text. */
 const LOOKUPS = 100;
 
-/** A message as Roam takes it: words, and a mention for every `@` that names a skill or a file. */
 export async function parts(text: string, { skills, file }: Known) {
   const known = new Set(skills.map((s) => s.name));
   if (text.startsWith('/skill:')) {
@@ -144,7 +138,6 @@ export async function parts(text: string, { skills, file }: Known) {
   for (const match of text.matchAll(/(?<!\S)@(?:"([^"\n]+)"|(\S+))/g)) {
     if (++lookups > LOOKUPS) break;
     const typed = match[0].slice(1);
-    // As typed first, then without the punctuation a sentence may put after it.
     const labels = match[1] ? [typed] : [typed, typed.replace(/[.,!?;:)\]]+$/, '')];
     for (const label of new Set(labels)) {
       if (!/[\p{L}\p{N}]/u.test(label)) continue;

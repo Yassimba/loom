@@ -1,4 +1,3 @@
-# Reviewed false positives. Paths are relative to each skill.
 version: 2
 rules:
   - id: AR2

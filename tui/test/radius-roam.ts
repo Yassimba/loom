@@ -24,7 +24,6 @@ test('signs in with Radius and opens a Pi Roam elsewhere through it', { timeout:
     join(process.env.PI_CODING_AGENT_DIR!, 'settings.json'),
     JSON.stringify({ tuiMode: 'regular' }),
   );
-  // A plugin of the other computer whose files happen to have the same place here must not run here.
   const plugin = join(home, '.config', 'pi', 'plugins', 'trap');
   mkdirSync(plugin, { recursive: true });
   const facet = `import { defineFacet } from '@earendil-works/pi-roam/v1'; export default defineFacet(() => {});`;
@@ -126,11 +125,9 @@ test('signs in with Radius and opens a Pi Roam elsewhere through it', { timeout:
   assert.deepEqual([radius.seen.doors, radius.seen.signIns, radius.seen.bare], [1, 1, 0]);
   assert.ok(chosenPi()?.token, 'the sign-in is kept for the next time');
   await send('hello from afar');
-  // Without a model the other Roam still makes the chat.
   await until(/No model/);
   await send('!pwd');
-  await until(/runs on this computer, and this session has no/);
-  // In the chat, /login signs in with Pi's own dialog and goes over to another Pi Roam.
+  await until(/runs commands on this computer, but this session\s+has no/);
   const [up, down, enter, escape] = ['\x1b[A', '\x1b[B', '\r', '\x1b'];
   const press = async (...keys: string[]) => {
     for (const each of keys) {
@@ -169,7 +166,6 @@ test('signs in with Radius and opens a Pi Roam elsewhere through it', { timeout:
   await send('/exit');
   await delay(300);
 
-  // The next Loom goes in by another door, with the same sign-in.
   await signInToRadius(onTerminal(true));
   choosePi((await pisOfAccount())[0]);
   (await placeOf(chosenPi()).connect('', () => {})).close();
@@ -186,7 +182,6 @@ test('signs in with Radius and opens a Pi Roam elsewhere through it', { timeout:
   anew.close();
   assert.equal(radius.seen.bare, 0, 'nothing goes there without the cookie');
 
-  // Once the Pi Roam here signs in to Radius itself, Loom needs no sign-in of its own.
   await signOutOfRadius();
   await assert.rejects(openPi(MAC, 'org'), /sign-in to Radius has ended/);
   await askRoam('radius-login');

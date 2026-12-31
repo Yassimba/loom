@@ -9,17 +9,14 @@ const REPOS = ["repos"] as const;
 const NONE: readonly SharedPi[] = [];
 const NO_REPOS: Readonly<Record<string, string>> = {};
 
-/** The Pis shared with you; `undefined` while they load. None for anyone but this Pi's owner. */
 export function useSharedPis(): readonly SharedPi[] | undefined {
   const held = useHeld(SharedPis, {}, PIS);
   return held.kind === "ready" ? held.held.data.pis : held.kind === "loading" ? undefined : NONE;
 }
 
-/** The projects here that you see, others' private ones not among them. */
 const MINE = { under: PI_WORKSPACE, kind: Project.name, containers: false, makes: "", activity: false } as const;
 const LIST = ["list"] as const;
 
-/** The repository of each project of yours that has one, by the project's id. */
 export function useOwnRepos(): Readonly<Record<string, string>> {
   const held = useHeld(SharedPis, {}, REPOS);
   const places = useHeld(RolePlaces, MINE, LIST);
