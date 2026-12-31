@@ -1,5 +1,12 @@
 # @yassimba/pi-loom-mermaid
 
+## 0.12.1
+
+### Patch Changes
+
+- b0064a0: Loom adds less text to each chat, so it uses fewer tokens.
+- d4cc3e7: C4 diagrams show a description or technology that is given by name, such as `$descr="…"`. The tooltip of a click function no longer becomes a link.
+
 ## 0.12.0
 
 ### Minor Changes
