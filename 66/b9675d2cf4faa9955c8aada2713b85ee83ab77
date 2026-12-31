@@ -1,0 +1,18 @@
+extensions/loom-theme/layout.css
+  h_f4f8b47c8af6c2 670,672-676,678-684
+extensions/loom-theme/swipe.ts
+  h_f4f8b47c8af6c2 18-19
+extensions/loom-theme/test/swipe.test.ts
+  h_f4f8b47c8af6c2 26-27,116-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "66b9675d2cf4faa9955c8aada2713b85ee83ab77",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
