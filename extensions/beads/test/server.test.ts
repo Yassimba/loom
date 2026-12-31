@@ -52,7 +52,8 @@ const skip = node < 26 ? "Roam's session workers need Node 26" : program === und
 describe("the beads of a project", { skip }, () => {
   // Roam builds no plugin whose folder holds the running Roam, as this repo's node_modules does: test a copy.
   const loom = mkdtempSync(join(tmpdir(), "beads-plugin-"));
-  const home = realpathSync(mkdtempSync(join(tmpdir(), "beads-home-")));
+  // The native one also spells out a short Windows name such as RUNNER~1, as Roam does.
+  const home = realpathSync.native(mkdtempSync(join(tmpdir(), "beads-home-")));
   const app = join(home, "app");
   const ownBr = join(home, ".local/bin", basename(program ?? "br"));
   const { HOME, USERPROFILE, SHELL, APPDATA, LOCALAPPDATA } = process.env;
