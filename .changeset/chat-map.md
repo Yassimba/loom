@@ -2,4 +2,4 @@
 "@yassimba/loom": minor
 ---
 
-In Pi Roam, you can find things in a long chat with the marks on the right. They show where your messages, pictures, errors and more are. Click one to jump there.
+In Pi Roam, it's easier to find something in a long chat. The marks on the right are your messages, pictures, errors and more. Click one to jump to it.

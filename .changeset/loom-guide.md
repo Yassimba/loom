@@ -2,4 +2,4 @@
 "@yassimba/loom": minor
 ---
 
-In Pi Roam, there's now a **Loom guide** in the sidebar. Look there for things to try and what's new. If you own this Pi, you can also update Loom there.
+In Pi Roam, the new **Loom guide** in the sidebar has things to try and shows what's new. If it's your own Pi, you can update Loom there too.

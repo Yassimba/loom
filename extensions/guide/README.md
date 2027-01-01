@@ -16,8 +16,8 @@ All text about features is in `src/features.ts`:
 
 Below the news is every version since 3.0.0, the first one for Pi. The texts up to
 3.21.2 are in `src/history.ts`. Later versions come from `CHANGELOG.md`, without the
-changes of other apps. So write a changeset for Pi in one to three short sentences that
-a beginner understands.
+changes of other apps. So write a changeset for Pi in one to three short sentences, the
+way you would tell a friend who is new to Pi. Read it out loud to check.
 
 ## How it finds an update
 
