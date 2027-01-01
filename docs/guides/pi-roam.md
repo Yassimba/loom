@@ -33,7 +33,7 @@ changes it for everyone who uses this Pi Roam.
 | Loom guide                   | Shows what you can do with Loom and what is new                   |
 | Loom skills                  | Gives your agent instructions for common tasks, and has ADHD mode |
 | Extra folders                | Lets your agent use other projects and folders                    |
-| Split chat                   | Shows several chats next to each other                            |
+| Split and zoom anything      | Splits and zooms any pane, and shows chats next to each other     |
 | Inbox tags and notifications | Tells you when someone tags you or an agent needs you             |
 | Search and shared sessions   | Searches sessions, shows shared ones and keeps some private       |
 | Subscriptions                | Shows how much of your AI plans you have used                     |

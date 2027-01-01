@@ -11,7 +11,6 @@ import {
   HostedView,
   NotAvailable,
   pageHold,
-  plugin,
   type RouteShape,
   RowHeading,
   RowList,
@@ -22,38 +21,24 @@ import {
   useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
 import { StartComposer } from "@earendil-works/pi-roam/v1/web/coding";
+import { PaneLayout, PaneTabBar } from "@earendil-works/pi-roam/v1/web/layout";
 import { droppedMentions } from "@earendil-works/pi-roam/v1/web/mentions";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { SessionParts, SessionSideProvider, type SidePartProps, type SideTabNameProps, sidePart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { ThemeProvidesPaneGrid, withPaneGrid } from "../loom-theme/pane-grid.tsx";
+import { standIn } from "../loom-theme/stand-in.ts";
+import { withButtons } from "./buttons.tsx";
+import { keepPlace } from "./keep-place.ts";
+import { messages } from "./messages.ts";
+import { type Direction, putNextViewIfPaneInUse } from "./next-view.ts";
+import "./panes.css";
+import { PaneKeys } from "./pane-keys.ts";
+import { split } from "./plugin.ts";
+import { hideBarsWhileReading } from "./reading.ts";
 import styles from "./split.module.css";
-import "./zoom.module.css";
 import { ZoomAnywhere } from "./zoom.tsx";
 
-const split = plugin("yassimba.split-chat");
-
-const labels = split.messages({
-  en: {
-    below: "Split chat below",
-    right: "Split chat right",
-    existing: "Or open a session",
-    all: (count: number) => `Show all ${count}`,
-    drop: "Open here",
-    chat: "Chat",
-    new: "New chat",
-  },
-  de: {
-    below: "Chat unten teilen",
-    right: "Chat rechts teilen",
-    existing: "Oder eine Sitzung öffnen",
-    all: (count: number) => `Alle ${count} anzeigen`,
-    drop: "Hier öffnen",
-    chat: "Chat",
-    new: "Neuer Chat",
-  },
-});
-
-type Direction = "below" | "right";
 type Chat = SessionId | undefined;
 
 // Pi identifies a tab by its address, so the address holds the pane's own id. With the chat's id, starting a chat would
@@ -77,7 +62,7 @@ const children = ["children"] as const;
 const SHOWN = 8;
 
 function ExistingSessions({ place, own, onPick }: { place: WorkspaceId; own: SessionId; onPick: (id: SessionId) => void }) {
-  const { t } = useMessages(labels);
+  const { t } = useMessages(messages);
   const errorText = useErrorText();
   const [all, setAll] = useState(false);
   const held = useWorkspace(place, children);
@@ -112,7 +97,7 @@ function sessionOn(data: DataTransfer | null): Chat {
 }
 
 function SessionDrop({ own, target, onDrop }: { own: SessionId; target: Chat; onDrop: (id: SessionId) => void }) {
-  const { t } = useMessages(labels);
+  const { t } = useMessages(messages);
   const [dragged, setDragged] = useState<Chat>();
   const [over, setOver] = useState(false);
   useEffect(() => {
@@ -163,7 +148,7 @@ function SessionDrop({ own, target, onDrop }: { own: SessionId; target: Chat; on
 const shownSessions = new Set<SessionId>();
 
 function ChatName({ session, value: id, onName, direction }: SideTabNameProps<string> & { direction: Direction }) {
-  const { t } = useMessages(labels);
+  const { t } = useMessages(messages);
   const [chat, setChat] = useChat(session, direction, id);
   const held = useWorkspace(chat ?? undefined, info);
   const name = held.kind === "ready" ? held.held.data.info.name : undefined;
@@ -174,49 +159,6 @@ function ChatName({ session, value: id, onName, direction }: SideTabNameProps<st
     return () => void setTimeout(() => shownSessions.has(session) && setChat(null));
   }, [id, session, setChat]);
   return null;
-}
-
-function openSplit(id: string, direction: Direction, open: () => void) {
-  const from = document.querySelector<HTMLElement>("[data-coding-area] [data-pane-group][data-focused]")?.dataset.paneGroup;
-  const observer = new MutationObserver(() => {
-    const group = document.querySelector(`[data-pane-tab$="/${id}"]`)?.closest("[data-pane-group]");
-    if (!group) return;
-    observer.disconnect();
-    splitFrom(from, group, direction);
-  });
-  observer.observe(document.body, { childList: true, subtree: true });
-  // Phones show one pane at a time, without groups, so stop waiting.
-  setTimeout(() => observer.disconnect(), 5000);
-  open();
-}
-
-/**
- * Moves the active pane of `group` to the `direction` side of group `from`. Pi lets plugins open a pane only beside
- * or below the main chat, so this drags the tab as a person would.
- */
-function splitFrom(from: string | undefined, group: Element, direction: Direction) {
-  const target = group.closest("[data-pane-layout]")?.querySelector(`[data-pane-group="${from}"]`) ?? group;
-  const tabs = group.querySelectorAll("[data-pane-tab]");
-  // Pi already put it in its own group next to the main chat.
-  if (tabs.length === 1 && (target === group || target.querySelector('[data-pane-tab="transcript"]'))) return;
-  const tab = group.querySelector<HTMLElement>('[data-pane-tab][data-active] [role="tab"]');
-  const body = target.querySelector("[data-pane-body]")?.getBoundingClientRect();
-  if (!tab || !body) return;
-  const start = tab.getBoundingClientRect();
-  const drag = (on: EventTarget, type: string, clientX: number, clientY: number) =>
-    on.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: -1, button: 0, clientX, clientY }));
-  // Pi splits when the drop is in the outer quarter of a pane. At the very edge, the divider would take the drop.
-  const [across, down] = direction === "below" ? [0.5, 0.9] : [0.9, 0.5];
-  const end = [body.left + body.width * across, body.top + body.height * down] as const;
-  // The browser throws for a pointer that doesn't exist.
-  tab.setPointerCapture = () => {};
-  try {
-    drag(tab, "pointerdown", start.left, start.top);
-    drag(window, "pointermove", ...end);
-    drag(window, "pointerup", ...end);
-  } finally {
-    Reflect.deleteProperty(tab, "setPointerCapture");
-  }
 }
 
 function SplitChat({ session, route, direction }: SidePartProps<string> & { direction: Direction }) {
@@ -272,15 +214,25 @@ function SplitChat({ session, route, direction }: SidePartProps<string> & { dire
   );
 }
 
-export default defineFacet((_host, self) => {
-  self.contribute(Translations, labels.translations);
+function Panes() {
+  useEffect(keepPlace, []);
+  useEffect(hideBarsWhileReading, []);
+  return null;
+}
+
+export default defineFacet((host, self) => {
+  standIn(host, split.id("buttons"), PaneTabBar, withButtons);
+  standIn(host, split.id("panes"), PaneLayout, withPaneGrid, ThemeProvidesPaneGrid);
+  pageHold(self, Panes);
+  pageHold(self, PaneKeys);
+  self.contribute(Translations, messages.translations);
   pageHold(self, ZoomAnywhere);
   const parts = [];
   for (const [direction, placement, key] of [
     ["below", "below", "ctrl+space shift+'"],
     ["right", "grouped", "ctrl+space shift+5"],
   ] as const) {
-    const title = labels.message(direction);
+    const title = messages.message(direction === "below" ? "chatBelow" : "chatRight");
     const action = { id: split.id(`split-${direction}`), title, keys: [key] };
     command(self, action);
     parts.push(
@@ -297,7 +249,8 @@ export default defineFacet((_host, self) => {
         commands: function SplitCommand({ session, open }) {
           useCommand(action, () => {
             const id = Date.now().toString(36);
-            openSplit(id, direction, () => open(id));
+            putNextViewIfPaneInUse(direction);
+            open(id);
           });
           useEffect(() => {
             shownSessions.add(session);

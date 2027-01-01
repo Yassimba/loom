@@ -223,12 +223,11 @@ svg[data-frame-icon] > * {
 
   /* Hide the tab bar while the chat is the only tab, because the right panel's button opens other views. In a browser, hide only
    * its contents: the row is also where people drag the window. */
-  [data-coding-app="desktop"] [data-pane-tabs][data-pane-solo="transcript"]:not([data-title-row="up"] [data-top-band]) {
-    display: none;
-  }
-
-  [data-title-row="up"] [data-pane-tabs][data-top-band][data-pane-solo="transcript"] > * {
-    display: none;
+  [data-pane-tabs][data-pane-solo="transcript"]:not(:root[data-page-zoomed] *, [data-share] [data-pane-group]:not([data-zoomed]) *) {
+    [data-coding-app="desktop"] &:not([data-title-row="up"] [data-top-band]),
+    [data-title-row="up"] &[data-top-band] > * {
+      display: none;
+    }
   }
 
   /* Shown while letting go of the line between two areas would merge them (`merge.tsx`). The side that becomes tabs fades, the
