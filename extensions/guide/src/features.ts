@@ -49,8 +49,8 @@ export const GOALS: readonly Goal[] = [
       },
       {
         plugin: "cite",
-        does: "Point at the words you mean",
-        what: "Pi knows exactly what you mean. It works for pictures and charts too.",
+        does: "Change one part of an answer",
+        what: "Tell Pi what to change about just that part. It works for pictures and charts too.",
         how: "Select a few words in an answer and press Cite.",
       },
     ],
@@ -223,8 +223,8 @@ export const STEPS: readonly Step[] = [
   {
     id: "cite",
     plugin: "cite",
-    does: "Point at the words you mean",
-    what: "Like an answer, except for a few words? Select them and tell Pi what to change.",
+    does: "Change one part of an answer",
+    what: "Like the answer, but not all of it? Select the part you don't like and tell Pi what to change.",
     prompt: "Give me a simple plan for this week, in three short lines.",
     before: "You'll need an answer to try this on. Press Send to get one.",
     after: "Select a few words in Pi's answer and press Cite. Type what you'd like changed and press Enter. Then press Send.",

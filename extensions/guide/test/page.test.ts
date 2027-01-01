@@ -68,7 +68,7 @@ describe("the guide", { skip: node < 26 && "Roam's session workers need Node 26"
     await says(STRIP, "Pi is about to ask");
     await press("[data-genui-card]", "Morning");
     await says(STRIP, "It worked. 1 of 3 done");
-    await press(STRIP, "Next: point at the words you mean");
+    await press(STRIP, "Next: change one part of an answer");
     await says(STRIP, "press Cite");
 
     await browser.wait(`document.querySelector("[data-transcript-answer]")?.textContent.includes("Pick one.")`);
