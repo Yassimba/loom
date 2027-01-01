@@ -33,7 +33,7 @@
   }
 
   /* Hide the tabs while the chat is the only one, because the title bar's panel button opens other views. */
-  :root:has([data-frame-panel-toggle]) [data-coding-strip]:not(:has([data-coding-strip-views] > *)) {
+  header[data-title-bar]:has([data-frame-panel-toggle]) ~ * [data-coding-strip]:not(:has([data-coding-strip-views] > *)) {
     display: none;
   }
 

@@ -279,15 +279,20 @@ nav[data-coding-rail]:has([role="tablist"]) {
   }
   & [data-threads-row]:is(:hover, :has([data-active]), :has(> :nth-child(2) > [data-tone]:not([data-tone="information"]))) [data-coding-row-name],
   &
-    :is([data-coding-item-of="session"], [data-coding-pinned-item])
-    > :first-child:is(:hover, :has([data-active]), :has([data-session-mark="unread"], [data-session-mark="failed"]))
+    :is([data-coding-item-of="session"], [data-coding-pinned-item]):is(
+      :has(> :first-child:hover),
+      :has(> :first-child :is([data-active], [data-session-mark="unread"], [data-session-mark="failed"]))
+    )
+    > :first-child
     [data-coding-row-name] {
     color: var(--semantic-color-text-primary);
   }
   & [data-threads-row]:is(:has([data-active]), :has(> :nth-child(2) > [data-tone]:not([data-tone="information"]))) [data-coding-row-name],
   &
-    :is([data-coding-item-of="session"], [data-coding-pinned-item])
-    > :first-child:is(:has([data-active]), :has([data-session-mark="unread"], [data-session-mark="failed"]))
+    :is([data-coding-item-of="session"], [data-coding-pinned-item]):has(
+      > :first-child :is([data-active], [data-session-mark="unread"], [data-session-mark="failed"])
+    )
+    > :first-child
     [data-coding-row-name] {
     font-weight: 500;
   }
@@ -383,10 +388,14 @@ nav[data-coding-rail]:has([role="tablist"]) {
     order: 1;
   }
 
-  /* Room for Archive and ⋯, or the icons move when these appear, and a click meant for an icon archives the chat. */
+  /* Room for Archive and ⋯, or the icons move when these appear, and a click meant for an icon archives the chat.
+   * In one selector, `:empty` and `:has()` would make the browser restyle the whole page for each word of an answer. */
   @media (hover: hover) and (width >= 48rem) {
-    & [data-coding-item-of="session"] :has(> [data-loom-tracked]:not(:empty)) :has(> [data-coding-status]) {
-      min-inline-size: 52px;
+    & [data-coding-item-of="session"] :has(> [data-loom-tracked]:not(:empty)) {
+      --archive-room: 52px;
+    }
+    & [data-coding-item-of="session"] :has(> [data-coding-status]) {
+      min-inline-size: var(--archive-room, auto);
     }
   }
 
