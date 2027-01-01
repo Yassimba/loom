@@ -246,11 +246,6 @@
   white-space: nowrap;
 }
 
-.drawing > [data-new] {
-  border-color: currentColor;
-  color: var(--semantic-color-text-positive);
-}
-
 .drawing > i {
   flex: 1;
   min-inline-size: 0.75rem;

@@ -14,7 +14,7 @@ const PICTURES: Record<News["picture"], () => React.ReactNode> = {
     <span className={styles.drawing}>
       <span>shop</span>
       <i />
-      <span data-new="">+ payments</span>
+      <span>payments</span>
     </span>
   ),
   strip: () => (

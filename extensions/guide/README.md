@@ -11,9 +11,10 @@ All text about features is in `src/features.ts`:
   Loom is missing here.
 - `STEPS`: the three things to try first. They must work without a project or code.
 - `NEWS`: the biggest changes of the next release, at most three. Replace them before
-  a release, and give each a new `id`. Pi remembers the ids that a person saw.
+  a release, and give each a new `id`. Pi remembers the ids that a person saw. Write
+  for a beginner, in one or two short sentences.
 
-**Everything in 3.20.0** comes from `CHANGELOG.md`, without the changes of other apps.
+**All changes in 3.20.0** comes from `CHANGELOG.md`, without the changes of other apps.
 
 ## How it finds an update
 

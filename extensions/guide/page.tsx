@@ -27,7 +27,7 @@ import { newsFor, nextStep, stepsFor, unseen, withSeen } from "./src/progress.ts
 import { UpdateLine, useUpdate } from "./update.tsx";
 import { useGuidePage, useHelp, useOwner, useParts, useProgress } from "./use-guide.ts";
 
-const RELEASES = ["version", "releases"] as const;
+const RELEASES = ["releases"] as const;
 
 export const OpenGuide: Command = { id: guide.id("open"), title: messages.message("open"), icon: MenuBookIcon };
 export const OpenNews: Command = { id: guide.id("news"), title: messages.message("openNews"), icon: MenuBookIcon };
@@ -182,9 +182,9 @@ function Steps({ steps, done, first }: StepsProps) {
   );
 }
 
-function Fold({ title, isOpen, children }: { readonly title: string; readonly isOpen?: boolean; readonly children: ReactNode }) {
+function Fold({ title, children }: { readonly title: string; readonly children: ReactNode }) {
   return (
-    <Collapsible.Root className={styles.fold} defaultOpen={isOpen ?? false}>
+    <Collapsible.Root className={styles.fold}>
       <h3>
         <Collapsible.Trigger>
           {title}
@@ -245,14 +245,12 @@ function WhatIsNew() {
   const hold = useHeld(Loom, {}, RELEASES);
   if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
   if (hold.kind !== "ready" || !parts) return null;
-  const { version, releases } = hold.held.data;
+  const { releases } = hold.held.data;
   const news = newsFor(parts.isOn, owner);
   return (
     <>
       <UpdateBox />
       <section>
-        <h1>{t("news")}</h1>
-        <p className={styles.quiet}>{t("version", version)}</p>
         {news.length === 0 ? <p>{t("noNews")}</p> : null}
         <ul className={styles.news}>
           {news.map((it) => (
@@ -261,8 +259,8 @@ function WhatIsNew() {
         </ul>
       </section>
       <section>
-        {releases.map(({ version, bigger, smaller }, index) => (
-          <Fold isOpen={index === 0} key={version} title={t("everything", version)}>
+        {releases.map(({ version, bigger, smaller }) => (
+          <Fold key={version} title={t("everything", version)}>
             <Changes entries={bigger} title={t("bigger")} />
             <Changes entries={smaller} title={t("smaller")} />
           </Fold>
@@ -294,8 +292,7 @@ function NewsRow({ news }: { readonly news: News }) {
       <NewsPicture of={news.picture} />
       <div>
         <h2>{news.title}</h2>
-        <p className={styles.quiet}>{news.what}</p>
-        <p>{news.how}</p>
+        <p>{news.what}</p>
         {news.prompt ? <Button onClick={() => help(null, news.prompt)}>{t("tryIt")}</Button> : null}
       </div>
     </li>

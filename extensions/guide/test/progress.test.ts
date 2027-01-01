@@ -16,7 +16,7 @@ it("shows no news to someone new, and only what is new to others", () => {
 });
 
 it("leaves out news about a plugin that is off, or that only an owner can use", () => {
-  const forAll: News = { id: "a", plugin: "cite", title: "", what: "", picture: "reply", how: "" };
+  const forAll: News = { id: "a", plugin: "cite", title: "", what: "", picture: "reply" };
   const forOwner: News = { ...forAll, id: "b", plugin: "genui", owner: true };
   const news = [forAll, forOwner];
   assert.deepEqual(newsFor(all, true, news), news);

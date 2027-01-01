@@ -123,10 +123,8 @@ describe("an update of Loom", { skip: node < 26 && "Pi Roam needs Node 26" }, ()
     await press("Update");
     await says(STRIP, "Updating to Loom 1.1.0");
     // Nobody goes to this page: the guide opens it.
-    await says("h1", "What’s new");
+    await says("button", "All changes in 1.1.0");
     await browser.wait(`!document.querySelector("${STRIP}")`);
-    await says("h1 + p", "Loom 1.1.0");
-    await says("button", "Everything in 1.1.0");
 
     await page.open(chat);
     assert.equal(await browser.evaluate(`document.body.textContent.includes("The work is finished.")`), false, "the agent was already done");

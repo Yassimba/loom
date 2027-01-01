@@ -244,9 +244,9 @@ export type News = {
   readonly id: string;
   readonly plugin: string;
   readonly title: string;
+  /** What it does and where to click, for someone who never saw it. */
   readonly what: string;
   readonly picture: "reply" | "drawing" | "strip";
-  readonly how: string;
   readonly prompt?: string;
   readonly owner?: true;
 };
@@ -257,26 +257,23 @@ export const NEWS: readonly News[] = [
     id: "reply-to-people",
     plugin: "shared-pis",
     title: "Reply to a message",
-    what: "Ask someone what they think of a message, also one of Pi's. It goes to the people in the chat, not to Pi.",
+    what: "Press the speech bubble at a message. Your reply goes to the people in the chat, not to Pi.",
     picture: "reply",
-    how: "Press the speech bubble at a message. Type @ to tag someone who can open the chat.",
   },
   {
     id: "projections",
     plugin: "projections",
-    title: "See what a change does to the whole",
-    what: "The agent draws your packages, build jobs or database, and marks what your branch changes.",
+    title: "See how your code fits together",
+    what: "Pi draws the parts of your project. Choose the project above the message box, then press Send.",
     picture: "drawing",
-    how: "Choose a project above the message box before you press Send.",
     prompt: "Draw how the parts of this project depend on each other.",
   },
   {
     id: "chat-strip",
     plugin: "loom-theme",
-    title: "Find your way in a long chat",
-    what: "A strip beside the chat marks your messages, tags, commits, pictures, errors and more.",
+    title: "Find something in a long chat",
+    what: "Marks at the right of the chat show your messages, pictures and more. Click one to go there.",
     picture: "strip",
-    how: "Click a mark to go there, or drag the strip to scroll. On a phone, it shows while you scroll.",
   },
 ];
 
