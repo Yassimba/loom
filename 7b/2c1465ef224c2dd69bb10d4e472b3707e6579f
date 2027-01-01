@@ -1,0 +1,36 @@
+.changeset/write-like-you-talk.md
+  h_f4f8b47c8af6c2 1-5
+AGENTS.md
+  h_f4f8b47c8af6c2 21,29
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 98-100,109
+extensions/guide/test/page.test.ts
+  h_f4f8b47c8af6c2 19
+extensions/loom/test/adhd.test.ts
+  h_f4f8b47c8af6c2 39
+extensions/loom/test/loom.test.ts
+  h_f4f8b47c8af6c2 49
+hosts/pi-roam.mjs
+  h_f4f8b47c8af6c2 10-14
+package.json
+  h_f4f8b47c8af6c2 44,107-109
+prompts/write-like-you-talk.md
+  h_f4f8b47c8af6c2 1-20
+scripts/check.mjs
+  h_f4f8b47c8af6c2 16-17,20
+scripts/pi-roam.test.mjs
+  h_f4f8b47c8af6c2 29
+turbo.json
+  h_f4f8b47c8af6c2 35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7b2c1465ef224c2dd69bb10d4e472b3707e6579f",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
