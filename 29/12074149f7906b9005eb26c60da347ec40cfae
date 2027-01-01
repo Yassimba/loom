@@ -1,0 +1,84 @@
+.changeset/annotate-anything.md
+  h_f4f8b47c8af6c2 2,5
+docs/contributing/imports.md
+  h_f4f8b47c8af6c2 31
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 49,704,706,708,710,715,718,722
+extensions/annotate-anything/README.md
+  h_f4f8b47c8af6c2 1,12,19,21,24,29-30,34-35,37,41,43-44
+extensions/annotate-anything/annotate.module.css
+  h_f4f8b47c8af6c2 204,209,226,233,238
+extensions/annotate-anything/annotating.tsx
+  h_f4f8b47c8af6c2 9-10,12,39-40,49,52,55,87,122,124,133,136,139,154,191,201-202,204,215,220,223,225,227-228,274-278,286-287,323-324,330,363,368-369,380-381,384,386,403,407,409,412-413,417-418
+extensions/annotate-anything/annotation-chip.tsx
+  h_f4f8b47c8af6c2 6-7,13,16,24-25,30,35,41,56-57
+extensions/annotate-anything/answer-foot.tsx
+  h_f4f8b47c8af6c2 7-8,13,21-22,29,36
+extensions/annotate-anything/command.ts
+  h_f4f8b47c8af6c2 3,6-8
+extensions/annotate-anything/comment-panel.tsx
+  h_f4f8b47c8af6c2 6,13-14,28,98,100,108,111,146,152,159
+extensions/annotate-anything/contract.ts
+  h_f4f8b47c8af6c2 4,9,17,39-40,42,52,54-55,62-63,66-67
+extensions/annotate-anything/expansion.ts
+  h_f4f8b47c8af6c2 2,7,23,46,68-69,74
+extensions/annotate-anything/messages.ts
+  h_f4f8b47c8af6c2 2,4,6-10,16,18-19,31-35,41,43-44,57
+extensions/annotate-anything/package.json
+  h_f4f8b47c8af6c2 2
+extensions/annotate-anything/passage.ts
+  h_f4f8b47c8af6c2 1,3
+extensions/annotate-anything/plugin.json
+  h_f4f8b47c8af6c2 4
+extensions/annotate-anything/plugin.ts
+  h_f4f8b47c8af6c2 3-4
+extensions/annotate-anything/test/passage.test.ts
+  h_f4f8b47c8af6c2 72,141,145-151
+extensions/annotate-anything/test/plugin-copy.ts
+  h_f4f8b47c8af6c2 10
+extensions/annotate-anything/test/worker.test.ts
+  h_f4f8b47c8af6c2 9-10,13,28,33-34,38,40,44,50,55-56,65,78,80,83,92
+extensions/annotate-anything/web.tsx
+  h_f4f8b47c8af6c2 5-9,11,16-17,19-23,25-26,28
+extensions/annotate-anything/worker.ts
+  h_f4f8b47c8af6c2 3-4,7-8,12
+extensions/genui/README.md
+  h_f4f8b47c8af6c2 118
+extensions/genui/chart-options.ts
+  h_f4f8b47c8af6c2 89
+extensions/genui/parts.ts
+  h_f4f8b47c8af6c2 1
+extensions/guide/README.md
+  h_f4f8b47c8af6c2 32
+extensions/guide/help.tsx
+  h_f4f8b47c8af6c2 176
+extensions/guide/src/features.ts
+  h_f4f8b47c8af6c2 3,53-55,200,225,227-228,231
+extensions/guide/src/history.ts
+  h_f4f8b47c8af6c2 15,28
+extensions/guide/test/page.test.ts
+  h_f4f8b47c8af6c2 18,71-72,76-80
+extensions/guide/test/progress.test.ts
+  h_f4f8b47c8af6c2 20,26,33-35,52,67
+extensions/guide/test/update.test.ts
+  h_f4f8b47c8af6c2 15-16
+extensions/projections/projections.module.css
+  h_f4f8b47c8af6c2 170
+extensions/shared-pis/test/reply.test.ts
+  h_f4f8b47c8af6c2 29
+package-lock.json
+  h_f4f8b47c8af6c2 54,4129-4130
+package.json
+  h_f4f8b47c8af6c2 71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2912074149f7906b9005eb26c60da347ec40cfae",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
