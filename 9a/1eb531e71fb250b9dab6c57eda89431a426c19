@@ -1,0 +1,14 @@
+extensions/split-and-zoom-anything/test/panes.test.ts
+  h_f4f8b47c8af6c2 157-158
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9a1eb531e71fb250b9dab6c57eda89431a426c19",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
