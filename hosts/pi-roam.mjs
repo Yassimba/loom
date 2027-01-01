@@ -7,8 +7,11 @@ const webAccessLinks = (root, home) => [[webAccess(home), createRequire(join(roo
 
 function skillLinks(root, home) {
   const pi = join(home, ".config/pi");
-  const prompts = readdirSync(join(root, "agents")).filter((name) => name.endsWith(".md"));
-  return [[join(pi, "skills/loom"), join(root, "skills")], ...prompts.map((name) => [join(pi, "prompts", `loom-${name}`), join(root, "agents", name)])];
+  const promptsIn = (folder, prefix) =>
+    readdirSync(join(root, folder))
+      .filter((name) => name.endsWith(".md"))
+      .map((name) => [join(pi, "prompts", prefix + name), join(root, folder, name)]);
+  return [[join(pi, "skills/loom"), join(root, "skills")], ...promptsIn("agents", "loom-"), ...promptsIn("prompts", "")];
 }
 
 export const linkSkills = (root, home) => link(skillLinks(root, home));

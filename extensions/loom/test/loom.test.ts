@@ -46,7 +46,7 @@ const PACKAGES = [
   ...CODEMIRROR,
   ...REACT_FLOW,
 ].map((name) => `node_modules/${name}`);
-for (const path of ["package.json", "agents", "hosts", "skills/cleanup", "skills/i-have-adhd", ...TUI, ...PACKAGES, ...chord.plugins])
+for (const path of ["package.json", "agents", "prompts", "hosts", "skills/cleanup", "skills/i-have-adhd", ...TUI, ...PACKAGES, ...chord.plugins])
   cpSync(join(root, path), join(loom, path), { recursive: true });
 
 const node = Number(process.versions.node.split(".")[0]);

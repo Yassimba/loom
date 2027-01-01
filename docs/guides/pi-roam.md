@@ -95,6 +95,9 @@ uses this Pi Roam.
 Type `/` at the start of a message and pick a skill. Elsewhere in a message, type
 `@`.
 
+Type `/write-like-you-talk` with a text or a file to have Pi rewrite it the way you'd
+tell a friend.
+
 Type `/loom-` to pick the instructions of a Loom subagent. Pi Roam adds them to
 your chat. It does not start a subagent.
 
@@ -103,7 +106,7 @@ Loom's hooks, CLI extensions and other MCP servers do not work in Pi Roam.
 ## Know what Loom changes
 
 - **Loom skills** links its files into `~/.config/pi/skills/loom` and
-  `~/.config/pi/prompts/loom-*.md` on the server machine. Other apps that read those
+  `~/.config/pi/prompts` on the server machine. Other apps that read those
   folders see them too. Turn the plugin off to remove the links. Remote machines
   don't get these files.
 - **Claude plan billing** sends requests of a Claude subscription through

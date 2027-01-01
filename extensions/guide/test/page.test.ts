@@ -16,7 +16,7 @@ const root = resolve(import.meta.dirname, "../../..");
 const node = Number(process.versions.node.split(".")[0]);
 const QUESTION = 'root = Col([Title("When do you work best?"), Row([Button("Morning"), Button("Evening")])])';
 const PLUGINS = ["guide", "genui", "cite", "loom", "projections"].map((name) => `extensions/${name}`);
-const COPIED = ["CHANGELOG.md", "agents", "hosts", "skills/explain-simply", "skills/i-have-adhd", "extensions/whiteboard/use-dark.ts", ...PLUGINS];
+const COPIED = ["CHANGELOG.md", "agents", "prompts", "hosts", "skills/explain-simply", "skills/i-have-adhd", "extensions/whiteboard/use-dark.ts", ...PLUGINS];
 /** The news about the plugins in this test. Add a plugin above if the news is about none of them. */
 const SHOWN = NEWS.filter(({ plugin }) => PLUGINS.includes(`extensions/${plugin}`));
 const TITLE = SHOWN[0]?.title ?? assert.fail("PLUGINS has no plugin that is in the news");

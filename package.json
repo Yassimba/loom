@@ -41,6 +41,7 @@
     "extensions/subscriptions/plugin.ts",
     "hooks",
     "hosts",
+    "prompts",
     "skills",
     "!**/node_modules",
     "!**/__pycache__"
@@ -102,6 +103,9 @@
     "skills": [
       "./node_modules/@tintinweb/pi-subagents/skills",
       "./node_modules/pi-autoresearch/skills"
+    ],
+    "prompts": [
+      "./prompts"
     ],
     "subagents": {
       "agents": [

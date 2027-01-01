@@ -32,6 +32,7 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/agents/**",
+        "$TURBO_ROOT$/prompts/**",
         "$TURBO_ROOT$/hosts/**",
         "$TURBO_ROOT$/skills/cleanup/**",
         "$TURBO_ROOT$/skills/i-have-adhd/**",
