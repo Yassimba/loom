@@ -1,0 +1,24 @@
+extensions/guide/guide.module.css
+  h_f4f8b47c8af6c2 222-225,236,238,241-244,246,249-293
+extensions/guide/pictures.tsx
+  h_f4f8b47c8af6c2 5,7-9,13-17,20-33
+extensions/guide/src/features.ts
+  h_f4f8b47c8af6c2 248,257-262,265-271,274-279
+extensions/guide/src/progress.ts
+  h_f4f8b47c8af6c2 1,10
+extensions/guide/test/page.test.ts
+  h_f4f8b47c8af6c2 18,20-22,99,115-116,118
+extensions/guide/test/progress.test.ts
+  h_f4f8b47c8af6c2 6,19-23,25-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d136431274c660fdbd4d7e8d5d7931a3a534cd88",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
