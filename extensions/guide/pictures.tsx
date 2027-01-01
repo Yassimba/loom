@@ -1,29 +1,36 @@
-import { ImageIcon } from "@earendil-works/pi-roam/v1/web";
 import styles from "./guide.module.css";
 import type { News } from "./src/features.ts";
 
 const PICTURES: Record<News["picture"], () => React.ReactNode> = {
-  cite: () => (
+  reply: () => (
     <>
-      <span>
-        Move the <mark>sign-up button</mark> up.
+      <span className={styles.quoted}>The sign-up button moves up.</span>
+      <span className={styles.note}>
+        <b>@Anna</b> is this what you meant?
       </span>
-      <span className={styles.note}>Make this blue instead</span>
     </>
   ),
-  images: () => (
-    <span className={styles.images}>
-      <ImageIcon />
-      <ImageIcon />
-      <ImageIcon />
+  drawing: () => (
+    <span className={styles.drawing}>
+      <span>shop</span>
+      <i />
+      <span data-new="">+ payments</span>
     </span>
   ),
-  computer: () => (
-    <>
-      <meter max={100} value={35} />
-      <meter max={100} value={62} />
-      <meter max={100} value={48} />
-    </>
+  strip: () => (
+    <span className={styles.chat}>
+      <span>
+        <i />
+        <i />
+        <i />
+      </span>
+      <span>
+        <i />
+        <i data-strong="" />
+        <i />
+        <i />
+      </span>
+    </span>
   ),
 };
 

@@ -1,4 +1,4 @@
-import { NEWS, STEPS, type StepId } from "./features.ts";
+import { NEWS, type News, STEPS, type StepId } from "./features.ts";
 
 /** `seen` is null for someone who never opened the guide. */
 export type Progress = { readonly done: readonly string[]; readonly seen: readonly string[] | null };
@@ -7,7 +7,7 @@ type On = (plugin: string) => boolean;
 
 export const stepsFor = (on: On) => STEPS.filter((it) => on(it.plugin));
 
-export const newsFor = (on: On, owner: boolean) => NEWS.filter((it) => on(it.plugin) && (owner || !it.owner));
+export const newsFor = (on: On, owner: boolean, news: readonly News[] = NEWS) => news.filter((it) => on(it.plugin) && (owner || !it.owner));
 
 /** Someone new to Loom has no news: everything is new to them. */
 export const unseen = <T extends { readonly id: string }>(news: readonly T[], seen: Progress["seen"]) =>

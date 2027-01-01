@@ -245,7 +245,7 @@ export type News = {
   readonly plugin: string;
   readonly title: string;
   readonly what: string;
-  readonly picture: "cite" | "images" | "computer";
+  readonly picture: "reply" | "drawing" | "strip";
   readonly how: string;
   readonly prompt?: string;
   readonly owner?: true;
@@ -254,30 +254,29 @@ export type News = {
 /** The biggest changes of the next release, at most three. Replace the old ones: they stay in the changelog. */
 export const NEWS: readonly News[] = [
   {
-    id: "cite-anything",
-    plugin: "cite",
-    title: "Comment on more than text",
-    what: "You can now also say what should change in a picture, a chart or a whole answer.",
-    picture: "cite",
-    how: "Point at one bar of a chart and press Cite. Or press the quote mark under an answer.",
-    prompt: "Draw a bar chart of how many hours I sleep each night of the week. Make up the numbers.",
+    id: "reply-to-people",
+    plugin: "shared-pis",
+    title: "Reply to a message",
+    what: "Ask someone what they think of a message, also one of Pi's. It goes to the people in the chat, not to Pi.",
+    picture: "reply",
+    how: "Press the speech bubble at a message. Type @ to tag someone who can open the chat.",
   },
   {
-    id: "image-strip",
-    plugin: "image-strip",
-    title: "See the images the agent looked at",
-    what: "Screenshots now show in the chat, under the work they belong to.",
-    picture: "images",
-    how: "They show by themselves. Select one to see it full size.",
+    id: "projections",
+    plugin: "projections",
+    title: "See what a change does to the whole",
+    what: "The agent draws your packages, build jobs or database, and marks what your branch changes.",
+    picture: "drawing",
+    how: "Choose a project above the message box before you press Send.",
+    prompt: "Draw how the parts of this project depend on each other.",
   },
   {
-    id: "system-resources",
-    plugin: "system-resources",
-    title: "See how busy the computer is",
-    what: "Three small bars show the processor, the memory and the disk.",
-    picture: "computer",
-    how: "Point at the bars under the message box.",
-    owner: true,
+    id: "chat-strip",
+    plugin: "loom-theme",
+    title: "Find your way in a long chat",
+    what: "A strip beside the chat marks your messages, tags, commits, pictures, errors and more.",
+    picture: "strip",
+    how: "Click a mark to go there, or drag the strip to scroll. On a phone, it shows while you scroll.",
   },
 ];
 

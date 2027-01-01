@@ -15,10 +15,11 @@ import { NEWS } from "../src/features.ts";
 const root = resolve(import.meta.dirname, "../../..");
 const node = Number(process.versions.node.split(".")[0]);
 const QUESTION = 'root = Col([Title("When do you work best?"), Row([Button("Morning"), Button("Evening")])])';
-const PLUGINS = ["guide", "genui", "cite", "loom"].map((name) => `extensions/${name}`);
+const PLUGINS = ["guide", "genui", "cite", "loom", "projections"].map((name) => `extensions/${name}`);
 const COPIED = ["CHANGELOG.md", "agents", "hosts", "skills/explain-simply", "skills/i-have-adhd", "extensions/whiteboard/use-dark.ts", ...PLUGINS];
-/** News about plugins that this test leaves out. */
-const NOT_COPIED = NEWS.filter(({ plugin }) => !PLUGINS.includes(`extensions/${plugin}`)).length;
+/** The news about the plugins in this test. Add a plugin above if the news is about none of them. */
+const SHOWN = NEWS.filter(({ plugin }) => PLUGINS.includes(`extensions/${plugin}`));
+const TITLE = SHOWN[0]?.title ?? assert.fail("PLUGINS has no plugin that is in the news");
 const STRIP = "[data-guide-strip]";
 
 const piOf = ({ server }: OpenedPage) => server.host.root(async (ctx) => (await ctx.get(Things, {})).pi({}, ctx), context);
@@ -95,7 +96,7 @@ describe("the guide", { skip: node < 26 && "Roam's session workers need Node 26"
     await press("body", "Get better answers");
     await says("h4", "Get an answer you can use");
     await press("body", "What’s new");
-    await says("h2", "Comment on more than text");
+    await says("h2", TITLE);
     await says("button", "Everything in ");
     assert.deepEqual(server.errors, []);
     assert.deepEqual(browser.errors, []);
@@ -111,10 +112,10 @@ describe("the guide", { skip: node < 26 && "Roam's session workers need Node 26"
       async (ctx) => (await ctx.get(MyPreferences, { key: Progress.name })).set({ version: Progress.version, value: { done: [], seen: [] } }, ctx),
       context,
     );
-    await says(STRIP, "New in Loom: comment on more than text.");
-    await says("a", `${NEWS.length - NOT_COPIED} new`);
+    await says(STRIP, `New in Loom: ${TITLE.charAt(0).toLowerCase()}${TITLE.slice(1)}.`);
+    await says("a", `${SHOWN.length} new`);
     await press(STRIP, "See what’s new");
-    await says("h2", "Comment on more than text");
+    await says("h2", TITLE);
     await browser.wait(`![...document.querySelectorAll("a")].some((it) => /\\d new$/.test(it.textContent))`);
   });
 });

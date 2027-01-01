@@ -219,10 +219,10 @@
   font: var(--semantic-typography-ui-secondary);
 }
 
-.picture mark {
-  border-radius: 3px;
-  background: var(--semantic-color-background-fill-secondary-warning);
-  color: inherit;
+.quoted {
+  padding-inline-start: 0.5rem;
+  border-inline-start: 2px solid var(--semantic-color-border-primary);
+  color: var(--semantic-color-text-secondary);
 }
 
 .note {
@@ -233,25 +233,64 @@
   background: var(--semantic-color-background-canvas);
 }
 
-.images {
+.drawing {
   display: flex;
-  gap: 0.5rem;
-  color: var(--semantic-color-icon-secondary);
+  align-items: center;
 }
 
-.images > svg {
-  box-sizing: border-box;
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
-  padding: 0.75rem;
-  border: 1px solid var(--semantic-color-border-secondary);
-  border-radius: var(--semantic-dimension-radius-medium);
+.drawing > span {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--semantic-color-border-primary);
+  border-radius: var(--semantic-dimension-radius-small);
+  background: var(--semantic-color-background-canvas);
+  white-space: nowrap;
+}
+
+.drawing > [data-new] {
+  border-color: currentColor;
+  color: var(--semantic-color-text-positive);
+}
+
+.drawing > i {
+  flex: 1;
+  min-inline-size: 0.75rem;
+  border-block-start: 1px solid var(--semantic-color-border-primary);
+}
+
+.chat {
+  display: flex;
+  gap: 1rem;
+  block-size: 5rem;
+}
+
+.chat > span {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.chat > :first-child {
+  flex: 1;
+}
+
+.chat > :first-child > i {
+  block-size: 1rem;
+  border-radius: var(--semantic-dimension-radius-small);
   background: var(--semantic-color-background-canvas);
 }
 
-.picture meter {
-  inline-size: 100%;
-  block-size: 0.75rem;
+.chat > :first-child > :nth-child(2) {
+  inline-size: 70%;
+}
+
+.chat > :last-child > i {
+  inline-size: 0.75rem;
+  block-size: 2px;
+  background: var(--semantic-color-icon-secondary);
+}
+
+.chat > :last-child > [data-strong] {
+  background: var(--semantic-color-text-positive);
 }
 
 .page .kind {

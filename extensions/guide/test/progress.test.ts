@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { it } from "node:test";
 import { readChangelog } from "../src/changelog.ts";
-import { NEWS } from "../src/features.ts";
+import { NEWS, type News } from "../src/features.ts";
 import { newsFor, nextStep, unseen, withDone, withSeen } from "../src/progress.ts";
 import { madeAfter } from "../src/session-time.ts";
 
@@ -16,11 +16,14 @@ it("shows no news to someone new, and only what is new to others", () => {
 });
 
 it("leaves out news about a plugin that is off, or that only an owner can use", () => {
-  assert.ok(newsFor(all, true).some(({ owner }) => owner));
-  assert.ok(newsFor(all, false).every(({ owner }) => !owner));
+  const forAll: News = { id: "a", plugin: "cite", title: "", what: "", picture: "reply", how: "" };
+  const forOwner: News = { ...forAll, id: "b", plugin: "genui", owner: true };
+  const news = [forAll, forOwner];
+  assert.deepEqual(newsFor(all, true, news), news);
+  assert.deepEqual(newsFor(all, false, news), [forAll]);
   assert.deepEqual(
-    newsFor(() => false, true),
-    [],
+    newsFor((plugin) => plugin !== "cite", true, news),
+    [forOwner],
   );
 });
 
