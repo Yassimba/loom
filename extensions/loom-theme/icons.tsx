@@ -1,7 +1,7 @@
 // Redraws Pi's icons as thin outlines. Pi offers no way to replace its icons, so this finds each one by its shape and draws ours in its
 // place, before it is painted. React leaves the change alone, and turning the plugin off undoes it.
 
-import { createElement, MessageCircle } from "lucide";
+import { createElement, type IconNode, MessageCircle } from "lucide";
 import { useLayoutEffect } from "react";
 import { ICONS, keyOf } from "./icons.ts";
 
@@ -13,17 +13,26 @@ const LINE = {
   "stroke-linejoin": "round",
 };
 
-/** The chat icon as a CSS image. Its lines are 1.5px wide at `size` px. */
-function chat(size: number): string {
-  const { outerHTML } = createElement(MessageCircle, { stroke: "#000", "stroke-width": (1.5 * 24) / size });
+/** An icon as a CSS image. Its lines are 1.5px wide at `size` px. */
+function image(icon: IconNode, size: number): string {
+  const { outerHTML } = createElement(icon, { stroke: "#000", "stroke-width": (1.5 * 24) / size });
   return `url("data:image/svg+xml,${encodeURIComponent(outerHTML)}")`;
 }
+
+/** Icons for the stylesheets, by the name of their CSS variable. */
+const IMAGES = {
+  "--frame-chat": image(MessageCircle, 16),
+  "--frame-chat-phone": image(MessageCircle, 20),
+  // Inside the round marks of `threads.css`.
+  "--frame-check": image([["path", { d: "M7.5 12.5L10.7 15.6L16.5 9" }]], 16),
+  "--frame-question": image([["path", { d: "M9.2 9.4A2.9 2.9 0 1 1 13.4 12C12.4 12.6 12 13.1 12 13.9M12 17.4V17.41" }]], 16),
+  "--frame-alert": image([["path", { d: "M12 6.8V12.6M12 17V17.01" }]], 16),
+};
 
 export function Icons() {
   useLayoutEffect(() => {
     const { style } = document.documentElement;
-    style.setProperty("--frame-chat", chat(16));
-    style.setProperty("--frame-chat-phone", chat(20));
+    for (const [name, value] of Object.entries(IMAGES)) style.setProperty(name, value);
     const undo = new WeakMap<Element, () => void>();
     const redraw = (svg: SVGSVGElement) => {
       const shape = svg.querySelector(":scope > path")?.getAttribute("d");
@@ -59,8 +68,7 @@ export function Icons() {
     observer.observe(document.body, { childList: true, subtree: true });
     return () => {
       observer.disconnect();
-      style.removeProperty("--frame-chat");
-      style.removeProperty("--frame-chat-phone");
+      for (const name of Object.keys(IMAGES)) style.removeProperty(name);
       for (const svg of document.querySelectorAll("svg[data-frame-icon]")) undo.get(svg)?.();
     };
   }, []);

@@ -31,6 +31,16 @@
   color: inherit;
 }
 
+/* As high as Loom's other small buttons. A finger gets the full size. */
+@media (pointer: fine) {
+  .button button {
+    block-size: 28px;
+    min-block-size: 0;
+    padding-inline: var(--semantic-dimension-space-padding-small);
+    font: var(--semantic-typography-ui-secondary);
+  }
+}
+
 .button svg {
   color: var(--semantic-color-icon-secondary);
 }
@@ -214,14 +224,14 @@
 }
 
 :global([data-cite-marked]) {
-  border-radius: var(--semantic-dimension-radius-small);
-  outline: 2px solid color-mix(in srgb, var(--semantic-color-text-link) 45%, transparent);
+  border-radius: var(--semantic-dimension-radius-medium);
+  outline: 1px solid color-mix(in oklab, var(--semantic-color-text-primary) 28%, transparent);
   outline-offset: 4px;
 }
 
 /* A table cuts off what sticks out of its cells. */
 :global(:is(td, th, tr)[data-cite-marked]) {
-  outline-offset: -2px;
+  outline-offset: -1px;
 }
 
 /* Needed because the browser drops the selection when the comment gets focus. */

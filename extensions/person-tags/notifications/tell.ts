@@ -54,7 +54,7 @@ export function teller(host: FacetHost<PiRoamPrincipal>, self: Pick<StoreSelf<Pi
     const looking = host
       .references(Looking)
       .value.some(({ params, principal }) => params.workspace === workspace && principal?.kind === "person" && principal.person === person);
-    if (looking) return;
+    if (looking && kind !== "tag") return;
     const failed = (error: unknown) => ctx.abortSignal?.aborted || reportError("person-tags: can't show a notification", error, ctx);
     const send = async (signIn: SignInId) => {
       for (let tries = 1; (await devices.send({ signIn, ...message }, ctx)) === "failed" && tries < TRIES; tries++) await sleep(tries * RETRY_MS, ctx);

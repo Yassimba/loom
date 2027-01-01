@@ -612,11 +612,10 @@ svg[data-frame-icon] > * {
   box-shadow: inset 0 0 0 1px var(--frame-link);
 }
 
-/* A chat's time is paler than its name. */
 [data-coding-item][data-coding-item] [data-coding-session-time][data-coding-session-time],
 [data-coding-rail] [data-coding-pinned-item] [data-coding-session-time][data-coding-session-time],
 [data-coding-rail] [data-coding-archived-row] [data-coding-archived-at][data-coding-archived-at] {
-  color: color-mix(in oklab, var(--semantic-color-text-secondary) 60%, var(--semantic-color-background-canvas));
+  color: var(--semantic-color-text-secondary);
 }
 
 [data-frame-archive] {

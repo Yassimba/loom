@@ -4,6 +4,8 @@ type Spot = { readonly left: number; readonly top: number };
 
 const EDGE = 8;
 const GAP = 8;
+/** From the panel's edge to its words. */
+const INSET = 13;
 const SELECTION_HANDLES = 28;
 
 const within = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
@@ -34,7 +36,8 @@ export function placePanel(near: Box, size: Size, view: Box, narrow: boolean): S
   const below = near.top + near.height + GAP;
   const above = near.top - size.height - GAP;
   const top = below <= lowest ? below : above >= view.top + EDGE ? above : Math.max(view.top + EDGE, lowest);
-  return { left: beside(near, size, view), top };
+  // Its words line up with the words it is about.
+  return { left: within(near.left - INSET, view.left + EDGE, view.left + view.width - size.width - EDGE), top };
 }
 
 /** The view as wide as the chat, so that the panel doesn't cover the sidebar. All of it when the chat is too narrow. */

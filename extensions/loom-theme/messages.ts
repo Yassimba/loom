@@ -23,10 +23,33 @@ export const messages = themePlugin.messages({
     favorite: (name: string) => `Favorite ${name}`,
     thinking: "Thinking",
     noThinking: "Not for this model",
+    pinned: "Pinned",
+    pages: "Pages and tools",
+    filter: "Show one project",
+    filtered: (project: string) => `Only ${project} is shown`,
+    allProjects: "All projects",
+    beadOpen: "Bead",
+    beadDone: "Finished bead",
+    needs: "Needs you",
+    done: "Done",
+    read: "Already read",
     chatMap: "Chat map",
     yourMessage: "Your message",
-    picture: "Pictures",
+    tag: (text: string) => `You tagged someone: ${text}`,
+    tagged: (text: string) => `Tagged you: ${text}`,
+    later: (at: number, since: number) => {
+      const day = new Date(at);
+      if (day.toDateString() !== new Date(since).toDateString()) return day.toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" });
+      const hours = Math.round((at - since) / 3_600_000);
+      return hours === 1 ? "1 hour later" : `${hours} hours later`;
+    },
+    picture: (_text: string, count: number) => (count === 1 ? "Picture" : `${count} pictures`),
     card: "Card",
+    commit: (text: string, count: number) => [count === 1 ? "Commit" : `${count} commits`, text].filter(Boolean).join(": "),
+    push: "Push",
+    failed: (text: string) => (text ? `Error: ${text}` : "Error"),
+    stopped: "Stopped",
+    summary: "Pi summarised the chat",
     pickedModel: (name: string) => `Model: ${name}`,
   },
 });

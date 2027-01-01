@@ -27,6 +27,10 @@ export const messages = plugin.messages({
     makePrivateCommand: "Make session private",
     shareAgainCommand: "Share session again",
     hideSession: "Hide session",
+    reply: "Reply to people",
+    replyHint: "Reply… @ tags someone",
+    someone: "Someone",
+    noText: "Message without text",
     all: (count: number) => `Show all ${count}`,
   },
 });

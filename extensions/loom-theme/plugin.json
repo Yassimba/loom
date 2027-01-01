@@ -5,5 +5,5 @@
   "version": "3.21.2",
   "description": "Gives Pi a calm look in light and dark, a model picker with favorites, and Threads more room. You can also drag chats into your own order, swipe them to archive, and pin apps to the title bar.",
   "icon": "ink_eraser",
-  "requires": ["pi.chrome", "pi.coding", "pi.layout", "pi.preferences", "pi.providers", "pi.sessions", "pi.transcript"]
+  "requires": ["pi.chrome", "pi.coding", "pi.harness", "pi.layout", "pi.preferences", "pi.providers", "pi.sessions", "pi.transcript"]
 }

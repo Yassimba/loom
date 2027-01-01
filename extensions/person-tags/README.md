@@ -8,6 +8,9 @@ finished agents.
 A session with a tag gets a highlight and an @ in the sidebar, and comes first in Threads. A closed folder with such a
 session is highlighted too. To clear the tag, open the session or press Done in the Inbox.
 
+Capitals don't matter: a typed `@anna` becomes a mention of Anna. A first name alone
+works if nobody else in the session has it.
+
 To hand a tagged session to an agent, type `@` in another session. Tagged sessions come first, in yellow. The agent gets
 the session and the start of the message that tagged you.
 
@@ -16,7 +19,7 @@ this plugin on their Pi.
 
 ## Notifications
 
-You get one for each new Inbox item, such as a question or a tag, unless you are looking at that session.
+You get one for each new Inbox item, such as a question or a tag. While you look at a session, you only hear of its tags.
 
 - **On the computer Pi runs on**, its owner gets them without a browser. They are on at first.
 - **On your phone and other computers**, open Pi in a browser and turn them on in your settings, under

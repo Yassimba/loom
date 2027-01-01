@@ -2,6 +2,7 @@ import { arr, int, method, obj, opt, PersonId, type RequestId, Server, SessionId
 import { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import type { EntryId } from "@earendil-works/pi-roam/v1/worker";
 import { personTags } from "./plugin.ts";
+import { TYPED_MAX } from "./typed.ts";
 
 export const TEXT_MAX = 200;
 export const NAME_MAX = 200;
@@ -33,7 +34,7 @@ export const TagsElsewhere = personTags.local("tags-elsewhere", {
   members: { raise: method(obj({ input: TaggedElsewhere.input, key: str() }), str<RequestId>()) },
 });
 
-const Tags = obj({ ...message, by: PersonId, to: arr(PersonId, { min: 1, max: 100 }) });
+const Tags = obj({ ...message, by: PersonId, to: arr(PersonId, { max: 100 }), typed: arr(str({ max: TYPED_MAX }), { max: TYPED_MAX }) });
 export type Tags = Static<typeof Tags>;
 
 export const TagFeed = personTags.remote("tags", {

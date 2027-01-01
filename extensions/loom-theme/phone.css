@@ -54,15 +54,12 @@
     margin-inline-end: auto;
   }
 
-  /* Search and New stay at the sidebar's bottom, next to the thumb. They share a line. Other plugins' buttons go above it, or Search
-   * has no room for its label. */
+  /* Search and New stay at the sidebar's bottom, next to the thumb. They share a line. */
   nav[data-coding-rail]:has([role="tablist"]) > [data-coding-rail-actions] {
     position: sticky;
     inset-block-end: 0;
     z-index: 2;
     order: 1;
-    flex-wrap: wrap;
-    row-gap: 4px;
     /* Cuts off tap areas past the edge, or the list scrolls sideways and a swipe no longer closes the sidebar. */
     overflow-x: clip;
     margin-inline: calc(-1 * var(--rail-inset, 0px));
@@ -72,27 +69,13 @@
     background: var(--semantic-color-background-canvas);
 
     & > :first-child {
-      flex: 1 0 calc(100% - 100px);
-    }
-
-    & > :not(:first-child, :has([data-coding-new])) {
-      order: -2;
-    }
-
-    /* Starts a new line for Search and New, also below a single button. */
-    &:has(> :nth-child(3))::before {
-      content: "";
-      flex: 0 0 100%;
-      order: -1;
+      flex: 1;
     }
   }
 
   /* The message after archiving stands above them. */
   nav[data-coding-rail]:has([role="tablist"]) > [data-frame-swipe-foot] {
     inset-block-end: 57px;
-  }
-  nav[data-coding-rail]:has([role="tablist"]):has(> [data-coding-rail-actions] > :nth-child(3)) > [data-frame-swipe-foot] {
-    inset-block-end: 105px;
   }
 }
 

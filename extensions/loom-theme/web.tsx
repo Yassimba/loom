@@ -5,7 +5,7 @@ import { CodingRailActions, CodingRailSections, RailRowView } from "@earendil-wo
 import type { ComponentEntry, ComponentToken } from "@earendil-works/pi-roam/v1/web/kit";
 import { PaneLayout } from "@earendil-works/pi-roam/v1/web/layout";
 import { ModelPicker } from "@earendil-works/pi-roam/v1/web/providers";
-import { composerPart, SessionParts, sidePart } from "@earendil-works/pi-roam/v1/web/transcript";
+import { composerPart, SessionParts, type SideCommandsProps, sidePart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type ComponentType, useEffect } from "react";
 import { FootAccount } from "./account.tsx";
 import { AppsIcon } from "./apps-icons.tsx";
@@ -13,6 +13,7 @@ import { RowArchive } from "./archive.tsx";
 import { AppsPane } from "./area.tsx";
 import { AppsBar, BackToChat, Bar, RailToggle } from "./bar.tsx";
 import { BarColor } from "./bar-color.tsx";
+import { BeadDoor } from "./bead-door.tsx";
 import { arrangedList, mounted, RowDrag } from "./drag.tsx";
 // In this order: later files override earlier ones.
 import "./colors.css";
@@ -21,20 +22,25 @@ import "./layout.css";
 import "./threads.css";
 import "./orb.css";
 import "./phone.css";
+import { ChatFacts } from "./chat-facts.tsx";
 import { ChatMap } from "./chat-map.tsx";
 import { trackEdge } from "./edge-swipe.ts";
 import { Icons } from "./icons.tsx";
+import { InboxGroups } from "./inbox-groups.tsx";
 import { Launcher, LauncherDoor } from "./launcher.tsx";
 import { withMerge } from "./merge.tsx";
 import { messages } from "./messages.ts";
 import { withModels } from "./model-picker.tsx";
 import { WorkingOrbs } from "./orb.ts";
 import { withColor } from "./orb-project.tsx";
+import { PagesMenu } from "./pages-menu.tsx";
 import { PhoneFoot } from "./phone-foot.tsx";
 import { themePlugin } from "./plugin.ts";
+import { RailFilter } from "./rail-filter.tsx";
 import { RowSwipe, withSwipe } from "./row-swipe.tsx";
 import * as rows from "./rows.tsx";
 import { repairSidebar } from "./sidebar-repair.ts";
+import { withMarks } from "./thread-marks.tsx";
 import { ThreadsTooltips } from "./threads.tsx";
 import { TypingFocus } from "./typing.tsx";
 import { MarksLink, markActions, withLeftUnread } from "./unread.tsx";
@@ -45,6 +51,16 @@ function RailChrome() {
       <RailToggle />
       <FootAccount />
       <MarksLink />
+    </>
+  );
+}
+
+/** Draws nothing. Every chat on screen has these. */
+function AreaDoors(props: SideCommandsProps<undefined>) {
+  return (
+    <>
+      <LauncherDoor {...props} />
+      <BeadDoor session={props.session} />
     </>
   );
 }
@@ -76,7 +92,7 @@ function standIn<Props>(
 
 export default defineFacet((host, self) => {
   standIn(host, "panes", PaneLayout, withMerge);
-  standIn(host, "rows", RailRowView, (BuiltIn) => withSwipe(withColor(withLeftUnread(BuiltIn))));
+  standIn(host, "rows", RailRowView, (BuiltIn) => withSwipe(withColor(withMarks(withLeftUnread(BuiltIn)))));
   standIn(host, "pick-row", PickRow, rows.withPick);
   standIn(host, "models", ModelPicker, withModels);
   pageHold(self, Icons);
@@ -94,7 +110,7 @@ export default defineFacet((host, self) => {
       title: messages.message("apps"),
       icon: AppsIcon,
       component: Launcher,
-      commands: LauncherDoor,
+      commands: AreaDoors,
     }),
   ]);
   composerPart(self, { slot: "footer", part: "yassimba.loom-theme.area", component: PhoneFoot });
@@ -104,6 +120,10 @@ export default defineFacet((host, self) => {
   self.contribute(CodingRailSections, [
     // In the header, because Threads leaves out body sections.
     { slot: "header", part: "yassimba.loom-theme.swipe", order: 1000, component: RowSwipe },
+    { slot: "header", part: "yassimba.loom-theme.groups", order: 1001, component: InboxGroups },
+    { slot: "header", part: "yassimba.loom-theme.facts", order: 1002, component: ChatFacts },
+    { slot: "header", part: "yassimba.loom-theme.filter", order: 1003, component: RailFilter },
+    { slot: "header", part: "yassimba.loom-theme.pages", order: 1004, component: PagesMenu },
     { slot: "body", part: "yassimba.loom-theme.drag", order: 1, component: RowDrag },
     { slot: "body", part: "yassimba.loom-theme.archive", order: 1000, component: RowArchive },
     { slot: "body", part: "yassimba.loom-theme.chrome", order: 1002, component: RailChrome },

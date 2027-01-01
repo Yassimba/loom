@@ -3,11 +3,11 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { BACKGROUND_CONTEXT as context, sessionOf } from "@earendil-works/pi-roam/v1";
+import { BACKGROUND_CONTEXT as context, sessionOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { DESKTOP, ids, type OpenedPage, openPage, owner, TEST_MODEL_PROVIDER, testModelProvider } from "@earendil-works/pi-roam/v1/testing";
-import { say } from "../../person-tags/test/people.ts";
+import { DESKTOP, ids, type OpenedPage, openPage, owner, PHONE, person, TEST_MODEL_PROVIDER, testModelProvider } from "@earendil-works/pi-roam/v1/testing";
+import { say, tag } from "../../person-tags/test/people.ts";
 
 const root = resolve(import.meta.dirname, "../../..");
 const node = Number(process.versions.node.split(".")[0]);
@@ -103,5 +103,94 @@ describe("the chat map", { skip: node < 26 && "Roam's session workers need Node 
     await browser.drag("[data-chat-map] > span", x + 10, y);
     await browser.wait(`${view}.top - ${strip}.top < 2`);
     await browser.wait(`document.querySelector('[data-transcript-user="own"]').getBoundingClientRect().top > 0`);
+  });
+
+  it("marks who you tag, and more clearly who tags you", async () => {
+    const { browser, server, as } = page;
+    const session = sessionOf(((await browser.evaluate<string>("location.pathname")).split("/").at(-1) ?? "") as WorkspaceId);
+    // Two people with the same name: only a tag of the reader counts.
+    const anna = await person(server, { name: "Yassin", in: [session], role: "participant" }, context);
+    await say(server, session, as, "people", [tag(anna.person, "Anna"), " can you look?"]);
+    await say(server, session, anna, "people", [tag(anna.person, "Yassin"), " is me"]);
+    await say(server, session, anna, "people", ["Yes ", tag(as.person, "Yassin"), ", it is fine"]);
+    const labels = (kind: string) => `[...document.querySelectorAll('[data-chat-map] [data-kind="${kind}"]')].map((it) => it.getAttribute("aria-label"))`;
+    await browser.wait(`document.querySelectorAll('[data-chat-map] [data-kind="tagged"]').length > 0`);
+    await browser.wait(`document.querySelectorAll('[data-chat-map] [data-kind="tag"]').length > 0`);
+    assert.deepEqual(await browser.evaluate(labels("tagged")), ["Tagged you: Yes @Yassin, it is fine"]);
+    assert.deepEqual(await browser.evaluate(labels("tag")), ["You tagged someone: @Anna can you look?"]);
+    assert.deepEqual(await browser.evaluate(labels("day")), []);
+    await browser.click('[data-chat-map] [data-kind="tagged"]');
+    await browser.wait(`(() => {
+      const tagged = [...document.querySelectorAll('[data-transcript-user="person"]')].at(-1).getBoundingClientRect();
+      return tagged.top > 0 && tagged.bottom < innerHeight;
+    })()`);
+    if (process.env.PI_ROAM_SHOTS) await browser.screenshot(join(process.env.PI_ROAM_SHOTS, "tags.png"));
+  });
+
+  it("marks and reaches messages that Pi has not drawn", async () => {
+    const { browser, server, as } = page;
+    const session = sessionOf(((await browser.evaluate<string>("location.pathname")).split("/").findLast((part) => part.length === 36) ?? "") as WorkspaceId);
+    // Pi draws the newest 30 rows.
+    for (let count = 1; count <= 40; count++) await say(server, session, as, "people", [`Note ${count} of forty`]);
+    await page.open(`/at/w/${session}?app=pi.coding.app`);
+    await browser.wait(`document.querySelectorAll('[data-chat-map] [data-kind="you"]').length === 43`);
+    const shows = (text: string) => `[...document.querySelectorAll('[data-transcript-user="own"]')].some((it) => it.textContent.includes("${text}"))`;
+    const visible = (text: string) => `[...document.querySelectorAll('[data-transcript-user="own"]')].some((it) => {
+      const { top } = it.getBoundingClientRect();
+      return it.textContent.includes("${text}") && top > 0 && top < innerHeight;
+    })`;
+    assert.equal(await browser.evaluate(shows("The second question")), false);
+    await browser.click('[data-chat-map] [aria-label="The second question"]');
+    await browser.wait(visible("The second question"));
+    if (process.env.PI_ROAM_SHOTS) await browser.screenshot(join(process.env.PI_ROAM_SHOTS, "far.png"));
+    // The same one again, after Pi went back to the newest messages.
+    await page.open(`/at/w/${session}?app=pi.coding.app`);
+    await browser.wait(`document.querySelector("[data-chat-map]") && !${shows("The second question")}`);
+    const { x, y, height } = await browser.box("[data-chat-map]");
+    await browser.drag("[data-chat-map] > span", x + 10, y + height * 0.02);
+    await browser.wait(visible("The first question"));
+    assert.deepEqual(browser.errors, []);
+  });
+
+  it("shows on a phone while you scroll, for a finger", async () => {
+    const { browser } = page;
+    await browser.size(PHONE);
+    await browser.call("Page.reload");
+    await browser.wait(`document.querySelectorAll('[data-chat-map] [data-kind="you"]').length === 43`);
+    const shown = `getComputedStyle(document.querySelector("[data-chat-map]")).visibility === "visible"`;
+    const top = `document.querySelector("[data-transcript-scroller]").scrollTop`;
+    const visible = (text: string) => `[...document.querySelectorAll('[data-transcript-user="own"]')].some((it) => {
+      const { top } = it.getBoundingClientRect();
+      return it.textContent.includes("${text}") && top > 0 && top < innerHeight;
+    })`;
+    assert.equal(await browser.evaluate(shown), false);
+    // A scroll by Pi itself.
+    await browser.evaluate(`document.querySelector("[data-transcript-scroller]").scrollTop -= 50`);
+    await new Promise((done) => setTimeout(done, 300));
+    assert.equal(await browser.evaluate(shown), false);
+    await browser.swipe(150, 300, 150, 420);
+    await browser.wait(shown);
+    // While it shows, the chat beside it still scrolls.
+    const before = await browser.evaluate<number>(top);
+    await browser.swipe(330, 300, 330, 400);
+    await browser.wait(`${top} !== ${before}`);
+    const { x, y, width } = await browser.box("[data-chat-map]");
+    const at = await browser.evaluate<number>(
+      `(() => { const box = document.querySelector('[data-chat-map] [aria-label="Note 5 of forty"]').getBoundingClientRect(); return (box.top + box.bottom) / 2; })()`,
+    );
+    const touch = (type: string, ...touchPoints: object[]) => browser.call("Input.dispatchTouchEvent", { type, touchPoints });
+    // A tap beside the mark, in the room for a finger.
+    await touch("touchStart", { x: x + 8, y: at });
+    await browser.wait(`document.querySelector("[data-chat-map]").textContent === "Note 5 of forty"`);
+    if (process.env.PI_ROAM_SHOTS) await browser.screenshot(join(process.env.PI_ROAM_SHOTS, "phone.png"));
+    await touch("touchEnd");
+    await browser.wait(visible("Note 5 of forty"));
+    await browser.wait(`!(${shown})`);
+    await browser.swipe(150, 300, 150, 420);
+    await browser.wait(shown);
+    await browser.swipe(x + width - 8, at, x + width - 8, y + 1);
+    await browser.wait(visible("The first question"));
+    await browser.wait(`!(${shown})`);
+    assert.deepEqual(browser.errors, []);
   });
 });

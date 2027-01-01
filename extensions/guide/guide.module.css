@@ -1,0 +1,329 @@
+.page {
+  container: guide / inline-size;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 44rem;
+  margin-inline: auto;
+  padding-block: var(--semantic-dimension-space-padding-large) var(--semantic-dimension-space-padding-xxxx-large);
+  padding-inline: var(--semantic-dimension-space-padding-x-large);
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-primary);
+  text-wrap: pretty;
+}
+
+.page :is(h1, h2, h3, h4, p, ul, ol) {
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  list-style: none;
+}
+
+.page :is(h1, h2, h4) {
+  font-weight: var(--semantic-font-weight-emphasis);
+}
+
+.page h1 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.page h2 {
+  font-size: 1.0625rem;
+}
+
+.page :is(p, li) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.page section {
+  margin-block-start: 2rem;
+}
+
+.page .quiet,
+.page small {
+  color: var(--semantic-color-text-secondary);
+}
+
+.page small {
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.new {
+  margin-inline-start: auto;
+  padding: 0 0.5rem;
+  border-radius: 1rem;
+  background: var(--semantic-color-background-fill-secondary-information);
+  color: var(--semantic-color-text-information);
+  font: var(--semantic-typography-ui-secondary);
+  white-space: nowrap;
+}
+
+.tabs .new {
+  margin-inline-start: var(--semantic-dimension-space-gap-small);
+}
+
+.page .steps {
+  margin-block-start: 1.25rem;
+  border: 1px solid var(--semantic-color-border-secondary);
+  border-radius: var(--semantic-dimension-radius-large);
+}
+
+.steps > li + li {
+  border-block-start: 1px solid var(--semantic-color-border-secondary);
+}
+
+.step,
+.fold button[aria-expanded] {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 3rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: var(--semantic-dimension-radius-large);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--semantic-font-weight-ui-selected);
+  text-align: start;
+}
+
+.fold button[aria-expanded] {
+  padding-inline: 0.25rem;
+  border-radius: var(--semantic-dimension-radius-medium);
+}
+
+.step:focus-visible,
+.fold button[aria-expanded]:focus-visible {
+  outline: 2px solid var(--semantic-color-focus-ring);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .step:hover,
+  .fold button[aria-expanded]:hover {
+    background: var(--semantic-color-background-fill-ghost-neutral-hover);
+  }
+}
+
+.fold button[aria-expanded] > svg {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin-inline-start: auto;
+  color: var(--semantic-color-icon-secondary);
+}
+
+.fold button[aria-expanded="true"] > svg {
+  rotate: 90deg;
+}
+
+.mark {
+  display: grid;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  place-items: center;
+  border: 1px solid var(--semantic-color-border-primary);
+  border-radius: 50%;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.mark[data-done] {
+  border-color: transparent;
+  background: var(--semantic-color-background-fill-secondary-positive);
+  color: var(--semantic-color-text-positive);
+}
+
+.mark > svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.end {
+  margin-inline-start: auto;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.inside {
+  display: grid;
+  gap: 0.875rem;
+  justify-items: start;
+  padding: 0 1rem 1.125rem 3.25rem;
+}
+
+.page h2 + .fold {
+  margin-block-start: 0.75rem;
+}
+
+.fold {
+  border-block-start: 1px solid var(--semantic-color-border-secondary);
+}
+
+.fold:last-child {
+  border-block-end: 1px solid var(--semantic-color-border-secondary);
+}
+
+.page .features {
+  display: grid;
+  gap: 1.5rem;
+  padding: 0.5rem 0.25rem 1.5rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 0.75rem;
+  align-items: center;
+  margin-block-start: 0.5rem;
+}
+
+.page a {
+  color: var(--semantic-color-text-link);
+}
+
+.page .news {
+  display: grid;
+  gap: 1.5rem;
+  margin-block-start: 1.5rem;
+}
+
+.news > li {
+  display: grid;
+  grid-template-columns: 12rem 1fr;
+  gap: 1.25rem;
+  align-items: center;
+}
+
+.news > li > div:last-child {
+  display: grid;
+  gap: 0.375rem;
+  justify-items: start;
+}
+
+.picture {
+  display: grid;
+  gap: 0.5rem;
+  align-content: center;
+  box-sizing: border-box;
+  block-size: 7.5rem;
+  padding: 1rem;
+  border-radius: var(--semantic-dimension-radius-large);
+  background: var(--semantic-color-background-fill-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.picture mark {
+  border-radius: 3px;
+  background: var(--semantic-color-background-fill-secondary-warning);
+  color: inherit;
+}
+
+.note {
+  justify-self: start;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--semantic-color-border-secondary);
+  border-radius: var(--semantic-dimension-radius-small);
+  background: var(--semantic-color-background-canvas);
+}
+
+.images {
+  display: flex;
+  gap: 0.5rem;
+  color: var(--semantic-color-icon-secondary);
+}
+
+.images > svg {
+  box-sizing: border-box;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--semantic-color-border-secondary);
+  border-radius: var(--semantic-dimension-radius-medium);
+  background: var(--semantic-color-background-canvas);
+}
+
+.picture meter {
+  inline-size: 100%;
+  block-size: 0.75rem;
+}
+
+.page .kind {
+  padding: 0.25rem;
+}
+
+.strip + .kind {
+  margin-block-start: 0.75rem;
+}
+
+.page .changes {
+  --semantic-typography-prose-primary-font-family: var(--semantic-typography-ui-primary-font-family);
+  --semantic-typography-prose-primary-font-size: var(--semantic-typography-ui-primary-font-size);
+  --semantic-typography-prose-primary-line-height: var(--semantic-typography-ui-primary-line-height);
+
+  display: grid;
+  gap: 0.625rem;
+  padding: 0 0.25rem 1.25rem 1.25rem;
+}
+
+.page .changes > li {
+  list-style: disc;
+}
+
+.strip {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 0.375rem 0.5rem;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 0.375rem 0.5rem 0.375rem 0.875rem;
+  border-radius: var(--semantic-dimension-radius-large);
+  background: var(--semantic-color-background-fill-secondary);
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-primary);
+}
+
+.strip[data-done] {
+  background: var(--semantic-color-background-fill-secondary-positive);
+}
+
+.strip > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.strip > p {
+  flex: 1 1 14rem;
+  margin: 0;
+  padding-block: 0.375rem;
+}
+
+@container guide (width < 32rem) {
+  .news > li {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+}
+
+@media (width < 40rem) {
+  .page {
+    padding-inline: var(--semantic-dimension-space-padding-medium);
+  }
+}
+
+.link[aria-current="page"] {
+  background: var(--semantic-color-background-fill-ghost-neutral-active);
+  font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+:global(li[data-coding-item]:not([data-coding-item-of]):has([data-guide-own-row])) {
+  display: none;
+}

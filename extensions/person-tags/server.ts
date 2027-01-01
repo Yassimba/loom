@@ -1,8 +1,21 @@
-import { allow, constant, defineFacet, deny, isChordError, type PiRoamPrincipal } from "@earendil-works/pi-roam/v1";
-import { People, raiseAsServer, serveRequestTypes, Things } from "@earendil-works/pi-roam/v1/server";
+import {
+  allow,
+  type Context,
+  constant,
+  defineFacet,
+  deny,
+  isChordError,
+  NO_THING,
+  type PiRoamPrincipal,
+  type SessionId,
+  ShareList,
+  until,
+} from "@earendil-works/pi-roam/v1";
+import { People, raiseAsServer, ServerRuntime, serveRequestTypes, Things } from "@earendil-works/pi-roam/v1/server";
 import { TagFeed, Tagged, TaggedElsewhere, TagsElsewhere } from "./contract.ts";
 import { serveNotifications } from "./notifications/server.ts";
 import { personTags } from "./plugin.ts";
+import { namedBy } from "./typed.ts";
 
 export default defineFacet((host, self) => {
   serveNotifications(host);
@@ -28,10 +41,29 @@ export default defineFacet((host, self) => {
     (_params, _principal, { session }, self) => {
       const things = self.get(Things, {});
       const people = self.get(People, {});
+      const runtime = self.registry(ServerRuntime);
+      const peopleIn = async (workspace: SessionId, ctx: Context) => {
+        const owner = await things.owner({}, ctx);
+        return runtime.value.host.root(
+          async (as) => {
+            const { list } = await as.get(ShareList, { workspace, thing: NO_THING });
+            const { rows } = await until(list, ({ rows }) => rows.length > 0, as);
+            return rows.flatMap(({ party, name }) => (party.kind === "person" ? [{ person: party.person, name }] : []));
+          },
+          ctx,
+          { principal: { kind: "person", person: owner, name: "" } },
+        );
+      };
       return {
-        async tagged({ by, to, ...input }, ctx) {
+        async tagged({ by, to, typed, ...input }, ctx) {
+          const tagged = new Set(to);
+          const here = typed.length ? await peopleIn(session, ctx) : [];
+          for (const text of typed) {
+            const person = namedBy(text, here)?.person;
+            if (person && person !== by) tagged.add(person);
+          }
           const author = (await people.named({ person: by }, ctx))?.name ?? "Someone";
-          for (const person of to) {
+          for (const person of tagged) {
             const args = {
               workspace: session,
               input,

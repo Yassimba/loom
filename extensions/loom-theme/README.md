@@ -6,26 +6,30 @@ If you have **Facelift** or **Framelift** from I need to Pi, turn those off firs
 
 ## Change the look
 
-| To change                                             | Edit                                               |
-| ----------------------------------------------------- | -------------------------------------------------- |
-| Colors, fonts and text sizes                          | `colors.css`                                       |
-| Frame, tabs, corners, spacing and link color          | `layout.css`                                       |
-| The look on a phone, and the color of the phone's bar | `phone.css`, `bar-color.tsx`                       |
-| Icons                                                 | `icons.ts`                                         |
-| Buttons in the title bar                              | `bar.tsx`                                          |
-| The way back to the last chat                         | `back.ts`                                          |
-| The Apps list beside a chat                           | `launcher.tsx`, `apps.module.css`                  |
-| Dragging, archiving and unread marks in the sidebar   | `drag.tsx`, `archive.tsx`, `unread.tsx`            |
-| The sidebar of [Threads]                              | `threads.css`, `threads.tsx`                       |
-| Swiping a chat to archive it                          | `swipe.ts`, `row-swipe.tsx`                        |
-| Swiping the phone's sidebar open from the edge        | `edge-swipe.ts`                                    |
-| The sidebar's button under the message box on a phone | `phone-foot.tsx`                                   |
-| Repairing the page when its sidebar no longer opens   | `sidebar-repair.ts`                                |
-| The strip beside a chat                               | `chat-map.tsx`, `chat-map.module.css`, `spread.ts` |
-| The model picker under the message box                | `model-picker.tsx`, `model-sheet.tsx`, `models.ts` |
-| Switches, checkboxes, choices, text and search fields | `controls.css`, `rows.tsx`                         |
-| The orb that turns while an agent works               | `orb.ts`, `orb.css`                                |
-| The orb's color, which is that of the project         | `project-color.ts`, `orb-project.tsx`              |
+| To change                                             | Edit                                                                   |
+| ----------------------------------------------------- | ---------------------------------------------------------------------- |
+| Colors, fonts and text sizes                          | `colors.css`                                                           |
+| Frame, tabs, corners, spacing and link color          | `layout.css`                                                           |
+| The look on a phone, and the color of the phone's bar | `phone.css`, `bar-color.tsx`                                           |
+| Icons                                                 | `icons.ts`                                                             |
+| Buttons in the title bar                              | `bar.tsx`                                                              |
+| The way back to the last chat                         | `back.ts`                                                              |
+| The Apps list beside a chat                           | `launcher.tsx`, `apps.module.css`                                      |
+| Dragging, archiving and unread marks in the sidebar   | `drag.tsx`, `archive.tsx`, `unread.tsx`                                |
+| The sidebar of [Threads]                              | `threads.css`, `threads.tsx`                                           |
+| The groups in the Inbox of [Threads]                  | `inbox-groups.tsx`                                                     |
+| Beads, pull requests and orbs on the sidebar's rows   | `thread-marks.tsx`, `bead-door.tsx`, `chat-facts.tsx`, `chat-pulls.ts` |
+| The menu with other plugins' pages                    | `pages-menu.tsx`                                                       |
+| The sidebar's filter                                  | `rail-filter.tsx`                                                      |
+| Swiping a chat to archive it                          | `swipe.ts`, `row-swipe.tsx`                                            |
+| Swiping the phone's sidebar open from the edge        | `edge-swipe.ts`                                                        |
+| The sidebar's button under the message box on a phone | `phone-foot.tsx`                                                       |
+| Repairing the page when its sidebar no longer opens   | `sidebar-repair.ts`                                                    |
+| The strip beside a chat                               | `chat-map.tsx`, `use-marks.ts`, `spread.ts`, `marks.ts`, `worker.ts`   |
+| The model picker under the message box                | `model-picker.tsx`, `model-sheet.tsx`, `models.ts`                     |
+| Switches, checkboxes, choices, text and search fields | `controls.css`, `rows.tsx`                                             |
+| The orb that turns while an agent works               | `orb.ts`, `orb.css`                                                    |
+| The orb's color, which is that of the project         | `project-color.ts`, `orb-project.tsx`                                  |
 
 `layout.css` loads after `colors.css`, so it wins where both set the same thing.
 

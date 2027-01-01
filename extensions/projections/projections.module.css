@@ -1,0 +1,383 @@
+/* Drawings in the cards and the pane. Elanor's tokens only. */
+.note,
+.ask p {
+  margin: 0;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+  overflow-wrap: anywhere;
+}
+
+.note,
+.ask {
+  padding: var(--semantic-dimension-space-padding-medium);
+}
+
+.ask {
+  display: grid;
+  justify-items: start;
+  gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.ask a {
+  color: var(--semantic-color-text-link);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+/* One drawing: its title, and the page of Projections, which has a bar of its own. */
+.stage {
+  container: stage / inline-size;
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  box-sizing: border-box;
+  gap: var(--semantic-dimension-space-gap-small);
+  block-size: 2.5rem;
+  padding-inline-start: var(--semantic-dimension-space-padding-small);
+}
+
+.title,
+.choice {
+  min-inline-size: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-primary);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title:enabled,
+.choice {
+  cursor: pointer;
+}
+
+.title:enabled:hover,
+.choice:hover > span {
+  text-decoration: underline;
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-block-size: var(--semantic-dimension-size-medium);
+}
+
+.choice > span {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.choice > svg {
+  flex: none;
+  color: var(--semantic-color-text-secondary);
+}
+
+.head > small {
+  flex: 0 10 auto;
+  min-inline-size: 3rem;
+  overflow: hidden;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-tertiary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Mostly nothing changed, and it is gone before anyone could read it. */
+.head > .updating {
+  animation: appear 0s 700ms both;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}
+
+.body {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.page {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+/* A newer page that starts behind the one on the screen. It needs its size for that. */
+.coming {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  visibility: hidden;
+}
+
+.coming * {
+  visibility: hidden;
+}
+
+.frame {
+  flex: 1 1 0;
+  inline-size: 100%;
+  min-block-size: 0;
+  border: 0;
+}
+
+/* It has to be there to start, but it shows once it has Pi's colors. */
+.frame:not([data-projections-frame="ready"]) {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+
+/* With enough room, the title stands in the empty start of the page's own bar. `src/page.ts` keeps that part free. */
+@container stage (width >= 552px) {
+  .head:has(+ .body > .page > .frame[data-projections-frame="ready"]) {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    max-inline-size: calc(100% - 216px);
+  }
+
+  .stage[data-comparing] > .head:has(+ .body > .page > .frame[data-projections-frame="ready"]) {
+    max-inline-size: calc(100% - 276px);
+  }
+}
+
+/* A card in the chat. */
+.card {
+  display: flex;
+  /* Cite puts its button on the top edge of the whole card, which would cover the buttons of the drawing. */
+  margin-block-start: 1rem;
+  min-inline-size: 0;
+  overflow: hidden;
+  border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+  border-radius: var(--semantic-dimension-radius-medium);
+}
+
+/* The same height while it is being drawn, so that the chat doesn't jump. */
+.card > .stage:has(.frame, [aria-busy]) {
+  flex: 1 1 auto;
+  block-size: min(30rem, 70vh);
+}
+
+/* Room for the details of a clicked item under the drawing. `src/page.ts` gives them the same height. */
+.card[data-open] > .stage:has(.frame) {
+  block-size: calc(min(30rem, 70vh) + 15rem);
+}
+
+/* Several drawings, a tab each. */
+.tabbed {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+/* It never changes with the tab, so that the tabs stay under the mouse. */
+.card > .tabbed {
+  flex: 1 1 auto;
+  block-size: min(32.5rem, 75vh);
+}
+
+.card > .tabbed[data-open] {
+  block-size: calc(min(32.5rem, 75vh) + 15rem);
+}
+
+.strip {
+  flex: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.strip > .tabs {
+  box-sizing: border-box;
+  inline-size: max-content;
+  min-inline-size: 100%;
+  padding-inline: var(--semantic-dimension-space-padding-small);
+}
+
+.tab {
+  display: inline-flex;
+  flex: none;
+  align-items: baseline;
+  gap: var(--semantic-dimension-space-gap-small);
+  white-space: nowrap;
+}
+
+.tabs > .tab[data-same]:not([data-active]) {
+  color: var(--semantic-color-text-secondary);
+}
+
+.counts {
+  display: inline-flex;
+  gap: 0.35em;
+  font: var(--semantic-typography-ui-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.counts > [data-added] {
+  color: var(--semantic-color-text-positive);
+}
+
+.counts > [data-removed] {
+  color: var(--semantic-color-text-negative);
+}
+
+.counts > [data-modified] {
+  color: var(--semantic-color-text-warning);
+}
+
+.panels {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.panels > .panel {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-block-size: 0;
+  padding: 0;
+}
+
+/* It keeps its size, or a drawing would lose its place while another tab is open. */
+.panels > .panel[hidden] {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+
+.panel[hidden] * {
+  visibility: hidden;
+}
+
+/* What to pick from. */
+.drawings {
+  container: drawings / inline-size;
+  min-block-size: 0;
+  overflow-y: auto;
+}
+
+.drawings ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drawings h3 {
+  margin: 0;
+  padding: var(--semantic-dimension-space-padding-xx-small) var(--semantic-dimension-space-padding-small);
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-tertiary);
+}
+
+.drawings section + section {
+  margin-block-start: var(--semantic-dimension-space-gap-medium);
+}
+
+.drawings button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--semantic-dimension-space-gap-small);
+  inline-size: 100%;
+  min-block-size: var(--semantic-dimension-size-medium);
+  padding: var(--semantic-dimension-space-padding-xx-small) var(--semantic-dimension-space-padding-small);
+  border: 0;
+  border-radius: var(--semantic-dimension-radius-small);
+  background: none;
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-primary);
+  text-align: start;
+  cursor: pointer;
+}
+
+.drawings button:hover {
+  background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.drawings button[aria-current] {
+  background: var(--semantic-color-background-fill-secondary-information);
+}
+
+.drawings button > span {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.drawings small {
+  flex: none;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-tertiary);
+}
+
+:is(.drawings button, .title, .choice):focus-visible {
+  outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
+  outline-offset: -1px;
+}
+
+.notReady {
+  padding: var(--semantic-dimension-space-padding-xx-small) var(--semantic-dimension-space-padding-small);
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-primary);
+}
+
+.notReady > small {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+@container drawings (width >= 36rem) {
+  .drawings ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--semantic-dimension-space-gap-medium);
+  }
+}
+
+.pane {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+/* A finger needs more room than a mouse. */
+@media (pointer: coarse) {
+  .drawings button,
+  .title,
+  .choice,
+  .tab {
+    min-block-size: 2.75rem;
+  }
+}

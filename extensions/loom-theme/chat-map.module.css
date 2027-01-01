@@ -1,6 +1,46 @@
-/* Only where the chat's column leaves room beside it. Elsewhere the browser's own scroll bar stays. */
+/* Always there where the chat's column leaves room beside it. On a phone, it lies over the chat while you scroll. Elsewhere the
+   browser's own scroll bar stays. */
 .strip {
   display: none;
+}
+
+@media (hover: none) {
+  :global([data-loom-mapped]) {
+    scrollbar-width: none;
+  }
+
+  .strip {
+    position: absolute;
+    z-index: 3;
+    inset-block: 12px;
+    inset-inline-end: 4px;
+    display: block;
+    inline-size: 20px;
+    visibility: hidden;
+    background: var(--semantic-color-background-canvas);
+    /* Room for a finger, which nobody sees. */
+    background-clip: padding-box;
+    border-inline-start: 14px solid transparent;
+    box-sizing: content-box;
+    opacity: 0;
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    transition:
+      opacity 0.2s,
+      visibility 0.2s;
+    contain: layout style;
+  }
+
+  .strip[data-shown] {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  /* The strip itself finds the mark nearest to the finger. */
+  .strip .mark {
+    pointer-events: none;
+  }
 }
 
 @container (inline-size > 42rem) {
@@ -16,6 +56,8 @@
     inset-inline-end: 4px;
     display: block;
     inline-size: 20px;
+    visibility: visible;
+    opacity: 1;
     touch-action: none;
     user-select: none;
     /* What changes in here can not move anything outside. */
@@ -66,12 +108,40 @@
   border-radius: 2px;
 }
 
-.mark:not([data-kind="you"]) {
+/* Agents look at many of these. */
+.mark[data-kind="picture"]::before {
+  inline-size: 5px;
+  block-size: 5px;
+  content: "";
+  background: var(--semantic-color-text-secondary);
+  border-radius: 50%;
+}
+
+.mark[data-kind="day"]::before {
+  inline-size: 100%;
+  block-size: 1px;
+  content: "";
+  background: var(--semantic-color-text-secondary);
+}
+
+.mark[data-icon] {
   font-size: 12px;
   background: var(--semantic-color-background-canvas);
   border: 1px solid var(--semantic-color-border-primary);
   border-radius: 50%;
   corner-shape: round;
+}
+
+.mark[data-kind="tag"] {
+  color: var(--frame-link);
+}
+
+/* The color of a chat in the sidebar where someone tagged you. */
+.mark[data-kind="tagged"] {
+  z-index: 2;
+  color: var(--semantic-color-background-canvas);
+  background: var(--semantic-color-text-on-secondary-fill-warning);
+  border-color: transparent;
 }
 
 .mark[data-state="open"] {
@@ -82,21 +152,26 @@
   color: light-dark(#8250df, #ab9df2);
 }
 
+.mark[data-kind="failed"],
 .mark[data-state="closed"] {
   color: light-dark(#cf222e, #f85149);
 }
 
 .mark:hover {
-  z-index: 2;
+  z-index: 3;
+}
+
+.mark:not([data-kind="tagged"]):hover {
   color: var(--semantic-color-text-primary);
 }
 
-.mark:not([data-kind="you"]):hover {
+.mark[data-icon]:hover {
   border-color: var(--semantic-color-text-secondary);
 }
 
 /* Its words, at once: a title would take a second to show. */
-.mark:hover::after {
+.mark:hover::after,
+.label {
   position: absolute;
   inset-inline-end: calc(100% + 6px);
   top: 50%;
@@ -107,10 +182,25 @@
   font: var(--semantic-typography-ui-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
-  content: attr(aria-label);
   background: var(--semantic-color-background-surface);
   border: 1px solid var(--semantic-color-border-primary);
   border-radius: var(--semantic-dimension-radius-small);
   transform: translateY(-50%);
   pointer-events: none;
+}
+
+.mark:hover::after {
+  content: attr(aria-label);
+}
+
+/* Beside the finger, not under it. */
+.label {
+  z-index: 4;
+  inset-inline-end: calc(100% + 32px);
+  inline-size: max-content;
+  max-inline-size: 240px;
+}
+
+.label:empty {
+  display: none;
 }

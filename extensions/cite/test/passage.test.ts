@@ -67,6 +67,9 @@ it("keeps the button and the panel in view", () => {
   assert.ok(placeButton(at(820), button, view, true).top < 820);
   const keyboard = { ...view, top: 40, height: 400 };
   assert.deepEqual(placePanel(at(600), { width: 374, height: 160 }, keyboard, true), { left: 8, top: 272 });
+  const chat = { left: 300, top: 0, width: 900, height: 844 };
+  const words = { left: 404, top: 300, width: 100, height: 20 };
+  assert.deepEqual(placePanel(words, { width: 352, height: 130 }, chat, false), { left: 391, top: 328 }, "its words start where the cited words start");
 });
 
 it("names a whole answer, a diagram and a picture under Steps, and finds them again", () => {
