@@ -3,15 +3,15 @@
 import { Button, TextArea } from "@earendil-works/elanor-react";
 import { useMessages, useNarrowViewport } from "@earendil-works/pi-roam/v1/web";
 import { type KeyboardEvent, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
-import styles from "./cite.module.css";
+import styles from "./annotate.module.css";
 import { COMMENT_MAX } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { type Box, besideChat, placePanel, visibleView } from "./place.ts";
 
 export type CommentPanelProps = {
   readonly kind: "new" | "edit";
-  readonly cited: string;
-  /** The whole thing and the parts that lead to the one that was cited. */
+  readonly annotated: string;
+  /** The whole thing and the parts that lead to the one that was annotated. */
   readonly path: readonly string[] | undefined;
   /** Which of `path` the comment is about. */
   readonly level: number;
@@ -25,7 +25,7 @@ export type CommentPanelProps = {
 };
 
 export function CommentPanel(props: CommentPanelProps) {
-  const { kind, cited, path, level, setLevel, near, chat } = props;
+  const { kind, annotated, path, level, setLevel, near, chat } = props;
   const { t } = useMessages(messages);
   const narrow = useNarrowViewport();
   const [comment, setComment] = useState(props.comment);
@@ -95,9 +95,9 @@ export function CommentPanel(props: CommentPanelProps) {
   };
   return (
     <div
-      aria-label={t(kind === "new" ? "newCitation" : "editCitation")}
+      aria-label={t(kind === "new" ? "newAnnotation" : "editAnnotation")}
       className={`${styles.card} ${styles.float} ${styles.panel}`}
-      data-cite-panel={kind}
+      data-annotate-panel={kind}
       data-narrow={narrow ? "" : undefined}
       onKeyDown={onKeyDown}
       ref={panel}
@@ -105,10 +105,10 @@ export function CommentPanel(props: CommentPanelProps) {
     >
       {/* A reminder of what the comment is about: the passage itself is marked in the conversation. */}
       {path === undefined ? (
-        <blockquote className={styles.quote}>{cited}</blockquote>
+        <blockquote className={styles.quote}>{annotated}</blockquote>
       ) : (
         // biome-ignore lint/a11y/useSemanticElements: a fieldset can't be laid out as a line of text.
-        <div aria-label={t("whichPart")} className={styles.path} data-cite-path="" role="group">
+        <div aria-label={t("whichPart")} className={styles.path} data-annotate-path="" role="group">
           {path.map((name, at) => (
             <button
               aria-pressed={at === level}
@@ -143,20 +143,20 @@ export function CommentPanel(props: CommentPanelProps) {
       {discarding ? <output className={styles.note}>{t("discardAsk")}</output> : null}
       <div className={styles.actions}>
         {kind === "edit" ? (
-          <Button className={`${styles.quiet} ${styles.remove}`} data-cite-remove="" hierarchy="tertiary" onClick={props.remove}>
+          <Button className={`${styles.quiet} ${styles.remove}`} data-annotate-remove="" hierarchy="tertiary" onClick={props.remove}>
             {t("remove")}
           </Button>
         ) : null}
         <Button
           className={discarding ? styles.discard : styles.quiet}
-          data-cite-cancel=""
+          data-annotate-cancel=""
           hierarchy="tertiary"
           // The second press of a double click must not throw the comment away.
           onClick={(event) => event.detail < 2 && cancel()}
         >
           {t(discarding ? "discard" : "cancel")}
         </Button>
-        <Button data-cite-save="" hierarchy="primary" onClick={save}>
+        <Button data-annotate-save="" hierarchy="primary" onClick={save}>
           {t(kind === "new" ? "add" : "save")}
         </Button>
       </div>

@@ -1,6 +1,6 @@
-import { AROUND_MAX, type CitationSubject } from "./contract.ts";
+import { type AnnotationSubject, AROUND_MAX } from "./contract.ts";
 
-export type Passage = Pick<CitationSubject, "from" | "thing" | "path" | "nth" | "call" | "entry" | "through" | "start" | "end" | "before" | "text" | "after">;
+export type Passage = Pick<AnnotationSubject, "from" | "thing" | "path" | "nth" | "call" | "entry" | "through" | "start" | "end" | "before" | "text" | "after">;
 
 type Piece = { readonly node: Text; readonly at: number };
 type Shown = { readonly text: string; readonly pieces: readonly Piece[] };

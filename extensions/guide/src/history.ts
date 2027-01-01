@@ -12,7 +12,7 @@ export const HISTORY: readonly Release[] = [
     changes: [
       "Three small bars under the message box show how busy your computer is. Point at them to see more.",
       "When Pi looks at a picture, you see it in the chat too.",
-      "**Cite** isn't only for text anymore. Comment on a picture, a chart or a whole answer.",
+      "**Annotate** isn't only for text anymore. Use it on a picture, a chart or a whole answer.",
       "Start a message with `/` to pick ready-made instructions for Pi.",
       "**Beads** shows which chats are working on a task, and which tasks are waiting for you. It replaces **Agent Graph**.",
       "If you like short answers in steps, you can now get them in every new chat. Press `Cmd+K` (`Ctrl+K` on Windows and Linux) and choose **Always use ADHD mode**.",
@@ -25,7 +25,7 @@ export const HISTORY: readonly Release[] = [
     changes: [
       "Pi looks calmer. Liked the old look better? Turn off **Loom theme** under **Plugins**.",
       "Pi can answer with things you can click and fill in, like forms and checklists.",
-      "Select a few words in a chat and press **Cite** to say something about them.",
+      "Select a few words in a chat and press **Annotate** to say something about them.",
       "Press the brain next to **Send** if you want short answers in steps.",
       "Press the bell next to **Send** and Pi tells you when it's done.",
       "Choose a model under the message box. Star your favorites to keep them on top.",

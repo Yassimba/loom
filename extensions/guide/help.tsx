@@ -173,7 +173,7 @@ function WithStep({ help, step, marker, setHelp }: WithStepProps) {
   );
 }
 
-const SENT: Record<Exclude<StepId, "card">, string> = { cite: `${fullName("cite")}.passage`, skill: "pi.prompt.skill" };
+const SENT: Record<Exclude<StepId, "card">, string> = { annotate: `${fullName("cite")}.passage`, skill: "pi.prompt.skill" };
 
 /** Calls `then` once the person did the step. Pi has no event for this, so it looks at the page. */
 function whenDone(step: StepId, then: () => void): () => void {

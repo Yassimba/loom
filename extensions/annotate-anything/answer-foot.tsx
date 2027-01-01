@@ -4,13 +4,13 @@ import type { AnswerFootProps } from "@earendil-works/pi-roam/v1/web/transcript"
 import { messages } from "./messages.ts";
 import { QuoteIcon } from "./quote-icon.tsx";
 
-export function AnswerFootWithCite({ BuiltIn, ...props }: AnswerFootProps) {
-  // Pi Roam offers quoting only where there is a message box, and Cite needs one too.
+export function AnswerFootWithAnnotate({ BuiltIn, ...props }: AnswerFootProps) {
+  // Pi Roam offers quoting only where there is a message box, and Annotate needs one too.
   if (props.quote === null) return <BuiltIn {...props} BuiltIn={BuiltIn} />;
   const buttons = (
     <>
       {props.quoteButton}
-      <CiteAnswer />
+      <AnnotateAnswer />
     </>
   );
   return <BuiltIn {...props} BuiltIn={BuiltIn} quoteButton={buttons} />;
@@ -18,22 +18,22 @@ export function AnswerFootWithCite({ BuiltIn, ...props }: AnswerFootProps) {
 
 const keepFocus = (event: { preventDefault(): void }): void => event.preventDefault();
 
-/** `Citing` listens for the click, because it has the message box. */
-function CiteAnswer() {
+/** `Annotating` listens for the click, because it has the message box. */
+function AnnotateAnswer() {
   const { t } = useMessages(messages);
   const narrow = useNarrowViewport();
   return (
     <Tooltip.Root disabled={narrow}>
       <Tooltip.Trigger
         render={
-          <IconButton aria-label={t("citeAnswer")} data-cite-answer="" onMouseDown={keepFocus} onPointerDown={keepFocus}>
+          <IconButton aria-label={t("annotateAnswer")} data-annotate-answer="" onMouseDown={keepFocus} onPointerDown={keepFocus}>
             <QuoteIcon />
           </IconButton>
         }
       />
       <Tooltip.Portal>
         <Tooltip.Positioner>
-          <Tooltip.Popup>{t("citeAnswer")}</Tooltip.Popup>
+          <Tooltip.Popup>{t("annotateAnswer")}</Tooltip.Popup>
         </Tooltip.Positioner>
       </Tooltip.Portal>
     </Tooltip.Root>

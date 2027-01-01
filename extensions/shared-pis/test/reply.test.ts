@@ -26,7 +26,7 @@ it("quotes a message on one line", () => {
 });
 
 const root = resolve(import.meta.dirname, "../../..");
-const PLUGINS = ["shared-pis", "person-tags", "cite"].map((name) => `extensions/${name}`);
+const PLUGINS = ["shared-pis", "person-tags", "annotate-anything"].map((name) => `extensions/${name}`);
 const node = Number(process.versions.node.split(".")[0]);
 
 describe("a reply", { skip: node < 26 && "Roam's session workers need Node 26" }, () => {

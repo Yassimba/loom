@@ -29,5 +29,5 @@ then uses Pi's own update. `test/update.test.ts` updates a small copy of Loom fo
 ## How it knows that a step is done
 
 Pi has no event for this, so `help.tsx` looks at the page: a click in a card, or a
-sent message with a citation or a skill. `test/page.test.ts` does all three steps in
+sent message with an annotation or a skill. `test/page.test.ts` does all three steps in
 a real browser and needs Node 26.

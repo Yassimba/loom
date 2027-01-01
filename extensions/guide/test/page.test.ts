@@ -15,7 +15,7 @@ import { NEWS } from "../src/features.ts";
 const root = resolve(import.meta.dirname, "../../..");
 const node = Number(process.versions.node.split(".")[0]);
 const QUESTION = 'root = Col([Title("When do you work best?"), Row([Button("Morning"), Button("Evening")])])';
-const PLUGINS = ["guide", "genui", "cite", "loom", "projections"].map((name) => `extensions/${name}`);
+const PLUGINS = ["guide", "genui", "annotate-anything", "loom", "projections"].map((name) => `extensions/${name}`);
 const COPIED = ["CHANGELOG.md", "agents", "prompts", "hosts", "skills/explain-simply", "skills/i-have-adhd", "extensions/whiteboard/use-dark.ts", ...PLUGINS];
 /** The news about the plugins in this test. Add a plugin above if the news is about none of them. */
 const SHOWN = NEWS.filter(({ plugin }) => PLUGINS.includes(`extensions/${plugin}`));
@@ -68,16 +68,16 @@ describe("the guide", { skip: node < 26 && "Roam's session workers need Node 26"
     await says(STRIP, "Pi is about to ask");
     await press("[data-genui-card]", "Morning");
     await says(STRIP, "It worked. 1 of 3 done");
-    await press(STRIP, "Next: change one part of an answer");
-    await says(STRIP, "press Cite");
+    await press(STRIP, "Next: annotate anything");
+    await says(STRIP, "press Annotate");
 
     await browser.wait(`document.querySelector("[data-transcript-answer]")?.textContent.includes("Pick one.")`);
     await browser.evaluate(`getSelection().selectAllChildren(document.querySelector("[data-transcript-answer]"))`);
-    await browser.click("[data-cite]");
-    await browser.wait(`document.querySelector("[data-cite-panel] textarea")`);
-    await browser.type("[data-cite-panel] textarea", "Shorter, please.");
-    await browser.click("[data-cite-save]");
-    await browser.wait(`document.querySelector("[data-composer-field] [data-cite-chip]")`);
+    await browser.click("[data-annotate]");
+    await browser.wait(`document.querySelector("[data-annotate-panel] textarea")`);
+    await browser.type("[data-annotate-panel] textarea", "Shorter, please.");
+    await browser.click("[data-annotate-save]");
+    await browser.wait(`document.querySelector("[data-composer-field] [data-annotate-chip]")`);
     await browser.click("[data-composer-field] [contenteditable]");
     await browser.enter();
     await says(STRIP, "It worked. 2 of 3 done");

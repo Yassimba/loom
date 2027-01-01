@@ -6,10 +6,10 @@ import type { MentionChip } from "@earendil-works/pi-roam/v1/web/mentions";
 import type { ComposerButtonProps } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import styles from "./cite.module.css";
-import { CiteCommand } from "./command.ts";
+import styles from "./annotate.module.css";
+import { AnnotateCommand } from "./command.ts";
 import { CommentPanel } from "./comment-panel.tsx";
-import { CitationMention, CitationSubject, citationInFull, citationLabel, citationSteps, MENTIONS_READ, TEXT_MAX } from "./contract.ts";
+import { AnnotationMention, AnnotationSubject, annotationInFull, annotationLabel, annotationSteps, MENTIONS_READ, TEXT_MAX } from "./contract.ts";
 import { messages, namesIn } from "./messages.ts";
 import { ownsSteps, type Passage, passageIn, rangeOf, transcriptOf } from "./passage.ts";
 import { type Box, placeButton, placeInCorner, visibleView } from "./place.ts";
@@ -36,8 +36,8 @@ type Editing = {
   readonly id: string;
   readonly passage: Passage;
   readonly comment: string;
-  /** A pasted citation can be about another chat. */
-  readonly from: Pick<CitationSubject, "session" | "conversation">;
+  /** A pasted annotation can be about another chat. */
+  readonly from: Pick<AnnotationSubject, "session" | "conversation">;
   /** As in `Target`. When editing, the thing can be gone from the page. */
   readonly levels: readonly (Mark | undefined)[];
   /** Which of `levels` the comment is about. */
@@ -46,13 +46,13 @@ type Editing = {
   readonly box?: Box;
 };
 
-export function Citing({ where, insert, focus }: ComposerButtonProps) {
+export function Annotating({ where, insert, focus }: ComposerButtonProps) {
   const { session, conversation } = where;
   if (session === undefined || conversation === undefined) return null;
-  return <CitingIn conversation={conversation} focus={focus} insert={insert} key={conversation} session={session} />;
+  return <AnnotatingIn conversation={conversation} focus={focus} insert={insert} key={conversation} session={session} />;
 }
 
-function CitingIn(
+function AnnotatingIn(
   props: Pick<ComposerButtonProps, "insert" | "focus"> & {
     readonly session: SessionId;
     readonly conversation: ConversationKey;
@@ -84,7 +84,7 @@ function CitingIn(
   );
   const close = () => {
     onOpenChange(false);
-    // On a phone, focus would open the keyboard over the text to cite next.
+    // On a phone, focus would open the keyboard over the text to annotate next.
     if (!matchMedia("(pointer: coarse)").matches) focus();
   };
 
@@ -119,9 +119,9 @@ function CitingIn(
     },
     [transcript, actions],
   );
-  const cite = useCallback(
+  const annotate = useCallback(
     (target: Target | undefined) => {
-      // The button then says why it can't be cited.
+      // The button then says why it can't be annotated.
       if (target?.refused !== undefined) return setPointed(target);
       if (target === undefined) return;
       getSelection()?.removeAllRanges();
@@ -130,13 +130,13 @@ function CitingIn(
     },
     [open, session, conversation],
   );
-  useCommand(CiteCommand, () => {
+  useCommand(AnnotateCommand, () => {
     if (shown !== undefined) return;
     const range = selectedRange();
-    if (range !== undefined) return cite(targetOf(range));
+    if (range !== undefined) return annotate(targetOf(range));
     const drawn = transcript();
     const answer = drawn && lastAnswer(drawn);
-    cite(pointed ?? (answer && targetOf(answer)));
+    annotate(pointed ?? (answer && targetOf(answer)));
   });
 
   useEffect(() => {
@@ -151,7 +151,7 @@ function CitingIn(
       clearTimeout(timer);
       if (!pressing) timer = setTimeout(read, SETTLED_MS);
     };
-    const onButton = (event: Event) => event.target instanceof Element && event.target.closest("[data-cite]") !== null;
+    const onButton = (event: Event) => event.target instanceof Element && event.target.closest("[data-annotate]") !== null;
     const down = (event: PointerEvent) => {
       if (event.pointerType === "touch" || onButton(event)) return;
       pressing = true;
@@ -188,7 +188,7 @@ function CitingIn(
     };
     const over = ({ target, pointerType, buttons }: PointerEvent) => {
       if (pointerType === "touch" || buttons !== 0 || !(target instanceof Element)) return;
-      if (target.closest("[data-cite]") !== null) return clearTimeout(timer);
+      if (target.closest("[data-annotate]") !== null) return clearTimeout(timer);
       const thing = thingAround(target);
       point(target, thing === undefined ? LEAVE_MS : isPart(thing) || isOnPart.current ? PART_MS : SETTLED_MS);
     };
@@ -198,10 +198,10 @@ function CitingIn(
     };
     const click = ({ target }: MouseEvent) => {
       if (!(target instanceof Element)) return;
-      const answer = target.closest("[data-cite-answer]")?.closest("[data-transcript-answer]");
-      if (answer) return cite(targetOf(answer));
+      const answer = target.closest("[data-annotate-answer]")?.closest("[data-transcript-answer]");
+      if (answer) return annotate(targetOf(answer));
       // A tap on a control does what the control is for: a picture opens, a card's button is pressed.
-      if (isTouch && target.closest("[data-cite]") === null) point(target.closest(CONTROLS) === null ? target : undefined, 0);
+      if (isTouch && target.closest("[data-annotate]") === null) point(target.closest(CONTROLS) === null ? target : undefined, 0);
     };
     document.addEventListener("pointerdown", down, true);
     document.addEventListener("pointerover", over);
@@ -212,19 +212,20 @@ function CitingIn(
       document.removeEventListener("pointerover", over);
       document.removeEventListener("click", click);
     };
-  }, [composer, targetOf, cite]);
+  }, [composer, targetOf, annotate]);
 
   useEffect(() => {
     if (composer === undefined) return;
     const click = (event: MouseEvent) => {
-      const chip = event.target instanceof Element ? event.target.closest("[data-cite-chip]") : null;
+      const chip = event.target instanceof Element ? event.target.closest("[data-annotate-chip]") : null;
       const id = chip?.closest("[data-chip-id]")?.getAttribute("data-chip-id");
       const found = actions.getValue().find((part) => typeof part !== "string" && part.id === id);
-      if (found === undefined || typeof found === "string" || !isCitation(found)) return;
+      if (found === undefined || typeof found === "string" || !isAnnotation(found)) return;
       const drawn = transcript();
-      const subject: CitationSubject = found.subject;
+      const subject: AnnotationSubject = found.subject;
       const { session: ofSession, conversation: ofConversation, comment, ...passage } = subject;
-      const markOf = (cited: Passage) => (drawn === undefined || ofSession !== session ? undefined : (rangeOf(drawn, cited) ?? elementOf(drawn, cited)));
+      const markOf = (annotated: Passage) =>
+        drawn === undefined || ofSession !== session ? undefined : (rangeOf(drawn, annotated) ?? elementOf(drawn, annotated));
       const level = passage.path?.length ?? 0;
       const levels = Array.from({ length: level + 1 }, (_, at) => markOf(atLevel(passage, at)));
       open({ kind: "edit", id: found.id, passage, comment, from: { session: ofSession, conversation: ofConversation }, levels, level });
@@ -270,7 +271,11 @@ function CitingIn(
       {button === undefined || shown !== undefined
         ? null
         : createPortal(
-            <CiteButton cite={() => cite(button)} gone={() => (button === selected ? setSelected(undefined) : setPointed(undefined))} target={button} />,
+            <AnnotateButton
+              annotate={() => annotate(button)}
+              gone={() => (button === selected ? setSelected(undefined) : setPointed(undefined))}
+              target={button}
+            />,
             document.body,
           )}
       {shown === undefined
@@ -278,8 +283,8 @@ function CitingIn(
         : createPortal(
             <CommentPanel
               chat={() => transcript()?.getBoundingClientRect()}
-              cited={citationInFull(shown.passage, namesIn(t))}
-              path={citationSteps(shown.passage, namesIn(t))}
+              annotated={annotationInFull(shown.passage, namesIn(t))}
+              path={annotationSteps(shown.passage, namesIn(t))}
               level={shown.level}
               setLevel={(level) => setEditing({ ...shown, level })}
               close={close}
@@ -315,14 +320,14 @@ function Found({ found }: { readonly found: (composer: HTMLElement) => void }) {
   return <span hidden ref={mark} />;
 }
 
-function CiteButton(props: { readonly target: Target; readonly cite: () => void; readonly gone: () => void }) {
-  const { target, cite, gone } = props;
+function AnnotateButton(props: { readonly target: Target; readonly annotate: () => void; readonly gone: () => void }) {
+  const { target, annotate, gone } = props;
   const { mark, box, passage, refused } = target;
   const isThing = mark instanceof Element;
   // On the corner of a small part, the button would cover it.
   const inCorner = isThing && refused === undefined && passage.path === undefined;
   const { t } = useMessages(messages);
-  const keys = useCommandKeys(CiteCommand);
+  const keys = useCommandKeys(AnnotateCommand);
   const float = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const touch = matchMedia("(pointer: coarse)").matches;
@@ -355,13 +360,13 @@ function CiteButton(props: { readonly target: Target; readonly cite: () => void;
     // biome-ignore lint/a11y/noStaticElementInteractions: no control of its own; it keeps a press on its button from dropping the selection.
     <div
       className={`${styles.card} ${styles.float} ${styles.button}`}
-      data-cite=""
+      data-annotate=""
       onMouseDown={(event) => event.preventDefault()}
       onPointerDown={(event) => event.preventDefault()}
       ref={float}
     >
-      <Button disabled={refused !== undefined} hierarchy="tertiary" iconStart={<QuoteIcon />} onClick={cite}>
-        {refused === "tooLong" ? t("tooLong") : refused === "tooMany" ? t("tooMany", MENTIONS_READ) : t("cite")}
+      <Button disabled={refused !== undefined} hierarchy="tertiary" iconStart={<QuoteIcon />} onClick={annotate}>
+        {refused === "tooLong" ? t("tooLong") : refused === "tooMany" ? t("tooMany", MENTIONS_READ) : t("annotate")}
         {isThing || refused !== undefined || keys === null || matchMedia("(pointer: coarse)").matches ? null : <kbd className={styles.keys}>{keys}</kbd>}
       </Button>
     </div>
@@ -372,13 +377,13 @@ function useMarked(mark: Mark | undefined): void {
   useEffect(() => {
     if (mark instanceof Element) {
       const drawn = drawnPart(mark);
-      drawn.setAttribute("data-cite-marked", "");
-      return () => drawn.removeAttribute("data-cite-marked");
+      drawn.setAttribute("data-annotate-marked", "");
+      return () => drawn.removeAttribute("data-annotate-marked");
     }
     if (mark === undefined || typeof Highlight === "undefined" || !CSS.highlights) return;
-    CSS.highlights.set("yassimba-cite", new Highlight(mark));
+    CSS.highlights.set("yassimba-annotate", new Highlight(mark));
     return () => {
-      CSS.highlights.delete("yassimba-cite");
+      CSS.highlights.delete("yassimba-annotate");
     };
   }, [mark]);
 }
@@ -395,20 +400,20 @@ const nearOf = (mark: Mark | undefined, before?: Box): Box => {
   if (before !== undefined && !isThere(mark)) return before;
   if (mark === undefined) return document.body.getBoundingClientRect();
   if (!(mark instanceof Element)) return mark.getBoundingClientRect();
-  return (mark.querySelector("[data-cite-answer]") ?? drawnPart(mark)).getBoundingClientRect();
+  return (mark.querySelector("[data-annotate-answer]") ?? drawnPart(mark)).getBoundingClientRect();
 };
 
 /** Always a new one, because the composer treats a known id as the chip it already has. */
-const chipId = () => `cite-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+const chipId = () => `annotate-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
-const chipOf = (subject: CitationSubject): MentionChip => ({
+const chipOf = (subject: AnnotationSubject): MentionChip => ({
   kind: "mention",
   id: chipId(),
-  label: citationLabel(subject),
-  type: CitationMention.name,
+  label: annotationLabel(subject),
+  type: AnnotationMention.name,
   subject,
 });
 
-function isCitation(chip: MentionChip): chip is MentionChip & { readonly subject: CitationSubject } {
-  return chip.type === CitationMention.name && checkValue(CitationSubject, chip.subject) === undefined;
+function isAnnotation(chip: MentionChip): chip is MentionChip & { readonly subject: AnnotationSubject } {
+  return chip.type === AnnotationMention.name && checkValue(AnnotationSubject, chip.subject) === undefined;
 }

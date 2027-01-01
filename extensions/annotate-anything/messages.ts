@@ -1,22 +1,22 @@
 import type { Thing } from "./contract.ts";
-import { citePlugin } from "./plugin.ts";
+import { annotatePlugin } from "./plugin.ts";
 
-export const messages = citePlugin.messages({
+export const messages = annotatePlugin.messages({
   en: {
-    citations: "Citations",
-    citation: "citation",
-    cite: "Cite",
-    citeAnswer: "Cite this answer",
-    citeCommand: "Cite the selection or the last answer",
+    annotations: "Annotations",
+    annotation: "annotation",
+    annotate: "Annotate",
+    annotateAnswer: "Annotate this answer",
+    annotateCommand: "Annotate the selection or the last answer",
     answer: "Answer",
     card: "Card",
     picture: "Picture",
     diagram: "Diagram",
     whichPart: "What the comment is about",
-    tooLong: "Too long to cite",
+    tooLong: "Too long to annotate",
     tooMany: (max: number) => `No more than ${max} mentions`,
-    newCitation: "New citation",
-    editCitation: "Edit citation",
+    newAnnotation: "New annotation",
+    editAnnotation: "Edit annotation",
     comment: "Comment",
     commentHint: "Add a comment (optional)",
     add: "Add",
@@ -28,20 +28,20 @@ export const messages = citePlugin.messages({
     goTo: "Go to message",
   },
   de: {
-    citations: "Zitate",
-    citation: "Zitat",
-    cite: "Zitieren",
-    citeAnswer: "Diese Antwort zitieren",
-    citeCommand: "Auswahl oder letzte Antwort zitieren",
+    annotations: "Anmerkungen",
+    annotation: "Anmerkung",
+    annotate: "Kommentieren",
+    annotateAnswer: "Diese Antwort kommentieren",
+    annotateCommand: "Auswahl oder letzte Antwort kommentieren",
     answer: "Antwort",
     card: "Karte",
     picture: "Bild",
     diagram: "Diagramm",
     whichPart: "Worum es geht",
-    tooLong: "Zu lang zum Zitieren",
+    tooLong: "Zu lang zum Kommentieren",
     tooMany: (max: number) => `Höchstens ${max} Erwähnungen`,
-    newCitation: "Neues Zitat",
-    editCitation: "Zitat bearbeiten",
+    newAnnotation: "Neue Anmerkung",
+    editAnnotation: "Anmerkung bearbeiten",
     comment: "Kommentar",
     commentHint: "Kommentar hinzufügen (optional)",
     add: "Hinzufügen",
@@ -54,7 +54,7 @@ export const messages = citePlugin.messages({
   },
 });
 
-/** The words for a whole thing, for `citationLabel`. */
+/** The words for a whole thing, for `annotationLabel`. */
 export const namesIn = (t: (name: Thing) => string): Record<Thing, string> => ({
   answer: t("answer"),
   card: t("card"),

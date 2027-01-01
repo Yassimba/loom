@@ -69,7 +69,7 @@ it("keeps the button and the panel in view", () => {
   assert.deepEqual(placePanel(at(600), { width: 374, height: 160 }, keyboard, true), { left: 8, top: 272 });
   const chat = { left: 300, top: 0, width: 900, height: 844 };
   const words = { left: 404, top: 300, width: 100, height: 20 };
-  assert.deepEqual(placePanel(words, { width: 352, height: 130 }, chat, false), { left: 391, top: 328 }, "its words start where the cited words start");
+  assert.deepEqual(placePanel(words, { width: 352, height: 130 }, chat, false), { left: 391, top: 328 }, "its words start where the annotated words start");
 });
 
 it("names a whole answer, a diagram and a picture under Steps, and finds them again", () => {
@@ -138,17 +138,17 @@ it("names one box, one arrow and one bar, and finds a box again", () => {
       <g class="pele-node" data-id="A"><rect></rect><text>Write</text></g><g class="pele-node" data-id="B"><text>Fill</text></g>
       <path class="pele-slice" data-id="Dogs"></path></svg></figure></article></div>
     <div data-row-key="b" data-scroll-anchor="entry:5"><div data-genui-card=""><h3>Trips</h3><div data-genui-chart="Chart" data-genui-part="Chart"><svg><path data-genui-part="Tue, trips: 8"></path><rect></rect></svg></div></div></div>`;
-  const cited = (selector: string) => {
+  const annotated = (selector: string) => {
     const { thing, path, entry } = passageOf(thingAround(page.querySelector(selector)!)!)!;
     return { thing, path, entry };
   };
-  assert.deepEqual(cited("rect"), { thing: "diagram", path: [{ id: "A", name: "Write" }], entry: 4 });
-  assert.deepEqual(cited(".pele-edge path"), { thing: "diagram", path: [{ id: "L_A_B_0", name: "Write → Fill (then)" }], entry: 4 });
-  assert.deepEqual(cited('[data-id="edge0"] path'), { thing: "diagram", path: [{ id: "edge0", name: "Arrow 2" }], entry: 4 });
-  assert.deepEqual(cited(".pele-slice").path, [{ id: "Dogs", name: "Dogs" }]);
-  assert.deepEqual(cited("[data-genui-chart] path"), { thing: "card", path: [{ name: "Chart" }, { name: "Tue, trips: 8" }], entry: 5 });
-  assert.deepEqual(cited("[data-genui-chart] rect"), { thing: "card", path: [{ name: "Chart" }], entry: 5 });
-  assert.equal(cited("h3").thing, "card");
+  assert.deepEqual(annotated("rect"), { thing: "diagram", path: [{ id: "A", name: "Write" }], entry: 4 });
+  assert.deepEqual(annotated(".pele-edge path"), { thing: "diagram", path: [{ id: "L_A_B_0", name: "Write → Fill (then)" }], entry: 4 });
+  assert.deepEqual(annotated('[data-id="edge0"] path'), { thing: "diagram", path: [{ id: "edge0", name: "Arrow 2" }], entry: 4 });
+  assert.deepEqual(annotated(".pele-slice").path, [{ id: "Dogs", name: "Dogs" }]);
+  assert.deepEqual(annotated("[data-genui-chart] path"), { thing: "card", path: [{ name: "Chart" }, { name: "Tue, trips: 8" }], entry: 5 });
+  assert.deepEqual(annotated("[data-genui-chart] rect"), { thing: "card", path: [{ name: "Chart" }], entry: 5 });
+  assert.equal(annotated("h3").thing, "card");
   const box = page.querySelector('[data-id="A"]')!;
   assert.equal(elementOf(page, passageOf(box)!), box);
   const bar = passageOf(page.querySelector("[data-genui-part^=Tue]")!)!;

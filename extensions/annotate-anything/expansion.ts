@@ -1,10 +1,10 @@
 import type { Budget, Expanded, MentionAttribute } from "@earendil-works/pi-roam/v1/worker/mentions";
-import { type CitationSubject, ID_MAX, oneLine, type Thing } from "./contract.ts";
+import { type AnnotationSubject, ID_MAX, oneLine, type Thing } from "./contract.ts";
 
 const ENCODER = new TextEncoder();
 const bytes = (text: string) => ENCODER.encode(text).length;
 
-export function citationIds(subject: CitationSubject): readonly MentionAttribute[] {
+export function annotationIds(subject: AnnotationSubject): readonly MentionAttribute[] {
   return [
     ["session", subject.session],
     ["conversation", subject.conversation],
@@ -20,7 +20,7 @@ const WHOLE = {
   diagram: "a diagram in one of your answers",
 };
 
-function thingText(thing: Thing, { path, nth, entry, call, text, comment }: CitationSubject, isSameConversation: boolean): string {
+function thingText(thing: Thing, { path, nth, entry, call, text, comment }: AnnotationSubject, isSameConversation: boolean): string {
   const where = [
     entry === undefined ? undefined : `entry ${entry}`,
     call === undefined ? undefined : `in the result of your tool call ${call}`,
@@ -43,7 +43,7 @@ function thingText(thing: Thing, { path, nth, entry, call, text, comment }: Cita
 
 const escapeOurTags = (text: string) => text.replace(/<(?=\/?(?:comment|before|selected|after|part|mention)\b)/gi, "&lt;");
 
-export function citationText(subject: CitationSubject, isSameConversation: boolean): string {
+export function annotationText(subject: AnnotationSubject, isSameConversation: boolean): string {
   if (subject.thing !== undefined) return thingText(subject.thing, subject, isSameConversation);
   const { from, entry, through, start, end } = subject;
   const what = from === "answer" ? "one of your answers" : from === "message" ? "a message to you" : "the transcript";
@@ -65,13 +65,13 @@ export function citationText(subject: CitationSubject, isSameConversation: boole
   ].join("\n");
 }
 
-export function expandCitation(subject: CitationSubject, isSameConversation: boolean, budget: Budget): Expanded {
-  const whole = citationText(subject, isSameConversation);
+export function expandAnnotation(subject: AnnotationSubject, isSameConversation: boolean, budget: Budget): Expanded {
+  const whole = annotationText(subject, isSameConversation);
   const fits = (text: string) => bytes(text) <= budget.bytes && text.split("\n").length <= budget.lines;
   if (fits(whole)) return { kind: "expanded", attributes: [], content: [{ type: "text", text: whole }] };
   const letters = [...subject.text];
   const shortened = (kept: number) =>
-    citationText(
+    annotationText(
       {
         ...subject,
         text: `${letters.slice(0, kept).join("")}\n[…]\n${letters.slice(letters.length - kept).join("")}`,

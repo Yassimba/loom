@@ -46,7 +46,7 @@ changes it for everyone who uses this Pi Roam.
 | GenUI                        | Lets your agent answer with cards, such as forms and charts       |
 | Code view                    | Shows code in a chat, and helps you read and edit what changed    |
 | Projections                  | Draws the systems in your code, and how a change reshapes them    |
-| Cite                         | Lets you comment on text, answers, cards, pictures and diagrams   |
+| Annotate anything            | Lets you comment on text, answers, cards, pictures and diagrams   |
 | Image strip                  | Shows the images your agents looked at, in the chat               |
 | Line count                   | Lets your agent count lines of code                               |
 | RTK                          | Shortens command output, to use fewer tokens                      |
@@ -701,25 +701,25 @@ or swipe down to close the sheet. **All models** has the search, the other model
 
 Your stars and levels are the same on every device.
 
-## Comment on a passage
+## Annotate anything
 
-**Cite** sends your agent comments on exact words, a whole answer or picture, or one part of a
+**Annotate anything** sends your agent comments on exact words, a whole answer or picture, or one part of a
 card, chart or diagram. It is based on
-[Cite](https://github.com/dbachelder/pi-roam-cite) by Dan Bachelder.
+[pi-roam-cite](https://github.com/dbachelder/pi-roam-cite) by Dan Bachelder.
 
-1. Select text and press **Cite**. On a phone, press and hold to select.
+1. Select text and press **Annotate**. On a phone, press and hold to select.
 2. Write a comment if you want one, and press Enter.
 3. Repeat for other passages, then send your message.
 
 For a whole answer, press the quote marks under it. For anything else, such as a bar, a table
-cell or a box, point at it and press **Cite**. On a phone, tap it. The path above the comment
+cell or a box, point at it and press **Annotate**. On a phone, tap it. The path above the comment
 shows what you picked: press a step to pick a bigger part.
 
-`Cmd+Option+M` (`Ctrl+Alt+M`) cites the selected text. If nothing is selected, it cites what you
+`Cmd+Option+M` (`Ctrl+Alt+M`) annotates the selected text. If nothing is selected, it annotates what you
 point at, or else the last answer.
 
 Each comment appears in the message box. Click it to change or remove it. You can't
-cite HTML widgets. On a phone, you also can't cite pictures, or the buttons and fields of a card.
+annotate HTML widgets. On a phone, you also can't annotate pictures, or the buttons and fields of a card.
 
 ## Use Pi Roam in the terminal
 

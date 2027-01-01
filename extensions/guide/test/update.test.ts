@@ -12,8 +12,8 @@ import { PutOff } from "../contract.ts";
 
 const root = resolve(import.meta.dirname, "../../..");
 const node = Number(process.versions.node.split(".")[0]);
-/** Cite also has code in the process of each chat. */
-const PLUGINS = ["extensions/guide", "extensions/cite"];
+/** Annotate anything also has code in the process of each chat. */
+const PLUGINS = ["extensions/guide", "extensions/annotate-anything"];
 const STRIP = "[data-guide-strip]";
 
 describe("an update of Loom", { skip: node < 26 && "Pi Roam needs Node 26" }, () => {

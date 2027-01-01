@@ -1,5 +1,6 @@
 /** Something a person can do with Loom. `prompt` fills the message box, `how` says where to click. */
 export type Feature = {
+  /** The id after `yassimba.` in its `plugin.json`. For Annotate anything, that is still `cite`. */
   readonly plugin: string;
   readonly does: string;
   readonly what: string;
@@ -49,9 +50,9 @@ export const GOALS: readonly Goal[] = [
       },
       {
         plugin: "cite",
-        does: "Change one part of an answer",
-        what: "Tell Pi what to change about just that part. It works for pictures and charts too.",
-        how: "Select a few words in an answer and press Cite.",
+        does: "Annotate anything",
+        what: "Tell Pi what you think of a few words, a picture or a part of a chart.",
+        how: "Select a few words in an answer and press Annotate.",
       },
     ],
   },
@@ -196,7 +197,7 @@ export const GOALS: readonly Goal[] = [
   },
 ];
 
-export type StepId = "card" | "cite" | "skill";
+export type StepId = "card" | "annotate" | "skill";
 
 export type Step = {
   readonly id: StepId;
@@ -221,13 +222,13 @@ export const STEPS: readonly Step[] = [
     after: "Pi is about to ask you something. Click your answer when you see it.",
   },
   {
-    id: "cite",
+    id: "annotate",
     plugin: "cite",
-    does: "Change one part of an answer",
-    what: "Like the answer, but not all of it? Select the part you don't like and tell Pi what to change.",
+    does: "Annotate anything",
+    what: "Like the answer, but not all of it? Select the part you mean and tell Pi what to change.",
     prompt: "Give me a simple plan for this week, in three short lines.",
     before: "You'll need an answer to try this on. Press Send to get one.",
-    after: "Select a few words in Pi's answer and press Cite. Type what you'd like changed and press Enter. Then press Send.",
+    after: "Select a few words in Pi's answer and press Annotate. Type what you'd like changed and press Enter. Then press Send.",
   },
   {
     id: "skill",

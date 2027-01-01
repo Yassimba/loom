@@ -1,4 +1,4 @@
-// Names what the pointer is on, so that another plugin, such as Cite, can say which part of a card someone means.
+// Names what the pointer is on, so that another plugin, such as Annotate anything, can say which part of a card someone means.
 // A plugin reads `data-genui-part` of an element and of the elements around it, inside `[data-genui-card]`.
 
 const NAME = "data-genui-part";

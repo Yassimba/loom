@@ -167,7 +167,7 @@
 /* A card in the chat. */
 .card {
   display: flex;
-  /* Cite puts its button on the top edge of the whole card, which would cover the buttons of the drawing. */
+  /* Annotate anything puts its button on the top edge of the whole card, which would cover the buttons of the drawing. */
   margin-block-start: 1rem;
   min-inline-size: 0;
   overflow: hidden;

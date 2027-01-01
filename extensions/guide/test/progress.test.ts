@@ -17,22 +17,22 @@ it("shows no news to someone new, and only what is new to others", () => {
 });
 
 it("leaves out news about a plugin that is off, or that only an owner can use", () => {
-  const forAll: News = { id: "a", plugin: "cite", title: "", what: "", picture: "reply" };
+  const forAll: News = { id: "a", plugin: "projections", title: "", what: "", picture: "reply" };
   const forOwner: News = { ...forAll, id: "b", plugin: "genui", owner: true };
   const news = [forAll, forOwner];
   assert.deepEqual(newsFor(all, true, news), news);
   assert.deepEqual(newsFor(all, false, news), [forAll]);
   assert.deepEqual(
-    newsFor((plugin) => plugin !== "cite", true, news),
+    newsFor((plugin) => plugin !== "projections", true, news),
     [forOwner],
   );
 });
 
 it("goes to the first step that is not done and whose plugin is on", () => {
   assert.equal(nextStep(all, [])?.id, "card");
-  assert.equal(nextStep((name) => name !== "genui", [])?.id, "cite");
-  const { done } = withDone(withDone({ done: ["card"], seen: null }, "cite"), "cite");
-  assert.deepEqual(done, ["card", "cite"]);
+  assert.equal(nextStep((name) => name !== "genui", [])?.id, "annotate");
+  const { done } = withDone(withDone({ done: ["card"], seen: null }, "annotate"), "annotate");
+  assert.deepEqual(done, ["card", "annotate"]);
   assert.equal(nextStep(all, [...done, "skill"]), undefined);
 });
 
@@ -49,7 +49,7 @@ it("reads what changed, without commits and without other apps", () => {
 
 ### Patch Changes
 
-- 0a1b2c3: Cite: selects faster
+- 0a1b2c3: Beads: opens faster
 
 ## 1.9.0
 
@@ -64,7 +64,7 @@ it("reads what changed, without commits and without other apps", () => {
 - 0a1b2c3: Themes
 `;
   assert.deepEqual(readChangelog(text), [
-    { version: "2.0.0", changes: ["The new plugin **Beads**\nshows issues.", "Cite: selects faster"] },
+    { version: "2.0.0", changes: ["The new plugin **Beads**\nshows issues.", "Beads: opens faster"] },
     { version: "1.8.0", changes: ["Themes"] },
   ]);
 });

@@ -201,12 +201,12 @@
 }
 
 /* Elanor stops the first label at half the chip, which leaves a gap after a short comment. */
-.cited.cited {
+.annotated.annotated {
   max-inline-size: 11em;
 }
 
 @media (max-width: 600px) {
-  .cited.cited {
+  .annotated.annotated {
     max-inline-size: 7em;
   }
 }
@@ -223,18 +223,18 @@
   line-height: 1;
 }
 
-:global([data-cite-marked]) {
+:global([data-annotate-marked]) {
   border-radius: var(--semantic-dimension-radius-medium);
   outline: 1px solid color-mix(in oklab, var(--semantic-color-text-primary) 28%, transparent);
   outline-offset: 4px;
 }
 
 /* A table cuts off what sticks out of its cells. */
-:global(:is(td, th, tr)[data-cite-marked]) {
+:global(:is(td, th, tr)[data-annotate-marked]) {
   outline-offset: -1px;
 }
 
 /* Needed because the browser drops the selection when the comment gets focus. */
-::highlight(yassimba-cite) {
+::highlight(yassimba-annotate) {
   background-color: color-mix(in srgb, var(--semantic-color-background-fill-selected, Highlight) 35%, transparent);
 }

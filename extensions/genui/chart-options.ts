@@ -86,7 +86,7 @@ const scale = (look: Look, values: readonly number[], where: object) => {
   };
 };
 
-/** Names a bar, point or link for other plugins, such as Cite: "Tue, trips: 8". */
+/** Names a bar, point or link for other plugins, such as Annotate anything: "Tue, trips: 8". */
 export function nameOf({ componentType, seriesType, name, seriesName, value, dataType, data }: Pointed): string {
   if (componentType === "legend") return `Legend “${value ?? name}”`;
   if (componentType !== undefined && componentType !== "series") return `Axis “${value ?? name}”`;
