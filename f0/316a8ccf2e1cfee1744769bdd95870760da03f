@@ -1,0 +1,18 @@
+.changeset/light-sidebar.md
+  h_f4f8b47c8af6c2 1-5
+extensions/loom-theme/phone.css
+  h_f4f8b47c8af6c2 36
+extensions/loom-theme/threads.css
+  h_f4f8b47c8af6c2 282-286,292-295,391-392,394-398
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f0316a8ccf2e1cfee1744769bdd95870760da03f",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
