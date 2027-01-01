@@ -1,0 +1,60 @@
+.changeset/calm-panes.md
+  h_f4f8b47c8af6c2 1-5
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 36
+extensions/loom-theme/layout.css
+  h_f4f8b47c8af6c2 226-230
+extensions/loom-theme/merge.tsx
+  h_f4f8b47c8af6c2 5,7,10,15,22,29-30,51-55
+extensions/loom-theme/pane-grid.tsx
+  h_f4f8b47c8af6c2 1-117
+extensions/loom-theme/pane-sizes.ts
+  h_f4f8b47c8af6c2 1-19
+extensions/loom-theme/stand-in.ts
+  h_f4f8b47c8af6c2 1-28
+extensions/loom-theme/test/pane-grid.test.ts
+  h_f4f8b47c8af6c2 1-19
+extensions/loom-theme/web.tsx
+  h_f4f8b47c8af6c2 1,8,36,43,76-79,86-90
+extensions/split-and-zoom-anything/README.md
+  h_f4f8b47c8af6c2 1-13
+extensions/split-and-zoom-anything/buttons.tsx
+  h_f4f8b47c8af6c2 1-181
+extensions/split-and-zoom-anything/keep-place.ts
+  h_f4f8b47c8af6c2 1-74
+extensions/split-and-zoom-anything/messages.ts
+  h_f4f8b47c8af6c2 1-30
+extensions/split-and-zoom-anything/next-view.ts
+  h_f4f8b47c8af6c2 1-27
+extensions/split-and-zoom-anything/package.json
+  h_f4f8b47c8af6c2 2,4-7
+extensions/split-and-zoom-anything/pane-keys.ts
+  h_f4f8b47c8af6c2 1-45
+extensions/split-and-zoom-anything/panes.css
+  h_f4f8b47c8af6c2 1,10-105
+extensions/split-and-zoom-anything/plugin.json
+  h_f4f8b47c8af6c2 4,6
+extensions/split-and-zoom-anything/plugin.ts
+  h_f4f8b47c8af6c2 1-3
+extensions/split-and-zoom-anything/reading.ts
+  h_f4f8b47c8af6c2 1-44
+extensions/split-and-zoom-anything/test/panes.test.ts
+  h_f4f8b47c8af6c2 1-215
+extensions/split-and-zoom-anything/web.tsx
+  h_f4f8b47c8af6c2 24,29-38,65,100,151,217-228,235,252-253
+package-lock.json
+  h_f4f8b47c8af6c2 125,8129-8130
+package.json
+  h_f4f8b47c8af6c2 85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "da8a4efc3c9152d42b6168711eccaa0cd20063e3",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
