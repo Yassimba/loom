@@ -1,0 +1,16 @@
+extensions/guide/src/features.ts
+  h_f4f8b47c8af6c2 52-53,226-227
+extensions/guide/test/page.test.ts
+  h_f4f8b47c8af6c2 71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6493620df9dd11423e0147464a155498b7bc39df",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
