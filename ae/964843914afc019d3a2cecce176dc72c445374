@@ -1,0 +1,36 @@
+extensions/guide/README.md
+  h_f4f8b47c8af6c2 17-20
+extensions/guide/contract.ts
+  h_f4f8b47c8af6c2 14
+extensions/guide/guide.module.css
+  h_f4f8b47c8af6c2 291-292,295,305-306
+extensions/guide/messages.ts
+  h_f4f8b47c8af6c2 27
+extensions/guide/page.tsx
+  h_f4f8b47c8af6c2 18,262-266,280,300,303-309
+extensions/guide/server.ts
+  h_f4f8b47c8af6c2 10,28,31
+extensions/guide/src/changelog.ts
+  h_f4f8b47c8af6c2 1,6-7,13-19,21
+extensions/guide/src/history.ts
+  h_f4f8b47c8af6c2 1-124
+extensions/guide/src/releases.ts
+  h_f4f8b47c8af6c2 29
+extensions/guide/test/page.test.ts
+  h_f4f8b47c8af6c2 100
+extensions/guide/test/progress.test.ts
+  h_f4f8b47c8af6c2 7,66-68,72-86
+extensions/guide/test/update.test.ts
+  h_f4f8b47c8af6c2 126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ae964843914afc019d3a2cecce176dc72c445374",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
