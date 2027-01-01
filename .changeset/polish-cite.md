@@ -2,4 +2,4 @@
 "@yassimba/loom": patch
 ---
 
-In Pi Roam, the **Cite** button is smaller, and its comment box opens at the words you chose.
+In Pi Roam, the **Cite** button is smaller, and the comment box now opens right at the words you picked.
