@@ -1,0 +1,32 @@
+.changeset/always-hear-tags.md
+  h_f4f8b47c8af6c2 5
+.changeset/chat-map.md
+  h_f4f8b47c8af6c2 5
+.changeset/loom-guide.md
+  h_f4f8b47c8af6c2 5
+.changeset/polish-cite.md
+  h_f4f8b47c8af6c2 5
+.changeset/projections.md
+  h_f4f8b47c8af6c2 5
+.changeset/reply-to-people.md
+  h_f4f8b47c8af6c2 5
+.changeset/sidebar-one-line.md
+  h_f4f8b47c8af6c2 5
+extensions/guide/README.md
+  h_f4f8b47c8af6c2 19-20
+extensions/guide/src/features.ts
+  h_f4f8b47c8af6c2 260,267,275
+extensions/guide/src/history.ts
+  h_f4f8b47c8af6c2 8-9,13-20,26-37,43-44,50-52,58-59,65-68,71,73-74,77-78,83-93,96,101-103,106-112,116-121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b118f2270f98867992da093ef6c9c85eab65f468",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
