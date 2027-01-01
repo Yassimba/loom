@@ -14,7 +14,10 @@ All text about features is in `src/features.ts`:
   a release, and give each a new `id`. Pi remembers the ids that a person saw. Write
   for a beginner, in one or two short sentences.
 
-**All changes in 3.20.0** comes from `CHANGELOG.md`, without the changes of other apps.
+Below the news is every version since 3.0.0, the first one for Pi. The texts up to
+3.21.2 are in `src/history.ts`. Later versions come from `CHANGELOG.md`, without the
+changes of other apps. So write a changeset for Pi in one to three short sentences that
+a beginner understands.
 
 ## How it finds an update
 

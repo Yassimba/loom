@@ -15,7 +15,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { PluginsApp } from "@earendil-works/pi-roam/v1/web/chrome";
 import { useRoute } from "@earendil-works/pi-roam/v1/web/kit";
-import { type ReactNode, useEffect, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { Loom } from "./contract.ts";
 import { type Tab, TabShown } from "./contract.web.ts";
 import styles from "./guide.module.css";
@@ -259,11 +259,11 @@ function WhatIsNew() {
         </ul>
       </section>
       <section>
-        {releases.map(({ version, bigger, smaller }) => (
-          <Fold key={version} title={t("everything", version)}>
-            <Changes entries={bigger} title={t("bigger")} />
-            <Changes entries={smaller} title={t("smaller")} />
-          </Fold>
+        {releases.map(({ version, changes }) => (
+          <Fragment key={version}>
+            <h2 className={styles.version}>{t("version", version)}</h2>
+            <Changes entries={changes} />
+          </Fragment>
         ))}
       </section>
     </>
@@ -272,14 +272,12 @@ function WhatIsNew() {
 
 /** What an owner gets when they update. */
 function UpdateBox() {
-  const { t } = useMessages(messages);
   const update = useUpdate();
   if (!update) return null;
   return (
     <section>
       <UpdateLine update={update} />
-      <Changes entries={update.changes.flatMap(({ bigger }) => bigger)} title={t("bigger")} />
-      <Changes entries={update.changes.flatMap(({ smaller }) => smaller)} title={t("smaller")} />
+      <Changes entries={update.changes.flatMap(({ changes }) => changes)} />
     </section>
   );
 }
@@ -299,18 +297,15 @@ function NewsRow({ news }: { readonly news: News }) {
   );
 }
 
-function Changes({ title, entries }: { readonly title: string; readonly entries: readonly string[] }) {
+function Changes({ entries }: { readonly entries: readonly string[] }) {
   if (entries.length === 0) return null;
   return (
-    <>
-      <h4 className={styles.kind}>{title}</h4>
-      <ul className={styles.changes}>
-        {entries.map((it) => (
-          <li key={it}>
-            <Markdown text={it} />
-          </li>
-        ))}
-      </ul>
-    </>
+    <ul className={styles.changes}>
+      {entries.map((it) => (
+        <li key={it}>
+          <Markdown text={it} />
+        </li>
+      ))}
+    </ul>
   );
 }

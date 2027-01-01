@@ -11,7 +11,7 @@ export const Progress = guide.preference("progress", {
 /** The version whose line under the message box the owner put off. */
 export const PutOff = guide.preference("put-off", { version: 1, schema: str({ max: 100 }), default: "" });
 
-const Releases = arr(obj({ version: str(), bigger: arr(str()), smaller: arr(str()) }));
+const Releases = arr(obj({ version: str(), changes: arr(str()) }));
 
 export const Loom = guide.remote("loom", {
   version: 1,

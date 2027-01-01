@@ -123,7 +123,7 @@ describe("an update of Loom", { skip: node < 26 && "Pi Roam needs Node 26" }, ()
     await press("Update");
     await says(STRIP, "Updating to Loom 1.1.0");
     // Nobody goes to this page: the guide opens it.
-    await says("button", "All changes in 1.1.0");
+    await says("h2", "Version 1.1.0");
     await browser.wait(`!document.querySelector("${STRIP}")`);
 
     await page.open(chat);

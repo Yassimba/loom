@@ -26,5 +26,5 @@ export async function findNewer(files: string, running: string, signal: AbortSig
   if (typeof version !== "string" || !isNewer(version, running)) return undefined;
   // People can update without knowing what changed.
   const changelog = await read("CHANGELOG.md").catch(() => "");
-  return { version, changes: readChangelog(changelog, Number.POSITIVE_INFINITY).filter((it) => isNewer(it.version, running)) };
+  return { version, changes: readChangelog(changelog).filter((it) => isNewer(it.version, running)) };
 }

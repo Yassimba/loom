@@ -97,7 +97,7 @@ describe("the guide", { skip: node < 26 && "Roam's session workers need Node 26"
     await says("h4", "Get an answer you can use");
     await press("body", "What’s new");
     await says("h2", TITLE);
-    await says("button", "All changes in ");
+    await says("h2", "Version 3.0.0");
     assert.deepEqual(server.errors, []);
     assert.deepEqual(browser.errors, []);
   });

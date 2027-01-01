@@ -7,9 +7,9 @@ import { Preferences } from "@earendil-works/pi-roam/v1/server/preferences";
 import { Loom, PageKind, Progress, PutOff } from "./contract.ts";
 import { guide } from "./plugin.ts";
 import { type Release, readChangelog } from "./src/changelog.ts";
+import { withHistory } from "./src/history.ts";
 import { filesOf, findNewer, isNewer } from "./src/releases.ts";
 
-const RELEASES = 5;
 const LOOM = "yassimba.";
 /** Pi itself looks once a day. GitHub keeps an answer for 5 minutes, so looking more often finds nothing sooner. */
 const LOOK_EVERY_MS = 10 * 60_000;
@@ -25,10 +25,10 @@ export default defineFacet((host, self) => {
     (_params, _principal, _admitted, self) => {
       const runtime = self.registry(ServerRuntime);
       const found = self.follow((observer, ctx) => runtime.value.plugins.discovery(observer, ctx));
-      const releases = self.writable<Release[]>([]);
+      const releases = self.writable(withHistory([]));
       // The guide still works without a changelog.
       void readFile(resolve(pluginFile("."), "../../CHANGELOG.md"), "utf8")
-        .then((text) => releases.set(readChangelog(text, RELEASES)))
+        .then((text) => releases.set(withHistory(readChangelog(text))))
         .catch(() => {});
       const ours = self.derive([found], ([{ plugins }]) =>
         plugins.flatMap(({ manifest, verdict, switch: position }) =>

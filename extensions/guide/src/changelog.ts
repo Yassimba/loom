@@ -1,25 +1,24 @@
-export type Release = { readonly version: string; readonly bigger: string[]; readonly smaller: string[] };
+export type Release = { readonly version: string; readonly changes: readonly string[] };
 
 /** What a reader of this page can't use: the changes of Loom's other apps. */
 const ELSEWHERE = /^(?:In|The) (?:the )?(?:terminal client|OpenCode|Copilot|Codex|Claude Code)\b/i;
 
-/** Reads the newest `count` releases of a changelog that Changesets wrote. */
-export function readChangelog(text: string, count: number): Release[] {
+/** Reads a changelog that Changesets wrote. It puts the biggest changes of a release first. */
+export function readChangelog(text: string): Release[] {
   return text
     .split(/^## /m)
     .slice(1)
     .map((part) => {
       const [version = "", ...rest] = part.split("\n");
-      const release: Release = { version: version.trim(), bigger: [], smaller: [] };
-      for (const section of rest.join("\n").split(/^### /m).slice(1)) {
-        const [kind = "", ...lines] = section.split("\n");
-        const entries = lines.join("\n").split(/^- /m).slice(1).map(plain);
-        (kind.startsWith("Patch") ? release.smaller : release.bigger).push(...entries.filter((it) => it !== "" && !ELSEWHERE.test(it)));
-      }
-      return release;
+      const entries = rest
+        .join("\n")
+        .replace(/^### .*$/gm, "")
+        .split(/^- /m)
+        .slice(1)
+        .map(plain);
+      return { version: version.trim(), changes: entries.filter((it) => it !== "" && !ELSEWHERE.test(it)) };
     })
-    .filter(({ bigger, smaller }) => bigger.length + smaller.length > 0)
-    .slice(0, count);
+    .filter(({ changes }) => changes.length > 0);
 }
 
 /** Drops the commit, and "In Pi Roam", because that is where people read this. */

@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { it } from "node:test";
 import { readChangelog } from "../src/changelog.ts";
 import { NEWS, type News } from "../src/features.ts";
+import { HISTORY, withHistory } from "../src/history.ts";
 import { newsFor, nextStep, unseen, withDone, withSeen } from "../src/progress.ts";
 import { madeAfter } from "../src/session-time.ts";
 
@@ -62,16 +63,27 @@ it("reads what changed, without commits and without other apps", () => {
 
 - 0a1b2c3: Themes
 `;
-  assert.deepEqual(readChangelog(text, 2), [
-    { version: "2.0.0", bigger: ["The new plugin **Beads**\nshows issues."], smaller: ["Cite: selects faster"] },
-    { version: "1.8.0", bigger: ["Themes"], smaller: [] },
+  assert.deepEqual(readChangelog(text), [
+    { version: "2.0.0", changes: ["The new plugin **Beads**\nshows issues.", "Cite: selects faster"] },
+    { version: "1.8.0", changes: ["Themes"] },
   ]);
 });
 
-it("can read Loom's own changelog", () => {
-  const releases = readChangelog(readFileSync(resolve(import.meta.dirname, "../../../CHANGELOG.md"), "utf8"), 5);
-  assert.equal(releases.length, 5);
-  assert.ok(releases.every(({ version }) => /^\d+\.\d+\.\d+$/.test(version)));
+it("shows every version since Loom works in Pi, each once", () => {
+  const text = readFileSync(resolve(import.meta.dirname, "../../../CHANGELOG.md"), "utf8");
+  const released = [...text.matchAll(/^## (\d+\.\d+\.\d+)$/gm)].map(([, version]) => version);
+  const sinceStart = released.slice(0, released.indexOf("3.0.0") + 1);
+  const shown = withHistory(readChangelog(text)).map(({ version }) => version);
+  assert.deepEqual(
+    shown.filter((it) => HISTORY.some(({ version }) => version === it)),
+    sinceStart.slice(-HISTORY.length),
+  );
+  assert.equal(new Set(shown).size, shown.length);
+});
+
+it("puts a version after the history on top of it", () => {
+  const next = { version: "99.0.0", changes: ["New."] };
+  assert.deepEqual(withHistory([next, { version: "3.21.2", changes: ["Long."] }, { version: "2.0.0", changes: ["Old."] }]), [next, ...HISTORY]);
 });
 
 it("knows a chat that was made before the person asked for help", () => {
