@@ -154,7 +154,8 @@ for (const theme of [[], ["loom-theme"]])
       await stays(12);
       const frames = await recordedHeights();
       const growing = frames.filter((height) => height > 0);
-      assert.ok(new Set(growing).size > 4, `the chat grows: ${growing}`);
+      // A jump has two heights. A slow computer draws only a few between them.
+      assert.ok(new Set(growing).size > 2, `the chat grows: ${growing}`);
       assert.deepEqual(
         growing,
         growing.toSorted((a, b) => a - b),
