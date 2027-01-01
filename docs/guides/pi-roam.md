@@ -64,8 +64,8 @@ Open **Loom guide** in the sidebar.
   message filled in. Nothing is sent until you press Send. Once it works, the
   guide ticks it off.
 - **More you can do**, below that, sorts everything by what you want to do.
-- **What's new** shows the biggest changes after an update, and all changes of the
-  last five versions.
+- **What's new** shows the biggest changes after an update, and what changed in every
+  version since 3.0.0.
 
 After an update, the sidebar shows how many changes you have not seen yet. A line
 under the message box of a new chat names one. **Dismiss** removes both.

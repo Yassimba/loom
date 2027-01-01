@@ -82,7 +82,7 @@ describe("an update of Loom", { skip: node < 26 && "Pi Roam needs Node 26" }, ()
     await says(STRIP, "New to Loom?");
     await says("a", "Loom guideUpdate");
     await press("Not now");
-    await says(STRIP, "You find it under");
+    await says(STRIP, "You'll find it under");
   });
 
   it("says why it failed", async () => {

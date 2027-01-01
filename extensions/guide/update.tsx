@@ -54,16 +54,16 @@ export function UpdateLine({ update, canPutOff }: UpdateLineProps) {
   const href = useLinkHref();
   const { changes: _, ...rest } = update;
   const start = () => setNow({ ...rest, step: "asked", why: "" });
-  if (update.step === "asked" || update.step === "working") return <Strip text={t("updating", update.to)} />;
+  if (update.step === "asked" || update.step === "working") return <Strip isQuiet text={t("updating", update.to)} />;
   if (update.step === "restart")
     return (
-      <Strip text={t("restartPi")}>
+      <Strip isQuiet text={t("restartPi")}>
         <ButtonLink href={href(homePath([], PluginsApp))}>{t("openPlugins")}</ButtonLink>
       </Strip>
     );
   return (
-    <Strip text={update.step === "failed" ? t("updateFailed", update.why) : t("updateOut", update.to)}>
-      <Button data-guide-update="" onClick={start}>
+    <Strip isQuiet text={update.step === "failed" ? t("updateFailed", update.why) : t("updateOut", update.to)}>
+      <Button data-guide-update="" hierarchy={canPutOff ? "tertiary" : "primary"} onClick={start}>
         {t(update.step === "failed" ? "tryAgain" : "update")}
       </Button>
       {canPutOff ? (

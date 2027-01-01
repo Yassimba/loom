@@ -61,14 +61,14 @@ describe("the guide", { skip: node < 26 && "Roam's session workers need Node 26"
     await browser.wait(`document.querySelector('[data-guide-try="card"]')`);
     await browser.click('[data-guide-try="card"]');
     await says("[data-composer-field]", "Help me plan my week.");
-    await says(STRIP, "Press Send.");
+    await says(STRIP, "Your message is ready.");
 
     await browser.click("[data-composer-field] [contenteditable]");
     await browser.enter();
-    await says(STRIP, "Wait for the question.");
+    await says(STRIP, "Pi is about to ask");
     await press("[data-genui-card]", "Morning");
-    await says(STRIP, "That works. 1 of 3 done");
-    await press(STRIP, "Next: comment on exact words");
+    await says(STRIP, "It worked. 1 of 3 done");
+    await press(STRIP, "Next: point at the words you mean");
     await says(STRIP, "press Cite");
 
     await browser.wait(`document.querySelector("[data-transcript-answer]")?.textContent.includes("Pick one.")`);
@@ -80,21 +80,21 @@ describe("the guide", { skip: node < 26 && "Roam's session workers need Node 26"
     await browser.wait(`document.querySelector("[data-composer-field] [data-cite-chip]")`);
     await browser.click("[data-composer-field] [contenteditable]");
     await browser.enter();
-    await says(STRIP, "That works. 2 of 3 done");
-    await press(STRIP, "Next: use ready-made instructions");
+    await says(STRIP, "It worked. 2 of 3 done");
+    await press(STRIP, "Next: pick a job from a list");
     await says(STRIP, "Type /explain");
 
     await browser.type("[data-composer-field] [contenteditable]", "/explain");
     await browser.wait(`document.querySelector('[data-suggestion="explain-simply"]')`);
     await browser.enter();
     await browser.wait(`document.querySelector('[data-composer-field] [data-mention-type="pi.prompt.skill"]')`);
-    await browser.type("[data-composer-field] [contenteditable]", " a git branch");
+    await browser.type("[data-composer-field] [contenteditable]", " how Wi-Fi works");
     await browser.enter();
     await says(STRIP, "You tried them all.");
     await press(STRIP, "See what else you can do");
     await says("h1", "You know the basics");
     await press("body", "Get better answers");
-    await says("h4", "Get an answer you can use");
+    await says("h4", "Get more than text");
     await press("body", "What’s new");
     await says("h2", TITLE);
     await says("h2", "Version 3.0.0");

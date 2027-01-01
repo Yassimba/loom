@@ -250,14 +250,15 @@ function WhatIsNew() {
   return (
     <>
       <UpdateBox />
-      <section>
-        {news.length === 0 ? <p>{t("noNews")}</p> : null}
-        <ul className={styles.news}>
-          {news.map((it) => (
-            <NewsRow key={it.id} news={it} />
-          ))}
-        </ul>
-      </section>
+      {news.length > 0 ? (
+        <section>
+          <ul className={styles.news}>
+            {news.map((it) => (
+              <NewsRow key={it.id} news={it} />
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <section>
         {releases.map(({ version, changes }) => (
           <Fragment key={version}>

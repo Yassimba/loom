@@ -324,6 +324,30 @@
   font: var(--semantic-typography-ui-primary);
 }
 
+.strip[data-quiet] {
+  gap: 0 0.75rem;
+  padding: 0;
+  background: none;
+  color: var(--semantic-color-text-secondary);
+}
+
+.strip[data-quiet] > p {
+  flex: 0 1 auto;
+}
+
+/* Lines up the words on the buttons with the text, also when they wrap. */
+.strip[data-quiet] > div {
+  gap: 0;
+  margin-inline-start: -0.5rem;
+}
+
+.page .strip {
+  justify-content: space-between;
+  color: inherit;
+  font-size: 1.0625rem;
+  font-weight: var(--semantic-font-weight-emphasis);
+}
+
 .strip[data-done] {
   background: var(--semantic-color-background-fill-secondary-positive);
 }

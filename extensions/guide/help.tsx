@@ -74,7 +74,7 @@ function GuideHint() {
   const parts = useParts();
   const news = useUnseen();
   const { progress, save } = useProgress();
-  if (isPutOff) return <Strip text={t("whereItIs")} />;
+  if (isPutOff) return <Strip isQuiet text={t("whereItIs")} />;
   if (!page || !parts || !progress) return null;
   const isNewHere = progress.seen === null;
   if (!isNewHere && !news[0]) return null;
@@ -84,8 +84,10 @@ function GuideHint() {
     setIsPutOff(true);
   };
   return (
-    <Strip text={news[0] ? t("newInLoom", news[0].title) : t("newHere")}>
-      <Button onClick={() => page.open(isNewHere ? "start" : "news")}>{t(isNewHere ? "showMe" : "seeNews")}</Button>
+    <Strip isQuiet text={news[0] ? t("newInLoom", news[0].title) : t("newHere")}>
+      <Button hierarchy="tertiary" onClick={() => page.open(isNewHere ? "start" : "news")}>
+        {t(isNewHere ? "showMe" : "seeNews")}
+      </Button>
       <Button hierarchy="tertiary" onClick={putOff}>
         {t(isNewHere ? "notNow" : "dismiss")}
       </Button>
