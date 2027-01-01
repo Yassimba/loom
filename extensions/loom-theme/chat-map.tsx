@@ -190,6 +190,9 @@ function Strip({ scroller, marks, all, onNewest, session, conversation }: StripP
       setLength(height > seen + 1 ? seen - 2 * MARGIN : 0);
       onNewest(scroller.firstElementChild?.lastElementChild?.getAttribute("data-scroll-anchor") ?? "");
       show();
+      // Until now, a drag uses the last measure. Without one, it would go to the newest message.
+      scrollTo.current = scrollToPlace;
+      find.current = findRow;
     };
     /** The entry to load for a place that Pi has not drawn. */
     const missing = (place: number) => {
@@ -197,7 +200,7 @@ function Strip({ scroller, marks, all, onNewest, session, conversation }: StripP
       const known = from && from.place >= (drawn[0]?.place ?? 0) && !gaps.some(([a, b]) => from.place > a && from.place < b);
       return known ? undefined : from?.entry;
     };
-    scrollTo.current = (y) => {
+    const scrollToPlace = (y: number) => {
       const place = convert(y, stripScale, placeScale);
       const entry = missing(place);
       if (entry === undefined) scroller.scrollTop = start + convert(place, drawnScale, chatScale) - seen / 2;
@@ -205,7 +208,7 @@ function Strip({ scroller, marks, all, onNewest, session, conversation }: StripP
       else if (view.current) view.current.style.transform = `translateY(${y}px)`;
       return entry;
     };
-    find.current = ({ kind, entry, place }) => {
+    const findRow = ({ kind, entry, place }: Shown) => {
       const own = scroller.querySelector<HTMLElement>(`[data-scroll-anchor="${kind === "failed" ? "fail" : kind === "stopped" ? "stop" : "entry"}:${entry}"]`);
       if (own) return own;
       const load = missing(place);

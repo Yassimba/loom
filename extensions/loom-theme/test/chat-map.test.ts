@@ -105,6 +105,32 @@ describe("the chat map", { skip: node < 26 && "Roam's session workers need Node 
     await browser.wait(`document.querySelector('[data-transcript-user="own"]').getBoundingClientRect().top > 0`);
   });
 
+  it("stays where you drag it when a message arrives", async () => {
+    const { browser, server, as } = page;
+    const session = sessionOf(((await browser.evaluate<string>("location.pathname")).split("/").at(-1) ?? "") as WorkspaceId);
+    const { x, y } = await browser.box("[data-chat-map]");
+    const mouse = (type: string) => browser.call("Input.dispatchMouseEvent", { type, x: x + 10, y: y + 2, button: "left", buttons: 1, clickCount: 1 });
+    await mouse("mouseMoved");
+    await mouse("mousePressed");
+    // Moves the mouse at the worst moment: the new mark is there, and the browser has not measured the chat again.
+    await browser.evaluate(`(() => {
+      const strip = document.querySelector("[data-chat-map]");
+      const scroller = document.querySelector("[data-transcript-scroller]");
+      new MutationObserver((_, changes) => {
+        changes.disconnect();
+        const before = scroller.scrollTop;
+        const move = { bubbles: true, pointerId: 1, pointerType: "mouse", clientX: ${x + 10}, clientY: ${y + 8} };
+        strip.dispatchEvent(new PointerEvent("pointermove", move));
+        window.jumped = Math.abs(scroller.scrollTop - before);
+      }).observe(strip, { childList: true });
+    })()`);
+    await say(server, session, as, "people", ["One more"]);
+    await browser.wait(`window.jumped !== undefined`);
+    await mouse("mouseReleased");
+    const jumped = await browser.evaluate<number>("window.jumped");
+    assert.ok(jumped < 400, `${jumped} px`);
+  });
+
   it("marks who you tag, and more clearly who tags you", async () => {
     const { browser, server, as } = page;
     const session = sessionOf(((await browser.evaluate<string>("location.pathname")).split("/").at(-1) ?? "") as WorkspaceId);
@@ -133,7 +159,7 @@ describe("the chat map", { skip: node < 26 && "Roam's session workers need Node 
     // Pi draws the newest 30 rows.
     for (let count = 1; count <= 40; count++) await say(server, session, as, "people", [`Note ${count} of forty`]);
     await page.open(`/at/w/${session}?app=pi.coding.app`);
-    await browser.wait(`document.querySelectorAll('[data-chat-map] [data-kind="you"]').length === 43`);
+    await browser.wait(`document.querySelectorAll('[data-chat-map] [data-kind="you"]').length === 44`);
     const shows = (text: string) => `[...document.querySelectorAll('[data-transcript-user="own"]')].some((it) => it.textContent.includes("${text}"))`;
     const visible = (text: string) => `[...document.querySelectorAll('[data-transcript-user="own"]')].some((it) => {
       const { top } = it.getBoundingClientRect();
@@ -146,8 +172,8 @@ describe("the chat map", { skip: node < 26 && "Roam's session workers need Node 
     // The same one again, after Pi went back to the newest messages.
     await page.open(`/at/w/${session}?app=pi.coding.app`);
     await browser.wait(`document.querySelector("[data-chat-map]") && !${shows("The second question")}`);
-    const { x, y, height } = await browser.box("[data-chat-map]");
-    await browser.drag("[data-chat-map] > span", x + 10, y + height * 0.02);
+    const { x, y } = await browser.box("[data-chat-map]");
+    await browser.drag("[data-chat-map] > span", x + 10, y);
     await browser.wait(visible("The first question"));
     assert.deepEqual(browser.errors, []);
   });
@@ -155,8 +181,9 @@ describe("the chat map", { skip: node < 26 && "Roam's session workers need Node 
   it("shows on a phone while you scroll, for a finger", async () => {
     const { browser } = page;
     await browser.size(PHONE);
-    await browser.call("Page.reload");
-    await browser.wait(`document.querySelectorAll('[data-chat-map] [data-kind="you"]').length === 43`);
+    // At the newest messages: at the start of the chat, a swipe down scrolls nothing.
+    await page.open((await browser.evaluate<string>("location.pathname")).split("/-/")[0] + "?app=pi.coding.app");
+    await browser.wait(`document.querySelectorAll('[data-chat-map] [data-kind="you"]').length === 44`);
     const shown = `getComputedStyle(document.querySelector("[data-chat-map]")).visibility === "visible"`;
     const top = `document.querySelector("[data-transcript-scroller]").scrollTop`;
     const visible = (text: string) => `[...document.querySelectorAll('[data-transcript-user="own"]')].some((it) => {
