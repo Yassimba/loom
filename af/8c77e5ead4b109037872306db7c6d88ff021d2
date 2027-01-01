@@ -1,0 +1,244 @@
+.beads/issues.jsonl
+  h_f4f8b47c8af6c2 10
+.changeset/always-hear-tags.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/chat-map.md
+  h_f4f8b47c8af6c2 5
+.changeset/loom-guide.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/polish-cite.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/projections.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/reply-to-people.md
+  h_f4f8b47c8af6c2 1-5
+.changeset/sidebar-one-line.md
+  h_f4f8b47c8af6c2 1-5
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 33,48,59-92,130-141,149-155,159,448-459,664,667-669,672-681,683-684
+extensions/cite/cite.module.css
+  h_f4f8b47c8af6c2 34-43,227-228,234
+extensions/cite/place.ts
+  h_f4f8b47c8af6c2 7-8,39-40
+extensions/cite/test/passage.test.ts
+  h_f4f8b47c8af6c2 70-72
+extensions/guide/README.md
+  h_f4f8b47c8af6c2 1-29
+extensions/guide/contract.ts
+  h_f4f8b47c8af6c2 1-36
+extensions/guide/contract.web.ts
+  h_f4f8b47c8af6c2 1-31
+extensions/guide/guide.module.css
+  h_f4f8b47c8af6c2 1-329
+extensions/guide/help.tsx
+  h_f4f8b47c8af6c2 1-200
+extensions/guide/messages.ts
+  h_f4f8b47c8af6c2 1-58
+extensions/guide/package.json
+  h_f4f8b47c8af6c2 1-8
+extensions/guide/page.tsx
+  h_f4f8b47c8af6c2 1-319
+extensions/guide/pictures.tsx
+  h_f4f8b47c8af6c2 1-37
+extensions/guide/plugin.json
+  h_f4f8b47c8af6c2 1-4,6-9
+extensions/guide/plugin.ts
+  h_f4f8b47c8af6c2 1-3
+extensions/guide/server.ts
+  h_f4f8b47c8af6c2 1-75
+extensions/guide/src/changelog.ts
+  h_f4f8b47c8af6c2 1-33
+extensions/guide/src/features.ts
+  h_f4f8b47c8af6c2 1-284
+extensions/guide/src/progress.ts
+  h_f4f8b47c8af6c2 1-20
+extensions/guide/src/releases.ts
+  h_f4f8b47c8af6c2 1-30
+extensions/guide/src/session-time.ts
+  h_f4f8b47c8af6c2 1-5
+extensions/guide/strip.tsx
+  h_f4f8b47c8af6c2 1-18
+extensions/guide/test/features.test.ts
+  h_f4f8b47c8af6c2 1-25
+extensions/guide/test/page.test.ts
+  h_f4f8b47c8af6c2 1-120
+extensions/guide/test/progress.test.ts
+  h_f4f8b47c8af6c2 1-79
+extensions/guide/test/releases.test.ts
+  h_f4f8b47c8af6c2 1-22
+extensions/guide/test/update.test.ts
+  h_f4f8b47c8af6c2 1-137
+extensions/guide/update.tsx
+  h_f4f8b47c8af6c2 1-136
+extensions/guide/use-guide.ts
+  h_f4f8b47c8af6c2 1-69
+extensions/guide/web.tsx
+  h_f4f8b47c8af6c2 1-27
+extensions/loom-theme/README.md
+  h_f4f8b47c8af6c2 9-32
+extensions/loom-theme/apps-icons.tsx
+  h_f4f8b47c8af6c2 3-22,52,54-63,70-73
+extensions/loom-theme/bead-door.tsx
+  h_f4f8b47c8af6c2 1-35
+extensions/loom-theme/chat-facts.tsx
+  h_f4f8b47c8af6c2 1-47
+extensions/loom-theme/chat-map.module.css
+  h_f4f8b47c8af6c2 1-2,7-45,59-60,111-127,135-146,155,161-164,168,173-174,191-206
+extensions/loom-theme/chat-map.tsx
+  h_f4f8b47c8af6c2 1-2,4-5,7-8,11-16,19,22,24-34,38,41-44,47-53,56,59-61,64-69,73-77,80-83,85-90,92-93,95,97,100-113,115-120,124-129,131,135-139,145-155,158-164,166,170,172,178-189,191,194-199,201-219,230,241-275,278-287,290-311,326-332,338,345-348,352,354-362,372,377,382-383,392-393
+extensions/loom-theme/git-commands.ts
+  h_f4f8b47c8af6c2 1-34
+extensions/loom-theme/icons.tsx
+  h_f4f8b47c8af6c2 4,16-18,22-31,35,71
+extensions/loom-theme/inbox-groups.tsx
+  h_f4f8b47c8af6c2 1-154
+extensions/loom-theme/layout.css
+  h_f4f8b47c8af6c2 618
+extensions/loom-theme/marks.ts
+  h_f4f8b47c8af6c2 1-232
+extensions/loom-theme/messages.ts
+  h_f4f8b47c8af6c2 26-35,38-46,48-52
+extensions/loom-theme/own.ts
+  h_f4f8b47c8af6c2 2,15-17
+extensions/loom-theme/pages-menu.tsx
+  h_f4f8b47c8af6c2 1-124
+extensions/loom-theme/phone.css
+  h_f4f8b47c8af6c2 57,72
+extensions/loom-theme/plugin.json
+  h_f4f8b47c8af6c2 8
+extensions/loom-theme/rail-filter.tsx
+  h_f4f8b47c8af6c2 1-63
+extensions/loom-theme/server.ts
+  h_f4f8b47c8af6c2 2,4,8
+extensions/loom-theme/test/chat-map.test.ts
+  h_f4f8b47c8af6c2 6,9-10,107-195
+extensions/loom-theme/test/marks.test.ts
+  h_f4f8b47c8af6c2 1-95
+extensions/loom-theme/thread-marks.tsx
+  h_f4f8b47c8af6c2 1-146
+extensions/loom-theme/threads.css
+  h_f4f8b47c8af6c2 1-2,5-6,24-34,47-54,56-73,77-84,88-90,92,95-97,100-104,106-109,112,115,117-121,124-157,159-234,237-247,249-256,259-262,264-284,287-293,296-492,496-547,551,558,562-568
+extensions/loom-theme/use-marks.ts
+  h_f4f8b47c8af6c2 1-78
+extensions/loom-theme/web.tsx
+  h_f4f8b47c8af6c2 8,16,25,29,36,39,43,58-67,95,113,123-126
+extensions/loom-theme/worker.ts
+  h_f4f8b47c8af6c2 1-42
+extensions/loom/test/stored-formats.json
+  h_f4f8b47c8af6c2 24-29
+extensions/person-tags/README.md
+  h_f4f8b47c8af6c2 11-13,22
+extensions/person-tags/contract.ts
+  h_f4f8b47c8af6c2 5,37
+extensions/person-tags/marks.tsx
+  h_f4f8b47c8af6c2 9-16,34-35,37,53-54
+extensions/person-tags/notifications/tell.ts
+  h_f4f8b47c8af6c2 57
+extensions/person-tags/send-tags.ts
+  h_f4f8b47c8af6c2 9,83-86,93,97
+extensions/person-tags/server.ts
+  h_f4f8b47c8af6c2 1-14,18,44-56,58-64,66
+extensions/person-tags/test/notifications.test.ts
+  h_f4f8b47c8af6c2 233,239-240,242,244,247
+extensions/person-tags/test/typed.test.ts
+  h_f4f8b47c8af6c2 1-33
+extensions/person-tags/typed-mentions.tsx
+  h_f4f8b47c8af6c2 1-79
+extensions/person-tags/typed.ts
+  h_f4f8b47c8af6c2 1-44
+extensions/person-tags/web.tsx
+  h_f4f8b47c8af6c2 3,11-12,21
+extensions/projections/README.md
+  h_f4f8b47c8af6c2 1-66
+extensions/projections/card-parts.ts
+  h_f4f8b47c8af6c2 1-36
+extensions/projections/cards.tsx
+  h_f4f8b47c8af6c2 1-111
+extensions/projections/contract.web.ts
+  h_f4f8b47c8af6c2 1-8
+extensions/projections/drawing.tsx
+  h_f4f8b47c8af6c2 1-253
+extensions/projections/frame-path.ts
+  h_f4f8b47c8af6c2 1
+extensions/projections/frame.ts
+  h_f4f8b47c8af6c2 1-46
+extensions/projections/list.tsx
+  h_f4f8b47c8af6c2 1-92
+extensions/projections/messages.ts
+  h_f4f8b47c8af6c2 1-40
+extensions/projections/no-program.tsx
+  h_f4f8b47c8af6c2 1-49
+extensions/projections/own.ts
+  h_f4f8b47c8af6c2 1-68
+extensions/projections/package.json
+  h_f4f8b47c8af6c2 1-8
+extensions/projections/pane.tsx
+  h_f4f8b47c8af6c2 1-130
+extensions/projections/plugin.json
+  h_f4f8b47c8af6c2 1-4,6-9
+extensions/projections/plugin.ts
+  h_f4f8b47c8af6c2 1-3
+extensions/projections/projections.module.css
+  h_f4f8b47c8af6c2 1-383
+extensions/projections/server.ts
+  h_f4f8b47c8af6c2 1-15
+extensions/projections/src/bridge.ts
+  h_f4f8b47c8af6c2 1-29
+extensions/projections/src/drawings.ts
+  h_f4f8b47c8af6c2 1-257
+extensions/projections/src/labels.ts
+  h_f4f8b47c8af6c2 1-15
+extensions/projections/src/page.ts
+  h_f4f8b47c8af6c2 1-49
+extensions/projections/src/program.ts
+  h_f4f8b47c8af6c2 1-74
+extensions/projections/src/route.ts
+  h_f4f8b47c8af6c2 1-24
+extensions/projections/tabs.tsx
+  h_f4f8b47c8af6c2 1-180
+extensions/projections/test/drawings.test.ts
+  h_f4f8b47c8af6c2 1-228
+extensions/projections/test/page.test.ts
+  h_f4f8b47c8af6c2 1-99
+extensions/projections/test/program.mjs
+  h_f4f8b47c8af6c2 1-50
+extensions/projections/use-ask.ts
+  h_f4f8b47c8af6c2 1-54
+extensions/projections/web.tsx
+  h_f4f8b47c8af6c2 1-35
+extensions/projections/worker.ts
+  h_f4f8b47c8af6c2 1-175
+extensions/shared-pis/README.md
+  h_f4f8b47c8af6c2 3-4,9
+extensions/shared-pis/chat-with-people.tsx
+  h_f4f8b47c8af6c2 1-56
+extensions/shared-pis/messages.ts
+  h_f4f8b47c8af6c2 30-33
+extensions/shared-pis/plugin.json
+  h_f4f8b47c8af6c2 6
+extensions/shared-pis/reply-quote.ts
+  h_f4f8b47c8af6c2 1-10
+extensions/shared-pis/reply.module.css
+  h_f4f8b47c8af6c2 1-48
+extensions/shared-pis/reply.tsx
+  h_f4f8b47c8af6c2 1-185
+extensions/shared-pis/test/reply.test.ts
+  h_f4f8b47c8af6c2 1-196
+extensions/shared-pis/web.tsx
+  h_f4f8b47c8af6c2 5-6,14,27-28
+package-lock.json
+  h_f4f8b47c8af6c2 84,120,5720-5723,7456-7459
+package.json
+  h_f4f8b47c8af6c2 73,81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "af8c77e5ead4b109037872306db7c6d88ff021d2",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+.changeset/chat-map.md
+  h_f4f8b47c8af6c2 1-5
+docs/guides/pi-roam.md
+  h_f4f8b47c8af6c2 595-607
+extensions/loom-theme/README.md
+  h_f4f8b47c8af6c2 24
+extensions/loom-theme/apps-icons.tsx
+  h_f4f8b47c8af6c2 3,33-40
+extensions/loom-theme/chat-map.module.css
+  h_f4f8b47c8af6c2 1-116
+extensions/loom-theme/chat-map.tsx
+  h_f4f8b47c8af6c2 1-292
+extensions/loom-theme/chat-pulls.ts
+  h_f4f8b47c8af6c2 1-23
+extensions/loom-theme/messages.ts
+  h_f4f8b47c8af6c2 26-29
+extensions/loom-theme/spread.ts
+  h_f4f8b47c8af6c2 1-42
+extensions/loom-theme/test/chat-map.test.ts
+  h_f4f8b47c8af6c2 1-107
+extensions/loom-theme/test/spread.test.ts
+  h_f4f8b47c8af6c2 1-31
+extensions/loom-theme/web.tsx
+  h_f4f8b47c8af6c2 24,101-102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6f33dca28d436c3a64a568fef4b1da97b70909ff",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
