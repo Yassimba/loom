@@ -15,7 +15,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { PluginsApp } from "@earendil-works/pi-roam/v1/web/chrome";
 import { useRoute } from "@earendil-works/pi-roam/v1/web/kit";
-import { Fragment, type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Loom } from "./contract.ts";
 import { type Tab, TabShown } from "./contract.web.ts";
 import styles from "./guide.module.css";
@@ -92,7 +92,7 @@ export function GuidePage() {
             {t("news")}
             {news > 0 ? <span className={styles.new}>{t("countNew", news)}</span> : null}
           </Tabs.Tab>
-          <Tabs.Indicator />
+          <Tabs.Indicator className={styles.indicator} />
         </Tabs.List>
         <Tabs.Panel value="start">
           <Start />
@@ -119,10 +119,11 @@ function Start() {
     <>
       {steps.length > 0 ? (
         <section>
-          <h1>{t(next ? "tryFirst" : "knowBasics")}</h1>
-          <p className={styles.quiet}>
-            {t(next ? "tryFirstWhat" : "knowBasicsWhat")} {done > 0 && next ? t("progress", done, steps.length) : null}
-          </p>
+          <div className={styles.head}>
+            <h1>{t(next ? "tryFirst" : "knowBasics")}</h1>
+            {done > 0 && next ? <span className={styles.end}>{t("progress", done, steps.length)}</span> : null}
+          </div>
+          <p className={styles.quiet}>{t(next ? "tryFirstWhat" : "knowBasicsWhat")}</p>
           <Steps key={next?.id ?? ""} done={progress.done} first={next?.id} steps={steps} />
         </section>
       ) : null}
@@ -155,7 +156,7 @@ function Steps({ steps, done, first }: StepsProps) {
       {steps.map((step, index) => {
         const isDone = done.includes(step.id);
         return (
-          <li key={step.id}>
+          <li data-open={open === step.id ? "" : undefined} key={step.id}>
             <Collapsible.Root onOpenChange={(to) => setOpen(to ? step.id : undefined)} open={open === step.id}>
               <h3>
                 <Collapsible.Trigger className={styles.step}>
@@ -205,24 +206,20 @@ type FeatureRowProps = {
 function FeatureRow({ feature: { plugin, does, what, prompt, how, needs }, isOn, title }: FeatureRowProps) {
   const { t } = useMessages(messages);
   const help = useHelp();
-  const about = [t("partOf", title), ...(needs ? [t("needs", needs)] : [])].join(" · ");
   return (
     <li>
-      <h4>{does}</h4>
-      <p className={styles.quiet}>{what}</p>
-      {isOn && how ? <p>{how}</p> : null}
-      {isOn ? (
-        <div className={styles.row}>
-          {prompt ? (
-            <Button hierarchy="secondary" onClick={() => help(null, prompt)}>
-              {t("tryIt")}
-            </Button>
-          ) : null}
-          <small>{about}</small>
-        </div>
-      ) : (
-        <Off plugin={plugin} title={title} />
-      )}
+      <div>
+        <h4>{does}</h4>
+        <p className={styles.quiet}>{what}</p>
+        {isOn && how ? <p>{how}</p> : null}
+        {isOn && needs ? <small>{t("needs", needs)}</small> : null}
+        {isOn ? null : <Off plugin={plugin} title={title} />}
+      </div>
+      {isOn && prompt ? (
+        <Button hierarchy="secondary" onClick={() => help(null, prompt)}>
+          {t("tryIt")}
+        </Button>
+      ) : null}
     </li>
   );
 }
@@ -259,12 +256,12 @@ function WhatIsNew() {
           </ul>
         </section>
       ) : null}
-      <section>
+      <section className={styles.versions}>
         {releases.map(({ version, changes }) => (
-          <Fragment key={version}>
-            <h2 className={styles.version}>{t("version", version)}</h2>
+          <div key={version}>
+            <h2>{t("version", version)}</h2>
             <Changes entries={changes} />
-          </Fragment>
+          </div>
         ))}
       </section>
     </>
@@ -276,7 +273,7 @@ function UpdateBox() {
   const update = useUpdate();
   if (!update) return null;
   return (
-    <section>
+    <section className={styles.update}>
       <UpdateLine update={update} />
       <Changes entries={update.changes.flatMap(({ changes }) => changes)} />
     </section>
@@ -292,7 +289,11 @@ function NewsRow({ news }: { readonly news: News }) {
       <div>
         <h2>{news.title}</h2>
         <p>{news.what}</p>
-        {news.prompt ? <Button onClick={() => help(null, news.prompt)}>{t("tryIt")}</Button> : null}
+        {news.prompt ? (
+          <Button hierarchy="secondary" onClick={() => help(null, news.prompt)}>
+            {t("tryIt")}
+          </Button>
+        ) : null}
       </div>
     </li>
   );

@@ -85,7 +85,7 @@ function GuideHint() {
   };
   return (
     <Strip isQuiet text={news[0] ? t("newInLoom", news[0].title) : t("newHere")}>
-      <Button hierarchy="tertiary" onClick={() => page.open(isNewHere ? "start" : "news")}>
+      <Button hierarchy="secondary" onClick={() => page.open(isNewHere ? "start" : "news")}>
         {t(isNewHere ? "showMe" : "seeNews")}
       </Button>
       <Button hierarchy="tertiary" onClick={putOff}>

@@ -63,7 +63,7 @@ export function UpdateLine({ update, canPutOff }: UpdateLineProps) {
     );
   return (
     <Strip isQuiet text={update.step === "failed" ? t("updateFailed", update.why) : t("updateOut", update.to)}>
-      <Button data-guide-update="" hierarchy={canPutOff ? "tertiary" : "primary"} onClick={start}>
+      <Button data-guide-update="" hierarchy={canPutOff ? "secondary" : "primary"} onClick={start}>
         {t(update.step === "failed" ? "tryAgain" : "update")}
       </Button>
       {canPutOff ? (

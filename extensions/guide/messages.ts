@@ -18,7 +18,6 @@ export const messages = guide.messages({
     tryIt: "Try it",
     again: "Do it again",
     more: "More you can do",
-    partOf: (plugin: string) => `Part of ${plugin}`,
     needs: (program: string) => `You'll need ${program} on the computer Pi runs on`,
     off: (plugin: string) => `${plugin} is off.`,
     turnOn: "Turn it on under Plugins",

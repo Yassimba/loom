@@ -37,7 +37,27 @@
 }
 
 .page section {
+  margin-block-start: 3rem;
+}
+
+.page section:first-child {
   margin-block-start: 2rem;
+}
+
+/* A theme can make the line under the open tab as faint as the one under all tabs. */
+.tabs [role="tab"]:not([aria-selected="true"], :hover) {
+  color: var(--semantic-color-text-secondary);
+}
+
+.page .indicator {
+  background: var(--semantic-color-text-primary);
+}
+
+.head {
+  display: flex;
+  margin-block-end: 0.25rem;
+  gap: 1rem;
+  align-items: baseline;
 }
 
 .page .quiet,
@@ -64,13 +84,16 @@
 }
 
 .page .steps {
+  display: grid;
+  gap: 0.25rem;
   margin-block-start: 1.25rem;
-  border: 1px solid var(--semantic-color-border-secondary);
-  border-radius: var(--semantic-dimension-radius-large);
 }
 
-.steps > li + li {
-  border-block-start: 1px solid var(--semantic-color-border-secondary);
+/* What to do now: the open step and an update. */
+.steps > [data-open],
+.page .update {
+  border-radius: var(--semantic-dimension-radius-large);
+  background: var(--semantic-color-background-fill-secondary);
 }
 
 .step,
@@ -92,7 +115,7 @@
 }
 
 .fold button[aria-expanded] {
-  padding-inline: 0.25rem;
+  padding-inline: 0;
   border-radius: var(--semantic-dimension-radius-medium);
 }
 
@@ -115,6 +138,10 @@
   block-size: 1.125rem;
   margin-inline-start: auto;
   color: var(--semantic-color-icon-secondary);
+}
+
+.fold button[aria-expanded="true"] {
+  font-weight: var(--semantic-font-weight-emphasis);
 }
 
 .fold button[aria-expanded="true"] > svg {
@@ -151,11 +178,22 @@
   font: var(--semantic-typography-ui-secondary);
 }
 
-.inside {
+/* What it is at the left, what to press at the right. */
+.inside,
+.features > li {
   display: grid;
-  gap: 0.875rem;
-  justify-items: start;
-  padding: 0 1rem 1.125rem 3.25rem;
+  grid-template-columns: 1fr auto;
+  gap: 0.75rem 1.5rem;
+  align-items: start;
+}
+
+.inside {
+  align-items: end;
+  padding: 0 1rem 1rem 3.25rem;
+}
+
+.inside > p {
+  align-self: start;
 }
 
 .page h2 + .fold {
@@ -170,18 +208,14 @@
   border-block-end: 1px solid var(--semantic-color-border-secondary);
 }
 
-.page .features {
-  display: grid;
-  gap: 1.5rem;
-  padding: 0.5rem 0.25rem 1.5rem;
+.page .features h4 {
+  font-weight: var(--semantic-font-weight-ui-selected);
 }
 
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem 0.75rem;
-  align-items: center;
-  margin-block-start: 0.5rem;
+.page .features {
+  display: grid;
+  gap: 1.25rem;
+  padding: 0.25rem 0 1.75rem;
 }
 
 .page a {
@@ -249,7 +283,7 @@
 .drawing > i {
   flex: 1;
   min-inline-size: 0.75rem;
-  border-block-start: 1px solid var(--semantic-color-border-primary);
+  border-block-start: 1px solid var(--semantic-color-icon-secondary);
 }
 
 .chat {
@@ -288,12 +322,25 @@
   background: var(--semantic-color-text-positive);
 }
 
-.page .version {
-  margin-block-end: 0.5rem;
+.versions > div {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 0.375rem 1rem;
 }
 
-.strip + .changes {
-  margin-block-start: 0.75rem;
+.versions > div + div {
+  margin-block-start: 1.75rem;
+}
+
+.page .versions h2 {
+  font-size: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.page .update {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem 1.25rem;
 }
 
 .page .changes {
@@ -303,7 +350,7 @@
 
   display: grid;
   gap: 0.375rem;
-  padding: 0 0.25rem 1.75rem 1.25rem;
+  padding-inline-start: 1.125rem;
 }
 
 .page .changes > li {
@@ -335,10 +382,13 @@
   flex: 0 1 auto;
 }
 
-/* Lines up the words on the buttons with the text, also when they wrap. */
 .strip[data-quiet] > div {
-  gap: 0;
-  margin-inline-start: -0.5rem;
+  gap: 0.25rem;
+}
+
+/* One button to press. The others step back. */
+.strip[data-quiet] > div > :not(:first-child) {
+  color: var(--semantic-color-text-secondary);
 }
 
 .page .strip {
@@ -365,6 +415,15 @@
 }
 
 @container guide (width < 32rem) {
+  .inside,
+  .versions > div {
+    grid-template-columns: 1fr;
+  }
+
+  .inside {
+    justify-items: start;
+  }
+
   .news > li {
     grid-template-columns: 1fr;
     gap: 0.75rem;
