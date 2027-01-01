@@ -51,7 +51,7 @@ export const GOALS: readonly Goal[] = [
       {
         plugin: "cite",
         does: "Annotate anything",
-        what: "Tell Pi what you think of a few words, a picture or a part of a chart.",
+        what: "Comment on a few words, a picture or a part of a chart. Tag someone with @ to ask them instead of Pi.",
         how: "Select a few words in an answer and press Annotate.",
       },
     ],
@@ -149,9 +149,9 @@ export const GOALS: readonly Goal[] = [
     features: [
       {
         plugin: "split-chat",
-        does: "Put two chats side by side",
-        what: "Read one while you type in the other.",
-        how: "Press Ctrl+Space, then %.",
+        does: "See two things at once",
+        what: "Put another chat, a file or a terminal next to this one. Need more room? Let one of them fill the window.",
+        how: "Use the split and zoom buttons at the top right of a pane.",
       },
       {
         plugin: "loom-theme",
@@ -255,10 +255,10 @@ export type News = {
 /** The biggest changes of the next release, at most three. Replace the old ones: they stay in the changelog. */
 export const NEWS: readonly News[] = [
   {
-    id: "reply-to-people",
-    plugin: "shared-pis",
-    title: "Reply to a message",
-    what: "Curious what someone thinks? Press the speech bubble next to a message and ask. Pi won't answer unless you tag it.",
+    id: "ask-someone",
+    plugin: "cite",
+    title: "Ask someone about an answer",
+    what: "Curious what someone thinks? Press the pen under an answer, type @ and their name, and ask. Pi won't answer unless you tag it.",
     picture: "reply",
   },
   {

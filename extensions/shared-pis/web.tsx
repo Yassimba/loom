@@ -11,7 +11,6 @@ import { sharedSessionPage } from "./pick.tsx";
 import { sharedPis as plugin } from "./plugin.ts";
 import { NewPrivate, privateSessions } from "./private.tsx";
 import { InProjects, InThreads } from "./rail.tsx";
-import { Replies } from "./reply.tsx";
 
 export default defineFacet((_host, self) => {
   self.contribute(Translations, messages.translations);
@@ -24,7 +23,6 @@ export default defineFacet((_host, self) => {
   pageHold(self, OtherPis);
   sharedSessionPage(self);
   privateSessions(self);
-  composerPart(self, { slot: "below", part: plugin.id("reply"), component: Replies });
   composerPart(self, { slot: "controls", part: plugin.id("chat-with-people"), component: ChatWithPeople });
   toolCard(self, OWN_SEARCH_TOOL, {
     describe: () => ({ kind: "search", verb: messages.message("searched") }),

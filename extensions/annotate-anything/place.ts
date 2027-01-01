@@ -5,7 +5,7 @@ type Spot = { readonly left: number; readonly top: number };
 const EDGE = 8;
 const GAP = 8;
 /** From the panel's edge to its words. */
-const INSET = 13;
+const INSET = 18;
 const SELECTION_HANDLES = 28;
 
 const within = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));

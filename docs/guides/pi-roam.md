@@ -46,7 +46,7 @@ changes it for everyone who uses this Pi Roam.
 | GenUI                        | Lets your agent answer with cards, such as forms and charts       |
 | Code view                    | Shows code in a chat, and helps you read and edit what changed    |
 | Projections                  | Draws the systems in your code, and how a change reshapes them    |
-| Annotate anything            | Lets you comment on text, answers, cards, pictures and diagrams   |
+| Annotate anything            | Lets you comment on any part of a chat, for Pi or someone else    |
 | Image strip                  | Shows the images your agents looked at, in the chat               |
 | Line count                   | Lets your agent count lines of code                               |
 | RTK                          | Shortens command output, to use fewer tokens                      |
@@ -129,18 +129,6 @@ chat, drop it on **Open here** at the top. Anywhere else, it becomes a mention i
 your message.
 
 Drag a tab or a divider to rearrange the panes.
-
-## Reply to a message
-
-Ask someone what they think of a message, such as an answer from Pi:
-
-1. Press the speech bubble at the message. At people's messages, it shows when you
-   point at them.
-2. Write your reply. Type `@` to tag someone who can open the chat.
-3. Send it.
-
-Your reply appears at the end of the chat, with the message quoted above it. Pi
-doesn't answer it, unless you tag `@Pi`. Pi does read it when you write to Pi next.
 
 ## See who tagged you
 
@@ -703,23 +691,31 @@ Your stars and levels are the same on every device.
 
 ## Annotate anything
 
-**Annotate anything** sends your agent comments on exact words, a whole answer or picture, or one part of a
-card, chart or diagram. It is based on
+Comment on a few words, a whole message or picture, or one part of a card, chart or diagram.
+Your comment goes to Pi, or to someone you tag. **Annotate anything** is based on
 [pi-roam-cite](https://github.com/dbachelder/pi-roam-cite) by Dan Bachelder.
 
 1. Select text and press **Annotate**. On a phone, press and hold to select.
-2. Write a comment if you want one, and press Enter.
-3. Repeat for other passages, then send your message.
+2. Write your comment:
+   - **For Pi:** press **Add**. The comment waits in the message box, so you can add more before
+     you send. It can also be empty.
+   - **For someone else:** type `@` and pick a person who can open the chat. The button then
+     says **Send to** with their name. Press it, and your comment appears in the chat right away,
+     with what you picked quoted above it.
 
-For a whole answer, press the quote marks under it. For anything else, such as a bar, a table
-cell or a box, point at it and press **Annotate**. On a phone, tap it. The path above the comment
-shows what you picked: press a step to pick a bigger part.
+Pi doesn't answer a comment for someone else, unless you tag `@Pi` too. Pi does read it when you
+write to Pi next.
+
+For a whole answer or someone's message, press the pen at it. At people's messages, the pen shows
+when you point at them. For anything else, such as a bar, a table cell or a box, point at it and
+press **Annotate**. On a phone, tap it. The path above the comment shows what you picked: press a
+step to pick a bigger part.
 
 `Cmd+Option+M` (`Ctrl+Alt+M`) annotates the selected text. If nothing is selected, it annotates what you
 point at, or else the last answer.
 
-Each comment appears in the message box. Click it to change or remove it. You can't
-annotate HTML widgets. On a phone, you also can't annotate pictures, or the buttons and fields of a card.
+Click a comment in the message box to change or remove it. You can't annotate HTML widgets. On a
+phone, you also can't annotate pictures, or the buttons and fields of a card.
 
 ## Use Pi Roam in the terminal
 

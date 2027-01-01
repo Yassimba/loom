@@ -1,12 +1,11 @@
 import { Chip } from "@earendil-works/elanor-react";
-import { Popover, useMessages, usePopup } from "@earendil-works/pi-roam/v1/web";
+import { EditIcon, Popover, useMessages, usePopup } from "@earendil-works/pi-roam/v1/web";
 import type { ChipProps, LookProps } from "@earendil-works/pi-roam/v1/web/mentions";
 import { TranscriptEntryLink } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type ComponentProps, useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 import styles from "./annotate.module.css";
 import { AnnotationMention, type AnnotationSubject, annotationInFull, annotationLabel, oneLine } from "./contract.ts";
 import { messages, namesIn } from "./messages.ts";
-import { QuoteIcon } from "./quote-icon.tsx";
 
 type Entry = ComponentProps<typeof TranscriptEntryLink>["entry"];
 
@@ -30,7 +29,7 @@ export function AnnotationChip({ subject, place, WithTooltip }: ChipProps<Annota
       tooltip={comment === "" ? annotated : `${annotated}\n\n${subject.comment}`}
     >
       <Chip.Icon>
-        <QuoteIcon />
+        <EditIcon />
       </Chip.Icon>
       <Chip.Label className={comment === "" ? undefined : styles.annotated}>{annotationLabel(subject, 60, names)}</Chip.Label>
       {comment === "" ? null : <Chip.Label>{comment}</Chip.Label>}

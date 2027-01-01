@@ -1,5 +1,5 @@
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
-import { Components, command, componentOf } from "@earendil-works/pi-roam/v1/web";
+import { Components, command, componentOf, EditIcon } from "@earendil-works/pi-roam/v1/web";
 import { mentionType } from "@earendil-works/pi-roam/v1/web/mentions";
 import { AnswerFoot, composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { Annotating } from "./annotating.tsx";
@@ -9,13 +9,12 @@ import { AnnotateCommand } from "./command.ts";
 import { AnnotationMention, annotationLabel } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { annotatePlugin } from "./plugin.ts";
-import { QuoteIcon } from "./quote-icon.tsx";
 
 export default defineFacet((_host, self) => {
   self.contribute(Translations, messages.translations);
   mentionType(self, AnnotationMention, {
     title: messages.message("annotations"),
-    icon: QuoteIcon,
+    icon: EditIcon,
     chip: AnnotationChip,
     look: { shows: () => true, component: AnnotationLook },
     describe: () => messages.message("annotation"),

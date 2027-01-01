@@ -48,9 +48,19 @@
 .panel {
   display: flex;
   flex-direction: column;
-  gap: var(--semantic-dimension-space-gap-small);
-  inline-size: min(22rem, calc(100vw - 16px));
-  padding: var(--inset);
+  inline-size: min(24rem, calc(100vw - 16px));
+}
+
+/* The message box of Pi, as a part of this panel: one surface, and its own buttons below. */
+.panel.panel [data-composer-field][data-composer-field] {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* The row with its send button. */
+.panel.panel [data-composer-field] > :has([data-composer-send]) {
+  display: none;
 }
 
 .panel[data-narrow] {
@@ -78,6 +88,11 @@
   white-space: pre-wrap;
   -webkit-user-select: text;
   user-select: text;
+}
+
+.panel .quote,
+.panel .path {
+  margin: 12px 17px 0;
 }
 
 .panel .quote {
@@ -135,17 +150,6 @@
   opacity: 0.6;
 }
 
-.panel .field.field {
-  min-block-size: 2lh;
-  max-block-size: 8lh;
-  padding: 0;
-  border: 0;
-  outline: none;
-  background: none;
-  field-sizing: content;
-  resize: none;
-}
-
 .said {
   margin: 0;
   white-space: pre-wrap;
@@ -158,6 +162,16 @@
   margin: 0;
   color: var(--semantic-color-text-secondary);
   font: var(--semantic-typography-ui-secondary);
+}
+
+.foot {
+  flex: auto;
+}
+
+.panel.panel [data-composer-footer][data-composer-footer] {
+  display: flex;
+  margin: 0;
+  padding: 0 12px 12px 17px;
 }
 
 .actions {
@@ -237,4 +251,20 @@
 /* Needed because the browser drops the selection when the comment gets focus. */
 ::highlight(yassimba-annotate) {
   background-color: color-mix(in srgb, var(--semantic-color-background-fill-selected, Highlight) 35%, transparent);
+}
+
+/* Beside someone's message. Under an answer, the button stands with Copy. */
+.beside {
+  display: block;
+  margin-inline: var(--semantic-dimension-space-gap-small);
+}
+
+@media (hover: hover) {
+  .beside:not(:hover, :focus-within) {
+    opacity: 0;
+  }
+
+  article:hover .beside.beside {
+    opacity: 1;
+  }
 }

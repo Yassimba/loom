@@ -18,7 +18,7 @@ const QUESTION = 'root = Col([Title("When do you work best?"), Row([Button("Morn
 const PLUGINS = ["guide", "genui", "annotate-anything", "loom", "projections"].map((name) => `extensions/${name}`);
 const COPIED = ["CHANGELOG.md", "agents", "prompts", "hosts", "skills/explain-simply", "skills/i-have-adhd", "extensions/whiteboard/use-dark.ts", ...PLUGINS];
 /** The news about the plugins in this test. Add a plugin above if the news is about none of them. */
-const SHOWN = NEWS.filter(({ plugin }) => PLUGINS.includes(`extensions/${plugin}`));
+const SHOWN = NEWS.filter(({ plugin }) => PLUGINS.includes(`extensions/${plugin === "cite" ? "annotate-anything" : plugin}`));
 const TITLE = SHOWN[0]?.title ?? assert.fail("PLUGINS has no plugin that is in the news");
 const STRIP = "[data-guide-strip]";
 
@@ -74,8 +74,8 @@ describe("the guide", { skip: node < 26 && "Roam's session workers need Node 26"
     await browser.wait(`document.querySelector("[data-transcript-answer]")?.textContent.includes("Pick one.")`);
     await browser.evaluate(`getSelection().selectAllChildren(document.querySelector("[data-transcript-answer]"))`);
     await browser.click("[data-annotate]");
-    await browser.wait(`document.querySelector("[data-annotate-panel] textarea")`);
-    await browser.type("[data-annotate-panel] textarea", "Shorter, please.");
+    await browser.wait(`document.querySelector("[data-annotate-panel] [contenteditable]")`);
+    await browser.type("[data-annotate-panel] [contenteditable]", "Shorter, please.");
     await browser.click("[data-annotate-save]");
     await browser.wait(`document.querySelector("[data-composer-field] [data-annotate-chip]")`);
     await browser.click("[data-composer-field] [contenteditable]");

@@ -1,12 +1,16 @@
 import type { Thing } from "./contract.ts";
 import { annotatePlugin } from "./plugin.ts";
 
+const listed = (names: readonly string[], and: string, others: (count: number) => string): string =>
+  names.length < 3 ? names.join(` ${and} `) : `${names[0]} ${and} ${others(names.length - 1)}`;
+
 export const messages = annotatePlugin.messages({
   en: {
     annotations: "Annotations",
     annotation: "annotation",
     annotate: "Annotate",
     annotateAnswer: "Annotate this answer",
+    annotateMessage: "Annotate this message",
     annotateCommand: "Annotate the selection or the last answer",
     answer: "Answer",
     card: "Card",
@@ -19,6 +23,12 @@ export const messages = annotatePlugin.messages({
     editAnnotation: "Edit annotation",
     comment: "Comment",
     commentHint: "Add a comment (optional)",
+    commentOrAsk: "Comment for Pi, or @ someone to ask them",
+    commentTooLong: (max: number) => `No more than ${max} letters`,
+    sendTo: (names: readonly string[]) => `Send to ${listed(names, "and", (count) => `${count} others`)}`,
+    pressAgain: "This goes to people, not to Pi. Press Send if that's right.",
+    someone: "Someone",
+    noText: "Message without text",
     add: "Add",
     save: "Save",
     cancel: "Cancel",
@@ -32,6 +42,7 @@ export const messages = annotatePlugin.messages({
     annotation: "Anmerkung",
     annotate: "Kommentieren",
     annotateAnswer: "Diese Antwort kommentieren",
+    annotateMessage: "Diese Nachricht kommentieren",
     annotateCommand: "Auswahl oder letzte Antwort kommentieren",
     answer: "Antwort",
     card: "Karte",
@@ -44,6 +55,12 @@ export const messages = annotatePlugin.messages({
     editAnnotation: "Anmerkung bearbeiten",
     comment: "Kommentar",
     commentHint: "Kommentar hinzufügen (optional)",
+    commentOrAsk: "Kommentar für Pi, oder @ für eine Person",
+    commentTooLong: (max: number) => `Höchstens ${max} Zeichen`,
+    sendTo: (names: readonly string[]) => `An ${listed(names, "und", (count) => `${count} weitere`)} senden`,
+    pressAgain: "Das geht an Personen, nicht an Pi. Drücke auf Senden, wenn das stimmt.",
+    someone: "Jemand",
+    noText: "Nachricht ohne Text",
     add: "Hinzufügen",
     save: "Speichern",
     cancel: "Abbrechen",

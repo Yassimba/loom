@@ -17,27 +17,18 @@ import {
   TEST_MODEL_PROVIDER,
   testModelProvider,
 } from "@earendil-works/pi-roam/v1/testing";
-import { inbox, say } from "../../person-tags/test/people.ts";
-import { quoteOf } from "../reply-quote.ts";
-
-it("quotes a message on one line", () => {
-  assert.equal(quoteOf("Anna", "Two\n\n> lines"), "> Anna: Two > lines\n\n");
-  assert.equal(quoteOf("Pi", "word ".repeat(100)).length, 308);
-});
+import { say } from "../../person-tags/test/people.ts";
 
 const root = resolve(import.meta.dirname, "../../..");
-const PLUGINS = ["shared-pis", "person-tags", "annotate-anything"].map((name) => `extensions/${name}`);
+const PLUGINS = ["shared-pis", "person-tags"].map((name) => `extensions/${name}`);
 const node = Number(process.versions.node.split(".")[0]);
 
-describe("a reply", { skip: node < 26 && "Roam's session workers need Node 26" }, () => {
+describe("chat mode", { skip: node < 26 && "Roam's session workers need Node 26" }, () => {
   // Test a copy, because Pi Roam can't build a plugin from a folder that holds Pi Roam itself, here in node_modules.
-  const loom = mkdtempSync(join(tmpdir(), "reply-page-"));
+  const loom = mkdtempSync(join(tmpdir(), "chat-mode-page-"));
   let page: OpenedPage;
   let session: SessionId;
   let anna: PagePerson;
-  const ANSWER = '[data-transcript-answer="final"]';
-  const buttonAt = (message: string) => `${message} [data-reply]`;
-  const FIELD = "[data-reply-panel] [contenteditable]";
 
   before(async () => {
     for (const path of ["package.json", "hosts", ...PLUGINS]) cpSync(join(root, path), join(loom, path), { recursive: true });
@@ -61,45 +52,9 @@ describe("a reply", { skip: node < 26 && "Roam's session workers need Node 26" }
     rmSync(loom, { recursive: true, force: true });
   });
 
-  it("quotes Pi's answer and tags someone, without asking Pi", async () => {
-    const { browser, server } = page;
-    await page.open(`/at/w/${session}?app=pi.coding.app`);
-    await browser.wait(`document.querySelector('${buttonAt(ANSWER)}')`);
-    await browser.wait(`document.querySelectorAll("[data-reply]").length === 3`);
-    await browser.click(buttonAt(ANSWER));
-    await browser.wait(`document.querySelector('${FIELD}') === document.activeElement`);
-    await browser.type(FIELD, "@Ann");
-    await browser.wait(`[...document.querySelectorAll("[data-suggestion]")].some((it) => it.textContent.includes("Anna"))`);
-    await browser.click("[data-suggestion]");
-    await browser.type(FIELD, "what do you think?");
-    await browser.enter();
-    await browser.wait(`!document.querySelector("[data-reply-panel]")`);
-    await browser.wait(`document.querySelector("[data-transcript-quoted]")?.textContent === "Pi: Ship it on Friday."`);
-    const [item] = await inbox(server, anna, 1);
-    assert.equal(item?.description, "@Anna what do you think?");
-    assert.equal(await browser.evaluate(`document.querySelectorAll('[data-transcript-answer]').length`), 1);
-    assert.deepEqual(server.errors, []);
-    assert.deepEqual(browser.errors, []);
-  });
-
-  it("quotes only the words of someone's own message", async () => {
-    const { browser } = page;
-    await browser.evaluate(`[...document.querySelectorAll('[data-transcript-user="own"] [data-reply]')].at(-1).click()`);
-    await browser.wait(`document.querySelector("[data-reply-panel] blockquote")`);
-    const quote = await browser.evaluate(`document.querySelector("[data-reply-panel] blockquote").textContent`);
-    assert.equal(quote, `${page.as.name}: @Anna what do you think?`);
-  });
-
-  it("names the person who wrote the message", async () => {
-    const { browser } = page;
-    await page.open(`/at/w/${session}?app=pi.coding.app`);
-    await browser.wait(`document.querySelector('${buttonAt('[data-transcript-user="person"]')}')`);
-    await browser.evaluate(`document.querySelector('${buttonAt('[data-transcript-user="person"]')}').click()`);
-    await browser.wait(`document.querySelector("[data-reply-panel] blockquote")?.textContent === "Anna: I can test on Thursday"`);
-  });
-
   it("turns on chat mode when a message starts with a person, until you turn it off", async () => {
     const { browser } = page;
+    await page.open(`/at/w/${session}?app=pi.coding.app`);
     const field = "[data-composer-field] [contenteditable]";
     const mode = (now: "on" | "off") => browser.wait(`document.querySelector('[data-composer-chat-mode="${now}"]')`);
     await mode("off");

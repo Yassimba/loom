@@ -1,7 +1,7 @@
 import { Button, Composer } from "@earendil-works/elanor-react";
 import { checkValue, type SessionId } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
-import { createPortal, useCommand, useCommandKeys, useMessages, usePopup } from "@earendil-works/pi-roam/v1/web";
+import { createPortal, EditIcon, useCommand, useCommandKeys, useMe, useMessages, usePopup } from "@earendil-works/pi-roam/v1/web";
 import type { MentionChip } from "@earendil-works/pi-roam/v1/web/mentions";
 import type { ComposerButtonProps } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -10,10 +10,12 @@ import styles from "./annotate.module.css";
 import { AnnotateCommand } from "./command.ts";
 import { CommentPanel } from "./comment-panel.tsx";
 import { AnnotationMention, AnnotationSubject, annotationInFull, annotationLabel, annotationSteps, MENTIONS_READ, TEXT_MAX } from "./contract.ts";
+import { MessageButtons, senderOf, wordsOf } from "./message-buttons.tsx";
 import { messages, namesIn } from "./messages.ts";
 import { ownsSteps, type Passage, passageIn, rangeOf, transcriptOf } from "./passage.ts";
 import { type Box, placeButton, placeInCorner, visibleView } from "./place.ts";
-import { QuoteIcon } from "./quote-icon.tsx";
+import type { Mention } from "./receivers.ts";
+import { quoteOf } from "./reply-quote.ts";
 import { drawnPart, elementOf, isPart, lastAnswer, levelsOf, passageOf, STEPS, thingAround } from "./things.ts";
 
 const SETTLED_MS = 150;
@@ -42,6 +44,8 @@ type Editing = {
   readonly levels: readonly (Mark | undefined)[];
   /** Which of `levels` the comment is about. */
   readonly level: number;
+  /** Who wrote it, for a comment that goes to people. */
+  readonly author: string;
   /** Where a new comment goes. A long line chart removes a point once the pointer leaves it. */
   readonly box?: Box;
 };
@@ -62,6 +66,17 @@ function AnnotatingIn(
   const actions = Composer.useActions<MentionChip>();
   const [composer, setComposer] = useState<HTMLElement>();
   const { t } = useMessages(messages);
+  const me = useMe();
+  const myName = me?.kind === "person" ? me.name : undefined;
+  const authorOf = useCallback(
+    (mark: Mark | undefined, { from, thing }: Passage) => {
+      const node = mark instanceof Element ? mark : mark?.startContainer;
+      const element = node instanceof Element ? node : node?.parentElement;
+      const sender = element ? senderOf(element, myName) : "";
+      return sender || (from === "answer" || thing !== undefined ? "Pi" : t("someone"));
+    },
+    [myName, t],
+  );
   const [selected, setSelected] = useState<Target>();
   const [pointed, setPointed] = useState<Target>();
   const [editing, setEditing] = useState<Editing>();
@@ -125,10 +140,11 @@ function AnnotatingIn(
       if (target?.refused !== undefined) return setPointed(target);
       if (target === undefined) return;
       getSelection()?.removeAllRanges();
-      const { passage, levels } = target;
-      open({ kind: "new", id: chipId(), passage, comment: "", from: { session, conversation }, levels, level: levels.length - 1, box: target.box });
+      const { passage, mark, levels } = target;
+      const author = authorOf(mark, passage);
+      open({ kind: "new", author, id: chipId(), passage, comment: "", from: { session, conversation }, levels, level: levels.length - 1, box: target.box });
     },
-    [open, session, conversation],
+    [open, authorOf, session, conversation],
   );
   useCommand(AnnotateCommand, () => {
     if (shown !== undefined) return;
@@ -198,8 +214,8 @@ function AnnotatingIn(
     };
     const click = ({ target }: MouseEvent) => {
       if (!(target instanceof Element)) return;
-      const answer = target.closest("[data-annotate-answer]")?.closest("[data-transcript-answer]");
-      if (answer) return annotate(targetOf(answer));
+      const whole = target.closest("[data-annotate-whole]")?.closest("[data-transcript-answer], [data-transcript-user]");
+      if (whole) return annotate(targetOf(whole.matches("[data-transcript-user]") ? wordsOf(whole) : whole));
       // A tap on a control does what the control is for: a picture opens, a card's button is pressed.
       if (isTouch && target.closest("[data-annotate]") === null) point(target.closest(CONTROLS) === null ? target : undefined, 0);
     };
@@ -228,11 +244,20 @@ function AnnotatingIn(
         drawn === undefined || ofSession !== session ? undefined : (rangeOf(drawn, annotated) ?? elementOf(drawn, annotated));
       const level = passage.path?.length ?? 0;
       const levels = Array.from({ length: level + 1 }, (_, at) => markOf(atLevel(passage, at)));
-      open({ kind: "edit", id: found.id, passage, comment, from: { session: ofSession, conversation: ofConversation }, levels, level });
+      open({
+        kind: "edit",
+        id: found.id,
+        author: authorOf(levels.findLast(isThere), passage),
+        passage,
+        comment,
+        from: { session: ofSession, conversation: ofConversation },
+        levels,
+        level,
+      });
     };
     composer.addEventListener("click", click);
     return () => composer.removeEventListener("click", click);
-  }, [composer, transcript, actions, open, session]);
+  }, [composer, transcript, actions, open, authorOf, session]);
 
   // A part is small, so show which one the button is about.
   useMarked(
@@ -251,11 +276,13 @@ function AnnotatingIn(
       start += typeof each === "string" ? each.length : 1;
     }
   };
-  const save = (comment: string) => {
+  const save = (comment: string, mentions: readonly Mention[]) => {
     if (shown === undefined) return;
     const chip = chipOf({ ...shown.from, ...atLevel(shown.passage, shown.level), comment });
     if (shown.kind === "new") insert([chip]);
     else if (comment !== shown.comment || shown.level < shown.levels.length - 1) replace(shown.id, chip);
+    // So that Pi can read what the comment tags, such as a file.
+    if (mentions.length > 0) insert(mentions.flatMap((mention) => [{ ...mention, id: chipId() } as MentionChip, " "]));
     close();
   };
   const near = (): Box => {
@@ -268,6 +295,7 @@ function AnnotatingIn(
   return (
     <>
       {composer === undefined ? <Found found={setComposer} /> : null}
+      {composer === undefined ? null : <MessageButtons transcript={transcript} />}
       {button === undefined || shown !== undefined
         ? null
         : createPortal(
@@ -284,6 +312,14 @@ function AnnotatingIn(
             <CommentPanel
               chat={() => transcript()?.getBoundingClientRect()}
               annotated={annotationInFull(shown.passage, namesIn(t))}
+              conversation={conversation}
+              id={shown.id}
+              quote={quoteOf(shown.author, quotedText(atLevel(shown.passage, shown.level), namesIn(t)) || t("noText"))}
+              sent={() => {
+                if (shown.kind === "edit") replace(shown.id, "");
+                close();
+              }}
+              session={session}
               path={annotationSteps(shown.passage, namesIn(t))}
               level={shown.level}
               setLevel={(level) => setEditing({ ...shown, level })}
@@ -303,6 +339,10 @@ function AnnotatingIn(
     </>
   );
 }
+
+/** The words themselves, or else what the thing is called. */
+const quotedText = (passage: Passage, names: ReturnType<typeof namesIn>): string =>
+  passage.path === undefined && (passage.thing === undefined || passage.thing === "answer") ? passage.text : annotationInFull(passage, names);
 
 function atLevel(passage: Passage, level: number): Passage {
   const { path, ...whole } = passage;
@@ -365,7 +405,7 @@ function AnnotateButton(props: { readonly target: Target; readonly annotate: () 
       onPointerDown={(event) => event.preventDefault()}
       ref={float}
     >
-      <Button disabled={refused !== undefined} hierarchy="tertiary" iconStart={<QuoteIcon />} onClick={annotate}>
+      <Button disabled={refused !== undefined} hierarchy="tertiary" iconStart={<EditIcon />} onClick={annotate}>
         {refused === "tooLong" ? t("tooLong") : refused === "tooMany" ? t("tooMany", MENTIONS_READ) : t("annotate")}
         {isThing || refused !== undefined || keys === null || matchMedia("(pointer: coarse)").matches ? null : <kbd className={styles.keys}>{keys}</kbd>}
       </Button>
@@ -400,7 +440,7 @@ const nearOf = (mark: Mark | undefined, before?: Box): Box => {
   if (before !== undefined && !isThere(mark)) return before;
   if (mark === undefined) return document.body.getBoundingClientRect();
   if (!(mark instanceof Element)) return mark.getBoundingClientRect();
-  return (mark.querySelector("[data-annotate-answer]") ?? drawnPart(mark)).getBoundingClientRect();
+  return (mark.querySelector("[data-annotate-whole]") ?? drawnPart(mark)).getBoundingClientRect();
 };
 
 /** Always a new one, because the composer treats a known id as the chip it already has. */

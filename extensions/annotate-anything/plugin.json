@@ -3,7 +3,7 @@
   "name": "yassimba.cite",
   "title": "Annotate anything",
   "version": "3.21.2",
-  "description": "Comment on text, a whole answer, a card, a picture or a diagram in a chat. One message can hold several comments.",
-  "icon": "chat_bubble",
+  "description": "Comment on a message, a few words, a picture or a part of a chart. Your comment goes to Pi, or to the person you tag with @.",
+  "icon": "edit",
   "requires": ["pi.harness", "pi.mentions", "pi.sessions", "pi.transcript"]
 }

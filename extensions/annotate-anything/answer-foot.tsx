@@ -1,39 +1,32 @@
 import { IconButton, Tooltip } from "@earendil-works/elanor-react";
-import { useMessages, useNarrowViewport } from "@earendil-works/pi-roam/v1/web";
+import { EditIcon, useMessages, useNarrowViewport } from "@earendil-works/pi-roam/v1/web";
 import type { AnswerFootProps } from "@earendil-works/pi-roam/v1/web/transcript";
 import { messages } from "./messages.ts";
-import { QuoteIcon } from "./quote-icon.tsx";
 
+/** Takes the place of Pi's own Quote, which does the same without a comment. */
 export function AnswerFootWithAnnotate({ BuiltIn, ...props }: AnswerFootProps) {
+  const { t } = useMessages(messages);
   // Pi Roam offers quoting only where there is a message box, and Annotate needs one too.
-  if (props.quote === null) return <BuiltIn {...props} BuiltIn={BuiltIn} />;
-  const buttons = (
-    <>
-      {props.quoteButton}
-      <AnnotateAnswer />
-    </>
-  );
-  return <BuiltIn {...props} BuiltIn={BuiltIn} quoteButton={buttons} />;
+  return <BuiltIn {...props} BuiltIn={BuiltIn} quoteButton={props.quote === null ? null : <AnnotateWhole label={t("annotateAnswer")} />} />;
 }
 
 const keepFocus = (event: { preventDefault(): void }): void => event.preventDefault();
 
 /** `Annotating` listens for the click, because it has the message box. */
-function AnnotateAnswer() {
-  const { t } = useMessages(messages);
+export function AnnotateWhole({ label }: { readonly label: string }) {
   const narrow = useNarrowViewport();
   return (
     <Tooltip.Root disabled={narrow}>
       <Tooltip.Trigger
         render={
-          <IconButton aria-label={t("annotateAnswer")} data-annotate-answer="" onMouseDown={keepFocus} onPointerDown={keepFocus}>
-            <QuoteIcon />
+          <IconButton aria-label={label} data-annotate-whole="" onMouseDown={keepFocus} onPointerDown={keepFocus}>
+            <EditIcon />
           </IconButton>
         }
       />
       <Tooltip.Portal>
         <Tooltip.Positioner>
-          <Tooltip.Popup>{t("annotateAnswer")}</Tooltip.Popup>
+          <Tooltip.Popup>{label}</Tooltip.Popup>
         </Tooltip.Positioner>
       </Tooltip.Portal>
     </Tooltip.Root>

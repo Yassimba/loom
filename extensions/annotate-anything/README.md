@@ -1,14 +1,14 @@
 # Annotate anything
 
-Comment on exact words in a chat, a whole answer, or one thing in it: a bar in a chart, a table cell, a box in a
-diagram.
+Comment on exact words in a chat, a whole message, or one thing in it: a bar in a chart, a table cell, a box in a
+diagram. Your comment goes to your agent, or to the person you tag.
 
 1. Pick what you want to comment on:
 
    | On                                    | Do this                                                      |
    | ------------------------------------- | ------------------------------------------------------------ |
    | Exact words                           | Select them, also inside a card. On a phone, press and hold. |
-   | A whole answer                        | Press the quote marks under it.                              |
+   | A whole answer, or someone's message  | Press the pen at it.                                         |
    | One part of a card, chart or diagram  | Point at it and press **Annotate**. On a phone, tap it.      |
    | A whole card, chart, diagram, picture | Point beside its parts, or widen a part as below.            |
 
@@ -17,6 +17,12 @@ diagram.
 
 2. Write a comment if you want one, and press Enter.
 3. Annotate more if you want, then send your message.
+
+To ask a person instead, tag them with `@` in the comment. The button then says **Send to** with their name, and the
+comment goes to the chat right away. Your agent doesn't answer it, unless you tag `@Pi` too. This works only in a
+session's main conversation.
+
+This plugin takes the place of Pi's own **Quote** button under an answer. Turn the plugin off to get that back.
 
 `Cmd+Option+M` (`Ctrl+Alt+M`) annotates the selected words. With nothing selected, it annotates what you point at, or else the
 last answer. You can change the keys in Pi Roam's settings.
