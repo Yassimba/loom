@@ -1,0 +1,18 @@
+.changeset/steady-strip.md
+  h_f4f8b47c8af6c2 1-5
+extensions/loom-theme/chat-map.tsx
+  h_f4f8b47c8af6c2 193-195,203,211
+extensions/loom-theme/test/chat-map.test.ts
+  h_f4f8b47c8af6c2 108-133,162,175-176,184-186
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "effed7076aeaa21abbaee3644c8ed570341401e3",
+  "prompts": {},
+  "humans": {
+    "h_f4f8b47c8af6c2": {
+      "author": "Yassin Chibrani - Derks <y.chibrani@gmail.com>"
+    }
+  }
+}
