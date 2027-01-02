@@ -10,6 +10,7 @@ import { paneHelper } from "./helper.ts";
 import { LanguageServers } from "./lsp.ts";
 import { Helper } from "./own.ts";
 import { codeView } from "./plugin.ts";
+import { WORKTREES } from "./src/prompts.ts";
 
 const cards = genuiExtension({ title: "Code view", guidance: GUIDANCE }, (genui) => {
   genui.registerComponent(FileView);
@@ -19,7 +20,7 @@ const cards = genuiExtension({ title: "Code view", guidance: GUIDANCE }, (genui)
 export default defineFacet((host, self) => {
   cards.setup(host, self);
   contribute(host, codeView.id("tasks"), (part) => {
-    part.contribute(HarnessPlugins, [defineExtension({ name: codeView.id("tasks"), tasks: [Ask] })]);
+    part.contribute(HarnessPlugins, [defineExtension({ name: codeView.id("tasks"), tasks: [Ask], sections: [{ key: "worktrees", render: () => WORKTREES }] })]);
   });
   host.serve(
     Helper,

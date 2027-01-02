@@ -9,12 +9,22 @@ import { Project } from "@earendil-works/pi-roam/v1/coding";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { AgentKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { owner, type PagePerson, type TestServer, testServer, within } from "@earendil-works/pi-roam/v1/testing";
+import {
+  builtInPlugin,
+  owner,
+  type PagePerson,
+  TEST_MODEL_PROVIDER,
+  type TestServer,
+  testHarness,
+  testServer,
+  within,
+} from "@earendil-works/pi-roam/v1/testing";
+import { fauxAssistantMessage, fauxText } from "@earendil-works/pi-roam/v1/worker";
 import { Helper } from "../own.ts";
 import { CODEMIRROR } from "./codemirror.ts";
 
 const node = Number(process.versions.node.split(".")[0]);
-describe("saving a file", { skip: node < 26 && "Roam's session workers need Node 26" }, () => {
+describe("code view in Pi Roam", { skip: node < 26 && "Roam's session workers need Node 26" }, () => {
   // Roam builds no plugin whose folder holds the running Roam, as this repo's node_modules does: test a copy.
   const loom = mkdtempSync(join(tmpdir(), "code-view-save-"));
   const app = realpathSync(mkdtempSync(join(tmpdir(), "code-view-save-app-")));
@@ -47,7 +57,7 @@ describe("saving a file", { skip: node < 26 && "Roam's session workers need Node
     writeFileSync(secret, "secret\n");
     symlinkSync(secret, join(app, "link.ts"));
 
-    server = await testServer({ plugins: [loom] }, context);
+    server = await testServer({ plugins: [loom, TEST_MODEL_PROVIDER] }, context);
     me = await owner(server, context);
     session = await server.host.root(async (ctx) => {
       const things = await ctx.get(Things, {});
@@ -67,6 +77,17 @@ describe("saving a file", { skip: node < 26 && "Roam's session workers need Node
   after(async () => {
     await server?.close(context);
     for (const dir of [loom, app, outside]) rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("tells the agent to take the panes along to another worktree", async () => {
+    const agent = await testHarness(server, { plugins: [loom, builtInPlugin("environments")] }, context);
+    try {
+      agent.respond([fauxAssistantMessage([fauxText("Hello.")])]);
+      await agent.ask("Hello", context);
+      assert.match(agent.sections().get("worktrees") ?? "", /set your `location` to its full path/);
+    } finally {
+      await agent.close(context);
+    }
   });
 
   it("writes a file that is not committed", async () => {

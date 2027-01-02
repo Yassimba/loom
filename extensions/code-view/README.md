@@ -27,6 +27,10 @@ Open the pane **Changed files** with **+** beside the tabs, or press ⌘O or Ctr
 - **All files in the project** at the bottom lists every file that git does not ignore.
 - Type in **Find a file** to find any file of the project. Enter opens the first.
 
+The pane shows the folder that your agent works in. Your agent is told to
+move the chat along when it starts in another git worktree, so this pane and
+**Changes** follow. If it forgets, ask it to set its location to the worktree.
+
 ### Read a change
 
 - **Symbols** lists the functions, classes and types that changed, for JavaScript and
