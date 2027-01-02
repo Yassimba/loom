@@ -2,7 +2,7 @@
   "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
   "name": "yassimba.split-chat",
   "title": "Split and zoom anything",
-  "version": "3.21.2",
+  "version": "3.22.0",
   "description": "Splits and zooms any chat, file view, terminal or other pane, with buttons at its top, and keeps your place. Press Ctrl+Space, then % for a chat on the right or \" for one below.",
   "icon": "view_column_2",
   "requires": ["pi.coding", "pi.layout", "pi.sessions", "pi.transcript"]
