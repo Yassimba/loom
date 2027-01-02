@@ -1,7 +1,9 @@
-/* Only Threads has tabs in the sidebar, so this leaves Pi's own list alone. */
+/* The sidebar with Threads: a chat is one line, its status an icon. Only Threads has tabs in the sidebar, so this leaves Pi's own
+ * list alone. */
 nav[data-coding-rail]:has([role="tablist"]) {
   --calm-quiet: var(--semantic-color-text-secondary);
-  gap: 12px;
+  --rail-pill: var(--frame-raised, color-mix(in oklab, var(--semantic-color-text-primary) 14%, transparent));
+  gap: 10px;
 
   /* Search fills the line and the other buttons show only an icon. Their words stay for screen readers. */
   & > [data-coding-rail-actions] {
@@ -19,7 +21,17 @@ nav[data-coding-rail]:has([role="tablist"]) {
     order: 1;
     padding-inline-end: 0;
   }
-  & > [data-coding-rail-actions] > :is(a, button)[data-icon-start]:not(:first-child),
+  & > [data-coding-rail-actions] > [data-loom-filter] {
+    inline-size: 28px;
+    block-size: 28px;
+    color: var(--semantic-color-icon-secondary);
+    font-size: 16px;
+  }
+  & [data-loom-filter="on"] {
+    border-radius: 6px;
+    background: var(--rail-pill);
+    color: var(--semantic-color-text-primary);
+  }
   & [data-coding-new][data-icon-start] {
     justify-content: center;
     gap: 0;
@@ -32,76 +44,536 @@ nav[data-coding-rail]:has([role="tablist"]) {
     font-size: 0;
   }
 
-  & [role="tablist"] {
-    border-block-end-color: transparent;
+  /* The tabs are one switch, as wide as the rows. */
+  & [role="tablist"][role="tablist"] {
+    gap: 0;
+    margin-inline: 0;
+    padding: 2px;
+    border: 0;
+    border-radius: 8px;
+    background: color-mix(in oklab, var(--semantic-color-text-primary) 6%, transparent);
   }
-  & [role="tab"] {
-    font-size: 12px;
+  & [role="tab"][role="tab"] {
+    z-index: 1;
+    flex: 1;
+    block-size: 28px;
+    margin: 0;
+    padding: 0 8px;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  & [role="tab"][role="tab"]::after {
+    background: none;
+  }
+  & [role="tablist"][role="tablist"] > :not([role="tab"]) {
+    inset-block: 2px;
+    block-size: auto;
+    border-radius: 6px;
+    background: var(--rail-pill);
+    box-shadow: 0 0 0 1px var(--frame-edge);
   }
 
   /* Group names are quieter than the threads in them. */
-  & section[data-threads-group] > button[aria-expanded] {
-    min-block-size: 32px;
+  & :is(section[data-threads-group], [data-loom-group]) > button[aria-expanded] {
+    display: flex;
+    justify-content: flex-start;
+    gap: 4px;
+    inline-size: 100%;
+    min-block-size: 28px;
+    padding-block: 0;
+    padding-inline: var(--rail-row-start) var(--rail-row-end);
     color: var(--calm-quiet);
     font-size: 12px;
     font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    --semantic-color-background-fill-ghost-hover: transparent;
+    --semantic-color-background-fill-ghost-active: transparent;
   }
-  & section[data-threads-group] > button[aria-expanded]:hover {
+  & :is(section[data-threads-group], [data-loom-group]) > button[aria-expanded]:hover {
     color: var(--semantic-color-text-primary);
   }
-  & section[data-threads-group] > button[aria-expanded] > [aria-hidden] {
+  & section[data-threads-group] > button[aria-expanded] > [aria-hidden],
+  & [data-loom-group] > button > [aria-hidden] {
+    display: inline-flex;
     align-items: center;
     justify-content: center;
+    inline-size: 16px;
+    transition: rotate var(--semantic-transition-movement-disclosure);
   }
-  & section[data-threads-group] > button[aria-expanded] svg {
+  & [data-loom-group] > button > :nth-child(2) {
+    margin-inline-start: auto;
+  }
+  & [data-loom-group] > button[aria-expanded="false"] > [aria-hidden] {
+    rotate: -90deg;
+  }
+  & :is(section[data-threads-group], [data-loom-group]) > button[aria-expanded] svg {
     inline-size: 14px;
     block-size: 14px;
-    color: var(--calm-quiet);
+    color: inherit;
   }
 
+  /* Every group follows the one above it. Threads pushes Working and Settled to the bottom. */
   & div:has(> section[data-threads-group]) {
-    gap: 0;
+    gap: 12px;
+  }
+  & div:has(> section[data-threads-group="inbox"]),
+  & div:has(> section[data-threads-group="inbox"]) > div {
+    margin-block-start: 4px;
   }
 
+  /* The Inbox is one list, so its rows go below the header of their group (`inbox-groups.tsx`). Tab follows what is shown, where
+   * the browser supports it. */
+  & section[data-threads-group="inbox"] ul {
+    reading-flow: flex-visual;
+
+    & > [data-loom-group="done"] {
+      order: 2;
+    }
+    & > [data-loom-group="read"] {
+      order: 4;
+    }
+    & > [data-loom-group]:not([data-loom-group="needs"], :first-child) {
+      margin-block-start: 12px;
+    }
+    & > li:has(> [data-threads-row]) {
+      order: 5;
+    }
+    & > li:is([data-loom-keep="done"], :has(> [data-threads-row] [data-tone="positive"])) {
+      order: 3;
+    }
+    & > li:is([data-loom-keep="needs"], :has(> [data-threads-row] :is([data-tone="warning"], [data-tone="negative"]))) {
+      order: 1;
+    }
+    &[data-loom-folded~="needs"] > li:has(> [data-threads-row] :is([data-tone="warning"], [data-tone="negative"])),
+    &[data-loom-folded~="done"] > li:has(> [data-threads-row] [data-tone="positive"]),
+    &[data-loom-folded~="needs"] > [data-loom-keep="needs"],
+    &[data-loom-folded~="done"] > [data-loom-keep="done"],
+    &[data-loom-folded~="read"] > li:has(> [data-threads-row]):not([data-loom-keep], :has([data-tone])) {
+      display: none;
+    }
+  }
+
+  /* One line: the project, the name, another machine, beads, pull requests, the status or time. Threads draws two, the
+   * second in a box of its own, which this takes apart. */
   & [data-threads-row] {
-    row-gap: 2px;
-    padding-block: 8px;
-    border-radius: 8px;
+    grid-template-columns: 22px minmax(0, 1fr);
+    grid-auto-columns: auto;
+    grid-auto-flow: column;
+    column-gap: 8px;
+    min-block-size: 32px;
+    padding-block: 0;
+    border-radius: 6px;
+
+    & > * {
+      grid-row: 1;
+    }
+    & > :nth-child(1) {
+      grid-column: 2;
+    }
+    /* The status, and in its place Snooze and Settle. */
+    & > :is(:nth-child(2), :nth-child(3)) {
+      grid-column: 6;
+    }
+    /* A bead or pull request leaves room for both buttons, or it moves when they appear. */
+    &:is(:has(> [data-loom-bead]), :has(> :nth-child(4) > [data-state])) {
+      grid-template-columns: 22px minmax(0, 1fr) auto auto auto minmax(52px, auto);
+    }
+    & > [data-loom-bead] {
+      grid-column: 4;
+    }
+    & > [data-loom-row-orb] {
+      grid-column: 6;
+      justify-self: end;
+      inline-size: 16px;
+      block-size: 16px;
+    }
+    & > :nth-child(4) {
+      display: contents;
+
+      & > * {
+        grid-row: 1;
+        grid-column: 5;
+      }
+      & > [aria-hidden] {
+        grid-column: 1;
+        justify-self: center;
+      }
+      /* The badge's letters. */
+      & > [aria-hidden][style] {
+        box-sizing: border-box;
+        inline-size: 22px;
+        padding: 0;
+        border-radius: 5px;
+        font-size: 10px;
+        line-height: 18px;
+        text-align: center;
+      }
+      & > [role="img"] {
+        grid-column: 3;
+      }
+      /* The laptop, which means this machine. */
+      & > [role="img"]:has(rect[height="11"]) {
+        display: none;
+      }
+      /* The project's name is the row's tooltip. */
+      & > span[title]:not([role]) {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        clip-path: inset(50%);
+      }
+      /* A pull request is its icon in the color of its state. Its number is in its label. */
+      & > [data-state] {
+        gap: 0;
+        font-size: 0;
+      }
+      & > [data-state] svg {
+        inline-size: 16px;
+        block-size: 16px;
+      }
+    }
   }
   & li + li:has(> [data-threads-row]) {
-    margin-block-start: 2px;
+    margin-block-start: 1px;
   }
-  /* Hide the laptop icon, which means this machine. Icons of other machines stay. */
-  & [data-threads-row] [role="img"]:has(rect[height="11"]) {
+
+  /* A status word is an icon. A word without a known tone, as the time, stays. */
+  & [data-threads-row] > :nth-child(2) > [data-tone]:is([data-tone="warning"], [data-tone="negative"], [data-tone="positive"]) {
+    --rail-mark: var(--tone);
+    font-size: 0;
+
+    & > svg {
+      display: none;
+    }
+  }
+  /* The orb takes the place of "Working". */
+  & [data-threads-row]:has(> [data-loom-row-orb]) > :nth-child(2) > [data-tone="information"] {
+    position: absolute;
+    inline-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  & [data-threads-row]:has(> :nth-child(2) > [data-tone]:not([data-tone="information"])) > [data-loom-row-orb] {
     display: none;
   }
-  /* Thread names stand out, also when not open. */
-  & [data-threads-row] [data-coding-row-name] {
-    color: color-mix(in oklab, var(--semantic-color-text-primary) 82%, transparent);
-    font-weight: 500;
+
+  /* Snooze and Settle are icons too. */
+  & [data-threads-row] > :nth-child(3) {
+    gap: 0;
   }
-  & [data-threads-row]:is(:hover, :has([data-active])) [data-coding-row-name] {
+  & [data-threads-row] > :nth-child(3) > button {
+    justify-content: center;
+    gap: 0;
+    inline-size: 26px;
+    min-inline-size: 0;
+    block-size: 26px;
+    min-block-size: 0;
+    padding: 0;
+    font-size: 0;
+  }
+
+  /* What waits for you stands out. What you have read is quiet. */
+  & :is([data-threads-row], [data-coding-item-of="session"], [data-coding-pinned-item]) [data-coding-row-name] {
+    color: color-mix(in oklab, var(--semantic-color-text-primary) 72%, var(--semantic-color-background-canvas));
+    font-weight: 400;
+  }
+  & [data-threads-row]:is(:hover, :has([data-active]), :has(> :nth-child(2) > [data-tone]:not([data-tone="information"]))) [data-coding-row-name],
+  &
+    :is([data-coding-item-of="session"], [data-coding-pinned-item]):is(
+      :has(> :first-child:hover),
+      :has(> :first-child :is([data-active], [data-session-mark="unread"], [data-session-mark="failed"]))
+    )
+    > :first-child
+    [data-coding-row-name] {
     color: var(--semantic-color-text-primary);
+  }
+  & [data-threads-row]:is(:has([data-active]), :has(> :nth-child(2) > [data-tone]:not([data-tone="information"]))) [data-coding-row-name],
+  &
+    :is([data-coding-item-of="session"], [data-coding-pinned-item]):has(
+      > :first-child :is([data-active], [data-session-mark="unread"], [data-session-mark="failed"])
+    )
+    > :first-child
+    [data-coding-row-name] {
+    font-weight: 500;
   }
   & [data-threads-group="settled"] [data-threads-row] [data-coding-row-name] {
     color: var(--calm-quiet);
-    font-weight: 400;
   }
+
+  /* The same icons for the dots in Projects. */
+  & [data-session-mark="unread"] {
+    --rail-mark: var(--semantic-color-text-positive);
+  }
+  & [data-loom-asks] {
+    --rail-mark: var(--semantic-color-text-warning);
+  }
+  & [data-coding-status]:has([data-loom-asks]) > [data-session-mark] {
+    display: none;
+  }
+  & [data-session-mark="failed"] {
+    --rail-mark: var(--semantic-color-text-negative);
+  }
+  & [data-session-mark]:is([data-session-mark="unread"], [data-session-mark="failed"]) > * {
+    display: none;
+  }
+
+  & [data-threads-row] > :nth-child(2) > [data-tone]:is([data-tone="warning"], [data-tone="negative"], [data-tone="positive"]),
+  & [data-session-mark]:is([data-session-mark="unread"], [data-session-mark="failed"]),
+  & [data-loom-asks] {
+    display: grid;
+    grid-template: 16px / 16px;
+    gap: 0;
+    inline-size: 16px;
+    block-size: 16px;
+    overflow: hidden;
+    border-radius: 50%;
+    corner-shape: round;
+    background: var(--rail-mark);
+
+    &::before {
+      grid-area: 1 / 1;
+      place-self: stretch;
+      background: var(--semantic-color-background-canvas);
+      mask: var(--rail-glyph) center / contain no-repeat;
+      content: "";
+    }
+  }
+  & :is([data-tone="warning"], [data-loom-asks]) {
+    --rail-glyph: var(--frame-question, linear-gradient(transparent));
+  }
+  & :is([data-tone="negative"], [data-session-mark="failed"]) {
+    --rail-glyph: var(--frame-alert, linear-gradient(transparent));
+  }
+  & :is([data-tone="positive"], [data-session-mark="unread"]) {
+    --rail-glyph: var(--frame-check, linear-gradient(transparent));
+  }
+
+  /* The icons of beads and pull requests, in the colors GitHub gives issues and pull requests. */
+  & :is([data-loom-bead], [data-loom-pull]) {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    font-size: 16px;
+    color: light-dark(#1a7f37, #3fb950);
+  }
+  & :is([data-loom-bead="done"], [data-loom-pull="merged"]) {
+    color: light-dark(#8250df, #ab9df2);
+  }
+  /* Easier to hit. */
+  & :is([data-loom-bead], [data-loom-pull])::after {
+    position: absolute;
+    inset: -8px -4px;
+    content: "";
+  }
+  & [data-loom-pull="draft"] {
+    color: var(--semantic-color-text-secondary);
+  }
+  & [data-loom-pull="closed"] {
+    color: light-dark(#cf222e, #f85149);
+  }
+  /* Before the end of Pi's row. */
+  & [data-loom-tracked] {
+    display: flex;
+    gap: 8px;
+  }
+  & [data-loom-tracked]:empty {
+    display: none;
+  }
+  & :has(> [data-loom-tracked]) {
+    grid-auto-columns: auto;
+    grid-auto-flow: column;
+  }
+  & :has(> [data-loom-tracked]) > :last-child:not([data-loom-tracked]),
+  & :has(> [data-loom-tracked]) > :has(> * > [data-coding-status]) {
+    order: 1;
+  }
+
+  /* Room for Archive and ⋯, or the icons move when these appear, and a click meant for an icon archives the chat.
+   * In one selector, `:empty` and `:has()` would make the browser restyle the whole page for each word of an answer. */
+  @media (hover: hover) and (width >= 48rem) {
+    & [data-coding-item-of="session"] :has(> [data-loom-tracked]:not(:empty)) {
+      --archive-room: 52px;
+    }
+    & [data-coding-item-of="session"] :has(> [data-coding-status]) {
+      min-inline-size: var(--archive-room, auto);
+    }
+  }
+
+  /* Pinned in Projects folds too. */
+  & [data-coding-pinned-label] {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-block-size: 28px;
+    padding-block: 0;
+    padding-inline-end: var(--rail-row-end);
+    color: var(--calm-quiet);
+  }
+  & [data-loom-pins] {
+    position: static;
+    gap: 4px;
+    min-block-size: 0;
+    margin-inline-start: auto;
+    padding: 0;
+    color: inherit;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    --semantic-color-background-fill-ghost-hover: transparent;
+    --semantic-color-background-fill-ghost-active: transparent;
+
+    &::after {
+      position: absolute;
+      inset: 0;
+      content: "";
+    }
+    & > [aria-hidden] {
+      display: inline-flex;
+      justify-content: center;
+      inline-size: 16px;
+      transition: rotate var(--semantic-transition-movement-disclosure);
+    }
+    & svg {
+      inline-size: 14px;
+      block-size: 14px;
+    }
+    &[aria-expanded="false"] > [aria-hidden] {
+      rotate: -90deg;
+    }
+  }
+  & [data-coding-pinned-label]:has([data-loom-pins][aria-expanded="false"]) ~ ul {
+    display: none;
+  }
+
+  /* A project's chats line up with its name, and on a desktop its arrow stands at the end of its row. */
+  & li[data-coding-item-of="place"][data-loom-in] > div {
+    --rail-depth: inherit !important;
+  }
+  & li[data-coding-item-of="place"][data-loom-in]:has(> div > [data-coding-level]) {
+    margin-block: 6px;
+  }
+  @media (width >= 48rem) {
+    & li[data-coding-item-of="place"] > :first-child {
+      padding-inline-end: calc(var(--rail-row-end) + 20px);
+
+      & > [data-coding-fold] {
+        position: static;
+
+        & > :first-child {
+          display: inline-flex;
+        }
+        & > [aria-hidden] {
+          position: absolute;
+          inset-block: 0;
+          inset-inline-end: var(--rail-row-end);
+          z-index: 1;
+          display: inline-flex;
+          block-size: 100%;
+          inline-size: 16px;
+          color: var(--calm-quiet);
+        }
+        & > [aria-hidden] svg {
+          inline-size: 14px;
+          block-size: 14px;
+          color: inherit;
+        }
+      }
+    }
+  }
+
+  /* Projects: the folder has the color of the project's badge, and a frame holds the open chat's project together. */
+  & [data-coding-item-of="place"] > :first-child :is([data-coding-fold], [data-coding-fold] svg) {
+    color: light-dark(oklch(52% 0.13 var(--project-hue, 0)), oklch(74% 0.12 var(--project-hue, 0)));
+  }
+  & [data-coding-item-of="place"] > :first-child [data-coding-row-name] {
+    font-weight: 500;
+  }
+  & [data-coding-pinned-label] {
+    font-size: 12px;
+    font-weight: 500;
+  }
+  & [data-coding-item-of="place"]:has(> div > [data-coding-level] > ul > [data-coding-item-of="session"] > :first-child [aria-current="page"]) {
+    margin-block: 6px;
+    border-radius: 8px;
+    outline: 1px solid color-mix(in oklab, var(--semantic-color-text-primary) 12%, transparent);
+    outline-offset: 3px;
+    --fill: color-mix(in oklab, var(--semantic-color-text-primary) 3%, transparent);
+    background: var(--fill);
+    box-shadow: 0 0 0 3px var(--fill);
+  }
+}
+
+/* The buttons of other plugins are in the menu of `pages-menu.tsx`, which presses them. They keep a place just above that menu's
+ * button, where the popover of Whiteboards then opens. */
+nav[data-coding-rail]:has([role="tablist"]) > [data-coding-rail-actions] > :is(a, button)[data-icon-start]:not([data-command-menu-button]) {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 40px;
+  min-block-size: 0;
+  block-size: 0;
+  padding-block: 0;
+  visibility: hidden;
+}
+
+[data-loom-pages] {
+  position: relative;
+  color: var(--semantic-color-icon-primary);
+  font-size: 20px;
+}
+[data-loom-pages="here"] {
+  background: var(--frame-raised, color-mix(in oklab, var(--semantic-color-text-primary) 14%, transparent));
+}
+[data-loom-news] {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-end: 3px;
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--semantic-color-text-warning);
+}
+[data-loom-page] svg {
+  display: block;
+}
+[data-loom-page][aria-current="page"] {
+  font-weight: 500;
+}
+[data-loom-note] {
+  color: var(--semantic-color-text-warning);
+  font-variant-numeric: tabular-nums;
+}
+/* Settings stays last, also after the order that the Limits plugin sets. */
+@media (width >= 48rem) {
+  [data-coding-sidebar] [data-coding-rail-foot]:has(> [data-loom-pages]) > [data-coding-pi-settings] {
+    order: 3;
+  }
+}
+
+/* Chats where someone tagged you are above the first group. */
+:root[data-tagged-sessions]:not([data-tagged-sessions=""]) nav[data-coding-rail] [data-loom-group="needs"] {
+  margin-block-start: 12px;
 }
 
 /* Bigger targets for fingers. */
 @media (width < 48rem) {
   nav[data-coding-rail]:has([role="tablist"]) {
-    & > [data-coding-rail-actions] > :is(a, button)[data-icon-start]:not(:first-child),
+    & > [data-coding-rail-actions] > :is([data-loom-filter], [data-loom-pages]),
     & [data-coding-new][data-icon-start] {
       inline-size: 40px;
       min-inline-size: 40px;
       block-size: 40px;
       min-block-size: 40px;
     }
-    & section[data-threads-group] > button[aria-expanded] {
+    & :is(section[data-threads-group], [data-loom-group]) > button[aria-expanded] {
       min-block-size: 40px;
       font-size: 13px;
+    }
+    & [role="tab"][role="tab"] {
+      block-size: 36px;
+      font-size: 15px;
+    }
+    & [data-threads-row] {
+      min-block-size: 44px;
     }
   }
 }

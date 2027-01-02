@@ -41,6 +41,7 @@
     "extensions/subscriptions/plugin.ts",
     "hooks",
     "hosts",
+    "prompts",
     "skills",
     "!**/node_modules",
     "!**/__pycache__"
@@ -67,9 +68,10 @@
       "extensions/autocompact",
       "extensions/automations",
       "extensions/beads",
-      "extensions/cite",
+      "extensions/annotate-anything",
       "extensions/code-view",
       "extensions/genui",
+      "extensions/guide",
       "extensions/image-strip",
       "extensions/line-count",
       "extensions/loom-claude",
@@ -77,9 +79,10 @@
       "extensions/person-tags",
       "extensions/pi-add-dir",
       "extensions/pipelines",
+      "extensions/projections",
       "extensions/rtk",
       "extensions/shared-pis",
-      "extensions/split-chat",
+      "extensions/split-and-zoom-anything",
       "extensions/subscriptions",
       "extensions/system-resources",
       "extensions/web-search",
@@ -100,6 +103,9 @@
     "skills": [
       "./node_modules/@tintinweb/pi-subagents/skills",
       "./node_modules/pi-autoresearch/skills"
+    ],
+    "prompts": [
+      "./prompts"
     ],
     "subagents": {
       "agents": [

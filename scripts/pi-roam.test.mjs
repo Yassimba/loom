@@ -26,6 +26,7 @@ test("Roam links shared sources and preserves unrelated files", (t) => {
   assert.equal(realpathSync(join(config, "skills/loom")), realpathSync(join(root, "skills")));
   for (const name of readdirSync(join(root, "agents")).filter((n) => n.endsWith(".md")))
     assert.equal(realpathSync(join(prompts, `loom-${name}`)), realpathSync(join(root, "agents", name)));
+  for (const name of readdirSync(join(root, "prompts"))) assert.equal(realpathSync(join(prompts, name)), realpathSync(join(root, "prompts", name)));
   assert.equal(realpathSync(webAccess(home)), realpathSync(join(root, "node_modules/pi-web-access/dist/mcp-cli.js")));
   rmSync(conflict);
   writeFileSync(conflict, "mine");

@@ -13,9 +13,11 @@ function checkFrontmatter(file, name) {
 for (const name of readdirSync("skills")) checkFrontmatter(`skills/${name}/SKILL.md`, name);
 for (const file of readdirSync("agents")) checkFrontmatter(`agents/${file}`, file.slice(0, -3));
 
+for (const file of readdirSync("prompts")) assert(readFrontmatter(`prompts/${file}`).description, `prompts/${file}: frontmatter needs a description`);
+
 for (const role of marketplace.plugins) for (const skill of role.skills ?? []) assert(existsSync(skill), `${role.name} lists ${skill}, which does not exist`);
 
-for (const path of [...pkg.pi.extensions, ...pkg.pi.skills])
+for (const path of [...pkg.pi.extensions, ...pkg.pi.skills, ...pkg.pi.prompts])
   assert(path.includes("*") || existsSync(path), `package.json: "pi" lists ${path}, which does not exist`);
 
 for (const dir of [".", ...readdirSync("extensions").map((name) => `extensions/${name}`)])

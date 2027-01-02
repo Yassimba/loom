@@ -30,9 +30,10 @@ changes it for everyone who uses this Pi Roam.
 
 | Plugin                       | What it does                                                      |
 | ---------------------------- | ----------------------------------------------------------------- |
+| Loom guide                   | Shows what you can do with Loom and what is new                   |
 | Loom skills                  | Gives your agent instructions for common tasks, and has ADHD mode |
 | Extra folders                | Lets your agent use other projects and folders                    |
-| Split chat                   | Shows several chats next to each other                            |
+| Split and zoom anything      | Splits and zooms any pane, and shows chats next to each other     |
 | Inbox tags and notifications | Tells you when someone tags you or an agent needs you             |
 | Search and shared sessions   | Searches sessions, shows shared ones and keeps some private       |
 | Subscriptions                | Shows how much of your AI plans you have used                     |
@@ -44,7 +45,8 @@ changes it for everyone who uses this Pi Roam.
 | Web search                   | Lets your agent search the web and read web pages                 |
 | GenUI                        | Lets your agent answer with cards, such as forms and charts       |
 | Code view                    | Shows code in a chat, and helps you read and edit what changed    |
-| Cite                         | Lets you comment on text, answers, cards, pictures and diagrams   |
+| Projections                  | Draws the systems in your code, and how a change reshapes them    |
+| Annotate anything            | Lets you comment on any part of a chat, for Pi or someone else    |
 | Image strip                  | Shows the images your agents looked at, in the chat               |
 | Line count                   | Lets your agent count lines of code                               |
 | RTK                          | Shortens command output, to use fewer tokens                      |
@@ -54,10 +56,47 @@ changes it for everyone who uses this Pi Roam.
 If you turn off **Web search**, also remove the MCP server **web** in the settings
 of **Global**.
 
+## Learn what Loom can do
+
+Open **Loom guide** in the sidebar.
+
+- **Start here** has three things to try. Each one opens a new chat, most with the
+  message filled in. Nothing is sent until you press Send. Once it works, the
+  guide ticks it off.
+- **More you can do**, below that, sorts everything by what you want to do.
+- **What's new** shows the biggest changes after an update, and what changed in every
+  version since 3.0.0.
+
+After an update, the sidebar shows how many changes you have not seen yet. A line
+under the message box of a new chat names one. **Dismiss** removes both.
+
+### Update Loom
+
+When a new version of Loom is out, the owner of this Pi sees **Loom 3.21.0 is out**
+under the message box of a new chat, and **Update** in the sidebar. While Pi is open
+in a browser, the guide looks for a new version every 10 minutes.
+
+1. Press **What's in it** to read what changes, or **Later** to hide the line until
+   the version after this one.
+2. Press **Update**. You can keep working, and agents that work go on.
+3. The guide opens **What's new** when it is done.
+
+Nobody else can update Loom. They see what is new after the owner updated.
+
+The guide only looks if you installed Loom from GitHub without a fixed version, as in
+[Install it](#install-it). It reads the version and the changelog from GitHub, and
+sends nothing about you or your Pi.
+
+You can turn off Loom guide under **Plugins**. This changes it for everyone who
+uses this Pi Roam.
+
 ## Start a skill
 
 Type `/` at the start of a message and pick a skill. Elsewhere in a message, type
 `@`.
+
+Type `/write-like-you-talk` with a text or a file to have Pi rewrite it the way you'd
+tell a friend.
 
 Type `/loom-` to pick the instructions of a Loom subagent. Pi Roam adds them to
 your chat. It does not start a subagent.
@@ -67,7 +106,7 @@ Loom's hooks, CLI extensions and other MCP servers do not work in Pi Roam.
 ## Know what Loom changes
 
 - **Loom skills** links its files into `~/.config/pi/skills/loom` and
-  `~/.config/pi/prompts/loom-*.md` on the server machine. Other apps that read those
+  `~/.config/pi/prompts` on the server machine. Other apps that read those
   folders see them too. Turn the plugin off to remove the links. Remote machines
   don't get these files.
 - **Claude plan billing** sends requests of a Claude subscription through
@@ -98,10 +137,17 @@ your Inbox. Select **Open message** to go to it, or **Done** to clear it. It als
 disappears after 30 days, or when the session is archived. Tags by agents don't
 count.
 
+Capitals don't matter: a typed `@anna` becomes a mention of Anna. A first name alone works if nobody else in
+the session has it.
+
+A message that starts with someone's name turns on chat mode, so it goes to the
+people and not to Pi. To send it to Pi, turn chat mode off again. It also turns off
+when you remove the mention.
+
 ## Get notifications
 
 Loom notifies you of what is new in your Inbox, such as a tag or a question from an
-agent. It skips the session you are looking at.
+agent. While you look at a session, you only hear of its tags.
 
 **On the computer Pi runs on**, the owner gets them without any setup while Pi runs.
 Linux needs `notify-send`.
@@ -390,6 +436,18 @@ you read a change, you can:
 
 [More about Code view](https://github.com/Yassimba/loom/blob/main/extensions/code-view/README.md)
 
+## See what a change does to the whole
+
+**Projections** draws the systems in your code, such as packages, CI jobs, the database and
+the API. Ask "what does this branch do to our packages?", or select **+** beside the tabs,
+then **Projections**. Each drawing has a tab, which says how much your branch adds (**+**),
+removes (**−**) and changes (**~**) there.
+
+- The first time, select **Install** to get the program that makes the drawings.
+- A drawing that runs code of your project waits until you select **Run**.
+
+[More about Projections](https://github.com/Yassimba/loom/blob/main/extensions/projections/README.md)
+
 ## Work from your beads
 
 Beads are issues that [beads_rust](https://github.com/Dicklesworthstone/beads_rust)
@@ -592,6 +650,30 @@ tab. Without one, it opens your chats.
 
 Tap ☰ at the bottom left, under the message box, or swipe to the right in the chat.
 
+### Find your way in a long chat
+
+The strip at the right of a chat is its scroll bar. It covers the whole chat, with a mark for:
+
+- each message you wrote
+- each message where you tag someone, as an outlined **@**
+- each message where someone tags you, as a filled yellow **@**. Tags by agents don't count.
+- commits and pushes by your agent
+- the first time a pull or merge request comes up, in the color of its state if you have Threads
+- cards
+- pictures you sent or your agent looked at, as a small dot
+- errors, and answers that someone stopped
+- where Pi summarised the chat
+- a new day, or a pause of more than an hour, as a thin line
+
+Point at a mark to see what it is, and click it to go there. Drag the strip to scroll. If you
+go to a part that Pi hasn't loaded yet, Pi loads it when you click or let go.
+
+Marks show roughly how far down the chat something is. Marks that would overlap move apart. On a
+computer, a narrow chat has no strip.
+
+On a phone, the strip shows while you scroll. Tap near a mark to go there, or drag along the
+strip. A label beside your finger says which mark you are at.
+
 ### Choose a model
 
 Loom theme also changes the model picker under the message box. Its button shows the model
@@ -607,25 +689,33 @@ or swipe down to close the sheet. **All models** has the search, the other model
 
 Your stars and levels are the same on every device.
 
-## Comment on a passage
+## Annotate anything
 
-**Cite** sends your agent comments on exact words, a whole answer or picture, or one part of a
-card, chart or diagram. It is based on
-[Cite](https://github.com/dbachelder/pi-roam-cite) by Dan Bachelder.
+Comment on a few words, a whole message or picture, or one part of a card, chart or diagram.
+Your comment goes to Pi, or to someone you tag. **Annotate anything** is based on
+[pi-roam-cite](https://github.com/dbachelder/pi-roam-cite) by Dan Bachelder.
 
-1. Select text and press **Cite**. On a phone, press and hold to select.
-2. Write a comment if you want one, and press Enter.
-3. Repeat for other passages, then send your message.
+1. Select text and press **Annotate**. On a phone, press and hold to select.
+2. Write your comment:
+   - **For Pi:** press **Add**. The comment waits in the message box, so you can add more before
+     you send. It can also be empty.
+   - **For someone else:** type `@` and pick a person who can open the chat. The button then
+     says **Send to** with their name. Press it, and your comment appears in the chat right away,
+     with what you picked quoted above it.
 
-For a whole answer, press the quote marks under it. For anything else, such as a bar, a table
-cell or a box, point at it and press **Cite**. On a phone, tap it. The path above the comment
-shows what you picked: press a step to pick a bigger part.
+Pi doesn't answer a comment for someone else, unless you tag `@Pi` too. Pi does read it when you
+write to Pi next.
 
-`Cmd+Option+M` (`Ctrl+Alt+M`) cites the selected text. If nothing is selected, it cites what you
+For a whole answer or someone's message, press the pen at it. At people's messages, the pen shows
+when you point at them. For anything else, such as a bar, a table cell or a box, point at it and
+press **Annotate**. On a phone, tap it. The path above the comment shows what you picked: press a
+step to pick a bigger part.
+
+`Cmd+Option+M` (`Ctrl+Alt+M`) annotates the selected text. If nothing is selected, it annotates what you
 point at, or else the last answer.
 
-Each comment appears in the message box. Click it to change or remove it. You can't
-cite HTML widgets. On a phone, you also can't cite pictures, or the buttons and fields of a card.
+Click a comment in the message box to change or remove it. You can't annotate HTML widgets. On a
+phone, you also can't annotate pictures, or the buttons and fields of a card.
 
 ## Use Pi Roam in the terminal
 

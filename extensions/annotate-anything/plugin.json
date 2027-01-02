@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "yassimba.cite",
+  "title": "Annotate anything",
+  "version": "3.21.2",
+  "description": "Comment on a message, a few words, a picture or a part of a chart. Your comment goes to Pi, or to the person you tag with @.",
+  "icon": "edit",
+  "requires": ["pi.harness", "pi.mentions", "pi.sessions", "pi.transcript"]
+}

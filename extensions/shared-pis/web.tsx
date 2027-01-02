@@ -2,7 +2,8 @@ import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { CheckRow, GroupIcon, pageHold } from "@earendil-works/pi-roam/v1/web";
 import { CodingRailSections } from "@earendil-works/pi-roam/v1/web/coding";
 import { switchesPage } from "@earendil-works/pi-roam/v1/web/harness";
-import { toolCard } from "@earendil-works/pi-roam/v1/web/transcript";
+import { composerPart, toolCard } from "@earendil-works/pi-roam/v1/web/transcript";
+import { ChatWithPeople } from "./chat-with-people.tsx";
 import { OWN_READ_TOOL, OWN_SEARCH_TOOL, SHARED_PIS_SWITCHES, SharedPisTools } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { OtherPis } from "./other-pis.ts";
@@ -22,6 +23,7 @@ export default defineFacet((_host, self) => {
   pageHold(self, OtherPis);
   sharedSessionPage(self);
   privateSessions(self);
+  composerPart(self, { slot: "controls", part: plugin.id("chat-with-people"), component: ChatWithPeople });
   toolCard(self, OWN_SEARCH_TOOL, {
     describe: () => ({ kind: "search", verb: messages.message("searched") }),
     running: () => ({ kind: "search", verb: messages.message("searching") }),

@@ -6,6 +6,7 @@ import { type ConversationRecord, defineDoc, type EntryId, type EntryRecord } fr
 import type { OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
 import { type Tags, TEXT_MAX } from "./contract.ts";
 import { personTags } from "./plugin.ts";
+import { afterAts } from "./typed.ts";
 
 const PAGE = 32;
 const NEW_FOR = 60 * 60_000;
@@ -79,18 +80,21 @@ export function tagsOf(entry: EntryRecord): Tags | undefined {
     ),
   );
   to.delete(said.by);
-  if (to.size === 0) return undefined;
-  const text = said.text.trim();
+  const typed = afterAts(said.mentions.reduce((text, { label }) => text.replaceAll(`@${label}`, " "), said.text)).map(({ typed }) => typed);
+  if (to.size === 0 && typed.length === 0) return undefined;
+  // A reply starts with a quote of the message it answers. The Inbox shows what the person wrote.
+  const text = said.text.replace(/^(?:>.*\n+)+/, "").trim() || said.text.trim();
   return {
     conversation: conversationKey(entry.conversationId),
     entry: entry.id,
     text: text.length > TEXT_MAX ? `${text.slice(0, TEXT_MAX - 1).toWellFormed()}…` : text,
     by: said.by,
     to: [...to],
+    typed,
   };
 }
 
-type Mention = Pick<SentMention, "type" | "subject">;
+type Mention = Pick<SentMention, "type" | "subject" | "label">;
 
 function messageOf(entry: EntryRecord) {
   if (entry.kind === ChatEntry.kind) {

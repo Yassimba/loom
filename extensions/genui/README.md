@@ -115,7 +115,7 @@ station can't name the wrong one.
   renderer gets the card's chat as `session` and `conversation`. Beads does this, so its cards stay up to date.
 - **To let someone pick something**, use `opt(binding(str()))` and call `set("cable", id)` in the renderer. Other
   components that use the same `$variable` change too.
-- **Elements that people know from a page can be cited**, such as headings, buttons, links, and the items and cells of
+- **Elements that people know from a page can be annotated**, such as headings, buttons, links, and the items and cells of
   lists and tables. For these, GenUI sets `data-genui-part` to a name once the pointer is on them.
 - **Use a unique name.** If two plugins use one name, the first keeps it and the server log names the second.
 

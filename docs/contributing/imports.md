@@ -28,7 +28,7 @@ This copies the skill to `skills/<name>/` and records its source in
 ## Plugin
 
 Never copy it in. Reference it at an exact version; Renovate updates it.
-The exceptions are `extensions/loom-theme`, `extensions/cite` and `extensions/genui`, copies
+The exceptions are `extensions/loom-theme`, `extensions/annotate-anything` and `extensions/genui`, copies
 we customize ourselves.
 
 - **Pi, OpenCode:** add it to `dependencies` in `package.json`. For Pi, also

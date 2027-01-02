@@ -1,0 +1,206 @@
+/* Always there where the chat's column leaves room beside it. On a phone, it lies over the chat while you scroll. Elsewhere the
+   browser's own scroll bar stays. */
+.strip {
+  display: none;
+}
+
+@media (hover: none) {
+  :global([data-loom-mapped]) {
+    scrollbar-width: none;
+  }
+
+  .strip {
+    position: absolute;
+    z-index: 3;
+    inset-block: 12px;
+    inset-inline-end: 4px;
+    display: block;
+    inline-size: 20px;
+    visibility: hidden;
+    background: var(--semantic-color-background-canvas);
+    /* Room for a finger, which nobody sees. */
+    background-clip: padding-box;
+    border-inline-start: 14px solid transparent;
+    box-sizing: content-box;
+    opacity: 0;
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    transition:
+      opacity 0.2s,
+      visibility 0.2s;
+    contain: layout style;
+  }
+
+  .strip[data-shown] {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  /* The strip itself finds the mark nearest to the finger. */
+  .strip .mark {
+    pointer-events: none;
+  }
+}
+
+@container (inline-size > 42rem) {
+  :global([data-loom-mapped]) {
+    scrollbar-width: none;
+  }
+
+  .strip {
+    position: absolute;
+    /* Above the fade at the top of the chat. */
+    z-index: 3;
+    inset-block: 12px;
+    inset-inline-end: 4px;
+    display: block;
+    inline-size: 20px;
+    visibility: visible;
+    opacity: 1;
+    touch-action: none;
+    user-select: none;
+    /* What changes in here can not move anything outside. */
+    contain: layout style;
+  }
+}
+
+/* The line. */
+.strip::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 9px;
+  inline-size: 2px;
+  content: "";
+  background: var(--semantic-color-border-primary);
+  border-radius: 1px;
+}
+
+/* What is on the screen now. */
+.view {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  min-height: 12px;
+  background: var(--semantic-color-background-fill-ghost-active);
+  border-radius: var(--semantic-dimension-radius-small);
+}
+
+.mark {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--semantic-color-text-secondary);
+  background: none;
+  border: 0;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.mark[data-kind="you"]::before {
+  inline-size: 4px;
+  block-size: 100%;
+  content: "";
+  background: var(--frame-link);
+  border-radius: 2px;
+}
+
+/* Agents look at many of these. */
+.mark[data-kind="picture"]::before {
+  inline-size: 5px;
+  block-size: 5px;
+  content: "";
+  background: var(--semantic-color-text-secondary);
+  border-radius: 50%;
+}
+
+.mark[data-kind="day"]::before {
+  inline-size: 100%;
+  block-size: 1px;
+  content: "";
+  background: var(--semantic-color-text-secondary);
+}
+
+.mark[data-icon] {
+  font-size: 12px;
+  background: var(--semantic-color-background-canvas);
+  border: 1px solid var(--semantic-color-border-primary);
+  border-radius: 50%;
+  corner-shape: round;
+}
+
+.mark[data-kind="tag"] {
+  color: var(--frame-link);
+}
+
+/* The color of a chat in the sidebar where someone tagged you. */
+.mark[data-kind="tagged"] {
+  z-index: 2;
+  color: var(--semantic-color-background-canvas);
+  background: var(--semantic-color-text-on-secondary-fill-warning);
+  border-color: transparent;
+}
+
+.mark[data-state="open"] {
+  color: light-dark(#1a7f37, #3fb950);
+}
+
+.mark[data-state="merged"] {
+  color: light-dark(#8250df, #ab9df2);
+}
+
+.mark[data-kind="failed"],
+.mark[data-state="closed"] {
+  color: light-dark(#cf222e, #f85149);
+}
+
+.mark:hover {
+  z-index: 3;
+}
+
+.mark:not([data-kind="tagged"]):hover {
+  color: var(--semantic-color-text-primary);
+}
+
+.mark[data-icon]:hover {
+  border-color: var(--semantic-color-text-secondary);
+}
+
+/* Its words, at once: a title would take a second to show. */
+.mark:hover::after,
+.label {
+  position: absolute;
+  inset-inline-end: calc(100% + 6px);
+  top: 50%;
+  max-inline-size: 280px;
+  padding: 4px 8px;
+  overflow: hidden;
+  color: var(--semantic-color-text-primary);
+  font: var(--semantic-typography-ui-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--semantic-color-background-surface);
+  border: 1px solid var(--semantic-color-border-primary);
+  border-radius: var(--semantic-dimension-radius-small);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.mark:hover::after {
+  content: attr(aria-label);
+}
+
+/* Beside the finger, not under it. */
+.label {
+  z-index: 4;
+  inset-inline-end: calc(100% + 32px);
+  inline-size: max-content;
+  max-inline-size: 240px;
+}
+
+.label:empty {
+  display: none;
+}

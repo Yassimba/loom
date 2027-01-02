@@ -46,7 +46,7 @@ const PACKAGES = [
   ...CODEMIRROR,
   ...REACT_FLOW,
 ].map((name) => `node_modules/${name}`);
-for (const path of ["package.json", "agents", "hosts", "skills/cleanup", "skills/i-have-adhd", ...TUI, ...PACKAGES, ...chord.plugins])
+for (const path of ["package.json", "agents", "prompts", "hosts", "skills/cleanup", "skills/i-have-adhd", ...TUI, ...PACKAGES, ...chord.plugins])
   cpSync(join(root, path), join(loom, path), { recursive: true });
 
 const node = Number(process.versions.node.split(".")[0]);
@@ -102,7 +102,8 @@ describe("all of Loom", { skip: node < 26 && "Roam's session workers need Node 2
     await browser.wait(`document.querySelector('[data-figure="context"]')?.textContent.endsWith("/128K")`);
     await browser.type("[data-composer-field] [contenteditable]", "/clea");
     await browser.wait(`document.querySelector('[data-suggestion="cleanup"]')`);
-    await browser.click('[data-suggestion="cleanup"]');
+    // Not a click: the menu moves up just after it opens, so a click can land below it.
+    await browser.enter();
     await browser.wait(
       `(() => { const text = document.querySelector("[data-composer-field]").textContent; return text.includes("cleanup") && !text.includes("/clea"); })()`,
     );
@@ -134,7 +135,12 @@ describe("all of Loom", { skip: node < 26 && "Roam's session workers need Node 2
     await browser.wait(`document.querySelector('${folders}')`);
     const { width, height } = await browser.box(`${folders} svg`);
     assert.equal(width, height, "the count squeezes the folder icon");
-    assert.deepEqual(server.errors, []);
+    // The stand-in for Threads has no data, so a slow computer reports that the theme still waits for its pull requests.
+    const isStandIn = (error: unknown) => Object.keys(COMMUNITY).some((name) => JSON.stringify(error).includes(`"waitingFor":"${name}.`));
+    assert.deepEqual(
+      server.errors.filter((error) => !isStandIn(error)),
+      [],
+    );
     assert.deepEqual(browser.errors, []);
   });
 });

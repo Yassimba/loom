@@ -1,0 +1,105 @@
+:root[data-page-zoomed] :is([data-title-bar], [data-coding-sidebar], [data-coding-splitter]) {
+  display: none !important;
+}
+
+:root[data-page-zoomed] [data-frame] {
+  --title-row-block-size: 0px !important;
+  --frame-gap: 0px !important;
+  --frame-radius: 0px !important;
+}
+
+[data-pane-tabs] {
+  container: pane-tabs / inline-size;
+}
+
+[data-pane-group-end]:has(> [data-pane-buttons]) {
+  flex: 1;
+}
+
+[data-pane-buttons] {
+  --app-region: no-drag;
+  display: flex;
+  gap: var(--semantic-dimension-space-gap-x-small);
+  margin-inline-start: auto;
+}
+
+@media (hover: hover) {
+  [data-pane-group]:not([data-focused]) > [data-pane-tabs]:not(:hover) [data-pane-buttons]:not(:focus-within, :has([data-popup-open])) {
+    opacity: 0;
+  }
+}
+
+@container pane-tabs (width < 280px) {
+  [data-pane-buttons] [data-split] {
+    display: none;
+  }
+}
+
+[data-split="right"] svg {
+  rotate: 180deg;
+}
+
+[data-split="below"] svg {
+  rotate: -90deg;
+}
+
+[data-pane-buttons] [aria-pressed="true"] {
+  background: var(--semantic-color-background-fill-primary);
+  color: var(--semantic-color-text-on-primary-fill);
+}
+
+/* Panes grow and shrink to their new size. Pi sets that size as `flex-grow`, so the browser can do this alone. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-pane-layout][data-settled] [data-share]:not([data-pane-divider]:active ~ *, :has(~ [data-pane-divider]:active)) {
+    transition:
+      flex-grow 200ms cubic-bezier(0.2, 0, 0, 1),
+      display 200ms allow-discrete;
+
+    /* `!important` wins from Pi's inline style. */
+    @starting-style {
+      flex-grow: 0.001 !important;
+
+      &:first-child {
+        flex-grow: 1 !important;
+      }
+    }
+  }
+}
+
+/* Keep `:has()` off the chat: there the browser restyles most of the page for each word of an answer. */
+@supports (anchor-name: --tabs) {
+  header[data-title-bar][data-standalone-phone-bar] {
+    z-index: 0;
+
+    & [data-title-bar-slot="items"] {
+      anchor-name: --tabs-start;
+    }
+
+    & [data-title-bar-slot="end"] {
+      anchor-name: --tabs-end;
+    }
+  }
+
+  [data-standalone-phone-bar] ~ * [data-coding-strip]:has([data-coding-strip-views] > *) {
+    position: fixed;
+    z-index: 1;
+    inset: anchor(--tabs-start top) anchor(--tabs-end left) anchor(--tabs-start bottom) anchor(--tabs-start right);
+    block-size: auto;
+    min-block-size: 0;
+    border: 0;
+    background: var(--semantic-color-background-canvas);
+  }
+}
+
+@media (width < 48rem) {
+  :root[data-reading] {
+    & [data-frame] {
+      --title-row-block-size: 0px !important;
+    }
+
+    & :is([data-title-bar], [data-coding-strip]),
+    & [data-coding-strip-body] [data-main-foot]:not(:focus-within) {
+      display: none;
+    }
+  }
+}

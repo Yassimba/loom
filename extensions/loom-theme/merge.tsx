@@ -2,44 +2,32 @@
 // `followLine` only watches it, and the resize that Pi reports at the end becomes a merge. If the drag is cancelled, Pi keeps the size.
 
 import { type SessionTabs, useSessionTabs } from "@earendil-works/pi-roam/v1/web/coding";
-import { applyPaneEdit, type PaneEdit, type PaneLayoutProps, type PaneNode } from "@earendil-works/pi-roam/v1/web/layout";
+import type { PaneEdit, PaneLayoutProps } from "@earendil-works/pi-roam/v1/web/layout";
 import { DragGesture } from "@use-gesture/vanilla";
-import { type ComponentType, useCallback, useEffect, useRef, useState } from "react";
+import { type ComponentType, useEffect, useRef } from "react";
 import { areas } from "./area.tsx";
 import { ALONE, CHAT, mergeOf, openedOf, type Side, squeezed, standsOf } from "./merge.ts";
+import { PaneGridProvider, useArranged, withPaneGrid } from "./pane-grid.tsx";
 
 type Layout = ComponentType<PaneLayoutProps>;
 
 export function withMerge(BuiltIn: Layout): Layout {
+  const Plain = withPaneGrid(BuiltIn);
   return function Panes(props: PaneLayoutProps) {
     const tabs = useSessionTabs();
     // A layout inside a view gets the same tabs, but doesn't hold the chat.
     return tabs !== undefined && props.panes.some(({ pane }) => pane === CHAT) ? (
       <Merging BuiltIn={BuiltIn} layout={props} tabs={tabs} />
     ) : (
-      <BuiltIn {...props} />
+      <Plain {...props} />
     );
   };
 }
 
-/** `edits` puts new views in place in the host's `tree`; `shown` is the result. */
-type Settled = { readonly tree: PaneNode; readonly edits: readonly PaneEdit[]; readonly shown: PaneNode };
-
 function Merging({ BuiltIn, tabs, layout }: { readonly BuiltIn: Layout; readonly tabs: SessionTabs; readonly layout: PaneLayoutProps }) {
   const { tree, focused, onChange: change } = layout;
-  // Draw the fixed tree at once and send the edits to the host after. Otherwise new views would first flash in Pi's own place.
-  // Setting state while rendering is React's way to follow a prop.
-  const [settled, settle] = useState<Settled>({ tree, edits: [], shown: tree });
-  if (settled.tree !== tree) {
-    const edits = openedOf(settled.tree, tree, focused);
-    settle({ tree, edits, shown: edits.reduce(applyPaneEdit, tree) });
-  }
-  const arrange = useCallback(
-    (edits: readonly PaneEdit[]) => {
-      for (const edit of edits) change(edit);
-    },
-    [change],
-  );
+  const { grid, onClose } = useArranged(layout, openedOf);
+  const { drawnTree: shown, arrange } = grid;
   const line = useRef<Side | undefined>(undefined);
   const { area } = tabs;
   useEffect(() => followLine(area, line), [area]);
@@ -51,9 +39,6 @@ function Merging({ BuiltIn, tabs, layout }: { readonly BuiltIn: Layout; readonly
     // The focused tab is now hidden, so focus the one that shows.
     if (focused !== undefined && merge.went.includes(focused)) layout.onFocus(merge.shows, { by: "press" });
   };
-  // In an effect, so the host already has the tree that these edits are for.
-  useEffect(() => arrange(settled.edits), [settled, arrange]);
-  const { shown } = settled;
   useEffect(() => {
     // The title bar asked for a hide, which had to wait until the chat had the focus.
     if (tabs.shown === CHAT && areas.take(area, Date.now())) arrange(ALONE);
@@ -63,7 +48,11 @@ function Merging({ BuiltIn, tabs, layout }: { readonly BuiltIn: Layout; readonly
     );
     return areas.link(area, tabs, { ...stands, grid: { tree: shown, arrange } });
   }, [area, tabs, shown, arrange]);
-  return <BuiltIn {...layout} onChange={onChange} tree={shown} />;
+  return (
+    <PaneGridProvider value={grid}>
+      <BuiltIn {...layout} onChange={onChange} onClose={onClose} tree={shown} />
+    </PaneGridProvider>
+  );
 }
 
 /** Pi starts a drag after this many px. */

@@ -230,21 +230,21 @@ describe("the owner's Inbox", { skip }, () => {
     assert.equal(phone.shown().at(-1)?.body, "Notifications work on this device.");
   });
 
-  it("says nothing about a session the person looks at", async () => {
+  it("tells of a tag in a session the person looks at, and of a name they only typed", async () => {
     const phone = service.browser("looking");
     const annas = await browserOf(anna);
     await annas.on(async (ctx) => {
       await (await ctx.get(MyDevices, {})).turnOn(phone.address, ctx);
       await ctx.get(Looking, { workspace: session });
-      await say(t, session, yassin, "people", [tag(anna.person, "Anna"), " seen"]);
-      await inbox(t, anna, 3);
-      await delay(300);
+      await say(t, session, yassin, "people", ["@anna seen"]);
+      await waitFor(() => phone.shown().length > 0);
     });
+    await say(t, session, yassin, "people", ["mail me@anna.nl, @nobody"]);
     await say(t, session, yassin, "people", [tag(anna.person, "Anna"), " unseen"]);
-    await waitFor(() => phone.shown().length > 0);
+    await waitFor(() => phone.shown().length > 1);
     assert.deepEqual(
       phone.shown().map(({ title }) => title),
-      ["@Anna unseen"],
+      ["@anna seen", "@Anna unseen"],
     );
   });
 

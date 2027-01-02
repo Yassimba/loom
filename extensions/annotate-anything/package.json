@@ -1,0 +1,11 @@
+{
+  "name": "annotate-anything",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 --test-force-exit test/*.test.ts"
+  },
+  "devDependencies": {
+    "jsdom": "31.3.0"
+  }
+}

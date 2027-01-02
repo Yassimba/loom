@@ -1,4 +1,5 @@
 import { arr, int, map, obj, str } from "@earendil-works/pi-roam/v1";
+import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { FAVORITES_MAX, type Memory } from "./models.ts";
 import { themePlugin } from "./plugin.ts";
 
@@ -11,3 +12,6 @@ export const ModelMemory = themePlugin.preference<Memory>("models", {
   schema: obj({ favorites: arr(str({ max: 500 }), { max: FAVORITES_MAX }), levels: map(str({ max: 20 })) }),
   default: { favorites: [], levels: {} },
 });
+
+/** What the sidebar's filter offers. */
+export const Projects = themePlugin.selection("projects", { kinds: [Project], depth: "everything", sort: [{ by: "name", dir: "asc" }] });

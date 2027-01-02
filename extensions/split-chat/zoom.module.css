@@ -1,9 +1,0 @@
-:root[data-page-zoomed] :is([data-title-bar], [data-coding-sidebar], [data-coding-splitter], [data-pane-group][data-zoomed] > [data-pane-tabs]) {
-  display: none !important;
-}
-
-:root[data-page-zoomed] [data-frame] {
-  --title-row-block-size: 0px !important;
-  --frame-gap: 0px !important;
-  --frame-radius: 0px !important;
-}

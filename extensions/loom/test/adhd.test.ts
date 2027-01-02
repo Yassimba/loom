@@ -36,7 +36,7 @@ import { temporaryHome } from "./home.ts";
 const root = resolve(import.meta.dirname, "../../..");
 // Roam builds no plugin whose folder holds the running Roam, as this repo's node_modules does: test a copy.
 const loom = mkdtempSync(join(tmpdir(), "adhd-"));
-for (const path of ["extensions/loom", "skills/i-have-adhd", "agents", "hosts"]) cpSync(join(root, path), join(loom, path), { recursive: true });
+for (const path of ["extensions/loom", "skills/i-have-adhd", "agents", "prompts", "hosts"]) cpSync(join(root, path), join(loom, path), { recursive: true });
 writeFileSync(join(loom, "package.json"), JSON.stringify({ type: "module", chord: { plugins: ["extensions/loom"] } }));
 
 const node = Number(process.versions.node.split(".")[0]);

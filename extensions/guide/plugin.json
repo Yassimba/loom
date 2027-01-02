@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "yassimba.guide",
+  "title": "Loom guide",
+  "version": "3.21.2",
+  "description": "Shows what you can do with Loom, with three things to try first, and what is new after an update.",
+  "icon": "menu_book",
+  "requires": ["pi.coding", "pi.mentions", "pi.preferences", "pi.sessions", "pi.transcript"]
+}

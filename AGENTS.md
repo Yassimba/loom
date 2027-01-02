@@ -18,6 +18,7 @@ Copilot, Codex, Pi and OpenCode from this one repo.
 | --------------------- | ----------------------------------------------------------------------------------------------------- |
 | A skill               | `skills/<name>/SKILL.md`, frontmatter `name` (the folder name) and `description`                      |
 | A subagent            | `agents/<name>.md`, frontmatter `name` and `description` only; the body is the prompt                 |
+| A prompt template     | `prompts/<name>.md`, frontmatter `description` and `argument-hint`; becomes `/<name>` in Pi and Pi Roam only |
 | An MCP server         | An entry in `.mcp.json` that uses `npx`, `uvx`, a command on PATH or a URL, never a file in this repo |
 | A hook                | See [Hook](#hook)                                                                                     |
 | An extension          | See [Extension](#extension)                                                                           |
@@ -25,7 +26,7 @@ Copilot, Codex, Pi and OpenCode from this one repo.
 | Someone else's skill  | Install it, never copy it: [`docs/contributing/imports.md`](docs/contributing/imports.md) |
 | Someone else's plugin | Reference it at an exact version: [`docs/contributing/imports.md`](docs/contributing/imports.md) |
 
-Skills, subagents and MCP servers need no other wiring. Every host finds them.
+Skills, subagents, prompt templates and MCP servers need no other wiring. Every host finds them, except prompt templates.
 
 ## Hook
 
