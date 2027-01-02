@@ -2,7 +2,7 @@
   "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
   "name": "yassimba.projections",
   "title": "Projections",
-  "version": "3.21.2",
+  "version": "3.22.0",
   "description": "Drawings of your code: packages, CI jobs, databases, APIs and more, and how a change reshapes them. Made by Projections from GitHub Next.",
   "icon": "account_tree",
   "requires": ["pi.environments", "pi.files", "pi.harness", "pi.sessions", "pi.transcript", "pi.vcs"]

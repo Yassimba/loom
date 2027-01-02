@@ -1,5 +1,23 @@
 # loom
 
+## 3.22.0
+
+### Minor Changes
+
+- af8c77e: In Pi Roam, you now get a notification every time someone tags you, even if they typed your name by hand. Start a message with someone's name and Pi won't answer it, because it's for them.
+- 2912074: In Pi Roam, press **Annotate** to comment on a few words, a message, a picture or a part of a chart. Tag someone with `@` to ask them instead of Pi. It replaces **Cite** and the **Quote** button under an answer.
+- da8a4ef: Split chat is now called **Split and zoom anything**, because it works on any pane in Pi Roam. Each pane now has buttons to split it or make it fill the window. Split one, and you choose what opens there. The chat stays on the line you were reading, and your caret stays in your message. On a phone, the bars go away while you read down.
+- 6f33dca: In Pi Roam, it's easier to find something in a long chat. The marks on the right are your messages, pictures, errors and more. Click one to jump to it.
+- af8c77e: In Pi Roam, the new **Loom guide** in the sidebar has things to try and shows what's new. If it's your own Pi, you can update Loom there too.
+- af8c77e: In Pi Roam, Pi can draw how your code fits together, and what your changes do to it. Open a project and ask for a drawing.
+- af8c77e: In Pi Roam, more chats fit in the sidebar, and the ones that need you come first in your Inbox. Want to see just one project? Use the filter next to **Search**.
+- 7b2c146: In Pi Roam, type `/write-like-you-talk` with a text or a file, and Pi rewrites it the way you'd tell a friend. It works in Pi too.
+
+### Patch Changes
+
+- f0316a8: Pi Roam does much less work while an answer is written or you type a message. Some rules of Loom's sidebar made the browser check the whole page again for every word.
+- effed70: In Pi Roam, dragging the strip beside a chat no longer sometimes jumps to the newest message.
+
 ## 3.21.2
 
 ### Patch Changes
