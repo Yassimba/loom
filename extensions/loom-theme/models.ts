@@ -3,10 +3,24 @@
 import fuzzysort from "fuzzysort";
 
 export type Info = { readonly model: string; readonly name: string; readonly reasoning: boolean; readonly thinkingLevels: readonly string[] };
-export type Provider = { readonly provider: string; readonly name: string; readonly providerName: string; readonly models: readonly Info[] };
+/** `kind` is the provider's kind of thing, which its icon belongs to. `undefined` while it loads. */
+export type Provider = {
+  readonly provider: string;
+  readonly kind: string | undefined;
+  readonly name: string;
+  readonly providerName: string;
+  readonly models: readonly Info[];
+};
 
 /** `badge` tells accounts with the same name apart. `undefined` when the name is the only one. */
-export type Account = { readonly id: string; readonly name: string; readonly label: string; readonly badge: number | undefined; readonly maker: string };
+export type Account = {
+  readonly id: string;
+  readonly kind: Provider["kind"];
+  readonly name: string;
+  readonly label: string;
+  readonly badge: number | undefined;
+  readonly maker: string;
+};
 export type Model<I extends Info = Info> = { readonly key: string; readonly account: Account; readonly info: I };
 
 /** What the picker remembers for a person: starred models in order, and the thinking level last used with each model. */
@@ -25,7 +39,7 @@ export function modelsOf<I extends Info>(rows: readonly (Omit<Provider, "models"
     const same = used.filter((other) => other.name === row.name);
     const badge = same.length > 1 ? same.indexOf(row) + 1 : undefined;
     const label = badge === undefined ? row.name : `${row.name} (${badge})`;
-    const account: Account = { id: row.provider, name: row.name, label, badge, maker: row.providerName };
+    const account: Account = { id: row.provider, kind: row.kind, name: row.name, label, badge, maker: row.providerName };
     return row.models
       .toSorted((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
       .map((info) => ({ key: keyOf({ provider: row.provider, model: info.model }), account, info }));

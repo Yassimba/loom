@@ -8,7 +8,13 @@ const info = (name: string, thinkingLevels = ["low", "medium", "high"]) => ({
   reasoning: true,
   thinkingLevels,
 });
-const row = (provider: string, name: string, models: ReturnType<typeof info>[], providerName = name) => ({ provider, name, providerName, models });
+const row = (provider: string, name: string, models: ReturnType<typeof info>[], providerName = name) => ({
+  provider,
+  kind: undefined,
+  name,
+  providerName,
+  models,
+});
 const MODELS = modelsOf([
   row("3", "OpenAI", [info("GPT-5.10"), info("GPT-5.2")]),
   row("2", "Anthropic", [info("Opus 5.6")]),

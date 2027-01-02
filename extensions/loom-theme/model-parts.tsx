@@ -2,7 +2,7 @@
 
 import type { KindName } from "@earendil-works/pi-roam/v1";
 import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
-import { BUILT_IN_PROVIDERS, type ModelInfo } from "@earendil-works/pi-roam/v1/providers";
+import type { ModelInfo } from "@earendil-works/pi-roam/v1/providers";
 import { useAction } from "@earendil-works/pi-roam/v1/web";
 import { usePreference } from "@earendil-works/pi-roam/v1/web/preferences";
 import { ProviderMark } from "@earendil-works/pi-roam/v1/web/providers";
@@ -69,10 +69,13 @@ export function usePicks({ chosen, level }: Chosen, onChange: (choice: ModelChoi
   };
 }
 
-/** The maker's logo, or the account's first letter if Pi has no logo for it. */
+/**
+ * The icon of the provider's kind, or Pi's generic icon if its plugin registered none. The account's first letter for a
+ * compatible server, or if the kind can't be read. Empty while the kind loads, so no letter flashes first.
+ */
 export function Mark({ account }: { readonly account: Account }) {
-  const type = BUILT_IN_PROVIDERS.find((provider) => provider.name === account.maker)?.providerType ?? "compatible";
-  return <ProviderMark kind={`pi.providers.${type}` as KindName} name={account.name} size="16px" />;
+  if (account.kind === undefined) return <span aria-hidden="true" className={styles.markLoading} />;
+  return <ProviderMark kind={account.kind as KindName} name={account.name} size="16px" />;
 }
 
 /** A thinking level as signal bars: one for each level that the model has, filled up to the one in use. */
